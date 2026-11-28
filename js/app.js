@@ -195,7 +195,7 @@ import {
   streamGeminiReply,
   renderGeminiSheetHtml,
   mountMagicPlaceholder,
-} from './gemini-assistant.js?v=51';
+} from './gemini-assistant.js?v=52';
 import {
   YKS_TOPICS_CATALOG,
   summarizeTopicsForAi,
@@ -204,6 +204,21 @@ import {
   parseInterviewMatrixResult,
   renderInterviewModalHtml,
 } from './study-topics-interview.js?v=51';
+import {
+  summarizeMemoriesForAi,
+  stopAiSpeech,
+  getActiveSpeakKey,
+  toggleAiSpeech,
+  findTopicMetaById,
+  buildTopicQuizPrompt,
+  parseAiQuizJson,
+  buildProgramResearchPrompt,
+  parseProgramProsConsJson,
+  buildWeeklyCoachPrompt,
+  buildRootCausePrompt,
+  buildExamTacticsPrompt,
+  buildAbroadWriterPrompt,
+} from './ai-coach-suite.js?v=52';
 import {
   loadProfiles,
   addCustomProfile,
@@ -297,6 +312,9 @@ const DEFAULT_STATE = {
   decisionWeights: structuredClone(DEFAULT_DECISION_WEIGHTS),
   roadmapChecks: {},
   topicProgress: {},
+  aiMemories: [],
+  mistakeBook: [],
+  examTactics: null,
   customMilestones: [],
   yksCalculator: structuredClone(DEFAULT_YKS_CALC_INPUT),
 };
@@ -345,6 +363,7 @@ const ui = {
   topicExamFilter: 'all',
   topicStatusFilter: 'all',
   topicSubjectFilter: 'all',
+  drawerAiResearch: {}, // { [code]: { loading, rawText, applied } }
   progressionType: 'TYT',
   compareMode: 'programs', // 'programs' | 'scenarios'
   cmpScenarioA: null,
@@ -429,6 +448,9 @@ function normalizeState(parsed) {
     decisionWeights: { ...structuredClone(DEFAULT_DECISION_WEIGHTS), ...(parsed?.decisionWeights || {}) },
     roadmapChecks: parsed?.roadmapChecks && typeof parsed.roadmapChecks === 'object' ? { ...parsed.roadmapChecks } : {},
     topicProgress: parsed?.topicProgress && typeof parsed.topicProgress === 'object' ? { ...parsed.topicProgress } : {},
+    aiMemories: Array.isArray(parsed?.aiMemories) ? parsed.aiMemories : [],
+    mistakeBook: Array.isArray(parsed?.mistakeBook) ? parsed.mistakeBook : [],
+    examTactics: parsed?.examTactics && typeof parsed.examTactics === 'object' ? parsed.examTactics : null,
     customMilestones: Array.isArray(parsed?.customMilestones) ? parsed.customMilestones : [],
     yksCalculator: normalizeCalcInput(parsed?.yksCalculator),
     myNets: {
@@ -1454,6 +1476,7 @@ async function runInterviewAiAnalysis() {
     studyPlan: geminiUi.studyPlan,
     userName: activeProfile?.name || '',
     topicSummary: summarizeTopicsForAi(state.topicProgress),
+    memorySummary: summarizeMemoriesForAi(state.aiMemories),
   });
 
   let rafPending = false;
@@ -1699,11 +1722,15 @@ const geminiUi = {
   appliedActionKeys: new Set(),
   pinOpenMsgIdx: null,
   speechRec: null,
+  practiceSubView: 'quiz',
+  quizState: { topicId: null, loading: false, quiz: null, answers: {} },
+  catalogSearchResults: {},
+  pendingNoteSummaryMode: false,
 };
 
 function getActiveChannelMessages() {
   const ch = geminiUi.activeChannel;
-  if (ch === 'planner') return [];
+  if (ch === 'planner' || ch === 'practice' || ch === 'coach') return [];
   if (!Array.isArray(geminiUi.channels[ch])) geminiUi.channels[ch] = [];
   return geminiUi.channels[ch];
 }
@@ -1717,9 +1744,15 @@ async function stageAiAttachmentFile(file) {
       geminiUi.attachmentName = compressed.name;
       geminiUi.attachmentText = '';
       geminiUi.composerExpanded = true;
-      if (geminiUi.activeChannel === 'planner') geminiUi.activeChannel = 'solver';
+      if (geminiUi.activeChannel === 'planner' || geminiUi.activeChannel === 'practice' || geminiUi.activeChannel === 'coach') {
+        geminiUi.activeChannel = 'solver';
+      }
       playHapticTick('commit');
-      renderGeminiSheet({ focusInput: true });
+      const autoNotePrefill = geminiUi.pendingNoteSummaryMode
+        ? 'Bu defter/ders notu fotoğrafını madde madde temiz özet notlara çevir, ezberlenecek 5 kilit kuralı listele ve kendimi test etmem için 3 hızlı kontrol sorusu ekle.'
+        : '';
+      geminiUi.pendingNoteSummaryMode = false;
+      renderGeminiSheet({ focusInput: true, prefill: autoNotePrefill });
       showToast(`Görsel hazır (${compressed.width}×${compressed.height}) — sorunu yazıp gönder.`, 'success');
     } catch (err) {
       showToast(err?.message || 'Görsel işlenemedi.', 'error');
@@ -1892,6 +1925,186 @@ async function executeAiAction(action, key) {
     playHapticTick('commit');
     renderGeminiSheet();
     showToast(`${normalized.length} görev haftalık çalışma planına aktarıldı!`, 'success');
+    return;
+  }
+
+  // #8 Natural Language Real YÖK Atlas Catalog Search (0ms, zero hallucination!)
+  if (action.type === 'search_catalog') {
+    try {
+      const res = await searchProgramsInCatalog({
+        q: String(action.query || '').trim(),
+        puanTuru: action.scoreType || '',
+        uniTuru: action.uniType || '',
+        maxRank: Number(action.maxRank) > 0 ? Number(action.maxRank) : undefined,
+        quotaIncreased: Boolean(action.quotaUp),
+        size: 30,
+      });
+      let items = res?.items || [];
+      if (action.city) {
+        const cityNorm = String(action.city).toLocaleLowerCase('tr');
+        const cityHits = items.filter((p) => String(p.city || '').toLocaleLowerCase('tr').includes(cityNorm));
+        if (cityHits.length) items = cityHits;
+      }
+      if (action.lang === 'EN') {
+        const enHits = items.filter((p) => /ingilizce|english/i.test(p.language || ''));
+        if (enHits.length) items = enHits;
+      }
+      geminiUi.catalogSearchResults[key] = items.slice(0, 8);
+      geminiUi.appliedActionKeys.add(key);
+      playHapticTick('commit');
+      renderGeminiSheet();
+      showToast(`${items.slice(0, 8).length} gerçek YÖK Atlas programı listelendi!`, 'success');
+    } catch {
+      showToast('Yerel katalog araması yapılamadı.', 'error');
+    }
+    return;
+  }
+
+  // #5 Full Scenario Plan Builder (Real 12,239 Catalog Resolution -> New Scenario)
+  if (action.type === 'create_scenario_plan') {
+    const rawList = Array.isArray(action.programs) ? action.programs : [];
+    const resolved = [];
+    const seen = new Set();
+    for (const item of rawList.slice(0, 24)) {
+      let found = null;
+      try {
+        if (item.code) found = await lookupProgramInCatalog(String(item.code).trim());
+        if (!found && item.query) {
+          const r = await searchProgramsInCatalog({
+            q: String(item.query).trim(),
+            puanTuru: item.scoreType || '',
+            size: 3,
+          });
+          found = r?.items?.[0] || null;
+        }
+      } catch {
+        found = null;
+      }
+      if (found && !seen.has(found.code)) {
+        seen.add(found.code);
+        resolved.push({
+          ...structuredClone(found),
+          risk: item.risk || suggestRisk(found.latestRank, Number(action.targetRank) || state.targetRank),
+          rating: 0,
+          subRatings: {},
+          pros: [],
+          cons: [],
+          notes: '',
+          checklist: { mufredat: false, kampusYurt: false, mezun: false, erasmus: false },
+          links: [],
+          questions: [],
+          addedAt: new Date().toISOString(),
+        });
+      }
+    }
+    if (!resolved.length) {
+      showToast('Önerilen bölümler yerel katalogla eşleştirilemedi.', 'error');
+      return;
+    }
+    const newId = `ai-plan-${Date.now()}`;
+    const planName = String(action.name || 'AI Senaryo Planı').slice(0, 32);
+    const targetRank = Number(action.targetRank) > 0 ? Math.round(Number(action.targetRank)) : state.targetRank;
+    state.scenarios.push({
+      id: newId,
+      name: planName,
+      targetRank,
+      programs: resolved,
+      compareCodes: [],
+    });
+    state.activeScenarioId = newId;
+    state.targetRank = targetRank;
+    state.programs = resolved;
+    state.compareCodes = [];
+    saveState();
+    geminiUi.appliedActionKeys.add(key);
+    playHapticTick('commit');
+    renderAll();
+    renderGeminiSheet();
+    showToast(`"${planName}" (${resolved.length} gerçek bölüm) yeni senaryo olarak oluşturuldu!`, 'success');
+    return;
+  }
+
+  // #1 Save to Long-Term AI Memory
+  if (action.type === 'save_memory') {
+    const txt = String(action.text || '').trim().slice(0, 180);
+    if (!txt) return;
+    state.aiMemories = state.aiMemories || [];
+    state.aiMemories.unshift({ id: `mem-${Date.now()}`, text: txt, createdAt: new Date().toISOString() });
+    saveState();
+    geminiUi.appliedActionKeys.add(key);
+    playHapticTick('commit');
+    renderGeminiSheet();
+    showToast('AI hafızana kaydedildi (tüm cihazlarında senkron).', 'success');
+    return;
+  }
+
+  // #3 Save to Smart Mistake Book
+  if (action.type === 'save_mistake') {
+    state.mistakeBook = state.mistakeBook || [];
+    state.mistakeBook.unshift({
+      id: `mk-${Date.now()}`,
+      subject: String(action.subject || 'YKS').slice(0, 40),
+      topic: String(action.topic || 'Soru Notu').slice(0, 80),
+      summary: String(action.summary || '').slice(0, 240),
+      tip: String(action.tip || action.summary || 'Tekrar edilmesi gereken soru tipi.').slice(0, 220),
+      createdAt: new Date().toISOString(),
+    });
+    saveState();
+    geminiUi.appliedActionKeys.add(key);
+    playHapticTick('commit');
+    renderGeminiSheet();
+    showToast('Akıllı Hata Defterine kaydedildi!', 'success');
+    return;
+  }
+
+  // #9 Mark Weak Topics as "Tekrar Gerekli" in Topic Tracker
+  if (action.type === 'mark_topics_review') {
+    const rawTargets = Array.isArray(action.topicIds) ? action.topicIds : [];
+    state.topicProgress = state.topicProgress || {};
+    let marked = 0;
+    const allTopics = YKS_TOPICS_CATALOG.flatMap((s) => s.topics.map((t) => ({ ...t, subject: s.subject })));
+    for (const token of rawTargets) {
+      const low = String(token || '').trim().toLocaleLowerCase('tr');
+      if (!low) continue;
+      const matches = allTopics.filter(
+        (t) =>
+          t.id === low ||
+          t.name.toLocaleLowerCase('tr').includes(low) ||
+          `${t.subject} ${t.name}`.toLocaleLowerCase('tr').includes(low),
+      );
+      matches.slice(0, 4).forEach((m) => {
+        state.topicProgress[m.id] = 1;
+        marked += 1;
+      });
+    }
+    if (marked > 0) {
+      saveState();
+      geminiUi.appliedActionKeys.add(key);
+      playHapticTick('commit');
+      renderAll();
+      renderGeminiSheet();
+      showToast(`${marked} konu Konu Haritasında "Tekrar Gerekli" olarak işaretlendi!`, 'success');
+    } else {
+      showToast('Eşleşen konu bulunamadı — Konu Haritasından manuel işaretleyebilirsin.', 'info');
+    }
+    return;
+  }
+
+  // #11 Save Personalized Exam Day Tactics Card
+  if (action.type === 'save_exam_tactics') {
+    state.examTactics = {
+      title: String(action.title || 'YKS 2027 Sınav Anı Taktik Kartım').slice(0, 70),
+      tytPlan: Array.isArray(action.tytPlan) ? action.tytPlan.map(String).slice(0, 8) : [],
+      aytPlan: Array.isArray(action.aytPlan) ? action.aytPlan.map(String).slice(0, 8) : [],
+      panicTips: Array.isArray(action.panicTips) ? action.panicTips.map(String).slice(0, 8) : [],
+      updatedAt: new Date().toISOString(),
+    };
+    saveState();
+    geminiUi.appliedActionKeys.add(key);
+    geminiUi.activeChannel = 'coach';
+    playHapticTick('commit');
+    renderGeminiSheet();
+    showToast('Sınav Anı Taktik Kartın Koç & Hafıza sekmesine kaydedildi!', 'success');
   }
 }
 
@@ -1927,6 +2140,17 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     settingsOpen: geminiUi.settingsOpen,
     workerAiReady: geminiUi.workerAiReady,
     programs: state.programs,
+    abroadPrograms: state.abroadPrograms,
+    topicProgress: state.topicProgress,
+    aiMemories: state.aiMemories,
+    mistakeBook: state.mistakeBook,
+    examTactics: state.examTactics,
+    examHistory: state.examHistory,
+    userName: activeProfile?.name || '',
+    practiceSubView: geminiUi.practiceSubView,
+    quizState: geminiUi.quizState,
+    catalogSearchResults: geminiUi.catalogSearchResults,
+    speakingKey: getActiveSpeakKey(),
     thinkActive: geminiUi.thinkActive,
     deepSearchActive: geminiUi.deepSearchActive,
     composerExpanded:
@@ -1938,7 +2162,12 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   });
 
   const scrollEl = drawer.querySelector('#aiMessagesScroll');
-  if (scrollEl && geminiUi.activeChannel !== 'planner') {
+  if (
+    scrollEl &&
+    geminiUi.activeChannel !== 'planner' &&
+    geminiUi.activeChannel !== 'practice' &&
+    geminiUi.activeChannel !== 'coach'
+  ) {
     scrollEl.scrollTop = scrollEl.scrollHeight;
   }
 
@@ -1958,6 +2187,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
         showToast('Önce mevcut yanıtın bitmesini bekle veya durdur.', 'info');
         return;
       }
+      stopAiSpeech();
       geminiUi.activeChannel = btn.dataset.aiChannel;
       geminiUi.pinOpenMsgIdx = null;
       playHapticTick('step');
@@ -2086,6 +2316,190 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     return;
   }
 
+  // ---- Mini Test (AI Quiz) & Akıllı Hata Defteri Tab Bindings ----
+  if (geminiUi.activeChannel === 'practice') {
+    drawer.querySelectorAll('[data-practice-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        geminiUi.practiceSubView = btn.dataset.practiceSub;
+        playHapticTick('step');
+        renderGeminiSheet();
+      });
+    });
+
+    drawer.querySelectorAll('[data-quiz-pick-topic]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        geminiUi.quizState.topicId = btn.dataset.quizPickTopic;
+        playHapticTick('step');
+        renderGeminiSheet();
+      });
+    });
+
+    drawer.querySelector('#aiQuizTopicSelect')?.addEventListener('change', (e) => {
+      geminiUi.quizState.topicId = e.target.value;
+    });
+
+    drawer.querySelector('#aiQuizResetBtn')?.addEventListener('click', () => {
+      geminiUi.quizState = { topicId: geminiUi.quizState.topicId, loading: false, quiz: null, answers: {} };
+      renderGeminiSheet();
+    });
+
+    drawer.querySelector('#aiQuizStartBtn')?.addEventListener('click', async () => {
+      const selId = drawer.querySelector('#aiQuizTopicSelect')?.value || geminiUi.quizState.topicId || 'am-turev';
+      const meta = findTopicMetaById(selId);
+      if (!meta) return;
+      geminiUi.quizState = { topicId: meta.id, loading: true, quiz: null, answers: {} };
+      playHapticTick('commit');
+      renderGeminiSheet();
+      try {
+        const raw = await streamGeminiReply({
+          messages: [{ role: 'user', text: buildTopicQuizPrompt(meta) }],
+          systemInstruction: 'Sen YKS 2027 soru yazarısın. Yalnızca istenen geçerli JSON bloğunu üret.',
+          model: geminiUi.model,
+          think: false,
+          deepSearch: false,
+        });
+        const parsedQuiz = parseAiQuizJson(raw);
+        if (!parsedQuiz) {
+          showToast('Quiz soruları ayrıştırılamadı, tekrar dene.', 'error');
+          geminiUi.quizState = { topicId: meta.id, loading: false, quiz: null, answers: {} };
+        } else {
+          geminiUi.quizState = { topicId: meta.id, loading: false, quiz: parsedQuiz, answers: {} };
+          playHapticTick('commit');
+        }
+      } catch (err) {
+        showToast(err?.message || 'Quiz üretilemedi.', 'error');
+        geminiUi.quizState = { topicId: meta.id, loading: false, quiz: null, answers: {} };
+      }
+      renderGeminiSheet();
+    });
+
+    drawer.querySelectorAll('[data-quiz-q]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const qIdx = Number(btn.dataset.quizQ);
+        const oIdx = Number(btn.dataset.quizOpt);
+        if (geminiUi.quizState.answers[qIdx] !== undefined) return;
+        geminiUi.quizState.answers[qIdx] = oIdx;
+        const ok = geminiUi.quizState.quiz?.questions?.[qIdx]?.answerIndex === oIdx;
+        playHapticTick(ok ? 'commit' : 'step');
+        renderGeminiSheet();
+      });
+    });
+
+    drawer.querySelector('#aiQuizMarkDoneBtn')?.addEventListener('click', (e) => {
+      const tid = e.currentTarget.dataset.topicId;
+      if (!tid) return;
+      state.topicProgress = state.topicProgress || {};
+      state.topicProgress[tid] = 2;
+      saveState();
+      playHapticTick('commit');
+      renderAll();
+      renderGeminiSheet();
+      showToast('Konu Haritasında "Tamam" olarak işaretlendi!', 'success');
+    });
+
+    drawer.querySelector('#aiQuizMarkReviewBtn')?.addEventListener('click', (e) => {
+      const tid = e.currentTarget.dataset.topicId;
+      if (!tid) return;
+      state.topicProgress = state.topicProgress || {};
+      state.topicProgress[tid] = 1;
+      saveState();
+      playHapticTick('step');
+      renderAll();
+      renderGeminiSheet();
+      showToast('Konu Haritasında "Tekrar Gerekli" olarak işaretlendi.', 'info');
+    });
+
+    drawer.querySelector('#aiMistakeAddForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const subject = drawer.querySelector('#mistakeSubjInput')?.value.trim();
+      const topic = drawer.querySelector('#mistakeTopicInput')?.value.trim();
+      const tip = drawer.querySelector('#mistakeTipInput')?.value.trim();
+      if (!subject || !topic || !tip) return;
+      state.mistakeBook = state.mistakeBook || [];
+      state.mistakeBook.unshift({
+        id: `mk-${Date.now()}`,
+        subject: subject.slice(0, 40),
+        topic: topic.slice(0, 80),
+        summary: '',
+        tip: tip.slice(0, 220),
+        createdAt: new Date().toISOString(),
+      });
+      saveState();
+      playHapticTick('commit');
+      renderGeminiSheet();
+      showToast('Hata Defterine eklendi!', 'success');
+    });
+
+    drawer.querySelectorAll('[data-mistake-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.mistakeBook = (state.mistakeBook || []).filter((m) => m.id !== btn.dataset.mistakeDel);
+        saveState();
+        playHapticTick('step');
+        renderGeminiSheet();
+      });
+    });
+
+    drawer.querySelectorAll('[data-mistake-twin]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = (state.mistakeBook || []).find((m) => m.id === btn.dataset.mistakeTwin);
+        if (!card) return;
+        geminiUi.activeChannel = 'solver';
+        sendGeminiUserMessage(
+          `Hata Defterimdeki şu yanlışım için bana aynı tuzak/mantıkta YKS tarzı 1 yeni benzer soru üret (önce sadece soruyu ve 5 şıkkı sor, cevabı en alta gizle): Ders: ${card.subject} | Konu: ${card.topic} | Püf Noktası: ${card.tip}`,
+        );
+      });
+    });
+    return;
+  }
+
+  // ---- Koç & Kalıcı AI Hafızası Tab Bindings (#1, #7, #9, #11) ----
+  if (geminiUi.activeChannel === 'coach') {
+    drawer.querySelector('#aiWeeklyCoachReportBtn')?.addEventListener('click', () => {
+      geminiUi.activeChannel = 'strategy';
+      sendGeminiUserMessage(buildWeeklyCoachPrompt(state, geminiUi.studyPlan, activeProfile?.name || ''));
+    });
+
+    drawer.querySelector('#aiRootCauseForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cause = drawer.querySelector('#rcCauseSelect')?.value || 'Süre Yetmedi';
+      const weakSubjects = drawer.querySelector('#rcSubjectsInput')?.value.trim() || '';
+      const examName = state.examHistory?.[0]?.examName || 'Son Denemem';
+      geminiUi.activeChannel = 'strategy';
+      sendGeminiUserMessage(buildRootCausePrompt({ examName, cause, weakSubjects }));
+    });
+
+    drawer.querySelector('#aiBuildTacticsBtn')?.addEventListener('click', () => {
+      geminiUi.activeChannel = 'strategy';
+      sendGeminiUserMessage(buildExamTacticsPrompt(activeProfile?.name || ''));
+    });
+
+    drawer.querySelector('#aiMemoryAddForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const txt = drawer.querySelector('#aiMemoryInput')?.value.trim();
+      if (!txt) return;
+      state.aiMemories = state.aiMemories || [];
+      state.aiMemories.unshift({
+        id: `mem-${Date.now()}`,
+        text: txt.slice(0, 180),
+        createdAt: new Date().toISOString(),
+      });
+      saveState();
+      playHapticTick('commit');
+      renderGeminiSheet();
+      showToast('Kalıcı AI hafızana eklendi!', 'success');
+    });
+
+    drawer.querySelectorAll('[data-ai-mem-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.aiMemories = (state.aiMemories || []).filter((m) => m.id !== btn.dataset.aiMemDel);
+        saveState();
+        playHapticTick('step');
+        renderGeminiSheet();
+      });
+    });
+    return;
+  }
+
   // ---- Chat Channels Bindings ----
   const activeMessages = getActiveChannelMessages();
 
@@ -2096,7 +2510,80 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   });
 
   drawer.querySelector('#aiHeroUploadImgBtn')?.addEventListener('click', () => {
+    geminiUi.pendingNoteSummaryMode = false;
     drawer.querySelector('#aiAttachInput')?.click();
+  });
+
+  drawer.querySelector('#aiHeroNoteSummaryBtn')?.addEventListener('click', () => {
+    geminiUi.pendingNoteSummaryMode = true;
+    drawer.querySelector('#aiAttachInput')?.click();
+  });
+
+  // #12 Abroad AI Writer quick bar
+  drawer.querySelectorAll('[data-abroad-write]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const selId = drawer.querySelector('#aiAbroadTargetSelect')?.value || '';
+      const target = (state.abroadPrograms || []).find((a) => a.id === selId) || null;
+      sendGeminiUserMessage(buildAbroadWriterPrompt(target, btn.dataset.abroadWrite, activeProfile?.name || ''));
+    });
+  });
+
+  // #6 Turkish Voice Coach TTS
+  drawer.querySelectorAll('[data-ai-speak]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.aiSpeak);
+      const { cleanText } = parseAiActions(activeMessages[idx]?.text || '');
+      if (!cleanText) return;
+      const speakId = `${geminiUi.activeChannel}:${idx}`;
+      const res = toggleAiSpeech(speakId, cleanText, () => {
+        if (document.getElementById('geminiOverlay')?.classList.contains('open')) {
+          renderGeminiSheet();
+        }
+      });
+      if (!res.supported) {
+        showToast('Tarayıcın sesli okuma (TTS) özelliğini desteklemiyor.', 'info');
+      }
+    });
+  });
+
+  // #3 Quick Save reply to Hata Defteri (from Soru & Karne)
+  drawer.querySelectorAll('[data-ai-save-mistake]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.aiSaveMistake);
+      const { cleanText } = parseAiActions(activeMessages[idx]?.text || '');
+      const prevUser = activeMessages[idx - 1]?.text || '';
+      if (!cleanText) return;
+      state.mistakeBook = state.mistakeBook || [];
+      state.mistakeBook.unshift({
+        id: `mk-${Date.now()}`,
+        subject: 'Soru & Karne',
+        topic: prevUser.slice(0, 56) || 'AI Çözüm Notu',
+        summary: cleanText.slice(0, 210),
+        tip: cleanText.split('\n').find((l) => /püf|dikkat|kural|özet/i.test(l))?.replace(/[*#]/g, '').trim().slice(0, 180) || cleanText.slice(0, 160),
+        createdAt: new Date().toISOString(),
+      });
+      saveState();
+      playHapticTick('commit');
+      btn.textContent = 'Kaydedildi ✓';
+      btn.disabled = true;
+      showToast('Çözüm Akıllı Hata Defterine kaydedildi!', 'success');
+    });
+  });
+
+  // #8 Quick-add from Natural Language Catalog Search results
+  drawer.querySelectorAll('[data-ai-quick-add-code]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const code = btn.dataset.aiQuickAddCode;
+      const found = await lookupProgramInCatalog(code).catch(() => null);
+      if (!found) return;
+      pushUndoSnapshot('AI Katalogdan Ekleme', state);
+      addProgramToState(found, null);
+      playHapticTick('commit');
+      renderAll();
+      btn.textContent = '✓ Eklendi';
+      btn.disabled = true;
+      showUndoToast(`${found.university} — ${found.department} eklendi!`);
+    });
   });
 
   drawer.querySelectorAll('[data-ai-copy]').forEach((btn) => {
@@ -2283,7 +2770,9 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
 async function sendGeminiUserMessage(text, { channelOverride = null } = {}) {
   const prompt = String(text || '').trim();
   if (!prompt || geminiUi.streaming) return;
-  if (geminiUi.activeChannel === 'planner') geminiUi.activeChannel = 'strategy';
+  if (geminiUi.activeChannel === 'planner' || geminiUi.activeChannel === 'practice' || geminiUi.activeChannel === 'coach') {
+    geminiUi.activeChannel = 'strategy';
+  }
 
   const chId = geminiUi.activeChannel;
   const messages = getActiveChannelMessages();
@@ -2322,6 +2811,7 @@ async function sendGeminiUserMessage(text, { channelOverride = null } = {}) {
     studyPlan: geminiUi.studyPlan,
     userName: activeProfile?.name || '',
     topicSummary: summarizeTopicsForAi(state.topicProgress),
+    memorySummary: summarizeMemoriesForAi(state.aiMemories),
   });
 
   let rafPending = false;
@@ -2404,6 +2894,7 @@ function openGeminiAssistant({ prefill = '', autoSend = false, channel = null } 
 }
 
 function closeGeminiAssistant() {
+  stopAiSpeech();
   const overlay = document.getElementById('geminiOverlay');
   if (!overlay) return;
   overlay.classList.remove('open');
@@ -5570,6 +6061,40 @@ function renderDrawer({ animateSwap = false } = {}) {
 
             ${renderProsConsBalanceHtml(p)}
 
+            ${(() => {
+              const resObj = ui.drawerAiResearch?.[p.code] || null;
+              const parsed = resObj?.rawText ? parseProgramProsConsJson(resObj.rawText) : null;
+              return `
+                <div class="drawer-ai-research-box">
+                  <div class="drawer-ai-research-head">
+                    <div>
+                      <strong>AI Bölüm Araştırması</strong>
+                      <span>Kampüs, kariyer, 2027 sıralama riski &amp; otomatik Artı/Eksi önerisi</span>
+                    </div>
+                    <button type="button" class="ai-ink-btn" style="height:32px;padding:0 12px;font-size:12px;" id="drawerAiResearchBtn" ${resObj?.loading ? 'disabled' : ''}>
+                      ${resObj?.loading ? 'Araştırılıyor...' : resObj?.rawText ? 'Yeniden Araştır' : 'AI Artı / Eksi Çıkar'}
+                    </button>
+                  </div>
+                  ${resObj?.loading && !parsed?.cleanText
+                    ? `<div class="ai-typing-dots" style="padding:6px 0;"><span></span><span></span><span></span></div>`
+                    : ''}
+                  ${parsed?.cleanText
+                    ? `<div class="drawer-ai-research-body" id="drawerAiResearchLive">${renderAiMarkdown(parsed.cleanText)}</div>`
+                    : ''}
+                  ${parsed?.result && !resObj?.loading
+                    ? `<div class="drawer-ai-research-apply">
+                        <div class="drawer-ai-pc-preview">
+                          ${parsed.result.pros.map((x) => `<span class="drawer-ai-tag is-pro">+ ${escapeHtml(x)}</span>`).join('')}
+                          ${parsed.result.cons.map((x) => `<span class="drawer-ai-tag is-con">− ${escapeHtml(x)}</span>`).join('')}
+                        </div>
+                        <button type="button" class="ai-ink-btn" style="height:32px;padding:0 12px;font-size:12px;" id="drawerApplyProsConsBtn" ${resObj?.applied ? 'disabled' : ''}>
+                          ${resObj?.applied ? '✓ Artı & Eksilere Eklendi' : 'Tek Tıkla Artı & Eksilere Ekle'}
+                        </button>
+                      </div>`
+                    : ''}
+                </div>`;
+            })()}
+
             <div class="pros-cons-grid">
               <div class="pc-box">
                 <div style="font-size:12.5px;font-weight:650;color:var(--green);">Artılar</div>
@@ -5985,6 +6510,67 @@ function bindDrawerEvents(p) {
       saveState();
       renderDrawer();
     });
+  });
+
+  document.getElementById('drawerAiResearchBtn')?.addEventListener('click', async () => {
+    const code = p.code;
+    ui.drawerAiResearch[code] = { loading: true, rawText: '', applied: false };
+    playHapticTick('commit');
+    renderDrawer();
+    try {
+      const finalReply = await streamGeminiReply({
+        messages: [{ role: 'user', text: buildProgramResearchPrompt(p) }],
+        systemInstruction: buildTercihAtlasAiContext(state, {
+          estimateYksRankFromNets,
+          compute2027Projection,
+          auditPreferenceOrder,
+          activeScenarioName: getActiveScenario()?.name || 'Plan A',
+          channelId: 'strategy',
+          studyPlan: geminiUi.studyPlan,
+          userName: activeProfile?.name || '',
+          topicSummary: summarizeTopicsForAi(state.topicProgress),
+          memorySummary: summarizeMemoriesForAi(state.aiMemories),
+        }),
+        model: geminiUi.model,
+        think: false,
+        deepSearch: true,
+        onChunk: (_d, acc) => {
+          ui.drawerAiResearch[code].rawText = acc;
+          const liveEl = document.getElementById('drawerAiResearchLive');
+          if (liveEl) {
+            const parsed = parseProgramProsConsJson(acc);
+            liveEl.innerHTML = renderAiMarkdown(parsed.cleanText);
+          }
+        },
+      });
+      ui.drawerAiResearch[code] = { loading: false, rawText: finalReply, applied: false };
+      playHapticTick('commit');
+    } catch (err) {
+      ui.drawerAiResearch[code] = {
+        loading: false,
+        rawText: `**Bağlantı Uyarısı:** ${err?.message || 'Araştırma tamamlanamadı.'}`,
+        applied: false,
+      };
+    }
+    if (ui.drawerCode === code) renderDrawer();
+  });
+
+  document.getElementById('drawerApplyProsConsBtn')?.addEventListener('click', () => {
+    const resObj = ui.drawerAiResearch?.[p.code];
+    const parsed = resObj?.rawText ? parseProgramProsConsJson(resObj.rawText) : null;
+    if (!parsed?.result) return;
+    const existingPros = new Set((p.pros || []).map((x) => x.toLocaleLowerCase('tr')));
+    const existingCons = new Set((p.cons || []).map((x) => x.toLocaleLowerCase('tr')));
+    const newPros = parsed.result.pros.filter((x) => !existingPros.has(x.toLocaleLowerCase('tr')));
+    const newCons = parsed.result.cons.filter((x) => !existingCons.has(x.toLocaleLowerCase('tr')));
+    p.pros = [...(p.pros || []), ...newPros];
+    p.cons = [...(p.cons || []), ...newCons];
+    resObj.applied = true;
+    saveState();
+    playHapticTick('commit');
+    renderAll();
+    renderDrawer();
+    showToast(`${newPros.length} artı ve ${newCons.length} eksi ${p.university} kartına eklendi!`, 'success');
   });
 
   document.getElementById('addProForm')?.addEventListener('submit', (e) => {
