@@ -349,6 +349,7 @@ export function buildTercihAtlasAiContext(
     channelId = 'strategy',
     studyPlan = null,
     userName = '',
+    topicSummary = '',
   } = {},
 ) {
   const programs = state?.programs || [];
@@ -463,6 +464,10 @@ export function buildTercihAtlasAiContext(
   if (studyPlan?.tasks?.length) {
     const done = studyPlan.tasks.filter((t) => t.done).length;
     lines.push(`\nAktif Haftalık Çalışma Planı: ${done}/${studyPlan.tasks.length} görev tamamlandı.`);
+  }
+
+  if (topicSummary) {
+    lines.push(`\n${topicSummary}`);
   }
 
   return lines.join('\n');

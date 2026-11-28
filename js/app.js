@@ -176,7 +176,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=40';
+} from './apple-v39.js?v=51';
 import {
   getStoredGeminiKey,
   setStoredGeminiKey,
@@ -195,7 +195,15 @@ import {
   streamGeminiReply,
   renderGeminiSheetHtml,
   mountMagicPlaceholder,
-} from './gemini-assistant.js?v=47';
+} from './gemini-assistant.js?v=51';
+import {
+  YKS_TOPICS_CATALOG,
+  summarizeTopicsForAi,
+  renderTopicTrackerViewHtml,
+  buildInterviewPrompt,
+  parseInterviewMatrixResult,
+  renderInterviewModalHtml,
+} from './study-topics-interview.js?v=51';
 import {
   loadProfiles,
   addCustomProfile,
@@ -288,6 +296,7 @@ const DEFAULT_STATE = {
   costSettings: structuredClone(DEFAULT_COST_SETTINGS),
   decisionWeights: structuredClone(DEFAULT_DECISION_WEIGHTS),
   roadmapChecks: {},
+  topicProgress: {},
   customMilestones: [],
   yksCalculator: structuredClone(DEFAULT_YKS_CALC_INPUT),
 };
@@ -332,7 +341,10 @@ const SF = {
 const ui = {
   region: 'TR',
   tab: 'preferences',
-  analysisSubTab: 'overview', // 'overview' | 'progression' | 'discover' | 'decision' | 'map' | 'simulator' | 'cost' | 'timeline'
+  analysisSubTab: 'overview', // 'overview' | 'progression' | 'topics' | 'discover' | 'decision' | 'map' | 'simulator' | 'cost' | 'timeline'
+  topicExamFilter: 'all',
+  topicStatusFilter: 'all',
+  topicSubjectFilter: 'all',
   progressionType: 'TYT',
   compareMode: 'programs', // 'programs' | 'scenarios'
   cmpScenarioA: null,
@@ -416,6 +428,7 @@ function normalizeState(parsed) {
     costSettings: { ...structuredClone(DEFAULT_COST_SETTINGS), ...(parsed?.costSettings || {}) },
     decisionWeights: { ...structuredClone(DEFAULT_DECISION_WEIGHTS), ...(parsed?.decisionWeights || {}) },
     roadmapChecks: parsed?.roadmapChecks && typeof parsed.roadmapChecks === 'object' ? { ...parsed.roadmapChecks } : {},
+    topicProgress: parsed?.topicProgress && typeof parsed.topicProgress === 'object' ? { ...parsed.topicProgress } : {},
     customMilestones: Array.isArray(parsed?.customMilestones) ? parsed.customMilestones : [],
     yksCalculator: normalizeCalcInput(parsed?.yksCalculator),
     myNets: {
@@ -1292,6 +1305,7 @@ function openTournamentModal() {
       ui.sortBy = 'manual';
       saveState();
       closeTournamentModal();
+      closeInterviewModal();
       ui.region = 'TR';
       ui.tab = 'preferences';
       renderAll();
@@ -1309,6 +1323,208 @@ function openTournamentModal() {
 function closeTournamentModal() {
   ui.tournamentEngine = null;
   const overlay = document.getElementById('tournamentModalOverlay');
+  if (!overlay) return;
+  overlay.classList.remove('open');
+  overlay.setAttribute('aria-hidden', 'true');
+}
+
+// ============================================================================
+// v51: AI Tercih Mülakatı (5-Question Indecision Solver -> Auto Decision Matrix)
+// ============================================================================
+const interviewUi = {
+  selectedCodes: [],
+  answers: {},
+  extraNote: '',
+  step: 'setup',
+  streaming: false,
+  rawReply: '',
+  applied: false,
+  abortCtrl: null,
+};
+
+function renderInterviewModal() {
+  const body = document.getElementById('interviewModalBody');
+  if (!body) return;
+
+  body.innerHTML = renderInterviewModalHtml({
+    programs: state.programs,
+    selectedCodes: interviewUi.selectedCodes,
+    answers: interviewUi.answers,
+    extraNote: interviewUi.extraNote,
+    step: interviewUi.step,
+    streaming: interviewUi.streaming,
+    rawReply: interviewUi.rawReply,
+    renderAiMarkdown,
+    applied: interviewUi.applied,
+  });
+
+  body.querySelectorAll('[data-iv-prog]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.ivProg;
+      if (interviewUi.selectedCodes.includes(code)) {
+        interviewUi.selectedCodes = interviewUi.selectedCodes.filter((c) => c !== code);
+      } else {
+        if (interviewUi.selectedCodes.length >= 4) {
+          showToast('En fazla 4 bölüm seçebilirsin.', 'info');
+          return;
+        }
+        interviewUi.selectedCodes = [...interviewUi.selectedCodes, code];
+      }
+      playHapticTick('step');
+      renderInterviewModal();
+    });
+  });
+
+  body.querySelectorAll('[data-iv-q]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      interviewUi.answers[btn.dataset.ivQ] = btn.dataset.ivOpt;
+      playHapticTick('step');
+      renderInterviewModal();
+    });
+  });
+
+  body.querySelector('#interviewExtraNoteInput')?.addEventListener('input', (e) => {
+    interviewUi.extraNote = e.target.value;
+  });
+
+  body.querySelector('#interviewRunAiBtn')?.addEventListener('click', runInterviewAiAnalysis);
+
+  body.querySelector('#interviewRestartBtn')?.addEventListener('click', () => {
+    interviewUi.abortCtrl?.abort();
+    interviewUi.streaming = false;
+    interviewUi.step = 'setup';
+    interviewUi.applied = false;
+    renderInterviewModal();
+  });
+
+  body.querySelector('#interviewApplyMatrixBtn')?.addEventListener('click', () => {
+    const { matrixResult } = parseInterviewMatrixResult(interviewUi.rawReply);
+    if (!matrixResult?.scores) return;
+
+    let updatedCount = 0;
+    for (const code of interviewUi.selectedCodes) {
+      const prog = state.programs.find((p) => p.code === code);
+      const sc = matrixResult.scores[code];
+      if (prog && sc) {
+        prog.matrixScores = { city: sc.city, campus: sc.campus, interest: sc.interest };
+        updatedCount += 1;
+      }
+    }
+
+    if (updatedCount > 0) {
+      state.compareCodes = interviewUi.selectedCodes.slice(0, 4);
+      saveState();
+      interviewUi.applied = true;
+      playHapticTick('commit');
+      closeInterviewModal();
+      ui.region = 'TR';
+      ui.tab = 'compare';
+      ui.compareMode = 'programs';
+      renderAll();
+      showToast(`${updatedCount} bölümün Karar Matrisi puanı AI tarafından dolduruldu!`, 'success');
+      requestAnimationFrame(() => {
+        document.getElementById('matrixWinnerBanner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  });
+}
+
+async function runInterviewAiAnalysis() {
+  const chosen = interviewUi.selectedCodes
+    .map((c) => state.programs.find((p) => p.code === c))
+    .filter(Boolean);
+  if (chosen.length < 2 || interviewUi.streaming) return;
+
+  interviewUi.step = 'result';
+  interviewUi.streaming = true;
+  interviewUi.rawReply = '';
+  interviewUi.applied = false;
+  interviewUi.abortCtrl = new AbortController();
+  playHapticTick('commit');
+  renderInterviewModal();
+
+  const prompt = buildInterviewPrompt(chosen, interviewUi.answers, interviewUi.extraNote, activeProfile?.name || '');
+  const activeSc = getActiveScenario();
+  const systemInstruction = buildTercihAtlasAiContext(state, {
+    estimateYksRankFromNets,
+    compute2027Projection,
+    auditPreferenceOrder,
+    activeScenarioName: activeSc?.name || 'Plan A',
+    channelId: 'strategy',
+    studyPlan: geminiUi.studyPlan,
+    userName: activeProfile?.name || '',
+    topicSummary: summarizeTopicsForAi(state.topicProgress),
+  });
+
+  let rafPending = false;
+  const updateLive = (acc) => {
+    interviewUi.rawReply = acc;
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      const box = document.getElementById('interviewReplyBox');
+      if (box) {
+        const parsed = parseInterviewMatrixResult(interviewUi.rawReply);
+        box.innerHTML =
+          (parsed.cleanText ? renderAiMarkdown(parsed.cleanText) : '<div class="ai-typing-dots"><span></span><span></span><span></span></div>') +
+          (parsed.hasPendingJson ? '<div class="ai-action-pending">Karar Matrisi puanları hesaplanıyor...</div>' : '');
+      }
+    });
+  };
+
+  try {
+    const finalReply = await streamGeminiReply({
+      messages: [{ role: 'user', text: prompt }],
+      systemInstruction,
+      model: geminiUi.model,
+      think: false,
+      deepSearch: false,
+      onChunk: (_d, acc) => updateLive(acc),
+      signal: interviewUi.abortCtrl.signal,
+    });
+    interviewUi.rawReply = finalReply || 'Yanıt alınamadı. Tekrar deneyebilirsin.';
+    playHapticTick('commit');
+  } catch (err) {
+    if (err?.name !== 'AbortError') {
+      interviewUi.rawReply = `**Bağlantı Uyarısı:** ${err?.message || 'Gemini yanıt veremedi.'}`;
+    }
+  } finally {
+    interviewUi.streaming = false;
+    interviewUi.abortCtrl = null;
+    renderInterviewModal();
+  }
+}
+
+function openInterviewModal() {
+  if (state.programs.length < 2) {
+    showToast('AI Tercih Mülakatı için listende en az 2 bölüm olmalı.', 'info');
+    return;
+  }
+  const overlay = document.getElementById('interviewModalOverlay');
+  if (!overlay) return;
+
+  const defaultSel =
+    state.compareCodes.length >= 2
+      ? state.compareCodes.filter((c) => state.programs.some((p) => p.code === c)).slice(0, 4)
+      : state.programs.slice(0, Math.min(3, state.programs.length)).map((p) => p.code);
+
+  interviewUi.selectedCodes = defaultSel;
+  interviewUi.step = 'setup';
+  interviewUi.rawReply = '';
+  interviewUi.applied = false;
+  interviewUi.streaming = false;
+
+  renderInterviewModal();
+  playHapticTick('step');
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+}
+
+function closeInterviewModal() {
+  interviewUi.abortCtrl?.abort();
+  interviewUi.streaming = false;
+  const overlay = document.getElementById('interviewModalOverlay');
   if (!overlay) return;
   overlay.classList.remove('open');
   overlay.setAttribute('aria-hidden', 'true');
@@ -2105,6 +2321,7 @@ async function sendGeminiUserMessage(text, { channelOverride = null } = {}) {
     channelId: channelOverride || chId,
     studyPlan: geminiUi.studyPlan,
     userName: activeProfile?.name || '',
+    topicSummary: summarizeTopicsForAi(state.topicProgress),
   });
 
   let rafPending = false;
@@ -3558,7 +3775,9 @@ function renderPreferencesView() {
           </button>
           <div class="actions-dropdown" id="prefActionsDropdown" role="menu">
             <button class="ctx-item" id="openWizardMenuBtn">${SF.sparkles} Akıllı Tercih Sihirbazı</button>
+            ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openInterviewMenuBtn">${SF.targetBadge} AI Tercih Mülakatı (Kararsızlık Çözücü)</button>` : ''}
             ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openTournamentMenuBtn">${SF.targetBadge} Hangisi Üste? (Turnuva)</button>` : ''}
+            <button class="ctx-item" id="openTopicsMenuBtn">${SF.listBadge} TYT & AYT Konu Takip Haritası</button>
             <button class="ctx-item" id="openCalcMenuBtn">${SF.chartBadge} Net & Sıralama Hesapla</button>
             <button class="ctx-item" id="openStandbyMenuBtn">${SF.clock} StandBy Çalışma & Pomodoro</button>
             <button class="ctx-item" id="openSplitMenuBtn">${SF.listBadge} iPadOS Split View İkili İnceleme</button>
@@ -4088,6 +4307,7 @@ function renderCompareView() {
             ${available.map((p) => `<option value="${escapeHtml(p.code)}">${escapeHtml(p.university)} — ${escapeHtml(p.department)}</option>`).join('')}
           </select>`
         : ''}
+      ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="ai-ink-btn" style="height:32px;padding:0 12px;font-size:12px;" id="cmpOpenInterviewBtn" type="button">AI Tercih Mülakatı</button>` : ''}
       ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="btn btn-soft btn-sm" id="cmpOpenSplitViewBtn" type="button">Split View</button>` : ''}
       ${ui.compareMode === 'programs' && selected.length ? `<button class="btn btn-sm" id="cmpClearBtn">Temizle</button>` : ''}
     </div>
@@ -4875,6 +5095,14 @@ function renderAnalysisView() {
 
   if (ui.analysisSubTab === 'progression') {
     return `${headerHtml}<section class="analysis-grid">${renderProgressionPanel()}</section>`;
+  }
+
+  if (ui.analysisSubTab === 'topics') {
+    return `${headerHtml}<section class="analysis-grid">${renderTopicTrackerViewHtml(state.topicProgress, {
+      examFilter: ui.topicExamFilter,
+      statusFilter: ui.topicStatusFilter,
+      subjectFilter: ui.topicSubjectFilter,
+    })}</section>`;
   }
 
   if (ui.analysisSubTab === 'discover') {
@@ -7325,6 +7553,17 @@ function bindPreferencesEvents() {
     prefDropdown?.classList.remove('open');
     openTournamentModal();
   });
+  document.getElementById('openInterviewMenuBtn')?.addEventListener('click', () => {
+    prefDropdown?.classList.remove('open');
+    openInterviewModal();
+  });
+  document.getElementById('openTopicsMenuBtn')?.addEventListener('click', () => {
+    prefDropdown?.classList.remove('open');
+    ui.region = 'TR';
+    ui.tab = 'analysis';
+    ui.analysisSubTab = 'topics';
+    renderAll();
+  });
   document.getElementById('heroOpenWizardBtn')?.addEventListener('click', () => openWizardModal('balanced'));
   document.getElementById('openCalcMenuBtn')?.addEventListener('click', () => {
     prefDropdown?.classList.remove('open');
@@ -7832,6 +8071,7 @@ function bindCompareEvents() {
   });
 
   document.getElementById('cmpOpenAddBtn')?.addEventListener('click', () => openAddModal());
+  document.getElementById('cmpOpenInterviewBtn')?.addEventListener('click', () => openInterviewModal());
   document.getElementById('cmpOpenSplitViewBtn')?.addEventListener('click', () => openSplitView());
   document.getElementById('cmpClearBtn')?.addEventListener('click', () => {
     state.compareCodes = [];
@@ -7929,6 +8169,81 @@ function bindAnalysisEvents() {
   });
 
   document.getElementById('stressAddSafetyBtn')?.addEventListener('click', () => openWizardModal('safety'));
+
+  // v51: TYT & AYT Konu Takip Haritası bindings
+  document.querySelectorAll('[data-topic-exam]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.topicExamFilter = btn.dataset.topicExam;
+      ui.topicSubjectFilter = 'all';
+      playHapticTick('step');
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-topic-status]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.topicStatusFilter = btn.dataset.topicStatus;
+      playHapticTick('step');
+      renderAll();
+    });
+  });
+
+  document.getElementById('topicSubjectSelect')?.addEventListener('change', (e) => {
+    ui.topicSubjectFilter = e.target.value;
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-topic-cycle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.topicCycle;
+      state.topicProgress = state.topicProgress || {};
+      const cur = Number(state.topicProgress[id]) || 0;
+      state.topicProgress[id] = (cur + 1) % 3;
+      saveState();
+      playHapticTick(state.topicProgress[id] === 2 ? 'commit' : 'step');
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-topic-set]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.topicSet;
+      const val = Number(btn.dataset.topicVal);
+      state.topicProgress = state.topicProgress || {};
+      state.topicProgress[id] = Number(state.topicProgress[id]) === val ? 0 : val;
+      saveState();
+      playHapticTick(state.topicProgress[id] === 2 ? 'commit' : 'step');
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-topic-bulk]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const subj = YKS_TOPICS_CATALOG.find((s) => s.id === btn.dataset.topicBulk);
+      if (!subj) return;
+      state.topicProgress = state.topicProgress || {};
+      const allDone = subj.topics.every((t) => Number(state.topicProgress[t.id]) === 2);
+      const nextVal = allDone ? 0 : 2;
+      subj.topics.forEach((t) => {
+        state.topicProgress[t.id] = nextVal;
+      });
+      saveState();
+      playHapticTick('commit');
+      renderAll();
+      showToast(`${subj.subject}: ${nextVal === 2 ? 'tüm konular tamamlandı!' : 'sıfırlandı.'}`, 'success');
+    });
+  });
+
+  document.getElementById('topicsBuildAiPlanBtn')?.addEventListener('click', () => {
+    openGeminiAssistant({
+      channel: 'strategy',
+      prefill:
+        'Konu Takip Haritamdaki "Tekrar Gerekli" ve yüksek ağırlıklı eksik konulara öncelik vererek bana Pazartesi–Pazar gerçekçi bir haftalık YKS 2027 çalışma programı hazırla ve mutlaka haftalık plana aktarma kartı (`save_study_plan`) ekle.',
+      autoSend: true,
+    });
+  });
 
   document.getElementById('quickExamAddForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -8860,6 +9175,10 @@ async function init() {
   document.getElementById('tournamentModalOverlay')?.addEventListener('click', (e) => {
     if (e.target.id === 'tournamentModalOverlay') closeTournamentModal();
   });
+  document.getElementById('closeInterviewModalBtn')?.addEventListener('click', closeInterviewModal);
+  document.getElementById('interviewModalOverlay')?.addEventListener('click', (e) => {
+    if (e.target.id === 'interviewModalOverlay') closeInterviewModal();
+  });
 
   initPullToRefresh({
     canRefresh: () => ui.region === 'TR' && ui.tab === 'preferences' && !ui.readOnlyShare && !ui.refreshBusy && state.programs.length > 0,
@@ -9081,6 +9400,7 @@ async function init() {
       closeWidgetStudio();
       closeWizardModal();
       closeTournamentModal();
+      closeInterviewModal();
       closeGeminiAssistant();
       if (ui.filterPopoverOpen) {
         ui.filterPopoverOpen = false;

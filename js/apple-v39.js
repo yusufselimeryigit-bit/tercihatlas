@@ -116,6 +116,7 @@ export const ANALYSIS_PILLARS = [
     subs: [
       { key: 'calculator', label: 'Puan Hesapla (16 Ders)' },
       { key: 'progression', label: 'Deneme Gelişimi' },
+      { key: 'topics', label: 'Konu Haritası (TYT/AYT)' },
     ],
   },
   {
