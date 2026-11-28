@@ -183,7 +183,8 @@ import {
   renderAiMarkdown,
   streamGeminiReply,
   renderGeminiSheetHtml,
-} from './gemini-assistant.js?v=42';
+  mountMagicPlaceholder,
+} from './gemini-assistant.js?v=43';
 
 const STATE_KEY = 'tercihatlas_state_v1';
 const SYNC_KEY_STORAGE = 'tercihatlas_sync_key';
@@ -1287,11 +1288,20 @@ const geminiUi = {
   settingsOpen: false,
   workerAiReady: null,
   abortCtrl: null,
+  thinkActive: false,
+  deepSearchActive: false,
+  composerExpanded: false,
+  attachmentName: '',
+  attachmentText: '',
+  speechRec: null,
 };
 
 function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   const drawer = document.getElementById('geminiDrawer');
   if (!drawer) return;
+
+  const prevVal = prefill || drawer.querySelector('#aiComposerInput')?.value || '';
+  if (prefill) geminiUi.composerExpanded = true;
 
   drawer.innerHTML = renderGeminiSheetHtml({
     messages: geminiUi.messages,
@@ -1300,6 +1310,10 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     settingsOpen: geminiUi.settingsOpen,
     workerAiReady: geminiUi.workerAiReady,
     programsCount: state.programs.length,
+    thinkActive: geminiUi.thinkActive,
+    deepSearchActive: geminiUi.deepSearchActive,
+    composerExpanded: geminiUi.composerExpanded || Boolean(prevVal.trim()),
+    attachmentName: geminiUi.attachmentName,
   });
   initSlidingSegmentedControls();
 
@@ -1317,9 +1331,11 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     geminiUi.abortCtrl?.abort();
     geminiUi.streaming = false;
     geminiUi.messages = [];
+    geminiUi.attachmentName = '';
+    geminiUi.attachmentText = '';
     clearChatHistory();
     playHapticTick('step');
-    renderGeminiSheet({ focusInput: true });
+    renderGeminiSheet({ focusInput: false });
     showToast('Sohbet geçmişi temizlendi.');
   });
 
@@ -1373,30 +1389,129 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     renderGeminiSheet({ focusInput: true });
   });
 
+  // Magic AIChatInput capsule physics, cycling blur-stagger placeholder, Think, Deep Search, Attach & Mic
+  const capsule = drawer.querySelector('#aiComposerForm');
   const inp = drawer.querySelector('#aiComposerInput');
+  const phEl = drawer.querySelector('#aiMagicPlaceholder');
+  const phCtrl = mountMagicPlaceholder(capsule, inp, phEl);
+
+  const setExpanded = (flag) => {
+    geminiUi.composerExpanded = flag;
+    capsule?.classList.toggle('expanded', flag || Boolean(inp?.value.trim()));
+    phCtrl?.syncVisibility?.();
+  };
+
   if (inp) {
-    if (prefill) inp.value = prefill;
-    const autoResize = () => {
-      inp.style.height = 'auto';
-      inp.style.height = `${Math.min(130, inp.scrollHeight)}px`;
-    };
-    inp.addEventListener('input', autoResize);
-    autoResize();
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        drawer.querySelector('#aiComposerForm')?.requestSubmit();
-      }
+    if (prevVal) inp.value = prevVal;
+    phCtrl?.syncVisibility?.();
+    inp.addEventListener('focus', () => setExpanded(true));
+    inp.addEventListener('input', () => {
+      if (inp.value.trim()) setExpanded(true);
+      phCtrl?.syncVisibility?.();
     });
     if (focusInput && !geminiUi.streaming) {
       requestAnimationFrame(() => inp.focus());
     }
   }
 
-  drawer.querySelector('#aiComposerForm')?.addEventListener('submit', (e) => {
+  capsule?.addEventListener('click', () => setExpanded(true));
+
+  // Collapse capsule smoothly when clicking outside inside the sheet (if input is empty)
+  drawer.querySelector('#aiMessagesScroll')?.addEventListener('mousedown', () => {
+    if (inp && !inp.value.trim()) setExpanded(false);
+  });
+
+  drawer.querySelector('#aiThinkToggleBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    geminiUi.thinkActive = !geminiUi.thinkActive;
+    e.currentTarget.classList.toggle('active', geminiUi.thinkActive);
+    playHapticTick('step');
+  });
+
+  drawer.querySelector('#aiDeepSearchToggleBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    geminiUi.deepSearchActive = !geminiUi.deepSearchActive;
+    e.currentTarget.classList.toggle('active', geminiUi.deepSearchActive);
+    playHapticTick('step');
+  });
+
+  const attachInput = drawer.querySelector('#aiAttachInput');
+  drawer.querySelector('#aiAttachBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setExpanded(true);
+    attachInput?.click();
+  });
+  attachInput?.addEventListener('change', async () => {
+    const file = attachInput.files?.[0];
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      geminiUi.attachmentName = file.name;
+      geminiUi.attachmentText = txt.slice(0, 5000);
+      playHapticTick('commit');
+      renderGeminiSheet({ focusInput: true });
+      showToast(`"${file.name}" soruna eklendi.`, 'success');
+    } catch {
+      showToast('Dosya okunamadı.', 'error');
+    }
+  });
+  drawer.querySelector('#aiRemoveAttachBtn')?.addEventListener('click', () => {
+    geminiUi.attachmentName = '';
+    geminiUi.attachmentText = '';
+    renderGeminiSheet({ focusInput: true });
+  });
+
+  const micBtn = drawer.querySelector('#aiMicBtn');
+  micBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showToast('Tarayıcın sesli girişi desteklemiyor (Chrome veya Safari kullan).', 'info');
+      return;
+    }
+    if (geminiUi.speechRec) {
+      try { geminiUi.speechRec.stop(); } catch { /* ignore */ }
+      geminiUi.speechRec = null;
+      micBtn.classList.remove('is-recording');
+      return;
+    }
+    setExpanded(true);
+    const rec = new SR();
+    rec.lang = 'tr-TR';
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    geminiUi.speechRec = rec;
+    micBtn.classList.add('is-recording');
+    playHapticTick('commit');
+    rec.onresult = (ev) => {
+      const transcript = Array.from(ev.results).map((r) => r[0]?.transcript || '').join('');
+      if (inp) {
+        inp.value = transcript;
+        phCtrl?.syncVisibility?.();
+      }
+    };
+    rec.onerror = () => {
+      geminiUi.speechRec = null;
+      micBtn.classList.remove('is-recording');
+    };
+    rec.onend = () => {
+      geminiUi.speechRec = null;
+      micBtn.classList.remove('is-recording');
+      inp?.focus();
+    };
+    try {
+      rec.start();
+    } catch {
+      geminiUi.speechRec = null;
+      micBtn.classList.remove('is-recording');
+    }
+  });
+
+  capsule?.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = inp?.value.trim() || '';
     if (!text || geminiUi.streaming) return;
+    inp.value = '';
     sendGeminiUserMessage(text);
   });
 }
@@ -1405,7 +1520,13 @@ async function sendGeminiUserMessage(text) {
   const prompt = String(text || '').trim();
   if (!prompt || geminiUi.streaming) return;
 
-  geminiUi.messages.push({ role: 'user', text: prompt });
+  const fullUserMsg = geminiUi.attachmentText
+    ? `${prompt}\n\n[Ekli dosya: ${geminiUi.attachmentName}]\n${geminiUi.attachmentText}`
+    : prompt;
+  geminiUi.attachmentName = '';
+  geminiUi.attachmentText = '';
+
+  geminiUi.messages.push({ role: 'user', text: fullUserMsg });
   geminiUi.messages.push({ role: 'model', text: '' });
   geminiUi.streaming = true;
   saveChatHistory(geminiUi.messages);
@@ -1446,6 +1567,8 @@ async function sendGeminiUserMessage(text) {
       messages: geminiUi.messages.slice(0, modelIdx),
       systemInstruction,
       model: geminiUi.model,
+      think: geminiUi.thinkActive,
+      deepSearch: geminiUi.deepSearchActive,
       onChunk: (_delta, acc) => updateLiveBubble(acc),
       signal: controller.signal,
     });
@@ -1467,7 +1590,7 @@ async function sendGeminiUserMessage(text) {
     geminiUi.streaming = false;
     geminiUi.abortCtrl = null;
     saveChatHistory(geminiUi.messages);
-    renderGeminiSheet({ focusInput: true });
+    renderGeminiSheet({ focusInput: false });
   }
 }
 
@@ -1476,8 +1599,9 @@ function openGeminiAssistant({ prefill = '', autoSend = false } = {}) {
   if (!overlay) return;
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
+  geminiUi.composerExpanded = Boolean(prefill);
   playHapticTick('step');
-  renderGeminiSheet({ focusInput: !autoSend, prefill });
+  renderGeminiSheet({ focusInput: Boolean(prefill) && !autoSend, prefill });
 
   if (geminiUi.workerAiReady === null && !getStoredGeminiKey()) {
     checkApiHealth()

@@ -109,6 +109,7 @@ export default {
         const requestedModel = String(body.model || 'gemini-3-flash-preview').trim();
         const model = ALLOWED_GEMINI_MODELS.has(requestedModel) ? requestedModel : 'gemini-3-flash-preview';
         const wantStream = body.stream !== false;
+        const deepSearch = Boolean(body.deepSearch);
         const systemInstruction = String(body.systemInstruction || '').slice(0, 18000);
         const rawMessages = Array.isArray(body.messages) ? body.messages.slice(-16) : [];
         const contents = rawMessages
@@ -122,18 +123,24 @@ export default {
           return jsonResponse(request, { error: 'Gönderilecek mesaj boş.' }, 400);
         }
 
-        const payload = {
-          contents,
-          generationConfig: {
-            temperature: 0.65,
-            maxOutputTokens: 2048,
-          },
+        const buildPayload = (useSearchTool) => {
+          const p = {
+            contents,
+            generationConfig: {
+              temperature: body.think ? 0.45 : 0.65,
+              maxOutputTokens: body.think ? 3072 : 2048,
+            },
+          };
+          if (systemInstruction) {
+            p.systemInstruction = { parts: [{ text: systemInstruction }] };
+          }
+          if (useSearchTool) {
+            p.tools = [{ google_search: {} }];
+          }
+          return p;
         };
-        if (systemInstruction) {
-          payload.systemInstruction = { parts: [{ text: systemInstruction }] };
-        }
 
-        const callGemini = async (targetModel) => {
+        const callGemini = async (targetModel, useSearchTool) => {
           const action = wantStream ? 'streamGenerateContent?alt=sse' : 'generateContent';
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:${action}`;
           return fetch(endpoint, {
@@ -142,7 +149,7 @@ export default {
               'Content-Type': 'application/json',
               'x-goog-api-key': apiKey,
             },
-            body: JSON.stringify(payload),
+            body: JSON.stringify(buildPayload(useSearchTool)),
           });
         };
 
@@ -151,7 +158,11 @@ export default {
         let usedModel = model;
         for (const candidate of tryChain) {
           usedModel = candidate;
-          upstream = await callGemini(candidate);
+          upstream = await callGemini(candidate, deepSearch);
+          if (!upstream.ok && deepSearch && upstream.status === 400) {
+            // Gracefully retry without google_search tool if model rejects grounding
+            upstream = await callGemini(candidate, false);
+          }
           if (upstream.ok) break;
           // Retry next fallback only on model-not-found (404) or quota/tier restriction (429)
           if (upstream.status !== 404 && upstream.status !== 429) break;

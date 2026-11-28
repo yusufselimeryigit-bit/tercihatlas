@@ -308,10 +308,16 @@ export async function streamGeminiReply({
   messages,
   systemInstruction,
   model = getStoredGeminiModel(),
+  think = false,
+  deepSearch = false,
   onChunk = () => {},
   signal,
 }) {
   const localKey = getStoredGeminiKey();
+  const effectiveModel = think && model === 'gemini-3-flash-preview' ? 'gemini-3.1-pro-preview' : model;
+  const enhancedSystem = think
+    ? `${systemInstruction}\n\n[DÜŞÜNME MODU AKTİF]: Cevap vermeden önce artıları, eksileri, olasılıkları ve öğrencinin sayısal verilerini adım adım derinlemesine tart; net bir stratejik tavsiye ile bitir.`
+    : systemInstruction;
 
   // Path A: Direct Google Gemini API when user provides their own local BYOK key
   if (localKey) {
@@ -323,27 +329,31 @@ export async function streamGeminiReply({
       }))
       .filter((m) => m.parts[0].text.trim().length > 0);
 
-    const body = {
+    const buildBody = (useSearch) => ({
       contents,
-      generationConfig: { temperature: 0.65, maxOutputTokens: 2048 },
-      ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
-    };
+      generationConfig: { temperature: think ? 0.45 : 0.65, maxOutputTokens: think ? 3072 : 2048 },
+      ...(enhancedSystem ? { systemInstruction: { parts: [{ text: enhancedSystem }] } } : {}),
+      ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
+    });
 
-    const callDirect = async (targetModel) =>
+    const callDirect = async (targetModel, useSearch) =>
       fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(localKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: JSON.stringify(buildBody(useSearch)),
           signal,
         },
       );
 
-    const tryChain = [model, ...(DIRECT_FALLBACK_CHAIN[model] || [])];
+    const tryChain = [effectiveModel, ...(DIRECT_FALLBACK_CHAIN[effectiveModel] || [])];
     let res = null;
     for (const candidate of tryChain) {
-      res = await callDirect(candidate);
+      res = await callDirect(candidate, deepSearch);
+      if (!res.ok && deepSearch && res.status === 400) {
+        res = await callDirect(candidate, false);
+      }
       if (res.ok) break;
       if (res.status !== 404 && res.status !== 429) break;
     }
@@ -369,9 +379,11 @@ export async function streamGeminiReply({
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model,
+      model: effectiveModel,
+      think,
+      deepSearch,
       stream: true,
-      systemInstruction,
+      systemInstruction: enhancedSystem,
       messages: (messages || []).slice(-16).map((m) => ({ role: m.role, text: m.text })),
     }),
     signal,
@@ -390,8 +402,17 @@ export async function streamGeminiReply({
 }
 
 // ============================================================================
-// UI Renderer: Apple Intelligence × Gemini Liquid Glass Assistant Sheet
+// UI Renderer: Apple Intelligence × Gemini Liquid Glass Sheet + AIChatInput
 // ============================================================================
+export const AI_INPUT_PLACEHOLDERS = [
+  'İlk 2 tercihimi 2027 riskine göre kıyasla...',
+  'Hangi dersten +3 net en çok bölüm açar?',
+  'Listemde ölü tercih veya açıkta kalma riski var mı?',
+  'YKS 2027 için 2 haftalık çalışma planı çıkar...',
+  'Mevcut netlerimle hangi üniversiteler açılır?',
+  'Almanya & İtalya başvuruları için yol haritası...',
+];
+
 export function renderGeminiSheetHtml({
   messages = [],
   streaming = false,
@@ -399,6 +420,10 @@ export function renderGeminiSheetHtml({
   settingsOpen = false,
   workerAiReady = null,
   programsCount = 0,
+  thinkActive = false,
+  deepSearchActive = false,
+  composerExpanded = false,
+  attachmentName = '',
 }) {
   const hasLocalKey = Boolean(getStoredGeminiKey());
   const connLabel = hasLocalKey
@@ -511,14 +536,133 @@ export function renderGeminiSheetHtml({
         ${messagesHtml}
       </div>
 
-      <form class="ai-composer" id="aiComposerForm">
-        <textarea id="aiComposerInput" class="ai-composer-input" rows="1" placeholder="Tercihlerin, netlerin veya YKS 2027 hakkında bir şey sor..." ${streaming ? 'disabled' : ''}></textarea>
-        ${streaming
-          ? `<button class="btn btn-sm ai-stop-btn" type="button" id="aiStopBtn">Durdur</button>`
-          : `<button class="btn btn-primary btn-icon ai-send-btn" type="submit" aria-label="Gönder">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
-            </button>`}
-      </form>
+      <div class="ai-magic-dock">
+        ${attachmentName
+          ? `<div class="ai-attach-pill">
+              <span>📎 ${escapeHtml(attachmentName)}</span>
+              <button type="button" id="aiRemoveAttachBtn" aria-label="Dosyayı kaldır">×</button>
+            </div>`
+          : ''}
+        <form class="ai-magic-capsule ${composerExpanded ? 'expanded' : ''}" id="aiComposerForm">
+          <div class="ai-magic-row">
+            <button class="ai-magic-icon-btn" type="button" id="aiAttachBtn" title="Metin veya not dosyası ekle" aria-label="Dosya ekle">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <input type="file" id="aiAttachInput" accept=".txt,.md,.csv,.json" style="display:none;" />
+
+            <div class="ai-magic-input-wrap">
+              <input
+                type="text"
+                id="aiComposerInput"
+                class="ai-magic-input"
+                autocomplete="off"
+                aria-label="Gemini'ye soru sor"
+                ${streaming ? 'disabled' : ''}
+              />
+              <div class="ai-magic-placeholder" id="aiMagicPlaceholder" aria-hidden="true"></div>
+            </div>
+
+            <button class="ai-magic-icon-btn" type="button" id="aiMicBtn" title="Sesli soru sor (Türkçe)" aria-label="Sesli giriş">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            </button>
+
+            ${streaming
+              ? `<button class="ai-magic-send-btn is-stop" type="button" id="aiStopBtn" title="Durdur" aria-label="Yanıtı durdur">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>
+                </button>`
+              : `<button class="ai-magic-send-btn" type="submit" title="Gönder" aria-label="Gönder">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                </button>`}
+          </div>
+
+          <div class="ai-magic-controls">
+            <button class="ai-toggle-pill ai-think-pill ${thinkActive ? 'active' : ''}" type="button" id="aiThinkToggleBtn" title="Derin Düşünme Modu (3.1 Pro)">
+              <svg class="ai-bulb-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+              <span>Think</span>
+            </button>
+
+            <button class="ai-toggle-pill ai-deep-pill ${deepSearchActive ? 'active' : ''}" type="button" id="aiDeepSearchToggleBtn" title="Canlı Web Arama (Google Search Grounding)">
+              <span class="ai-deep-globe">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+              </span>
+              <span class="ai-deep-label">Deep Search</span>
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   `;
+}
+
+// Animated Blur-Stagger Placeholder Controller (1:1 port of motion letterVariants)
+let activePlaceholderCleanup = null;
+
+export function mountMagicPlaceholder(capsuleEl, inputEl, placeholderEl) {
+  if (typeof activePlaceholderCleanup === 'function') {
+    activePlaceholderCleanup();
+    activePlaceholderCleanup = null;
+  }
+  if (!capsuleEl || !inputEl || !placeholderEl) return () => {};
+
+  let idx = 0;
+  let timer = null;
+  let exitTimer = null;
+  let destroyed = false;
+
+  const isCollapsedEmpty = () => !capsuleEl.classList.contains('expanded') && !inputEl.value.trim();
+
+  const renderPhrase = (text, exiting = false) => {
+    placeholderEl.innerHTML = '';
+    const span = document.createElement('span');
+    span.className = `ai-ph-line ${exiting ? 'is-exit' : 'is-enter'}`;
+    const chars = Array.from(text);
+    chars.forEach((ch, i) => {
+      const c = document.createElement('span');
+      c.className = 'ai-ph-char';
+      const delayMs = exiting ? (chars.length - 1 - i) * 14 : i * 24;
+      c.style.animationDelay = `${delayMs}ms`;
+      c.textContent = ch === ' ' ? '\u00A0' : ch;
+      span.appendChild(c);
+    });
+    placeholderEl.appendChild(span);
+  };
+
+  const syncVisibility = () => {
+    const show = isCollapsedEmpty();
+    placeholderEl.classList.toggle('is-hidden', !show);
+    if (show && !placeholderEl.childElementCount) {
+      renderPhrase(AI_INPUT_PLACEHOLDERS[idx], false);
+    }
+  };
+
+  const scheduleCycle = () => {
+    clearTimeout(timer);
+    clearTimeout(exitTimer);
+    if (destroyed) return;
+    timer = setTimeout(() => {
+      if (destroyed) return;
+      if (!isCollapsedEmpty()) {
+        scheduleCycle();
+        return;
+      }
+      renderPhrase(AI_INPUT_PLACEHOLDERS[idx], true);
+      exitTimer = setTimeout(() => {
+        if (destroyed) return;
+        idx = (idx + 1) % AI_INPUT_PLACEHOLDERS.length;
+        if (isCollapsedEmpty()) renderPhrase(AI_INPUT_PLACEHOLDERS[idx], false);
+        scheduleCycle();
+      }, 420);
+    }, 3100);
+  };
+
+  syncVisibility();
+  scheduleCycle();
+
+  const cleanup = () => {
+    destroyed = true;
+    clearTimeout(timer);
+    clearTimeout(exitTimer);
+  };
+  activePlaceholderCleanup = cleanup;
+  return { syncVisibility, cleanup };
 }
