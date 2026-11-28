@@ -183,7 +183,7 @@ import {
   renderAiMarkdown,
   streamGeminiReply,
   renderGeminiSheetHtml,
-} from './gemini-assistant.js?v=41';
+} from './gemini-assistant.js?v=42';
 
 const STATE_KEY = 'tercihatlas_state_v1';
 const SYNC_KEY_STORAGE = 'tercihatlas_sync_key';

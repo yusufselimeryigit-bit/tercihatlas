@@ -4,10 +4,21 @@ const CACHE_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 const MAX_SYNC_BYTES = 1024 * 1024 * 2; // 2 MB guard
 const MAX_AI_BODY_BYTES = 64 * 1024; // 64 KB guard for AI prompts
 const ALLOWED_GEMINI_MODELS = new Set([
+  'gemini-3-flash-preview',
+  'gemini-3.1-pro-preview',
+  'gemini-3-pro-preview',
   'gemini-2.5-flash',
   'gemini-2.5-pro',
   'gemini-2.0-flash',
 ]);
+
+const MODEL_FALLBACK_CHAIN = {
+  'gemini-3.1-pro-preview': ['gemini-3-pro-preview', 'gemini-3-flash-preview', 'gemini-2.5-flash'],
+  'gemini-3-pro-preview': ['gemini-3-flash-preview', 'gemini-2.5-flash'],
+  'gemini-3-flash-preview': ['gemini-2.5-flash'],
+  'gemini-2.5-pro': ['gemini-2.5-flash'],
+  'gemini-2.5-flash': ['gemini-2.0-flash'],
+};
 
 function corsHeaders(request) {
   const origin = request.headers.get('Origin') || '*';
@@ -95,8 +106,8 @@ export default {
           return jsonResponse(request, { error: 'Geçersiz JSON verisi.' }, 400);
         }
 
-        const requestedModel = String(body.model || 'gemini-2.5-flash').trim();
-        const model = ALLOWED_GEMINI_MODELS.has(requestedModel) ? requestedModel : 'gemini-2.5-flash';
+        const requestedModel = String(body.model || 'gemini-3-flash-preview').trim();
+        const model = ALLOWED_GEMINI_MODELS.has(requestedModel) ? requestedModel : 'gemini-3-flash-preview';
         const wantStream = body.stream !== false;
         const systemInstruction = String(body.systemInstruction || '').slice(0, 18000);
         const rawMessages = Array.isArray(body.messages) ? body.messages.slice(-16) : [];
@@ -135,9 +146,15 @@ export default {
           });
         };
 
-        let upstream = await callGemini(model);
-        if (upstream.status === 404 && model !== 'gemini-2.0-flash') {
-          upstream = await callGemini('gemini-2.0-flash');
+        const tryChain = [model, ...(MODEL_FALLBACK_CHAIN[model] || [])];
+        let upstream = null;
+        let usedModel = model;
+        for (const candidate of tryChain) {
+          usedModel = candidate;
+          upstream = await callGemini(candidate);
+          if (upstream.ok) break;
+          // Retry next fallback only on model-not-found (404) or quota/tier restriction (429)
+          if (upstream.status !== 404 && upstream.status !== 429) break;
         }
 
         if (!upstream.ok) {
@@ -166,7 +183,7 @@ export default {
         const data = await upstream.json();
         const replyText =
           data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-        return jsonResponse(request, { ok: true, text: replyText, model });
+        return jsonResponse(request, { ok: true, text: replyText, model: usedModel });
       }
 
       // 2. Live YÖK Atlas natural-language & filtered search

@@ -14,9 +14,16 @@ const GEMINI_CHAT_STORAGE = 'tercihatlas_gemini_chat_v1';
 const GEMINI_MODEL_STORAGE = 'tercihatlas_gemini_model_v1';
 
 export const GEMINI_MODELS = [
-  { id: 'gemini-2.5-flash', label: '2.5 Flash', desc: 'Hızlı & Günlük' },
-  { id: 'gemini-2.5-pro', label: '2.5 Pro', desc: 'Derin Strateji' },
+  { id: 'gemini-3-flash-preview', label: '3 Flash', desc: 'Yeni Nesil · Hızlı & Ücretsiz' },
+  { id: 'gemini-3.1-pro-preview', label: '3.1 Pro', desc: 'Derin Akıl Yürütme' },
+  { id: 'gemini-2.5-flash', label: '2.5 Flash', desc: 'Kararlı & Yüksek Kota' },
 ];
+
+const DIRECT_FALLBACK_CHAIN = {
+  'gemini-3.1-pro-preview': ['gemini-3-pro-preview', 'gemini-3-flash-preview', 'gemini-2.5-flash'],
+  'gemini-3-flash-preview': ['gemini-2.5-flash'],
+  'gemini-2.5-flash': ['gemini-2.0-flash'],
+};
 
 export function getStoredGeminiKey() {
   try {
@@ -44,11 +51,11 @@ export function getStoredGeminiModel() {
   } catch {
     /* ignore */
   }
-  return 'gemini-2.5-flash';
+  return 'gemini-3-flash-preview';
 }
 
 export function setStoredGeminiModel(modelId) {
-  const valid = GEMINI_MODELS.some((m) => m.id === modelId) ? modelId : 'gemini-2.5-flash';
+  const valid = GEMINI_MODELS.some((m) => m.id === modelId) ? modelId : 'gemini-3-flash-preview';
   try {
     localStorage.setItem(GEMINI_MODEL_STORAGE, valid);
   } catch {
@@ -333,9 +340,12 @@ export async function streamGeminiReply({
         },
       );
 
-    let res = await callDirect(model);
-    if (res.status === 404 && model !== 'gemini-2.0-flash') {
-      res = await callDirect('gemini-2.0-flash');
+    const tryChain = [model, ...(DIRECT_FALLBACK_CHAIN[model] || [])];
+    let res = null;
+    for (const candidate of tryChain) {
+      res = await callDirect(candidate);
+      if (res.ok) break;
+      if (res.status !== 404 && res.status !== 429) break;
     }
     if (!res.ok) {
       const errJson = await res.json().catch(() => null);
