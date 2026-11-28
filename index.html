@@ -54,15 +54,7 @@
           <img src="icon-192.png?v=44" alt="" class="ai-logo-mark ai-logo-sm" aria-hidden="true" />
           <span class="sync-label">Gemini AI</span>
         </button>
-        <button type="button" class="glass-icon-btn" id="openMyNetsBtn" title="Netlerim & Dershane PDF Yükle">
-          <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16"/><path d="M7 15V9"/><path d="M12 15V5"/><path d="M17 15v-3"/></svg>
-          <span class="sync-label">Netlerim</span>
-        </button>
-        <button type="button" class="glass-icon-btn" id="openSyncBtn" title="Firebase Canlı Eşitleme ve Yedekleme">
-          <span class="status-dot" id="syncDot"></span>
-          <span class="sync-label" id="syncLabel">Firebase</span>
-        </button>
-        <button type="button" class="glass-icon-btn circle" id="themeToggleBtn" title="Görünüm, Tema ve Vurgu Rengi" aria-label="Görünüm Ayarları">
+        <button type="button" class="glass-icon-btn circle" id="themeToggleBtn" title="Ayarlar, Görünüm, Netlerim ve Bulut" aria-label="Ayarlar ve Görünüm">
           <svg id="themeIcon" class="sf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></svg>
         </button>
         <button type="button" class="btn btn-primary btn-primary-nav" id="openAddBtn" title="Spotlight Arama ve Bölüm Ekle (⌘K)">
@@ -282,7 +274,15 @@
         <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-focus-pick="on">Açık</button>
       </div>
     </div>
-    <div class="ap-section" style="padding-top:4px;border-top:0.5px solid var(--separator-subtle);">
+    <div class="ap-section" style="padding-top:6px;border-top:0.5px solid var(--separator-subtle);display:flex;flex-direction:column;gap:6px;">
+      <button class="btn btn-sm" type="button" id="openMyNetsBtn" style="width:100%;justify-content:flex-start;">
+        <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16"/><path d="M7 15V9"/><path d="M12 15V5"/><path d="M17 15v-3"/></svg>
+        <span>Netlerim &amp; PDF Karne</span>
+      </button>
+      <button class="btn btn-sm" type="button" id="openSyncBtn" style="width:100%;justify-content:flex-start;">
+        <span class="status-dot" id="syncDot"></span>
+        <span id="syncLabel">Firebase Canlı</span>
+      </button>
       <button class="btn btn-soft btn-sm" type="button" id="openWidgetStudioPopoverBtn" style="width:100%;">Ana Ekran Widget'larını Özelleştir</button>
     </div>
   </div>
@@ -443,6 +443,6 @@
   <!-- Floating Pill Toasts -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script type="module" src="js/app.js?v=47"></script>
+  <script type="module" src="js/app.js?v=48"></script>
 </body>
 </html>

@@ -8934,7 +8934,10 @@ async function init() {
     if (e.target.id === 'geminiOverlay') closeGeminiAssistant();
   });
 
-  document.getElementById('openMyNetsBtn')?.addEventListener('click', openMyNetsModal);
+  document.getElementById('openMyNetsBtn')?.addEventListener('click', () => {
+    closeAppearancePopover();
+    openMyNetsModal();
+  });
   document.getElementById('closeMyNetsBtn')?.addEventListener('click', closeMyNetsModal);
   document.getElementById('myNetsModalOverlay')?.addEventListener('click', (e) => {
     if (e.target.id === 'myNetsModalOverlay') closeMyNetsModal();
@@ -8960,7 +8963,10 @@ async function init() {
     if (e.target.id === 'shortcutsModalOverlay') closeShortcutsModal();
   });
 
-  document.getElementById('openSyncBtn')?.addEventListener('click', openSyncModal);
+  document.getElementById('openSyncBtn')?.addEventListener('click', () => {
+    closeAppearancePopover();
+    openSyncModal();
+  });
   document.getElementById('closeSyncModalBtn')?.addEventListener('click', closeSyncModal);
   document.getElementById('syncModalOverlay')?.addEventListener('click', (e) => {
     if (e.target.id === 'syncModalOverlay') closeSyncModal();
