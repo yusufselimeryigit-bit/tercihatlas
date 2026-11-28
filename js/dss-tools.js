@@ -7,7 +7,7 @@
  *  - Resmi ÖSYM AİS Formatında PDF / Yazdır & Tablo Kopyalama
  */
 
-import { escapeHtml, formatRank, RISK_META } from './utils.js';
+import { escapeHtml, formatRank, RISK_META } from './utils.js?v=40';
 
 // ============================================================================
 // 1. ÖSYM Özel Koşul (Bk. Kodu) Sade Türkçe Tercümanı

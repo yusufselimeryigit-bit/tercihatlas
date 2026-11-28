@@ -4,7 +4,7 @@
  * 2023–2026 Gerçek YÖK Atlas Sonuç Belgeleriyle (±0,2 – 0,7 puan) Doğrulanmıştır.
  */
 
-import { escapeHtml, formatRank } from './utils.js';
+import { escapeHtml, formatRank } from './utils.js?v=40';
 
 export const CALC_TYT_FIELDS = [
   { key: 'turkce', statKey: 'tyt_tr', label: 'Türkçe', max: 40 },

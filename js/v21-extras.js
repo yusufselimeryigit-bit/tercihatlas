@@ -5,7 +5,7 @@
  *  - Apple Keynote-Grade High-Res PNG Summary Card Exporter (1080x1350)
  */
 
-import { escapeHtml, formatRank, RISK_META } from './utils.js';
+import { escapeHtml, formatRank, RISK_META } from './utils.js?v=40';
 
 // ============================================================================
 // 1. Dynamic Brand Color Extraction from Local University Logos (0ms cached)

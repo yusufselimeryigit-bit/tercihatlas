@@ -6,9 +6,9 @@
  * 4. Apple Live Activity Target & Next-Unlock Strip
  */
 
-import { escapeHtml, formatRank, RISK_META, getUniInitials } from './utils.js?v=26';
-import { getLogoUrl } from './api.js?v=26';
-import { playHapticTick } from './apple-craft.js?v=34';
+import { escapeHtml, formatRank, RISK_META, getUniInitials } from './utils.js?v=40';
+import { getLogoUrl } from './api.js?v=40';
+import { playHapticTick } from './apple-craft.js?v=40';
 
 // ============================================================================
 // Feature 6: Apple Live Activity Strip (YKS 2027 Countdown + Next Unlock Goal)

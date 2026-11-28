@@ -18,6 +18,11 @@
   --surface-hover: #FCFCFE;
   --bg-elevated: #FFFFFF;
 
+  /* Authentic Apple System Fills (Light Mode) */
+  --fill-secondary: rgba(120, 120, 128, 0.20);
+  --fill-tertiary: rgba(118, 118, 128, 0.12);
+  --fill-quaternary: rgba(116, 116, 128, 0.075);
+
   /* Liquid Glass Surfaces */
   --glass: rgba(255, 255, 255, 0.72);
   --glass-strong: rgba(255, 255, 255, 0.86);
@@ -68,6 +73,7 @@
   --r-pill: 999px;
 
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1);
   --ease: 220ms var(--spring);
 }
 
@@ -80,6 +86,11 @@
   --surface-secondary: #2C2C2E;
   --surface-hover: #242427;
   --bg-elevated: #1C1C1E;
+
+  /* Authentic Apple System Fills (OLED Dark Mode) */
+  --fill-secondary: rgba(120, 120, 128, 0.36);
+  --fill-tertiary: rgba(118, 118, 128, 0.24);
+  --fill-quaternary: rgba(116, 116, 128, 0.16);
 
   --glass: rgba(28, 28, 32, 0.72);
   --glass-strong: rgba(28, 28, 32, 0.88);
@@ -10651,8 +10662,8 @@ body.presentation-mode .ai-doctor-card {
   display: none !important;
 }
 
-/* 2. Live #1 University Adaptive Mesh Gradient */
-[data-ambient-uni="1"] body::before {
+/* 2. Live #1 University Adaptive Mesh Gradient (yields cleanly to Aurora & Kontrast atmospheres) */
+[data-ambient-uni="1"]:not([data-surface="aurora"]):not([data-surface="contrast"]) body::before {
   background:
     radial-gradient(64% 44% at 18% 0%, rgba(var(--ambient-uni-rgb, 0, 113, 227), 0.14) 0%, transparent 72%),
     radial-gradient(54% 40% at 84% 4%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 72%),
@@ -10660,7 +10671,7 @@ body.presentation-mode .ai-doctor-card {
   transition: background 700ms ease;
 }
 
-[data-theme="dark"][data-ambient-uni="1"] body::before {
+[data-theme="dark"][data-ambient-uni="1"]:not([data-surface="aurora"]):not([data-surface="contrast"]) body::before {
   background:
     radial-gradient(68% 48% at 18% 0%, rgba(var(--ambient-uni-rgb, 10, 132, 255), 0.24) 0%, transparent 74%),
     radial-gradient(54% 42% at 86% 6%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 74%);
@@ -12246,5 +12257,132 @@ body.presentation-mode .ai-doctor-card {
   .quick-exam-form .btn {
     flex: 1 1 110px;
     width: auto !important;
+  }
+}
+
+/* ==========================================================================
+   v40 — Apple HIG Polish, OLED Dark Precision, Scroll Lock & Accessibility
+   ========================================================================== */
+
+/* 1. Background Scroll Lock while Modals, Drawer or StandBy are open */
+body.overlay-scroll-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* 2. Toast Layering Fix: Dynamic Island & Pomodoro Toasts always above StandBy (120) & Dialogs (130) */
+.toast-container {
+  z-index: 145;
+}
+
+/* 3. Authentic Apple Keyboard Accessibility Focus Ring (zero mouse ring) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 4. Expanded 3x2 Bento Control Center Grid (6 Signature Tools in Same Footprint) */
+.bento-cc-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.bento-cc-grid .cc-btn {
+  height: 34px;
+  padding: 0 7px;
+  gap: 5px;
+  font-size: 11.5px;
+  border-radius: 12px;
+}
+
+.bento-cc-grid .cc-ico {
+  width: 21px;
+  height: 21px;
+  border-radius: 7px;
+}
+
+.cc-ico-green { background: linear-gradient(180deg, #34C759, #1E8E3E); }
+.cc-ico-indigo { background: linear-gradient(180deg, #5E5CE6, #4340C9); }
+
+/* Tercih Doktoru Smooth Chevron State */
+.ai-doctor-card:not(.collapsed) .ai-chevron {
+  transform: rotate(180deg);
+}
+
+.ai-doctor-card.collapsed {
+  padding: 10px 14px;
+}
+
+/* 5. OLED Dark Mode Precision Overrides for v36-v39 Glass Surfaces */
+[data-theme="dark"] .filter-popover,
+[data-theme="dark"] .stage-shell,
+[data-theme="dark"] .split-modal-shell,
+[data-theme="dark"] .focus-exit-pill,
+[data-theme="dark"] .pull-refresh-pill {
+  box-shadow:
+    0 28px 68px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.16),
+    0 0 0 0.75px rgba(255, 255, 255, 0.13);
+}
+
+[data-theme="dark"] .bento-tile,
+[data-theme="dark"] .md-sidebar,
+[data-theme="dark"] .md-inspector {
+  background: var(--surface);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+[data-theme="dark"] .ai-doctor-card {
+  background: linear-gradient(180deg, rgba(30, 30, 36, 0.96) 0%, rgba(24, 24, 29, 0.96) 100%);
+  box-shadow:
+    0 16px 40px -10px rgba(0, 0, 0, 0.65),
+    0 0 24px -8px rgba(175, 82, 222, 0.22);
+}
+
+[data-theme="dark"] .stress-card,
+[data-theme="dark"] .tour-choice-card {
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+[data-theme="dark"] .stage-uni-sq,
+[data-theme="dark"] .md-row-sq,
+[data-theme="dark"] .stress-sq,
+[data-theme="dark"] .cmp-dock-sq {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.36);
+}
+
+/* 6. Mobile First-Screen Compactness (<= 760px) */
+@media (max-width: 1040px) {
+  .bento-cc-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .bento-tile {
+    padding: 11px 12px;
+    border-radius: 18px;
+    gap: 8px;
+  }
+
+  .bento-port-big {
+    font-size: 22px;
+  }
+
+  .bento-cc-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .bento-cc-grid .cc-btn {
+    height: 32px;
+    font-size: 11px;
+    padding: 0 6px;
   }
 }

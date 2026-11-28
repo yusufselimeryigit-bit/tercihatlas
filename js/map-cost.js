@@ -3,7 +3,7 @@
  * 4-Year Cost Calculator (TR + DE/IT) & YKS 2027 Timeline (.ics Export)
  */
 
-import { escapeHtml, formatRank, formatCurrency } from './utils.js';
+import { escapeHtml, formatRank, formatCurrency } from './utils.js?v=40';
 
 // Normalized coordinates on viewBox="0 0 1000 440" covering Turkey (lon 25.8..44.8, lat 35.8..42.2)
 const CITY_COORDS = {

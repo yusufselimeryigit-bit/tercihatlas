@@ -3,7 +3,7 @@
  * Spring-physics magnifying glass droplet, evenodd clip-path silhouette cutout,
  * velocity stretch/squash, rubber-band overscroll & symmetric chromatic rim.
  */
-import { playHapticTick } from './apple-craft.js?v=34';
+import { playHapticTick } from './apple-craft.js?v=40';
 
 export const LG_ICONS = {
   preferences: `<svg viewBox="0 0 24 24" class="lg-icon" fill="currentColor" aria-hidden="true">

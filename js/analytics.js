@@ -10,12 +10,12 @@ import {
   RISK_META,
   TYT_FIELDS,
   getAytFieldsForScoreType,
-} from './utils.js';
+} from './utils.js?v=40';
 import {
   computeOsymStandardRawScore,
   interpolateRankLinear,
   YKS_RANK_TABLES,
-} from './yks-calculator.js?v=28';
+} from './yks-calculator.js?v=40';
 
 /**
  * Computes a realistic 2027 rank projection range & quota change warning

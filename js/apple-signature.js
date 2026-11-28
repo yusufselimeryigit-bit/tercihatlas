@@ -7,9 +7,9 @@
  * 5. Undo Stack Manager for Dynamic Island ⌘Z
  */
 
-import { escapeHtml, formatRank, formatNet, RISK_META, getUniInitials } from './utils.js?v=26';
-import { getLogoUrl } from './api.js?v=26';
-import { renderSparkline } from './charts.js?v=30';
+import { escapeHtml, formatRank, formatNet, RISK_META, getUniInitials } from './utils.js?v=40';
+import { getLogoUrl } from './api.js?v=40';
+import { renderSparkline } from './charts.js?v=40';
 
 // ============================================================================
 // Feature 6: Apple Focus Mode Persistence

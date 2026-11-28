@@ -13,7 +13,7 @@ import {
   getAytFieldsForScoreType,
   generateSyncKey,
   exportProgramsToCsv,
-} from './utils.js?v=26';
+} from './utils.js?v=40';
 import {
   getApiBase,
   setCustomApiBase,
@@ -25,14 +25,14 @@ import {
   searchProgramsFromApi,
   createShareSnapshot,
   fetchShareSnapshot,
-} from './api.js?v=26';
+} from './api.js?v=40';
 import {
   getFirebaseRoom,
   setFirebaseRoom,
   pushStateToFirebase,
   pullStateOnceFromFirebase,
   startFirebaseLiveSync,
-} from './firebase-sync.js?v=26';
+} from './firebase-sync.js?v=40';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -41,7 +41,7 @@ import {
   renderMiniNetSparkline,
   renderAppleActivityRings,
   renderCompareRadarChart,
-} from './charts.js?v=38';
+} from './charts.js?v=40';
 import {
   compute2027Projection,
   compareWithMyNets,
@@ -60,22 +60,22 @@ import {
   auditPreferenceOrder,
   SUBJECT_BOOST_PRESETS,
   simulateSubjectNetBoost,
-} from './analytics.js?v=28';
-import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=33';
-import { parseExamPdfFile } from './pdf-parser.js?v=26';
+} from './analytics.js?v=40';
+import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=40';
+import { parseExamPdfFile } from './pdf-parser.js?v=40';
 import {
   renderTurkeyCampusMap,
   renderCostCalculator,
   renderTimelineView,
   downloadTimelineIcs,
-} from './map-cost.js?v=30';
-import { findSimilarProgramsInCatalog, findGapFillersInCatalog, lookupProgramInCatalog } from './catalog.js?v=26';
+} from './map-cost.js?v=40';
+import { findSimilarProgramsInCatalog, findGapFillersInCatalog, lookupProgramInCatalog } from './catalog.js?v=40';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
   renderRoadmapPanelHtml,
   exportSummaryPngCard,
-} from './v21-extras.js?v=26';
+} from './v21-extras.js?v=40';
 import {
   DEFAULT_YKS_CALC_INPUT,
   CALC_TYT_FIELDS,
@@ -87,7 +87,7 @@ import {
   buildCalcInputFromMyNets,
   renderYksCalculatorPanel,
   renderYksResultsBlockHtml,
-} from './yks-calculator.js?v=39';
+} from './yks-calculator.js?v=40';
 import {
   translateBkCondition,
   deriveProgramBkTags,
@@ -100,8 +100,8 @@ import {
   decodeListFromShareParam,
   buildOsymOfficialTableText,
   openOfficialOsymPrintWindow,
-} from './dss-tools.js?v=26';
-import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=34';
+} from './dss-tools.js?v=40';
+import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=40';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -110,7 +110,7 @@ import {
   enhanceLiquidGlassSliders,
   initDesktopGlassPhysics,
   triggerCelebrationSpark,
-} from './apple-craft.js?v=34';
+} from './apple-craft.js?v=40';
 import {
   isLiveActivityEnabled,
   setLiveActivityEnabled,
@@ -121,7 +121,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=39';
+} from './v35-features.js?v=40';
 import {
   isFocusModeEnabled,
   setFocusModeEnabled,
@@ -130,10 +130,9 @@ import {
   renderQuickLookHtml,
   renderCompareDockHtml,
   initScrollEdgeFades,
-} from './apple-signature.js?v=36';
+} from './apple-signature.js?v=40';
 import {
   computeActivityRings,
-  renderActivityRingsCard,
   createStandbyController,
   renderStageManagerHtml,
   renderSplitViewHtml,
@@ -142,7 +141,7 @@ import {
   initPullToRefresh,
   bindSwipeActions,
   closeActiveSwipe,
-} from './apple-os-suite.js?v=37';
+} from './apple-os-suite.js?v=40';
 import {
   DEFAULT_WIDGET_PREFS,
   loadWidgetPrefs,
@@ -157,7 +156,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=38';
+} from './apple-redesign.js?v=40';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -171,7 +170,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=39';
+} from './apple-v39.js?v=40';
 
 const STATE_KEY = 'tercihatlas_state_v1';
 const SYNC_KEY_STORAGE = 'tercihatlas_sync_key';
@@ -295,7 +294,7 @@ const ui = {
   splitLeftCode: null,
   splitRightCode: null,
   widgetPrefs: loadWidgetPrefs(),
-  aiDoctorCollapsed: false,
+  aiDoctorCollapsed: typeof window !== 'undefined' && window.innerWidth <= 760,
   masterDetailCode: null,
   discover: {
     q: 'Bilgisayar',
@@ -2576,66 +2575,6 @@ function renderScenarioBar() {
   </div>`;
 }
 
-function renderKpiStrip() {
-  const total = state.programs.length;
-  const hayal = state.programs.filter((p) => p.risk === 'hayal').length;
-  const hedef = state.programs.filter((p) => p.risk === 'hedef').length;
-  const guvenli = state.programs.filter((p) => p.risk === 'guvenli').length;
-  const pct = (n) => (total ? (n / total) * 100 : 0);
-
-  const validRanks = state.programs.map((p) => p.latestRank).filter((r) => r && r > 0);
-  const bestRank = validRanks.length ? Math.min(...validRanks) : null;
-  const worstRank = validRanks.length ? Math.max(...validRanks) : null;
-
-  return `<section class="kpi-strip" aria-label="Tercih özeti">
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <span class="kpi-label"><span class="sf-badge sf-badge-blue">${SF.listBadge}</span>Tercih Sayısı</span>
-        <span style="font-size:11.5px;color:var(--text-tertiary);font-weight:500;">24 Hak</span>
-      </div>
-      <div class="kpi-value tabular">${total}<span style="font-size:15px;font-weight:500;color:var(--text-tertiary)">/ 24</span></div>
-      <div class="kpi-sub">${total === 0 ? 'İlk bölümünü ekle' : `${Math.max(0, 24 - total)} boş kontenjan kaldı`}</div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <span class="kpi-label"><span class="sf-badge sf-badge-rose">${SF.pieBadge}</span>Risk Dengesi</span>
-      </div>
-      <div class="apple-stack-bar" aria-label="Risk dağılım çubuğu">
-        ${hayal ? `<div class="apple-stack-seg" style="width:${pct(hayal)}%;background:var(--rose)"></div>` : ''}
-        ${hedef ? `<div class="apple-stack-seg" style="width:${pct(hedef)}%;background:var(--accent)"></div>` : ''}
-        ${guvenli ? `<div class="apple-stack-seg" style="width:${pct(guvenli)}%;background:var(--green-bright)"></div>` : ''}
-      </div>
-      <div class="risk-legend tabular">
-        <span class="risk-legend-item"><span class="dot" style="background:var(--rose)"></span>${hayal} Hayal</span>
-        <span class="risk-legend-item"><span class="dot" style="background:var(--accent)"></span>${hedef} Hedef</span>
-        <span class="risk-legend-item"><span class="dot" style="background:var(--green-bright)"></span>${guvenli} Güvenli</span>
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <span class="kpi-label"><span class="sf-badge sf-badge-green">${SF.chartBadge}</span>Sıralama Bandı</span>
-      </div>
-      <div class="kpi-value kpi-band-val tabular">
-        ${bestRank ? `${formatRank(bestRank)} – ${formatRank(worstRank)}` : '—'}
-      </div>
-      <div class="kpi-sub">${validRanks.length ? `${validRanks.length} programın son taban sırası` : 'Bölüm ekleyince hesaplanır'}</div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <span class="kpi-label"><span class="sf-badge sf-badge-amber">${SF.targetBadge}</span>Hedef Sıralaman</span>
-      </div>
-      <div>
-        <input id="targetRankInput" class="target-rank-input tabular" type="number" min="1" max="3000000" step="500"
-          value="${state.targetRank || ''}" placeholder="15000" aria-label="Hedef sıralama" ${ui.readOnlyShare ? 'disabled' : ''} />
-      </div>
-      <div class="kpi-sub">Otomatik Hayal / Hedef / Güvenli etiketi</div>
-    </div>
-  </section>`;
-}
-
 function renderPreferencesView() {
   const scoreTypes = [...new Set(state.programs.map((p) => p.scoreType).filter(Boolean))];
   const filtered = getFilteredPrograms();
@@ -2732,7 +2671,8 @@ function renderPreferencesView() {
   const aiDoctorHtml = intelData ? renderIntelligenceDoctorHtml(intelData, { collapsed: ui.aiDoctorCollapsed }) : '';
 
   if (state.programs.length === 0) {
-    return `${headerHtml}${diffBannerHtml}${scenarioHtml}${bentoHtml}
+    const showScBar = state.scenarios.length > 1 ? scenarioHtml : '';
+    return `${headerHtml}${diffBannerHtml}${showScBar}
     <section class="apple-hero">
       <div class="apple-hero-content">
         <img src="icon-192.png?v=13" alt="TercihAtlas" class="apple-hero-icon" />
@@ -6434,14 +6374,25 @@ function bindPreferencesEvents() {
     ui.analysisSubTab = 'calculator';
     renderAll();
   });
+  document.getElementById('bentoOpenWizardBtn')?.addEventListener('click', () => openWizardModal('balanced'));
+  document.getElementById('bentoOpenTourBtn')?.addEventListener('click', openTournamentModal);
   document.getElementById('bentoOpenWalletBtn')?.addEventListener('click', openWalletCardModal);
   document.getElementById('bentoOpenStageBtn')?.addEventListener('click', openStageManager);
   document.getElementById('openWidgetStudioBtn')?.addEventListener('click', openWidgetStudio);
 
-  document.getElementById('aiDoctorToggle')?.addEventListener('click', () => {
+  const aiToggleEl = document.getElementById('aiDoctorToggle');
+  aiToggleEl?.addEventListener('click', () => {
     ui.aiDoctorCollapsed = !ui.aiDoctorCollapsed;
     playHapticTick('step');
     renderAll();
+  });
+  aiToggleEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      ui.aiDoctorCollapsed = !ui.aiDoctorCollapsed;
+      playHapticTick('step');
+      renderAll();
+    }
   });
   document.querySelectorAll('[data-ai-action]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -6581,19 +6532,25 @@ function bindPreferencesEvents() {
     const v = Number(targetInput.value);
     state.targetRank = v > 0 ? v : null;
     saveState();
-    showToast('Hedef sıralaman güncellendi.');
+    playHapticTick('commit');
+    renderAll();
+    showToast('Hedef sıralaman güncellendi.', 'success');
   });
 
   const searchInput = document.getElementById('searchInput');
+  let searchDebounceTimer = null;
   searchInput?.addEventListener('input', () => {
     ui.search = searchInput.value;
     const pos = searchInput.selectionStart;
-    renderAll();
-    const fresh = document.getElementById('searchInput');
-    if (fresh) {
-      fresh.focus();
-      fresh.setSelectionRange(pos, pos);
-    }
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      renderAll();
+      const fresh = document.getElementById('searchInput');
+      if (fresh) {
+        fresh.focus({ preventScroll: true });
+        fresh.setSelectionRange(pos, pos);
+      }
+    }, 140);
   });
 
   document.getElementById('filterPopoverBtn')?.addEventListener('click', (e) => {
@@ -7711,9 +7668,69 @@ async function loadSharedLinkIfPresent() {
   return false;
 }
 
+function initOverlayA11yAndScrollLock() {
+  const overlaySel = '.modal-overlay, #detailDrawer, #standbyOverlay';
+  let lastTriggerEl = null;
+  let wasLocked = false;
+
+  const getOpenOverlays = () => Array.from(document.querySelectorAll('.modal-overlay.open, #detailDrawer.open, #standbyOverlay.open'));
+
+  const syncLock = () => {
+    const openOnes = getOpenOverlays();
+    const locked = openOnes.length > 0;
+    document.body.classList.toggle('overlay-scroll-locked', locked);
+
+    if (locked && !wasLocked) {
+      lastTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const topOverlay = openOnes[openOnes.length - 1];
+      const firstFocusable = topOverlay?.querySelector('input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (firstFocusable && !topOverlay.contains(document.activeElement)) {
+        requestAnimationFrame(() => {
+          try { firstFocusable.focus({ preventScroll: true }); } catch { /* ignore */ }
+        });
+      }
+    } else if (!locked && wasLocked) {
+      if (lastTriggerEl && document.body.contains(lastTriggerEl)) {
+        try { lastTriggerEl.focus({ preventScroll: true }); } catch { /* ignore */ }
+      }
+      lastTriggerEl = null;
+    }
+    wasLocked = locked;
+  };
+
+  if (typeof MutationObserver !== 'undefined') {
+    const mo = new MutationObserver(syncLock);
+    document.querySelectorAll(overlaySel).forEach((el) => {
+      mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const openOnes = getOpenOverlays();
+    if (!openOnes.length) return;
+    const topOverlay = openOnes[openOnes.length - 1];
+    const focusables = Array.from(
+      topOverlay.querySelectorAll('a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+    ).filter((el) => el.offsetParent !== null);
+    if (!focusables.length) return;
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+}
+
 async function init() {
   initTheme();
   initSheetSwipeDismiss();
+  initOverlayA11yAndScrollLock();
 
   document.getElementById('brandHome')?.addEventListener('click', (e) => {
     e.preventDefault();

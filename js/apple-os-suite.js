@@ -17,10 +17,10 @@ import {
   RISK_META,
   getUniInitials,
   getAytFieldsForScoreType,
-} from './utils.js?v=26';
-import { getLogoUrl } from './api.js?v=26';
-import { renderSparkline } from './charts.js?v=30';
-import { playHapticTick } from './apple-craft.js?v=34';
+} from './utils.js?v=40';
+import { getLogoUrl } from './api.js?v=40';
+import { renderSparkline } from './charts.js?v=40';
+import { playHapticTick } from './apple-craft.js?v=40';
 
 function formatSignedNet(val) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';

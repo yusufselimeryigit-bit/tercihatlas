@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=26" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=26" />
   <link rel="manifest" href="manifest.json?v=26" />
-  <link rel="stylesheet" href="css/styles.css?v=39" />
+  <link rel="stylesheet" href="css/styles.css?v=40" />
 </head>
 <body>
   <!-- macOS Tahoe / iPadOS Floating Liquid Glass Top Navigation -->
@@ -30,34 +30,34 @@
 
       <nav class="nav-glass-capsule has-thumb" id="desktopNav" aria-label="Ana sekmeler">
         <div class="nav-thumb" id="desktopNavThumb" aria-hidden="true"></div>
-        <button class="nav-pill-btn active" data-tab="preferences">
+        <button type="button" class="nav-pill-btn active" data-tab="preferences">
           <span>Tercihlerim</span>
           <span class="nav-count tabular" id="prefCountBadge">0</span>
         </button>
-        <button class="nav-pill-btn" data-tab="compare">
+        <button type="button" class="nav-pill-btn" data-tab="compare">
           <span>Karşılaştır</span>
           <span class="nav-count tabular" id="compareCountBadge">0</span>
         </button>
-        <button class="nav-pill-btn" data-tab="analysis">Analiz</button>
-        <button class="nav-pill-btn" data-tab="abroad">
+        <button type="button" class="nav-pill-btn" data-tab="analysis">Analiz</button>
+        <button type="button" class="nav-pill-btn" data-tab="abroad">
           <span>Yurt Dışı</span>
           <span class="nav-count tabular" id="abroadCountBadge">0</span>
         </button>
       </nav>
 
       <div class="topbar-actions">
-        <button class="glass-icon-btn" id="openMyNetsBtn" title="Netlerim & Dershane PDF Yükle">
+        <button type="button" class="glass-icon-btn" id="openMyNetsBtn" title="Netlerim & Dershane PDF Yükle">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16"/><path d="M7 15V9"/><path d="M12 15V5"/><path d="M17 15v-3"/></svg>
           <span class="sync-label">Netlerim</span>
         </button>
-        <button class="glass-icon-btn" id="openSyncBtn" title="Firebase Canlı Eşitleme ve Yedekleme">
+        <button type="button" class="glass-icon-btn" id="openSyncBtn" title="Firebase Canlı Eşitleme ve Yedekleme">
           <span class="status-dot" id="syncDot"></span>
           <span class="sync-label" id="syncLabel">Firebase</span>
         </button>
-        <button class="glass-icon-btn circle" id="themeToggleBtn" title="Görünüm, Tema ve Vurgu Rengi" aria-label="Görünüm Ayarları">
+        <button type="button" class="glass-icon-btn circle" id="themeToggleBtn" title="Görünüm, Tema ve Vurgu Rengi" aria-label="Görünüm Ayarları">
           <svg id="themeIcon" class="sf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></svg>
         </button>
-        <button class="btn btn-primary btn-primary-nav" id="openAddBtn" title="Spotlight Arama ve Bölüm Ekle (⌘K)">
+        <button type="button" class="btn btn-primary btn-primary-nav" id="openAddBtn" title="Spotlight Arama ve Bölüm Ekle (⌘K)">
           <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
             <path d="M12 5v14M5 12h14"/>
           </svg>
@@ -79,19 +79,19 @@
   <!-- iOS 26 Floating Liquid Glass Bottom Tab Capsule (Mobile / Portrait Tablet) -->
   <nav class="mobile-nav has-thumb" id="mobileNav" aria-label="Mobil navigasyon">
     <div class="mobile-nav-thumb" id="mobileNavThumb" aria-hidden="true"></div>
-    <button class="mobile-nav-btn active" data-mobile-tab="preferences">
+    <button type="button" class="mobile-nav-btn active" data-mobile-tab="preferences">
       <svg class="sf-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M7.5 9.5h9M7.5 14h5.5"/></svg>
       <span>Tercihler</span>
     </button>
-    <button class="mobile-nav-btn" data-mobile-tab="compare">
+    <button type="button" class="mobile-nav-btn" data-mobile-tab="compare">
       <svg class="sf-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7.5" height="16" rx="2.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="2.5"/></svg>
       <span>Karşılaştır</span>
     </button>
-    <button class="mobile-nav-btn" data-mobile-tab="analysis">
+    <button type="button" class="mobile-nav-btn" data-mobile-tab="analysis">
       <svg class="sf-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5h16"/><path d="M5 15.5l4.5-4.5 3.5 3.5L19 7.5"/></svg>
       <span>Analiz</span>
     </button>
-    <button class="mobile-nav-btn" data-mobile-tab="abroad">
+    <button type="button" class="mobile-nav-btn" data-mobile-tab="abroad">
       <svg class="sf-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
       <span>Yurt Dışı</span>
     </button>
@@ -106,7 +106,7 @@
 
   <!-- macOS Spotlight: Instant Local Notes/Programs + Live YÖK Atlas Search (⌘K) -->
   <div class="modal-overlay spotlight-overlay" id="addModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(660px, 100%);" role="dialog" aria-labelledby="addModalLabel">
+    <div class="modal" style="width:min(660px, 100%);" role="dialog" aria-modal="true" aria-labelledby="addModalLabel">
       <span id="addModalLabel" class="sr-only">Spotlight Arama ve Program Ekle</span>
       <div class="spotlight-bar">
         <svg class="sf-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -118,8 +118,8 @@
           rows="1"
           placeholder="Notlarında/listende ara, YÖK Atlas ara (İTÜ Bilgisayar) veya kod yapıştır..."
         ></textarea>
-        <button class="btn btn-primary btn-sm" id="fetchProgramBtn">YÖK Atlas</button>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeAddModalBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-primary btn-sm" id="fetchProgramBtn">YÖK Atlas</button>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeAddModalBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -160,10 +160,10 @@
 
   <!-- My Nets & Dershane PDF Modal -->
   <div class="modal-overlay" id="myNetsModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(620px, 100%);" role="dialog" aria-labelledby="myNetsTitle">
+    <div class="modal" style="width:min(620px, 100%);" role="dialog" aria-modal="true" aria-labelledby="myNetsTitle">
       <div class="modal-header">
         <h3 id="myNetsTitle">Netlerim & Dershane PDF</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeMyNetsBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeMyNetsBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -173,10 +173,10 @@
 
   <!-- Abroad Program Add / Edit Modal -->
   <div class="modal-overlay" id="abroadModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(620px, 100%);" role="dialog" aria-labelledby="abroadModalTitle">
+    <div class="modal" style="width:min(620px, 100%);" role="dialog" aria-modal="true" aria-labelledby="abroadModalTitle">
       <div class="modal-header">
         <h3 id="abroadModalTitle">Yurt Dışı Program Ekle</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeAbroadModalBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeAbroadModalBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -186,10 +186,10 @@
 
   <!-- Cloud Sync & Backup Modal -->
   <div class="modal-overlay" id="syncModalOverlay" aria-hidden="true">
-    <div class="modal" role="dialog" aria-labelledby="syncModalTitle">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
       <div class="modal-header">
         <h3 id="syncModalTitle">Bulut Eşitleme & Yedek</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeSyncModalBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeSyncModalBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -199,10 +199,10 @@
 
   <!-- ÖSYM AİS Copy Assistant & Share Link Modal -->
   <div class="modal-overlay" id="osymModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(620px, 100%);" role="dialog" aria-labelledby="osymModalTitle">
+    <div class="modal" style="width:min(620px, 100%);" role="dialog" aria-modal="true" aria-labelledby="osymModalTitle">
       <div class="modal-header">
         <h3 id="osymModalTitle">ÖSYM AİS Kopyalama & Paylaşım</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeOsymModalBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeOsymModalBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -212,10 +212,10 @@
 
   <!-- Time Machine: Preference List Snapshots & Restore Modal -->
   <div class="modal-overlay" id="snapshotModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(620px, 100%);" role="dialog" aria-labelledby="snapshotModalTitle">
+    <div class="modal" style="width:min(620px, 100%);" role="dialog" aria-modal="true" aria-labelledby="snapshotModalTitle">
       <div class="modal-header">
         <h3 id="snapshotModalTitle">Zaman Makinesi (Liste Kayıtları)</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeSnapshotModalBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeSnapshotModalBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -224,54 +224,54 @@
   </div>
 
   <!-- macOS Appearance Popover (Light / Dark / Auto + Accent Color) -->
-  <div class="appearance-popover" id="appearancePopover" role="dialog" aria-label="Görünüm ve Vurgu Rengi" aria-hidden="true">
+  <div class="appearance-popover" id="appearancePopover" role="dialog" aria-modal="true" aria-label="Görünüm ve Vurgu Rengi" aria-hidden="true">
     <div class="ap-section">
       <div class="ap-label">Görünüm</div>
       <div class="segmented" style="width:100%;" id="themeModeSegmented">
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-theme-mode="light">Açık</button>
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-theme-mode="dark">Koyu</button>
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-theme-mode="auto">Sistem</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-theme-mode="light">Açık</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-theme-mode="dark">Koyu</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-theme-mode="auto">Sistem</button>
       </div>
     </div>
     <div class="ap-section">
       <div class="ap-label">Vurgu Rengi</div>
       <div class="accent-swatches" id="accentSwatches">
-        <button class="accent-swatch" data-accent-pick="blue" style="--swatch:#0071E3" title="Apple Mavi" aria-label="Apple Mavi"></button>
-        <button class="accent-swatch" data-accent-pick="indigo" style="--swatch:#5856D6" title="İndigo" aria-label="İndigo"></button>
-        <button class="accent-swatch" data-accent-pick="purple" style="--swatch:#AF52DE" title="Mor" aria-label="Mor"></button>
-        <button class="accent-swatch" data-accent-pick="rose" style="--swatch:#FF2D55" title="Gül" aria-label="Gül"></button>
-        <button class="accent-swatch" data-accent-pick="orange" style="--swatch:#FF9500" title="Turuncu" aria-label="Turuncu"></button>
-        <button class="accent-swatch" data-accent-pick="green" style="--swatch:#248A3D" title="Zümrüt" aria-label="Zümrüt"></button>
-        <button class="accent-swatch" data-accent-pick="graphite" style="--swatch:#636366" title="Grafit" aria-label="Grafit"></button>
+        <button type="button" class="accent-swatch" data-accent-pick="blue" style="--swatch:#0071E3" title="Apple Mavi" aria-label="Apple Mavi"></button>
+        <button type="button" class="accent-swatch" data-accent-pick="indigo" style="--swatch:#5856D6" title="İndigo" aria-label="İndigo"></button>
+        <button type="button" class="accent-swatch" data-accent-pick="purple" style="--swatch:#AF52DE" title="Mor" aria-label="Mor"></button>
+        <button type="button" class="accent-swatch" data-accent-pick="rose" style="--swatch:#FF2D55" title="Gül" aria-label="Gül"></button>
+        <button type="button" class="accent-swatch" data-accent-pick="orange" style="--swatch:#FF9500" title="Turuncu" aria-label="Turuncu"></button>
+        <button type="button" class="accent-swatch" data-accent-pick="green" style="--swatch:#248A3D" title="Zümrüt" aria-label="Zümrüt"></button>
+        <button type="button" class="accent-swatch" data-accent-pick="graphite" style="--swatch:#636366" title="Grafit" aria-label="Grafit"></button>
       </div>
     </div>
     <div class="ap-section">
       <div class="ap-label">Zemin Atmosferi</div>
       <div class="segmented" style="width:100%;" id="surfaceStyleSegmented">
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-surface-pick="classic">Klasik</button>
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-surface-pick="aurora">Aurora</button>
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-surface-pick="contrast">Kontrast</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-surface-pick="classic">Klasik</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-surface-pick="aurora">Aurora</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-surface-pick="contrast">Kontrast</button>
       </div>
     </div>
     <div class="ap-section">
       <div class="ap-label">Dokunsal Ses (Haptik)</div>
       <div class="segmented" style="width:100%;" id="hapticsSegmented" aria-label="Dokunsal ses">
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-haptics-pick="on">Açık</button>
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-haptics-pick="off">Kapalı</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-haptics-pick="on">Açık</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-haptics-pick="off">Kapalı</button>
       </div>
     </div>
     <div class="ap-section">
       <div class="ap-label">Canlı Hedef Şeridi</div>
       <div class="segmented" style="width:100%;" id="liveActivitySegmented" aria-label="Canlı hedef şeridi">
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-live-pick="on">Açık</button>
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-live-pick="off">Kapalı</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-live-pick="on">Açık</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-live-pick="off">Kapalı</button>
       </div>
     </div>
     <div class="ap-section">
       <div class="ap-label">Odak Modu (Focus)</div>
       <div class="segmented" style="width:100%;" id="focusModeSegmented" aria-label="Odak modu">
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-focus-pick="off">Kapalı</button>
-        <button class="seg-btn seg-btn-sm" style="flex:1;" data-focus-pick="on">Açık</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-focus-pick="off">Kapalı</button>
+        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-focus-pick="on">Açık</button>
       </div>
     </div>
     <div class="ap-section" style="padding-top:4px;border-top:0.5px solid var(--separator-subtle);">
@@ -287,17 +287,17 @@
   </button>
 
   <!-- Floating Presentation / Reader Mode Exit Pill -->
-  <button class="presentation-exit-pill" id="exitPresentationBtn" aria-label="Sunum modundan çık">
+  <button type="button" class="presentation-exit-pill" id="exitPresentationBtn" aria-label="Sunum modundan çık">
     <span>Sunum Modu Aktif</span>
     <strong style="color:var(--accent);">Çık</strong>
   </button>
 
   <!-- macOS Keyboard Shortcuts Overlay (? key) -->
   <div class="modal-overlay" id="shortcutsModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(540px, 100%);" role="dialog" aria-labelledby="shortcutsModalTitle">
+    <div class="modal" style="width:min(540px, 100%);" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
       <div class="modal-header">
         <h3 id="shortcutsModalTitle">Klavye Kısayolları</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeShortcutsModalBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeShortcutsModalBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -329,17 +329,17 @@
   </div>
 
   <!-- ÖSYM Bk. Özel Koşul Tercümanı Popover -->
-  <div class="bk-popover" id="bkPopover" role="dialog" aria-hidden="true"></div>
+  <div class="bk-popover" id="bkPopover" role="dialog" aria-modal="true" aria-hidden="true"></div>
 
   <!-- macOS Liquid Glass Right-Click / Long-Press Context Menu -->
   <div class="context-menu" id="contextMenu" role="menu" aria-hidden="true"></div>
 
   <!-- Apple Wallet 3D Holographic YKS 2027 Candidate Card Modal -->
   <div class="modal-overlay" id="walletCardModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(520px, 100%);" role="dialog" aria-labelledby="walletCardModalTitle">
+    <div class="modal" style="width:min(520px, 100%);" role="dialog" aria-modal="true" aria-labelledby="walletCardModalTitle">
       <div class="modal-header">
         <h3 id="walletCardModalTitle">YKS 2027 Aday Kartı</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeWalletCardBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeWalletCardBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -352,7 +352,7 @@
 
   <!-- iOS 26 Quick Look / Peek & Pop Glass Preview Overlay -->
   <div class="modal-overlay quicklook-overlay" id="quickLookOverlay" aria-hidden="true">
-    <div class="quicklook-host" id="quickLookHost" role="dialog" aria-label="Hızlı Bakış"></div>
+    <div class="quicklook-host" id="quickLookHost" role="dialog" aria-modal="true" aria-label="Hızlı Bakış"></div>
   </div>
 
   <!-- iOS Elastic Pull-to-Refresh Glass Indicator -->
@@ -371,25 +371,25 @@
 
   <!-- macOS Stage Manager / Mission Control 3D Scenario Deck -->
   <div class="modal-overlay stage-overlay" id="stageManagerOverlay" aria-hidden="true">
-    <div class="stage-host" id="stageManagerHost" role="dialog" aria-label="Senaryo Kart Destesi"></div>
+    <div class="stage-host" id="stageManagerHost" role="dialog" aria-modal="true" aria-label="Senaryo Kart Destesi"></div>
   </div>
 
   <!-- iPadOS Split View Draggable Glass Divider Modal -->
   <div class="modal-overlay split-overlay" id="splitViewOverlay" aria-hidden="true">
-    <div class="split-host" id="splitViewHost" role="dialog" aria-label="Split View İkili İnceleme"></div>
+    <div class="split-host" id="splitViewHost" role="dialog" aria-modal="true" aria-label="Split View İkili İnceleme"></div>
   </div>
 
   <!-- iOS StandBy Fullscreen YKS 2027 Study & Pomodoro Mode -->
   <div class="standby-overlay" id="standbyOverlay" data-sb-theme="night" aria-hidden="true">
-    <div class="standby-host" id="standbyHost" role="dialog" aria-label="StandBy Çalışma Ekranı"></div>
+    <div class="standby-host" id="standbyHost" role="dialog" aria-modal="true" aria-label="StandBy Çalışma Ekranı"></div>
   </div>
 
   <!-- iOS Dashboard Widget Studio Modal -->
   <div class="modal-overlay" id="widgetStudioModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(520px, 100%);" role="dialog" aria-labelledby="widgetStudioTitle">
+    <div class="modal" style="width:min(520px, 100%);" role="dialog" aria-modal="true" aria-labelledby="widgetStudioTitle">
       <div class="modal-header">
         <h3 id="widgetStudioTitle">Ana Ekran Widget Stüdyosu</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeWidgetStudioBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeWidgetStudioBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -399,10 +399,10 @@
 
   <!-- Smart Preference Wizard Modal (0ms Balanced List Builder) -->
   <div class="modal-overlay" id="wizardModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(640px, 100%);" role="dialog" aria-labelledby="wizardModalTitle">
+    <div class="modal" style="width:min(640px, 100%);" role="dialog" aria-modal="true" aria-labelledby="wizardModalTitle">
       <div class="modal-header">
         <h3 id="wizardModalTitle">Akıllı Tercih Sihirbazı</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeWizardModalBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeWizardModalBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -412,10 +412,10 @@
 
   <!-- Pairwise Tournament Ranker Modal ("Hangisi Üste Yazılmalı?") -->
   <div class="modal-overlay" id="tournamentModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(680px, 100%);" role="dialog" aria-labelledby="tournamentModalTitle">
+    <div class="modal" style="width:min(680px, 100%);" role="dialog" aria-modal="true" aria-labelledby="tournamentModalTitle">
       <div class="modal-header">
         <h3 id="tournamentModalTitle">Tercih Turnuvası · Hangisi Üste?</h3>
-        <button class="btn btn-ghost btn-icon btn-sm" id="closeTournamentModalBtn" aria-label="Kapat">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeTournamentModalBtn" aria-label="Kapat">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -426,6 +426,6 @@
   <!-- Floating Pill Toasts -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script type="module" src="js/app.js?v=39"></script>
+  <script type="module" src="js/app.js?v=40"></script>
 </body>
 </html>

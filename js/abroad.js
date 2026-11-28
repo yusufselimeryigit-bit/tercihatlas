@@ -3,7 +3,7 @@
  * Fully synced via the same Personal Key Cloud Sync state.
  */
 
-import { escapeHtml } from './utils.js';
+import { escapeHtml } from './utils.js?v=40';
 
 export const ABROAD_STATUS_META = {
   researching: { label: 'Araştırılıyor', color: 'var(--text-secondary)', bg: 'var(--bg-grouped)' },

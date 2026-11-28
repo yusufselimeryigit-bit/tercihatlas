@@ -3,7 +3,7 @@
  * Smooth cubic-bezier splines, soft vibrancy fills, crisp SF Pro numerals.
  */
 
-import { escapeHtml, formatRank, formatScore } from './utils.js';
+import { escapeHtml, formatRank, formatScore } from './utils.js?v=40';
 
 /**
  * Generates a smooth SVG path through a list of {x, y} points (monotone-friendly cubic bezier).

@@ -19,9 +19,9 @@ import {
   RISK_META,
   getUniInitials,
   getAytFieldsForScoreType,
-} from './utils.js?v=26';
-import { getLogoUrl } from './api.js?v=26';
-import { renderDetailTrendChart, renderSparkline } from './charts.js?v=38';
+} from './utils.js?v=40';
+import { getLogoUrl } from './api.js?v=40';
+import { renderDetailTrendChart, renderSparkline } from './charts.js?v=40';
 
 function fmtSigned(val) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
@@ -191,34 +191,46 @@ export function renderBentoCockpitHtml(state, { ringsData, expanded = false, rea
         </div>
       </div>
 
-      <!-- Tile 3: Control Center 2x2 Quick Launchpad + Customize -->
+      <!-- Tile 3: Control Center Quick Launchpad + Customize -->
       <div class="bento-tile bento-cc-tile">
         <div class="bento-cc-head">
           <span class="bento-kicker">KONTROL MERKEZİ</span>
           <button class="bento-customize-btn" type="button" id="openWidgetStudioBtn" title="Ana ekran widget'larını özelleştir">Özelleştir</button>
         </div>
         <div class="bento-cc-grid">
-          <button class="cc-btn" type="button" id="openStandbyQuickBtn">
+          <button class="cc-btn" type="button" id="openStandbyQuickBtn" title="StandBy Çalışma & Pomodoro">
             <span class="cc-ico cc-ico-rose">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             </span>
             <span>StandBy</span>
           </button>
-          <button class="cc-btn" type="button" id="bentoOpenCalcBtn">
+          <button class="cc-btn" type="button" id="bentoOpenCalcBtn" title="16 Ders Puan & Sıralama Robotu">
             <span class="cc-ico cc-ico-blue">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 18 9 13l4 3 7-8"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 18 9 13l4 3 7-8"/></svg>
             </span>
             <span>Puan</span>
           </button>
-          <button class="cc-btn" type="button" id="bentoOpenWalletBtn">
+          <button class="cc-btn" type="button" id="bentoOpenWizardBtn" title="0 ms Akıllı Tercih Sihirbazı">
+            <span class="cc-ico cc-ico-green">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+            </span>
+            <span>Sihirbaz</span>
+          </button>
+          <button class="cc-btn" type="button" id="bentoOpenTourBtn" title="Hangisi Üste? İkili Turnuva Sıralayıcı">
+            <span class="cc-ico cc-ico-indigo">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
+            </span>
+            <span>Turnuva</span>
+          </button>
+          <button class="cc-btn" type="button" id="bentoOpenWalletBtn" title="3D Holografik YKS 2027 Aday Kartı">
             <span class="cc-ico cc-ico-purple">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>
             </span>
             <span>3D Kart</span>
           </button>
-          <button class="cc-btn" type="button" id="bentoOpenStageBtn">
+          <button class="cc-btn" type="button" id="bentoOpenStageBtn" title="Stage Manager 3D Plan Destesi">
             <span class="cc-ico cc-ico-amber">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="4" width="7.5" height="16" rx="2"/><rect x="13.5" y="4" width="7.5" height="16" rx="2"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="4" width="7.5" height="16" rx="2"/><rect x="13.5" y="4" width="7.5" height="16" rx="2"/></svg>
             </span>
             <span>Planlar</span>
           </button>
@@ -425,15 +437,20 @@ export function renderIntelligenceDoctorHtml(intel, { collapsed = false } = {}) 
   if (!intel || !intel.insights?.length) return '';
   return `
     <section class="ai-doctor-card ${collapsed ? 'collapsed' : ''}" aria-label="Akıllı Tercih Doktoru">
-      <div class="ai-doctor-head" id="aiDoctorToggle" role="button" tabindex="0">
+      <div class="ai-doctor-head" id="aiDoctorToggle" role="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}">
         <div class="ai-doctor-title-wrap">
           <span class="ai-orb" aria-hidden="true"></span>
-          <div>
+          <div style="min-width:0;">
             <strong class="ai-doctor-title">Tercih Doktoru</strong>
-            <span class="ai-doctor-sub">Cihaz içi anlık strateji & net analizi</span>
+            <span class="ai-doctor-sub">${collapsed ? `${intel.insights.length} kişisel strateji önerisi · Açmak için dokun` : 'Cihaz içi anlık strateji & net analizi'}</span>
           </div>
         </div>
-        <span class="ai-pill-badge">Intelligence</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <span class="ai-pill-badge">Intelligence</span>
+          <span class="fitness-chevron ai-chevron" aria-hidden="true">
+            <svg class="sf-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+        </div>
       </div>
       ${!collapsed
         ? `<div class="ai-doctor-grid">
