@@ -112,26 +112,37 @@ function sanitizeMessagesForStorage(messages) {
     }));
 }
 
-export function loadChannelsStore() {
+function getChannelsStorageKey(prefix = '') {
+  return prefix ? `${GEMINI_CHANNELS_STORAGE}_${prefix}` : GEMINI_CHANNELS_STORAGE;
+}
+
+function getStudyPlanStorageKey(prefix = '') {
+  return prefix ? `${STUDY_PLAN_STORAGE}_${prefix}` : STUDY_PLAN_STORAGE;
+}
+
+export function loadChannelsStore(prefix = '') {
   const base = { strategy: [], solver: [], abroad: [] };
+  const key = getChannelsStorageKey(prefix);
   try {
-    const raw = localStorage.getItem(GEMINI_CHANNELS_STORAGE);
+    const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
-        for (const key of Object.keys(base)) {
-          if (Array.isArray(parsed[key])) {
-            base[key] = sanitizeMessagesForStorage(parsed[key]);
+        for (const k of Object.keys(base)) {
+          if (Array.isArray(parsed[k])) {
+            base[k] = sanitizeMessagesForStorage(parsed[k]);
           }
         }
         return base;
       }
     }
-    // Seamless migration from v41-v45 single chat key
-    const legacy = JSON.parse(localStorage.getItem(GEMINI_CHAT_STORAGE) || '[]');
-    if (Array.isArray(legacy) && legacy.length) {
-      base.strategy = sanitizeMessagesForStorage(legacy);
-      saveChannelsStore(base);
+    // Seamless migration from v41-v45 single chat key (primary profile only)
+    if (!prefix) {
+      const legacy = JSON.parse(localStorage.getItem(GEMINI_CHAT_STORAGE) || '[]');
+      if (Array.isArray(legacy) && legacy.length) {
+        base.strategy = sanitizeMessagesForStorage(legacy);
+        saveChannelsStore(base, prefix);
+      }
     }
   } catch {
     /* ignore */
@@ -139,23 +150,23 @@ export function loadChannelsStore() {
   return base;
 }
 
-export function saveChannelsStore(store) {
+export function saveChannelsStore(store, prefix = '') {
   try {
     const clean = {
       strategy: sanitizeMessagesForStorage(store?.strategy),
       solver: sanitizeMessagesForStorage(store?.solver),
       abroad: sanitizeMessagesForStorage(store?.abroad),
     };
-    localStorage.setItem(GEMINI_CHANNELS_STORAGE, JSON.stringify(clean));
+    localStorage.setItem(getChannelsStorageKey(prefix), JSON.stringify(clean));
   } catch {
     /* ignore */
   }
 }
 
-export function clearChannelMessages(store, channelId) {
+export function clearChannelMessages(store, channelId, prefix = '') {
   if (!store || !channelId) return;
   store[channelId] = [];
-  saveChannelsStore(store);
+  saveChannelsStore(store, prefix);
 }
 
 // Legacy exports kept for backwards compatibility
@@ -176,9 +187,9 @@ export function clearChatHistory() {
 // ============================================================================
 // Interactive Weekly Study Plan Store (Mon–Sun Checklist + StandBy Launcher)
 // ============================================================================
-export function loadStudyPlan() {
+export function loadStudyPlan(prefix = '') {
   try {
-    const raw = localStorage.getItem(STUDY_PLAN_STORAGE);
+    const raw = localStorage.getItem(getStudyPlanStorageKey(prefix));
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.tasks)) {
@@ -205,9 +216,9 @@ export function loadStudyPlan() {
   return { title: 'YKS 2027 Haftalık Planı', updatedAt: null, tasks: [] };
 }
 
-export function saveStudyPlan(plan) {
+export function saveStudyPlan(plan, prefix = '') {
   try {
-    localStorage.setItem(STUDY_PLAN_STORAGE, JSON.stringify(plan));
+    localStorage.setItem(getStudyPlanStorageKey(prefix), JSON.stringify(plan));
   } catch {
     /* ignore */
   }
@@ -337,6 +348,7 @@ export function buildTercihAtlasAiContext(
     activeScenarioName = 'Plan A',
     channelId = 'strategy',
     studyPlan = null,
+    userName = '',
   } = {},
 ) {
   const programs = state?.programs || [];
@@ -378,6 +390,7 @@ export function buildTercihAtlasAiContext(
     'Önemli: JSON kesinlikle geçerli olsun, yalnızca yukarıdaki 5 tipten uygun olanı kullan. `save_study_plan` kullanıyorsan Pazartesi-Pazar günlerine yayılmış 7–14 somut görev ver.',
     '',
     '=== ÖĞRENCİNİN CANLI VERİLERİ ===',
+    ...(userName ? [`Öğrenci Adı: ${userName}`] : []),
     `Aktif Senaryo: ${activeScenarioName} | YKS 2027'ye Kalan: ${daysLeft} gün`,
     `Hedef Sıralama: ${state?.targetRank ? formatRank(state.targetRank) : 'Belirlenmedi'}`,
   ];

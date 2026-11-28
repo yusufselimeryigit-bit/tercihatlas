@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=44" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=44" />
   <link rel="manifest" href="manifest.json?v=44" />
-  <link rel="stylesheet" href="css/styles.css?v=46" />
+  <link rel="stylesheet" href="css/styles.css?v=47" />
 </head>
 <body>
   <!-- macOS Tahoe / iPadOS Floating Liquid Glass Top Navigation -->
@@ -46,6 +46,10 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" class="glass-icon-btn profile-topbar-btn" id="openProfileSwitcherBtn" title="Kullanıcı Değiştir (Yusuf / Çağan)" aria-label="Kullanıcı Değiştir">
+          <span class="profile-mini-avatar" id="topbarProfileAvatar">Y</span>
+          <span class="sync-label" id="topbarProfileName">Yusuf</span>
+        </button>
         <button type="button" class="glass-icon-btn ai-topbar-btn" id="openGeminiBtn" title="TercihAtlas AI · Gemini Asistanı (⌘J)" aria-label="Gemini Yapay Zeka Asistanı">
           <img src="icon-192.png?v=44" alt="" class="ai-logo-mark ai-logo-sm" aria-hidden="true" />
           <span class="sync-label">Gemini AI</span>
@@ -433,9 +437,12 @@
     <aside class="gemini-drawer" id="geminiDrawer" role="dialog" aria-modal="true" aria-label="TercihAtlas AI Gemini Asistanı"></aside>
   </div>
 
+  <!-- v47 Multi-User Entry Gate & Profile Switcher (Yusuf / Çağan) -->
+  <div class="profile-gate-overlay" id="profileGateOverlay" aria-hidden="true"></div>
+
   <!-- Floating Pill Toasts -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script type="module" src="js/app.js?v=46"></script>
+  <script type="module" src="js/app.js?v=47"></script>
 </body>
 </html>

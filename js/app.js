@@ -32,6 +32,7 @@ import {
   pushStateToFirebase,
   pullStateOnceFromFirebase,
   startFirebaseLiveSync,
+  stopFirebaseLiveSync,
 } from './firebase-sync.js?v=40';
 import {
   renderSparkline,
@@ -194,13 +195,38 @@ import {
   streamGeminiReply,
   renderGeminiSheetHtml,
   mountMagicPlaceholder,
-} from './gemini-assistant.js?v=46';
+} from './gemini-assistant.js?v=47';
+import {
+  loadProfiles,
+  addCustomProfile,
+  removeCustomProfile,
+  getProfileById,
+  getAutoLoginProfileId,
+  setAutoLoginProfileId,
+  getSessionProfileId,
+  setSessionProfileId,
+  resolveInitialProfileFromUrl,
+  renderProfileGateHtml,
+} from './profiles.js?v=47';
 
 const STATE_KEY = 'tercihatlas_state_v1';
 const SYNC_KEY_STORAGE = 'tercihatlas_sync_key';
 const THEME_STORAGE = 'tercihatlas_theme_v2';
 const ACCENT_STORAGE = 'tercihatlas_accent_v1';
 const SURFACE_STORAGE = 'tercihatlas_surface_v1';
+
+let activeProfile = getProfileById(
+  resolveInitialProfileFromUrl() || getSessionProfileId() || getAutoLoginProfileId() || 'yusuf',
+);
+const profileGateUi = { open: false, canDismiss: false, addFormOpen: false };
+
+function getCurrentStateKey() {
+  return activeProfile?.stateKey || STATE_KEY;
+}
+
+function getCurrentAiPrefix() {
+  return activeProfile?.aiPrefix || '';
+}
 
 const PROGRAM_CHECKLIST_ITEMS = [
   { key: 'mufredat', label: 'Ders Müfredatı' },
@@ -523,7 +549,7 @@ async function deleteActiveScenario() {
 // ============================================================================
 function loadLocalState() {
   try {
-    const raw = localStorage.getItem(STATE_KEY);
+    const raw = localStorage.getItem(getCurrentStateKey());
     if (!raw) return normalizeState(null);
     return normalizeState(JSON.parse(raw));
   } catch {
@@ -550,7 +576,7 @@ function saveState({ triggerCloud = true } = {}) {
   if (ui.readOnlyShare) return; // Never overwrite local/cloud state in read-only share mode
   syncActiveScenarioPointers();
   state.updatedAt = new Date().toISOString();
-  localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
   if (triggerCloud) {
     scheduleCloudPush();
   }
@@ -601,7 +627,7 @@ function startRealtimeFirebaseSync() {
     isLocalMeaningful: isStateMeaningful,
     onRemoteState: (remoteData, meta) => {
       state = normalizeState(remoteData);
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
       ui.lastSyncedAt = meta?.updatedAt || new Date().toISOString();
       renderAll();
       if (ui.drawerCode) renderDrawer();
@@ -1289,12 +1315,160 @@ function closeTournamentModal() {
 }
 
 // ============================================================================
+// v47: Multi-User Profile Gate & Live Switcher (Yusuf & Çağan + Custom Profiles)
+// ============================================================================
+function updateTopbarProfileBadge() {
+  const avEl = document.getElementById('topbarProfileAvatar');
+  const nameEl = document.getElementById('topbarProfileName');
+  if (avEl) avEl.textContent = activeProfile?.initials || 'Y';
+  if (nameEl) nameEl.textContent = activeProfile?.name || 'Yusuf';
+  document.title = activeProfile?.name
+    ? `TercihAtlas — ${activeProfile.name} · YKS 2027`
+    : 'TercihAtlas — YKS 2027 Tercih & Üniversite Rehberi';
+}
+
+function closeProfileGate() {
+  const overlay = document.getElementById('profileGateOverlay');
+  profileGateUi.open = false;
+  profileGateUi.addFormOpen = false;
+  if (overlay) {
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+  document.body.classList.remove('profile-gate-open');
+}
+
+function activateUserProfile(profileId, { rememberAuto = null, silent = false } = {}) {
+  const target = getProfileById(profileId);
+  if (!target) return;
+
+  clearTimeout(syncTimer);
+  stopFirebaseLiveSync();
+  geminiUi.abortCtrl?.abort();
+  geminiUi.streaming = false;
+
+  activeProfile = target;
+  setSessionProfileId(target.id);
+  if (rememberAuto === true) setAutoLoginProfileId(target.id);
+  else if (rememberAuto === false) setAutoLoginProfileId('');
+
+  setFirebaseRoom(target.room);
+  state = loadLocalState();
+
+  geminiUi.channels = loadChannelsStore(target.aiPrefix);
+  geminiUi.studyPlan = loadStudyPlan(target.aiPrefix);
+  geminiUi.appliedActionKeys = new Set();
+  geminiUi.pinOpenMsgIdx = null;
+  geminiUi.attachmentName = '';
+  geminiUi.attachmentText = '';
+  geminiUi.attachmentImage = null;
+
+  ui.drawerCode = null;
+  ui.quickLookCode = null;
+  ui.masterDetailCode = null;
+  ui.lastSyncedAt = null;
+  ui.selectMode = false;
+  ui.selectedCodes.clear();
+  closeDrawer();
+  closeGeminiAssistant();
+  closeProfileGate();
+
+  updateTopbarProfileBadge();
+  renderAll();
+  startRealtimeFirebaseSync();
+
+  if (!silent) {
+    playHapticTick('commit');
+    showToast(`Hoş geldin, ${target.name}! Kişisel alanın hazır.`, 'success');
+  }
+}
+
+function renderProfileGate() {
+  const overlay = document.getElementById('profileGateOverlay');
+  if (!overlay) return;
+  const profiles = loadProfiles();
+  const autoId = getAutoLoginProfileId();
+
+  overlay.innerHTML = renderProfileGateHtml({
+    profiles,
+    activeProfileId: activeProfile?.id || null,
+    autoLoginEnabled: Boolean(autoId),
+    canDismiss: profileGateUi.canDismiss,
+    addFormOpen: profileGateUi.addFormOpen,
+  });
+
+  overlay.querySelector('#closeProfileGateBtn')?.addEventListener('click', () => {
+    if (profileGateUi.canDismiss) closeProfileGate();
+  });
+
+  overlay.querySelectorAll('[data-select-profile]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.selectProfile;
+      const remember = Boolean(overlay.querySelector('#profileAutoLoginChk')?.checked);
+      activateUserProfile(id, { rememberAuto: remember });
+    });
+  });
+
+  overlay.querySelector('#profileAddToggleBtn')?.addEventListener('click', () => {
+    profileGateUi.addFormOpen = true;
+    playHapticTick('step');
+    renderProfileGate();
+    requestAnimationFrame(() => overlay.querySelector('#profileNewNameInput')?.focus());
+  });
+
+  overlay.querySelector('#profileAddCancelBtn')?.addEventListener('click', () => {
+    profileGateUi.addFormOpen = false;
+    renderProfileGate();
+  });
+
+  overlay.querySelector('#profileAddForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const rawName = overlay.querySelector('#profileNewNameInput')?.value.trim();
+    if (!rawName) return;
+    const created = addCustomProfile(rawName);
+    if (!created) return;
+    profileGateUi.addFormOpen = false;
+    const remember = Boolean(overlay.querySelector('#profileAutoLoginChk')?.checked);
+    activateUserProfile(created.id, { rememberAuto: remember });
+  });
+
+  overlay.querySelectorAll('[data-delete-profile]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.deleteProfile;
+      const prof = getProfileById(id);
+      if (!prof || prof.builtIn) return;
+      if (!confirm(`"${prof.name}" profili seçim ekranından kaldırılsın mı?`)) return;
+      removeCustomProfile(id);
+      playHapticTick('step');
+      renderProfileGate();
+    });
+  });
+
+  overlay.querySelector('#profileAutoLoginChk')?.addEventListener('change', (e) => {
+    if (!e.target.checked) setAutoLoginProfileId('');
+  });
+}
+
+function openProfileGate({ canDismiss = true } = {}) {
+  const overlay = document.getElementById('profileGateOverlay');
+  if (!overlay) return;
+  profileGateUi.open = true;
+  profileGateUi.canDismiss = canDismiss;
+  profileGateUi.addFormOpen = false;
+  renderProfileGate();
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('profile-gate-open');
+}
+
+// ============================================================================
 // v46: TercihAtlas AI Studio Controller (Vision, Agentic Actions, Channels, Study Plan)
 // ============================================================================
 const geminiUi = {
-  channels: loadChannelsStore(),
+  channels: loadChannelsStore(getCurrentAiPrefix()),
   activeChannel: 'strategy',
-  studyPlan: loadStudyPlan(),
+  studyPlan: loadStudyPlan(getCurrentAiPrefix()),
   model: getStoredGeminiModel(),
   streaming: false,
   settingsOpen: false,
@@ -1496,7 +1670,7 @@ async function executeAiAction(action, key) {
       title: String(action.title || 'AI Haftalık YKS 2027 Programı').slice(0, 60),
       updatedAt: new Date().toISOString(),
       tasks: normalized,
-    });
+    }, getCurrentAiPrefix());
     geminiUi.appliedActionKeys.add(key);
     geminiUi.activeChannel = 'planner';
     playHapticTick('commit');
@@ -1578,7 +1752,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   drawer.querySelector('#aiClearChatBtn')?.addEventListener('click', () => {
     geminiUi.abortCtrl?.abort();
     geminiUi.streaming = false;
-    clearChannelMessages(geminiUi.channels, geminiUi.activeChannel);
+    clearChannelMessages(geminiUi.channels, geminiUi.activeChannel, getCurrentAiPrefix());
     geminiUi.attachmentName = '';
     geminiUi.attachmentText = '';
     geminiUi.attachmentImage = null;
@@ -1635,7 +1809,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
         title: geminiUi.studyPlan?.title || 'YKS 2027 Haftalık Planı',
         updatedAt: new Date().toISOString(),
         tasks: [],
-      });
+      }, getCurrentAiPrefix());
       playHapticTick('step');
       renderGeminiSheet();
     });
@@ -1657,7 +1831,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
         done: false,
       });
       geminiUi.studyPlan.updatedAt = new Date().toISOString();
-      saveStudyPlan(geminiUi.studyPlan);
+      saveStudyPlan(geminiUi.studyPlan, getCurrentAiPrefix());
       playHapticTick('commit');
       renderGeminiSheet();
     });
@@ -1667,7 +1841,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
         const task = geminiUi.studyPlan.tasks.find((t) => t.id === btn.dataset.studyToggle);
         if (!task) return;
         task.done = !task.done;
-        saveStudyPlan(geminiUi.studyPlan);
+        saveStudyPlan(geminiUi.studyPlan, getCurrentAiPrefix());
         playHapticTick(task.done ? 'commit' : 'step');
         renderGeminiSheet();
       });
@@ -1676,7 +1850,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     drawer.querySelectorAll('[data-study-del]').forEach((btn) => {
       btn.addEventListener('click', () => {
         geminiUi.studyPlan.tasks = geminiUi.studyPlan.tasks.filter((t) => t.id !== btn.dataset.studyDel);
-        saveStudyPlan(geminiUi.studyPlan);
+        saveStudyPlan(geminiUi.studyPlan, getCurrentAiPrefix());
         playHapticTick('step');
         renderGeminiSheet();
       });
@@ -1754,7 +1928,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   drawer.querySelector('#aiStopBtn')?.addEventListener('click', () => {
     geminiUi.abortCtrl?.abort();
     geminiUi.streaming = false;
-    saveChannelsStore(geminiUi.channels);
+    saveChannelsStore(geminiUi.channels, getCurrentAiPrefix());
     renderGeminiSheet({ focusInput: true });
   });
 
@@ -1914,7 +2088,7 @@ async function sendGeminiUserMessage(text, { channelOverride = null } = {}) {
   });
   messages.push({ role: 'model', text: '' });
   geminiUi.streaming = true;
-  saveChannelsStore(geminiUi.channels);
+  saveChannelsStore(geminiUi.channels, getCurrentAiPrefix());
   playHapticTick('step');
   renderGeminiSheet();
 
@@ -1930,6 +2104,7 @@ async function sendGeminiUserMessage(text, { channelOverride = null } = {}) {
     activeScenarioName: activeSc?.name || 'Plan A',
     channelId: channelOverride || chId,
     studyPlan: geminiUi.studyPlan,
+    userName: activeProfile?.name || '',
   });
 
   let rafPending = false;
@@ -1979,7 +2154,7 @@ async function sendGeminiUserMessage(text, { channelOverride = null } = {}) {
   } finally {
     geminiUi.streaming = false;
     geminiUi.abortCtrl = null;
-    saveChannelsStore(geminiUi.channels);
+    saveChannelsStore(geminiUi.channels, getCurrentAiPrefix());
     renderGeminiSheet({ focusInput: false });
   }
 }
@@ -6945,7 +7120,7 @@ function renderSyncModal() {
           </div>
         </div>
       </div>
-      <span class="pill mono">Oda: ${escapeHtml(currentRoom)}</span>
+      <span class="pill mono">${escapeHtml(activeProfile?.name || 'Yusuf')} · Oda: ${escapeHtml(currentRoom)}</span>
     </div>
 
     <div>
@@ -7013,7 +7188,7 @@ function renderSyncModal() {
       const res = await pullStateOnceFromFirebase(getFirebaseRoom());
       if (res?.data) {
         state = normalizeState(res.data);
-        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
         ui.lastSyncedAt = res.updatedAt || new Date().toISOString();
         updateSyncIndicator('synced', 'Firebase Canlı');
         renderAll();
@@ -8542,6 +8717,18 @@ async function init() {
   initTheme();
   initSheetSwipeDismiss();
   initOverlayA11yAndScrollLock();
+  updateTopbarProfileBadge();
+
+  document.getElementById('openProfileSwitcherBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openProfileGate({ canDismiss: true });
+  });
+
+  document.getElementById('profileGateOverlay')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget && profileGateUi.canDismiss) {
+      closeProfileGate();
+    }
+  });
 
   document.getElementById('brandHome')?.addEventListener('click', (e) => {
     e.preventDefault();
@@ -8843,6 +9030,10 @@ async function init() {
     }
 
     if (e.key === 'Escape') {
+      if (profileGateUi.open) {
+        if (profileGateUi.canDismiss) closeProfileGate();
+        return;
+      }
       if (activeDialogClose) {
         activeDialogClose();
         return;
@@ -9060,7 +9251,16 @@ async function init() {
   renderAll();
   const loadedShare = await loadSharedLinkIfPresent();
   if (!loadedShare) {
-    startRealtimeFirebaseSync();
+    const urlUser = resolveInitialProfileFromUrl();
+    const sessionUser = getSessionProfileId();
+    const autoUser = getAutoLoginProfileId();
+    const directUserId = urlUser || sessionUser || autoUser;
+    if (directUserId) {
+      activateUserProfile(directUserId, { silent: true });
+    } else {
+      // Fresh app entry: show user selection gate (Yusuf / Çağan) first before syncing any cloud room
+      openProfileGate({ canDismiss: false });
+    }
   }
 }
 
