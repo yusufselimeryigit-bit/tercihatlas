@@ -10962,36 +10962,16 @@ body.presentation-mode .ai-doctor-card {
 .cc-ico-purple { background: linear-gradient(180deg, #BF5AF2, #8944AB); }
 .cc-ico-amber { background: linear-gradient(180deg, #FF9F0A, #D97706); }
 
-/* 5. "Apple Intelligence" Glowing Prismatic Tercih Doktoru Card */
+/* 5. Minimalist Tercih Doktoru Card (Zero Rainbow Border) */
 .ai-doctor-card {
   position: relative;
   margin-bottom: 16px;
   padding: 13px 15px;
   border-radius: 22px;
   background: var(--surface);
-  box-shadow:
-    0 12px 30px -12px rgba(88, 86, 214, 0.18),
-    var(--shadow-card);
+  border: 0.5px solid var(--separator-subtle);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
-}
-
-.ai-doctor-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  pointer-events: none;
-  background: linear-gradient(
-    120deg,
-    rgba(0, 113, 227, 0.65) 0%,
-    rgba(175, 82, 222, 0.65) 35%,
-    rgba(255, 45, 85, 0.58) 70%,
-    rgba(255, 159, 10, 0.65) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
 }
 
 .ai-doctor-head {
@@ -12338,10 +12318,9 @@ textarea:focus-visible,
 }
 
 [data-theme="dark"] .ai-doctor-card {
-  background: linear-gradient(180deg, rgba(30, 30, 36, 0.96) 0%, rgba(24, 24, 29, 0.96) 100%);
-  box-shadow:
-    0 16px 40px -10px rgba(0, 0, 0, 0.65),
-    0 0 24px -8px rgba(175, 82, 222, 0.22);
+  background: var(--surface);
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: var(--shadow-card);
 }
 
 [data-theme="dark"] .stress-card,
@@ -12402,10 +12381,46 @@ textarea:focus-visible,
 }
 
 .ai-ask-gemini-pill {
-  background: linear-gradient(120deg, rgba(10, 132, 255, 0.14), rgba(175, 82, 222, 0.16), rgba(255, 45, 85, 0.12)) !important;
+  background: var(--fill-quaternary) !important;
   color: var(--text) !important;
-  font-weight: 700 !important;
+  border: 0.5px solid var(--separator-subtle) !important;
+  font-weight: 660 !important;
   padding: 4px 10px !important;
+}
+
+.ai-ask-gemini-pill:hover {
+  background: var(--fill-tertiary) !important;
+}
+
+/* Matte Minimalist Option-2 Logo Marks */
+.ai-logo-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+
+.ai-logo-sm {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+
+.ai-msg-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  margin-top: 4px;
+}
+
+.ai-welcome-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10), 0 0 0 0.75px var(--separator);
 }
 
 .gemini-overlay {
@@ -12452,18 +12467,6 @@ textarea:focus-visible,
   flex-direction: column;
   height: 100%;
   min-height: 0;
-}
-
-.ai-sheet-shell::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2.5px;
-  background: linear-gradient(90deg, #0A84FF 0%, #AF52DE 36%, #FF2D55 68%, #FF9F0A 100%);
-  pointer-events: none;
-  z-index: 5;
 }
 
 .ai-sheet-header {

@@ -457,7 +457,7 @@ export function renderGeminiSheetHtml({
           const isLastStreaming = streaming && !isUser && idx === messages.length - 1;
           return `
             <div class="ai-msg ${isUser ? 'ai-msg-user' : 'ai-msg-model'}">
-              ${!isUser ? `<span class="ai-msg-orb" aria-hidden="true"></span>` : ''}
+              ${!isUser ? `<img src="icon-192.png?v=44" alt="" class="ai-logo-mark ai-msg-logo" aria-hidden="true" />` : ''}
               <div class="ai-msg-bubble">
                 ${isUser
                   ? `<p class="ai-md-p">${escapeHtml(m.text)}</p>`
@@ -475,7 +475,7 @@ export function renderGeminiSheetHtml({
         .join('')
     : `
       <div class="ai-welcome">
-        <div class="ai-welcome-orb" aria-hidden="true"></div>
+        <img src="icon-192.png?v=44" alt="TercihAtlas AI" class="ai-welcome-logo" />
         <h4>TercihAtlas AI · Gemini</h4>
         <p>Tercih listen, 2027 sıralama tahminlerin ve net profilinle tam senkron çalışır. İstediğini sor.</p>
         <div class="ai-quick-prompts">
@@ -492,7 +492,7 @@ export function renderGeminiSheetHtml({
     <div class="ai-sheet-shell">
       <div class="ai-sheet-header">
         <div class="ai-sheet-brand">
-          <span class="ai-orb" aria-hidden="true"></span>
+          <img src="icon-192.png?v=44" alt="" class="ai-logo-mark" aria-hidden="true" />
           <div style="min-width:0;">
             <strong class="ai-sheet-title">TercihAtlas AI</strong>
             <span class="ai-conn-badge tone-${connTone}"><i></i>${connLabel}</span>

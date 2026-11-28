@@ -75,7 +75,7 @@ import {
   getDaysUntil,
   renderRoadmapPanelHtml,
   exportSummaryPngCard,
-} from './v21-extras.js?v=40';
+} from './v21-extras.js?v=44';
 import {
   DEFAULT_YKS_CALC_INPUT,
   CALC_TYT_FIELDS,
@@ -121,7 +121,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=41';
+} from './v35-features.js?v=44';
 import {
   isFocusModeEnabled,
   setFocusModeEnabled,
@@ -156,7 +156,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=41';
+} from './apple-redesign.js?v=44';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -184,7 +184,7 @@ import {
   streamGeminiReply,
   renderGeminiSheetHtml,
   mountMagicPlaceholder,
-} from './gemini-assistant.js?v=43';
+} from './gemini-assistant.js?v=44';
 
 const STATE_KEY = 'tercihatlas_state_v1';
 const SYNC_KEY_STORAGE = 'tercihatlas_sync_key';
@@ -3041,7 +3041,7 @@ function renderPreferencesView() {
     return `${headerHtml}${diffBannerHtml}${showScBar}
     <section class="apple-hero">
       <div class="apple-hero-content">
-        <img src="icon-192.png?v=13" alt="TercihAtlas" class="apple-hero-icon" />
+        <img src="icon-192.png?v=44" alt="TercihAtlas" class="apple-hero-icon" />
         <h2>Bölüm ara veya program kodunu yapıştır.</h2>
         <p>"İTÜ Bilgisayar", "Ankara Devlet Tıp" gibi doğrudan YÖK Atlas'ta ara ya da 9 haneli program kodunu/linkini yapıştır.</p>
         <form class="hero-spotlight" id="heroSpotlightForm">

@@ -331,7 +331,7 @@ export async function exportSummaryPngCard({
   const fontStack = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
 
   // Top Header
-  const appLogo = await loadImageSafe('./icon-192.png?v=13');
+  const appLogo = await loadImageSafe('./icon-192.png?v=44');
   if (appLogo) {
     ctx.save();
     drawRoundedRect(ctx, 64, 56, 56, 56, 14);

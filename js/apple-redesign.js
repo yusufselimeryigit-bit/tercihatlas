@@ -439,7 +439,7 @@ export function renderIntelligenceDoctorHtml(intel, { collapsed = false } = {}) 
     <section class="ai-doctor-card ${collapsed ? 'collapsed' : ''}" aria-label="Akıllı Tercih Doktoru">
       <div class="ai-doctor-head" id="aiDoctorToggle" role="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}">
         <div class="ai-doctor-title-wrap">
-          <span class="ai-orb" aria-hidden="true"></span>
+          <img src="icon-192.png?v=44" alt="" class="ai-logo-mark" aria-hidden="true" />
           <div style="min-width:0;">
             <strong class="ai-doctor-title">Tercih Doktoru</strong>
             <span class="ai-doctor-sub">${collapsed ? `${intel.insights.length} kişisel strateji önerisi · Açmak için dokun` : 'Cihaz içi anlık strateji & net analizi'}</span>
