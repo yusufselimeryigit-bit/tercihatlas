@@ -69,7 +69,12 @@ import {
   renderTimelineView,
   downloadTimelineIcs,
 } from './map-cost.js?v=40';
-import { findSimilarProgramsInCatalog, findGapFillersInCatalog, lookupProgramInCatalog } from './catalog.js?v=40';
+import {
+  findSimilarProgramsInCatalog,
+  findGapFillersInCatalog,
+  lookupProgramInCatalog,
+  searchProgramsInCatalog,
+} from './catalog.js?v=40';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -141,7 +146,7 @@ import {
   initPullToRefresh,
   bindSwipeActions,
   closeActiveSwipe,
-} from './apple-os-suite.js?v=40';
+} from './apple-os-suite.js?v=46';
 import {
   DEFAULT_WIDGET_PREFS,
   loadWidgetPrefs,
@@ -176,15 +181,20 @@ import {
   setStoredGeminiKey,
   getStoredGeminiModel,
   setStoredGeminiModel,
-  loadChatHistory,
-  saveChatHistory,
-  clearChatHistory,
+  loadChannelsStore,
+  saveChannelsStore,
+  clearChannelMessages,
+  loadStudyPlan,
+  saveStudyPlan,
+  normalizeDayName,
+  compressImageFileToJpeg,
+  parseAiActions,
   buildTercihAtlasAiContext,
   renderAiMarkdown,
   streamGeminiReply,
   renderGeminiSheetHtml,
   mountMagicPlaceholder,
-} from './gemini-assistant.js?v=44';
+} from './gemini-assistant.js?v=46';
 
 const STATE_KEY = 'tercihatlas_state_v1';
 const SYNC_KEY_STORAGE = 'tercihatlas_sync_key';
@@ -896,8 +906,8 @@ function ensureStandbyController() {
   return standbyCtrl;
 }
 
-function openStandbyMode() {
-  ensureStandbyController().open();
+function openStandbyMode(opts = {}) {
+  ensureStandbyController().open(opts);
 }
 
 function closeStandbyMode() {
@@ -1279,10 +1289,12 @@ function closeTournamentModal() {
 }
 
 // ============================================================================
-// v41: Apple Intelligence × Gemini AI Assistant Controller
+// v46: TercihAtlas AI Studio Controller (Vision, Agentic Actions, Channels, Study Plan)
 // ============================================================================
 const geminiUi = {
-  messages: loadChatHistory(),
+  channels: loadChannelsStore(),
+  activeChannel: 'strategy',
+  studyPlan: loadStudyPlan(),
   model: getStoredGeminiModel(),
   streaming: false,
   settingsOpen: false,
@@ -1293,8 +1305,221 @@ const geminiUi = {
   composerExpanded: false,
   attachmentName: '',
   attachmentText: '',
+  attachmentImage: null, // { name, mimeType, data, previewUrl }
+  appliedActionKeys: new Set(),
+  pinOpenMsgIdx: null,
   speechRec: null,
 };
+
+function getActiveChannelMessages() {
+  const ch = geminiUi.activeChannel;
+  if (ch === 'planner') return [];
+  if (!Array.isArray(geminiUi.channels[ch])) geminiUi.channels[ch] = [];
+  return geminiUi.channels[ch];
+}
+
+async function stageAiAttachmentFile(file) {
+  if (!file) return;
+  if (String(file.type || '').startsWith('image/')) {
+    try {
+      const compressed = await compressImageFileToJpeg(file, 1400);
+      geminiUi.attachmentImage = compressed;
+      geminiUi.attachmentName = compressed.name;
+      geminiUi.attachmentText = '';
+      geminiUi.composerExpanded = true;
+      if (geminiUi.activeChannel === 'planner') geminiUi.activeChannel = 'solver';
+      playHapticTick('commit');
+      renderGeminiSheet({ focusInput: true });
+      showToast(`Görsel hazır (${compressed.width}×${compressed.height}) — sorunu yazıp gönder.`, 'success');
+    } catch (err) {
+      showToast(err?.message || 'Görsel işlenemedi.', 'error');
+    }
+    return;
+  }
+
+  try {
+    const txt = await file.text();
+    geminiUi.attachmentImage = null;
+    geminiUi.attachmentName = file.name;
+    geminiUi.attachmentText = txt.slice(0, 6000);
+    geminiUi.composerExpanded = true;
+    playHapticTick('commit');
+    renderGeminiSheet({ focusInput: true });
+    showToast(`"${file.name}" soruna eklendi.`, 'success');
+  } catch {
+    showToast('Dosya okunamadı.', 'error');
+  }
+}
+
+async function executeAiAction(action, key) {
+  if (!action || !action.type) return;
+
+  if (action.type === 'add_program') {
+    let found = null;
+    try {
+      if (action.code) {
+        found = await lookupProgramInCatalog(String(action.code).trim());
+      }
+      if (!found && action.query) {
+        const res = await searchProgramsInCatalog({
+          q: String(action.query).trim(),
+          puanTuru: action.scoreType || '',
+          size: 5,
+        });
+        found = res?.items?.[0] || null;
+      }
+    } catch {
+      found = null;
+    }
+
+    if (!found) {
+      showToast(`"${action.query || action.code}" yerel katalogda bulunamadı — arama penceresi açılıyor.`, 'info');
+      closeGeminiAssistant();
+      openAddModal(action.query || action.code || '');
+      return;
+    }
+
+    pushUndoSnapshot('AI Bölüm Ekleme', state);
+    addProgramToState(found, action.risk || null);
+    geminiUi.appliedActionKeys.add(key);
+    playHapticTick('commit');
+    renderAll();
+    renderGeminiSheet();
+    showUndoToast(`${found.university} — ${found.department} listene eklendi!`);
+    return;
+  }
+
+  if (action.type === 'set_target_rank') {
+    const rank = Math.round(Number(action.rank));
+    if (!Number.isFinite(rank) || rank <= 0) {
+      showToast('Geçerli bir hedef sıralama belirtilmedi.', 'error');
+      return;
+    }
+    state.targetRank = rank;
+    saveState();
+    geminiUi.appliedActionKeys.add(key);
+    playHapticTick('commit');
+    renderAll();
+    renderGeminiSheet();
+    showToast(`Hedef sıralaman ${formatRank(rank)} olarak güncellendi.`, 'success');
+    return;
+  }
+
+  if (action.type === 'smart_sort') {
+    if (state.programs.length < 2) {
+      showToast('Sıralamak için listende en az 2 tercih olmalı.', 'info');
+      return;
+    }
+    pushUndoSnapshot('AI Akıllı Sıralama', state);
+    state.programs.sort((a, b) => (Number(a.latestRank) || 9e9) - (Number(b.latestRank) || 9e9));
+    ui.sortBy = 'manual';
+    saveState();
+    geminiUi.appliedActionKeys.add(key);
+    playHapticTick('commit');
+    renderAll();
+    renderGeminiSheet();
+    showUndoToast('Tercihlerin taban sıralamasına göre ölü tercihsiz dizildi.');
+    return;
+  }
+
+  if (action.type === 'save_exam') {
+    const examType = String(action.examType || 'TYT').toUpperCase() === 'AYT' ? 'AYT' : 'TYT';
+    const examName = String(action.examName || `AI Karne ${examType}`).slice(0, 60);
+    const total = Number(action.total);
+    if (!Number.isFinite(total) || total < 0 || total > 120) {
+      showToast('Karne net değeri geçersiz.', 'error');
+      return;
+    }
+    const examDate =
+      String(action.examDate || '').trim() ||
+      new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' });
+
+    state.examHistory = state.examHistory || [];
+    state.examHistory.unshift({
+      id: `ai-ex-${Date.now()}`,
+      examType,
+      examName,
+      examDate,
+      total: Number(total.toFixed(2)),
+      addedAt: new Date().toISOString(),
+    });
+
+    // Optional subject net sync into My Nets profile
+    if (action.applyToMyNets && action.subjects && typeof action.subjects === 'object') {
+      state.myNets = state.myNets || structuredClone(DEFAULT_MY_NETS);
+      if (examType === 'TYT') {
+        state.myNets.tyt = state.myNets.tyt || {};
+        ['turkce', 'matematik', 'sosyal', 'fen'].forEach((k) => {
+          const val = Number(action.subjects[k]);
+          if (Number.isFinite(val) && val >= -10 && val <= 40) {
+            state.myNets.tyt[k] = Number(val.toFixed(2));
+          }
+        });
+      } else {
+        state.myNets.ayt = state.myNets.ayt || {};
+        ['matematik', 'fizik', 'kimya', 'biyoloji', 'edebiyat', 'tarih1', 'cografya1', 'tarih2', 'cografya2', 'felsefe', 'din'].forEach((k) => {
+          const val = Number(action.subjects[k]);
+          if (Number.isFinite(val) && val >= -10 && val <= 40) {
+            state.myNets.ayt[k] = Number(val.toFixed(2));
+          }
+        });
+      }
+    }
+
+    saveState();
+    geminiUi.appliedActionKeys.add(key);
+    playHapticTick('commit');
+    renderAll();
+    renderGeminiSheet();
+    showToast(`${examName} (${formatNet(total)} ${examType} net) deneme geçmişine kaydedildi!`, 'success');
+    return;
+  }
+
+  if (action.type === 'save_study_plan') {
+    const rawTasks = Array.isArray(action.tasks) ? action.tasks : [];
+    const normalized = rawTasks
+      .filter((t) => t && (t.topic || t.subject))
+      .slice(0, 42)
+      .map((t, i) => ({
+        id: `ai-sp-${Date.now()}-${i}`,
+        day: normalizeDayName(t.day),
+        subject: String(t.subject || 'Genel').slice(0, 40),
+        topic: String(t.topic || t.subject || '').slice(0, 140),
+        minutes: Math.max(15, Math.min(180, Math.round(Number(t.minutes) || 45))),
+        done: false,
+      }));
+    if (!normalized.length) {
+      showToast('Programda aktarılacak görev bulunamadı.', 'error');
+      return;
+    }
+    geminiUi.studyPlan = saveStudyPlan({
+      title: String(action.title || 'AI Haftalık YKS 2027 Programı').slice(0, 60),
+      updatedAt: new Date().toISOString(),
+      tasks: normalized,
+    });
+    geminiUi.appliedActionKeys.add(key);
+    geminiUi.activeChannel = 'planner';
+    playHapticTick('commit');
+    renderGeminiSheet();
+    showToast(`${normalized.length} görev haftalık çalışma planına aktarıldı!`, 'success');
+  }
+}
+
+function pinAiReplyToProgramNote(code, rawText) {
+  const prog = state.programs.find((p) => p.code === code);
+  if (!prog) return;
+  const { cleanText } = parseAiActions(rawText);
+  const snippet = cleanText.replace(/\s+\n/g, '\n').trim().slice(0, 460);
+  const stamp = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' });
+  const entry = `[AI Notu · ${stamp}]\n${snippet}`;
+  prog.notes = prog.notes ? `${prog.notes.trim()}\n\n${entry}` : entry;
+  geminiUi.pinOpenMsgIdx = null;
+  saveState();
+  playHapticTick('commit');
+  renderAll();
+  renderGeminiSheet();
+  showToast(`Yanıt ${prog.university} notlarına sabitlendi!`, 'success');
+}
 
 function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   const drawer = document.getElementById('geminiDrawer');
@@ -1304,39 +1529,63 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   if (prefill) geminiUi.composerExpanded = true;
 
   drawer.innerHTML = renderGeminiSheetHtml({
-    messages: geminiUi.messages,
+    channels: geminiUi.channels,
+    activeChannel: geminiUi.activeChannel,
+    studyPlan: geminiUi.studyPlan,
     streaming: geminiUi.streaming,
     model: geminiUi.model,
     settingsOpen: geminiUi.settingsOpen,
     workerAiReady: geminiUi.workerAiReady,
-    programsCount: state.programs.length,
+    programs: state.programs,
     thinkActive: geminiUi.thinkActive,
     deepSearchActive: geminiUi.deepSearchActive,
-    composerExpanded: geminiUi.composerExpanded || Boolean(prevVal.trim()),
+    composerExpanded:
+      geminiUi.composerExpanded || Boolean(prevVal.trim()) || Boolean(geminiUi.attachmentImage),
     attachmentName: geminiUi.attachmentName,
+    attachmentImagePreview: geminiUi.attachmentImage?.previewUrl || '',
+    appliedActionKeys: geminiUi.appliedActionKeys,
+    pinOpenMsgIdx: geminiUi.pinOpenMsgIdx,
   });
-  initSlidingSegmentedControls();
 
   const scrollEl = drawer.querySelector('#aiMessagesScroll');
-  if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+  if (scrollEl && geminiUi.activeChannel !== 'planner') {
+    scrollEl.scrollTop = scrollEl.scrollHeight;
+  }
 
   drawer.querySelector('#closeGeminiSheetBtn')?.addEventListener('click', closeGeminiAssistant);
-  drawer.querySelector('#aiSettingsToggleBtn')?.addEventListener('click', () => {
+
+  const toggleSettings = () => {
     geminiUi.settingsOpen = !geminiUi.settingsOpen;
     playHapticTick('step');
     renderGeminiSheet();
+  };
+  drawer.querySelector('#aiSettingsToggleBtn')?.addEventListener('click', toggleSettings);
+  drawer.querySelector('[data-ai-open-settings]')?.addEventListener('click', toggleSettings);
+
+  drawer.querySelectorAll('[data-ai-channel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (geminiUi.streaming) {
+        showToast('Önce mevcut yanıtın bitmesini bekle veya durdur.', 'info');
+        return;
+      }
+      geminiUi.activeChannel = btn.dataset.aiChannel;
+      geminiUi.pinOpenMsgIdx = null;
+      playHapticTick('step');
+      renderGeminiSheet();
+    });
   });
 
   drawer.querySelector('#aiClearChatBtn')?.addEventListener('click', () => {
     geminiUi.abortCtrl?.abort();
     geminiUi.streaming = false;
-    geminiUi.messages = [];
+    clearChannelMessages(geminiUi.channels, geminiUi.activeChannel);
     geminiUi.attachmentName = '';
     geminiUi.attachmentText = '';
-    clearChatHistory();
+    geminiUi.attachmentImage = null;
+    geminiUi.pinOpenMsgIdx = null;
     playHapticTick('step');
     renderGeminiSheet({ focusInput: false });
-    showToast('Sohbet geçmişi temizlendi.');
+    showToast('Bu kanaldaki sohbet temizlendi.');
   });
 
   drawer.querySelectorAll('[data-ai-model]').forEach((btn) => {
@@ -1354,7 +1603,12 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     geminiUi.settingsOpen = false;
     playHapticTick('commit');
     renderGeminiSheet({ focusInput: true });
-    showToast(val.trim() ? 'Gemini API anahtarın bu cihaza kaydedildi!' : 'Kendi anahtarın kaldırıldı — Cloudflare Worker modu aktif.', 'success');
+    showToast(
+      val.trim()
+        ? 'Gemini API anahtarın bu cihaza kaydedildi!'
+        : 'Kendi anahtarın kaldırıldı — Cloudflare Worker modu aktif.',
+      'success',
+    );
   });
 
   drawer.querySelector('#aiRemoveKeyBtn')?.addEventListener('click', () => {
@@ -1365,31 +1619,146 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     showToast('Yerel API anahtarı kaldırıldı.');
   });
 
+  // ---- Weekly Study Plan Tab Bindings ----
+  if (geminiUi.activeChannel === 'planner') {
+    drawer.querySelector('#aiGeneratePlanBtn')?.addEventListener('click', () => {
+      geminiUi.activeChannel = 'strategy';
+      sendGeminiUserMessage(
+        'Mevcut TYT/AYT net profilime, hedef sıralamama ve YKS 2027 kalan süresine göre Pazartesi–Pazar dengeli, gerçekçi bir haftalık çalışma programı oluştur ve mutlaka haftalık plana aktarma aksiyon kartı (`save_study_plan`) ekle.',
+        { channelOverride: 'planner' },
+      );
+    });
+
+    drawer.querySelector('#studyPlanClearBtn')?.addEventListener('click', () => {
+      if (!confirm('Haftalık çalışma planındaki tüm görevler silinsin mi?')) return;
+      geminiUi.studyPlan = saveStudyPlan({
+        title: geminiUi.studyPlan?.title || 'YKS 2027 Haftalık Planı',
+        updatedAt: new Date().toISOString(),
+        tasks: [],
+      });
+      playHapticTick('step');
+      renderGeminiSheet();
+    });
+
+    drawer.querySelector('#studyAddTaskForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const day = drawer.querySelector('#studyTaskDay')?.value || 'Pazartesi';
+      const subject = drawer.querySelector('#studyTaskSubject')?.value.trim();
+      const topic = drawer.querySelector('#studyTaskTopic')?.value.trim();
+      const minutes = Math.max(10, Math.min(180, Number(drawer.querySelector('#studyTaskMins')?.value) || 45));
+      if (!subject || !topic) return;
+      geminiUi.studyPlan.tasks = geminiUi.studyPlan.tasks || [];
+      geminiUi.studyPlan.tasks.push({
+        id: `sp-${Date.now()}`,
+        day,
+        subject,
+        topic,
+        minutes,
+        done: false,
+      });
+      geminiUi.studyPlan.updatedAt = new Date().toISOString();
+      saveStudyPlan(geminiUi.studyPlan);
+      playHapticTick('commit');
+      renderGeminiSheet();
+    });
+
+    drawer.querySelectorAll('[data-study-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const task = geminiUi.studyPlan.tasks.find((t) => t.id === btn.dataset.studyToggle);
+        if (!task) return;
+        task.done = !task.done;
+        saveStudyPlan(geminiUi.studyPlan);
+        playHapticTick(task.done ? 'commit' : 'step');
+        renderGeminiSheet();
+      });
+    });
+
+    drawer.querySelectorAll('[data-study-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        geminiUi.studyPlan.tasks = geminiUi.studyPlan.tasks.filter((t) => t.id !== btn.dataset.studyDel);
+        saveStudyPlan(geminiUi.studyPlan);
+        playHapticTick('step');
+        renderGeminiSheet();
+      });
+    });
+
+    drawer.querySelectorAll('[data-study-standby]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const task = geminiUi.studyPlan.tasks.find((t) => t.id === btn.dataset.studyStandby);
+        if (!task) return;
+        closeGeminiAssistant();
+        openStandbyMode({
+          presetMins: task.minutes,
+          focusLabel: `${task.subject} · ${task.topic}`,
+        });
+      });
+    });
+    return;
+  }
+
+  // ---- Chat Channels Bindings ----
+  const activeMessages = getActiveChannelMessages();
+
   drawer.querySelectorAll('[data-ai-prompt]').forEach((btn) => {
     btn.addEventListener('click', () => {
       sendGeminiUserMessage(btn.dataset.aiPrompt);
     });
   });
 
+  drawer.querySelector('#aiHeroUploadImgBtn')?.addEventListener('click', () => {
+    drawer.querySelector('#aiAttachInput')?.click();
+  });
+
   drawer.querySelectorAll('[data-ai-copy]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.aiCopy);
-      const txt = geminiUi.messages[idx]?.text || '';
-      if (!txt) return;
-      navigator.clipboard?.writeText(txt);
+      const { cleanText } = parseAiActions(activeMessages[idx]?.text || '');
+      if (!cleanText) return;
+      navigator.clipboard?.writeText(cleanText);
       btn.textContent = 'Kopyalandı ✓';
       setTimeout(() => { btn.textContent = 'Kopyala'; }, 1400);
+    });
+  });
+
+  drawer.querySelectorAll('[data-ai-pin-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.aiPinToggle);
+      geminiUi.pinOpenMsgIdx = geminiUi.pinOpenMsgIdx === idx ? null : idx;
+      playHapticTick('step');
+      renderGeminiSheet();
+    });
+  });
+
+  drawer.querySelectorAll('[data-ai-pin-apply]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.aiPinApply);
+      const code = btn.dataset.aiPinCode;
+      const raw = activeMessages[idx]?.text || '';
+      if (raw && code) pinAiReplyToProgramNote(code, raw);
+    });
+  });
+
+  drawer.querySelectorAll('[data-ai-exec-msg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mIdx = Number(btn.dataset.aiExecMsg);
+      const aIdx = Number(btn.dataset.aiExecAct);
+      const { actions } = parseAiActions(activeMessages[mIdx]?.text || '');
+      const act = actions[aIdx];
+      const key = `${geminiUi.activeChannel}:${mIdx}:${aIdx}`;
+      if (act && !geminiUi.appliedActionKeys.has(key)) {
+        executeAiAction(act, key);
+      }
     });
   });
 
   drawer.querySelector('#aiStopBtn')?.addEventListener('click', () => {
     geminiUi.abortCtrl?.abort();
     geminiUi.streaming = false;
-    saveChatHistory(geminiUi.messages);
+    saveChannelsStore(geminiUi.channels);
     renderGeminiSheet({ focusInput: true });
   });
 
-  // Magic AIChatInput capsule physics, cycling blur-stagger placeholder, Think, Deep Search, Attach & Mic
+  // Magic AIChatInput capsule physics, cycling blur-stagger placeholder, Think, Deep Search, Attach/Paste & Mic
   const capsule = drawer.querySelector('#aiComposerForm');
   const inp = drawer.querySelector('#aiComposerInput');
   const phEl = drawer.querySelector('#aiMagicPlaceholder');
@@ -1397,7 +1766,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
 
   const setExpanded = (flag) => {
     geminiUi.composerExpanded = flag;
-    capsule?.classList.toggle('expanded', flag || Boolean(inp?.value.trim()));
+    capsule?.classList.toggle('expanded', flag || Boolean(inp?.value.trim()) || Boolean(geminiUi.attachmentImage));
     phCtrl?.syncVisibility?.();
   };
 
@@ -1409,6 +1778,20 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
       if (inp.value.trim()) setExpanded(true);
       phCtrl?.syncVisibility?.();
     });
+    inp.addEventListener('paste', (ev) => {
+      const items = ev.clipboardData?.items;
+      if (!items) return;
+      for (const it of items) {
+        if (it.type && it.type.startsWith('image/')) {
+          const imgFile = it.getAsFile();
+          if (imgFile) {
+            ev.preventDefault();
+            stageAiAttachmentFile(imgFile);
+            return;
+          }
+        }
+      }
+    });
     if (focusInput && !geminiUi.streaming) {
       requestAnimationFrame(() => inp.focus());
     }
@@ -1416,9 +1799,8 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
 
   capsule?.addEventListener('click', () => setExpanded(true));
 
-  // Collapse capsule smoothly when clicking outside inside the sheet (if input is empty)
   drawer.querySelector('#aiMessagesScroll')?.addEventListener('mousedown', () => {
-    if (inp && !inp.value.trim()) setExpanded(false);
+    if (inp && !inp.value.trim() && !geminiUi.attachmentImage) setExpanded(false);
   });
 
   drawer.querySelector('#aiThinkToggleBtn')?.addEventListener('click', (e) => {
@@ -1444,20 +1826,12 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   attachInput?.addEventListener('change', async () => {
     const file = attachInput.files?.[0];
     if (!file) return;
-    try {
-      const txt = await file.text();
-      geminiUi.attachmentName = file.name;
-      geminiUi.attachmentText = txt.slice(0, 5000);
-      playHapticTick('commit');
-      renderGeminiSheet({ focusInput: true });
-      showToast(`"${file.name}" soruna eklendi.`, 'success');
-    } catch {
-      showToast('Dosya okunamadı.', 'error');
-    }
+    await stageAiAttachmentFile(file);
   });
   drawer.querySelector('#aiRemoveAttachBtn')?.addEventListener('click', () => {
     geminiUi.attachmentName = '';
     geminiUi.attachmentText = '';
+    geminiUi.attachmentImage = null;
     renderGeminiSheet({ focusInput: true });
   });
 
@@ -1509,31 +1883,42 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
 
   capsule?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const text = inp?.value.trim() || '';
+    const text = inp?.value.trim() || (geminiUi.attachmentImage ? 'Bu görseli incele (karne ise netleri oku ve kaydetme kartı üret, soru ise adım adım çöz).' : '');
     if (!text || geminiUi.streaming) return;
-    inp.value = '';
+    if (inp) inp.value = '';
     sendGeminiUserMessage(text);
   });
 }
 
-async function sendGeminiUserMessage(text) {
+async function sendGeminiUserMessage(text, { channelOverride = null } = {}) {
   const prompt = String(text || '').trim();
   if (!prompt || geminiUi.streaming) return;
+  if (geminiUi.activeChannel === 'planner') geminiUi.activeChannel = 'strategy';
+
+  const chId = geminiUi.activeChannel;
+  const messages = getActiveChannelMessages();
 
   const fullUserMsg = geminiUi.attachmentText
     ? `${prompt}\n\n[Ekli dosya: ${geminiUi.attachmentName}]\n${geminiUi.attachmentText}`
     : prompt;
+  const stagedImage = geminiUi.attachmentImage;
   geminiUi.attachmentName = '';
   geminiUi.attachmentText = '';
+  geminiUi.attachmentImage = null;
+  geminiUi.pinOpenMsgIdx = null;
 
-  geminiUi.messages.push({ role: 'user', text: fullUserMsg });
-  geminiUi.messages.push({ role: 'model', text: '' });
+  messages.push({
+    role: 'user',
+    text: fullUserMsg,
+    ...(stagedImage ? { image: stagedImage, imageName: stagedImage.name, hasImage: true } : {}),
+  });
+  messages.push({ role: 'model', text: '' });
   geminiUi.streaming = true;
-  saveChatHistory(geminiUi.messages);
+  saveChannelsStore(geminiUi.channels);
   playHapticTick('step');
   renderGeminiSheet();
 
-  const modelIdx = geminiUi.messages.length - 1;
+  const modelIdx = messages.length - 1;
   const controller = new AbortController();
   geminiUi.abortCtrl = controller;
 
@@ -1543,11 +1928,13 @@ async function sendGeminiUserMessage(text) {
     compute2027Projection,
     auditPreferenceOrder,
     activeScenarioName: activeSc?.name || 'Plan A',
+    channelId: channelOverride || chId,
+    studyPlan: geminiUi.studyPlan,
   });
 
   let rafPending = false;
   const updateLiveBubble = (fullText) => {
-    geminiUi.messages[modelIdx].text = fullText;
+    messages[modelIdx].text = fullText;
     if (rafPending) return;
     rafPending = true;
     requestAnimationFrame(() => {
@@ -1555,7 +1942,10 @@ async function sendGeminiUserMessage(text) {
       const bubbles = document.querySelectorAll('#geminiDrawer .ai-msg-model .ai-msg-bubble');
       const lastBubble = bubbles[bubbles.length - 1];
       if (lastBubble) {
-        lastBubble.innerHTML = renderAiMarkdown(geminiUi.messages[modelIdx].text);
+        const parsed = parseAiActions(messages[modelIdx].text);
+        lastBubble.innerHTML =
+          (parsed.cleanText ? renderAiMarkdown(parsed.cleanText) : '<div class="ai-typing-dots"><span></span><span></span><span></span></div>') +
+          (parsed.hasPendingActions ? '<div class="ai-action-pending">Uygulama aksiyonu hazırlanıyor...</div>' : '');
       }
       const sc = document.getElementById('aiMessagesScroll');
       if (sc) sc.scrollTop = sc.scrollHeight;
@@ -1564,7 +1954,7 @@ async function sendGeminiUserMessage(text) {
 
   try {
     const finalReply = await streamGeminiReply({
-      messages: geminiUi.messages.slice(0, modelIdx),
+      messages: messages.slice(0, modelIdx),
       systemInstruction,
       model: geminiUi.model,
       think: geminiUi.thinkActive,
@@ -1572,15 +1962,15 @@ async function sendGeminiUserMessage(text) {
       onChunk: (_delta, acc) => updateLiveBubble(acc),
       signal: controller.signal,
     });
-    geminiUi.messages[modelIdx].text = finalReply || 'Yanıt alınamadı. Tekrar deneyebilirsin.';
+    messages[modelIdx].text = finalReply || 'Yanıt alınamadı. Tekrar deneyebilirsin.';
     playHapticTick('commit');
   } catch (err) {
     if (err?.name === 'AbortError') {
-      if (!geminiUi.messages[modelIdx].text) {
-        geminiUi.messages[modelIdx].text = '_Yanıt durduruldu._';
+      if (!messages[modelIdx].text) {
+        messages[modelIdx].text = '_Yanıt durduruldu._';
       }
     } else {
-      geminiUi.messages[modelIdx].text = `**Bağlantı Uyarısı:** ${err?.message || 'Gemini yanıt veremedi.'}`;
+      messages[modelIdx].text = `**Bağlantı Uyarısı:** ${err?.message || 'Gemini yanıt veremedi.'}`;
       if (err?.code === 'AI_KEY_MISSING' || err?.code === 'AI_KEY_INVALID') {
         geminiUi.settingsOpen = true;
         geminiUi.workerAiReady = false;
@@ -1589,14 +1979,15 @@ async function sendGeminiUserMessage(text) {
   } finally {
     geminiUi.streaming = false;
     geminiUi.abortCtrl = null;
-    saveChatHistory(geminiUi.messages);
+    saveChannelsStore(geminiUi.channels);
     renderGeminiSheet({ focusInput: false });
   }
 }
 
-function openGeminiAssistant({ prefill = '', autoSend = false } = {}) {
+function openGeminiAssistant({ prefill = '', autoSend = false, channel = null } = {}) {
   const overlay = document.getElementById('geminiOverlay');
   if (!overlay) return;
+  if (channel) geminiUi.activeChannel = channel;
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
   geminiUi.composerExpanded = Boolean(prefill);
@@ -2947,13 +3338,34 @@ function renderPreferencesView() {
   const est = estimateYksRankFromNets(state.myNets);
   const reachableCount = est ? state.programs.filter((p) => isProgramCurrentlyReachable(p, est)).length : 0;
 
+  const wp = ui.widgetPrefs || DEFAULT_WIDGET_PREFS;
   const activeSc = getActiveScenario();
   const daysToYks = getDaysUntil('2027-06-19');
   const prefAudit = state.programs.length >= 2 ? auditPreferenceOrder(state.programs, state.targetRank) : null;
+  const inlineScenarioHtml =
+    !ui.readOnlyShare && wp.scenarioBar
+      ? `<div class="header-scenario-inline" aria-label="Tercih senaryosu seç">
+          <select class="header-scenario-select" id="headerScenarioSelect" aria-label="Aktif tercih planı">
+            ${state.scenarios
+              .map(
+                (sc) =>
+                  `<option value="${escapeHtml(sc.id)}" ${sc.id === state.activeScenarioId ? 'selected' : ''}>${escapeHtml(sc.name)} (${sc.programs.length})</option>`,
+              )
+              .join('')}
+          </select>
+          <button class="header-stage-btn" id="openStageManagerBtn" type="button" title="Tüm planları 3D kart destesi olarak gör & yönet">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V8"/></svg>
+            <span>Planlar</span>
+          </button>
+        </div>`
+      : '';
   const headerHtml = `<div class="page-header">
     <div>
-      <h1 class="page-title">Tercihlerim</h1>
-      <p class="page-status tabular">${escapeHtml(activeSc?.name || 'Plan A')} · ${state.programs.length} / 24 tercih${state.targetRank ? ` · Hedef ${formatRank(state.targetRank)}` : ''}</p>
+      <div class="page-title-row">
+        <h1 class="page-title">Tercihlerim</h1>
+        ${inlineScenarioHtml}
+      </div>
+      <p class="page-status tabular">${state.programs.length} / 24 tercih${state.targetRank ? ` · Hedef ${formatRank(state.targetRank)}` : ''}${ui.readOnlyShare && activeSc ? ` · ${escapeHtml(activeSc.name)}` : ''}</p>
     </div>
     <div class="actions-menu-wrap" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
       ${daysToYks > 0
@@ -2976,6 +3388,13 @@ function renderPreferencesView() {
             <button class="ctx-item" id="openStandbyMenuBtn">${SF.clock} StandBy Çalışma & Pomodoro</button>
             <button class="ctx-item" id="openSplitMenuBtn">${SF.listBadge} iPadOS Split View İkili İnceleme</button>
             <button class="ctx-item" id="openWalletMenuBtn">${SF.sparkles} 3D Holografik Aday Kartı</button>
+            ${!ui.readOnlyShare
+              ? `<div class="ctx-sep"></div>
+                 <button class="ctx-item" id="newScenarioBtn">${SF.plus} Yeni Senaryo Planı</button>
+                 <button class="ctx-item" id="dupScenarioBtn">${SF.copy} Aktif Planı Kopyala</button>
+                 <button class="ctx-item" id="renameScenarioBtn">Aktif Planı Adlandır</button>
+                 ${state.scenarios.length > 1 ? `<button class="ctx-item" id="delScenarioBtn" style="color:var(--rose);">${SF.trash} Aktif Planı Sil</button>` : ''}`
+              : ''}
             <div class="ctx-sep"></div>
             ${!ui.readOnlyShare
               ? `<button class="ctx-item" id="refreshAllBtn" ${ui.refreshBusy ? 'disabled' : ''}>${SF.refresh} Tümünü Canlı Güncelle</button>
@@ -3014,8 +3433,6 @@ function renderPreferencesView() {
       </div>`
     : '';
 
-  const wp = ui.widgetPrefs || DEFAULT_WIDGET_PREFS;
-  const scenarioHtml = wp.scenarioBar ? renderScenarioBar() : '';
   const ringsData = computeActivityRings(state, {
     estimateYksRankFromNets,
     compareWithMyNets,
@@ -3037,8 +3454,7 @@ function renderPreferencesView() {
   const aiDoctorHtml = intelData ? renderIntelligenceDoctorHtml(intelData, { collapsed: ui.aiDoctorCollapsed }) : '';
 
   if (state.programs.length === 0) {
-    const showScBar = state.scenarios.length > 1 ? scenarioHtml : '';
-    return `${headerHtml}${diffBannerHtml}${showScBar}
+    return `${headerHtml}${diffBannerHtml}
     <section class="apple-hero">
       <div class="apple-hero-content">
         <img src="icon-192.png?v=44" alt="TercihAtlas" class="apple-hero-icon" />
@@ -3186,7 +3602,7 @@ function renderPreferencesView() {
       : ui.viewMode === 'table'
         ? renderTableView(filtered, { est, prefAudit })
         : renderCardsView(filtered, { est, prefAudit });
-  return `${headerHtml}${diffBannerHtml}${scenarioHtml}${bentoHtml}${aiDoctorHtml}${deadBannerHtml}${toolbarHtml}${jiggleBannerHtml}${contentHtml}`;
+  return `${headerHtml}${diffBannerHtml}${bentoHtml}${aiDoctorHtml}${deadBannerHtml}${toolbarHtml}${jiggleBannerHtml}${contentHtml}`;
 }
 
 function renderCardsView(programs, cached = {}) {
@@ -6672,14 +7088,30 @@ function renderSyncModal() {
 // Event Bindings
 // ============================================================================
 function bindPreferencesEvents() {
+  document.getElementById('headerScenarioSelect')?.addEventListener('change', (e) => {
+    switchScenario(e.target.value);
+    playHapticTick('step');
+  });
   document.querySelectorAll('[data-switch-scenario]').forEach((btn) => {
     btn.addEventListener('click', () => switchScenario(btn.dataset.switchScenario));
   });
   document.getElementById('openStageManagerBtn')?.addEventListener('click', openStageManager);
-  document.getElementById('newScenarioBtn')?.addEventListener('click', () => createScenario({ duplicateCurrent: false }));
-  document.getElementById('dupScenarioBtn')?.addEventListener('click', () => createScenario({ duplicateCurrent: true }));
-  document.getElementById('renameScenarioBtn')?.addEventListener('click', renameActiveScenario);
-  document.getElementById('delScenarioBtn')?.addEventListener('click', deleteActiveScenario);
+  document.getElementById('newScenarioBtn')?.addEventListener('click', () => {
+    document.getElementById('prefActionsDropdown')?.classList.remove('open');
+    createScenario({ duplicateCurrent: false });
+  });
+  document.getElementById('dupScenarioBtn')?.addEventListener('click', () => {
+    document.getElementById('prefActionsDropdown')?.classList.remove('open');
+    createScenario({ duplicateCurrent: true });
+  });
+  document.getElementById('renameScenarioBtn')?.addEventListener('click', () => {
+    document.getElementById('prefActionsDropdown')?.classList.remove('open');
+    renameActiveScenario();
+  });
+  document.getElementById('delScenarioBtn')?.addEventListener('click', () => {
+    document.getElementById('prefActionsDropdown')?.classList.remove('open');
+    deleteActiveScenario();
+  });
 
   document.getElementById('openDiscoverShortcutBtn')?.addEventListener('click', () => {
     ui.region = 'TR';

@@ -266,6 +266,7 @@ export function createStandbyController({ getState, compareWithMyNets, onToast }
   let stats = loadStandbyStats();
   let presetMins = 25;
   let remainingSec = presetMins * 60;
+  let focusLabel = '';
   let running = false;
   let timerId = null;
   let clockId = null;
@@ -361,8 +362,10 @@ export function createStandbyController({ getState, compareWithMyNets, onToast }
 
       <div class="sb-widgets">
         <div class="sb-widget sb-pomo-widget">
+          ${focusLabel ? `<div class="sb-focus-pill" title="${escapeHtml(focusLabel)}">Odak: ${escapeHtml(focusLabel)}</div>` : ''}
           <div class="sb-presets">
-            ${[25, 45, 50, 5]
+            ${[...new Set([25, 45, 50, 5, ...(presetMins > 5 ? [presetMins] : [])])]
+              .sort((a, b) => (a === 5 ? 1 : b === 5 ? -1 : a - b))
               .map(
                 (m) =>
                   `<button class="sb-preset-btn ${presetMins === m ? 'active' : ''}" type="button" data-sb-preset="${m}">${m === 5 ? '5 dk Mola' : `${m} dk`}</button>`,
@@ -473,9 +476,21 @@ export function createStandbyController({ getState, compareWithMyNets, onToast }
     updateLiveTick();
   };
 
-  const openModal = () => {
+  const openModal = (opts = {}) => {
     const overlay = document.getElementById('standbyOverlay');
     if (!overlay) return;
+    if (opts && typeof opts === 'object') {
+      if (Number.isFinite(Number(opts.presetMins)) && Number(opts.presetMins) >= 5) {
+        presetMins = Math.min(180, Math.round(Number(opts.presetMins)));
+        remainingSec = presetMins * 60;
+        running = false;
+        clearInterval(timerId);
+        timerId = null;
+      }
+      if (typeof opts.focusLabel === 'string') {
+        focusLabel = opts.focusLabel.trim().slice(0, 90);
+      }
+    }
     open = true;
     stats = loadStandbyStats();
     overlay.classList.add('open');

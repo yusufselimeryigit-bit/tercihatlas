@@ -2,7 +2,7 @@ import { fetchProgramFromYokAtlas, fetchUniversityLogo, searchProgramsFromYokAtl
 
 const CACHE_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 const MAX_SYNC_BYTES = 1024 * 1024 * 2; // 2 MB guard
-const MAX_AI_BODY_BYTES = 64 * 1024; // 64 KB guard for AI prompts
+const MAX_AI_BODY_BYTES = 1024 * 1024 * 4.5; // 4.5 MB guard for multimodal Vision photos
 const ALLOWED_GEMINI_MODELS = new Set([
   'gemini-3-flash-preview',
   'gemini-3.1-pro-preview',
@@ -96,7 +96,7 @@ export default {
 
         const rawText = await request.text();
         if (rawText.length > MAX_AI_BODY_BYTES) {
-          return jsonResponse(request, { error: 'Mesaj boyutu sınırı (64 KB) aşıldı.' }, 413);
+          return jsonResponse(request, { error: 'Mesaj veya görsel boyutu sınırı (4.5 MB) aşıldı.' }, 413);
         }
 
         let body;
@@ -110,14 +110,30 @@ export default {
         const model = ALLOWED_GEMINI_MODELS.has(requestedModel) ? requestedModel : 'gemini-3-flash-preview';
         const wantStream = body.stream !== false;
         const deepSearch = Boolean(body.deepSearch);
-        const systemInstruction = String(body.systemInstruction || '').slice(0, 18000);
+        const systemInstruction = String(body.systemInstruction || '').slice(0, 22000);
         const rawMessages = Array.isArray(body.messages) ? body.messages.slice(-16) : [];
         const contents = rawMessages
-          .map((m) => ({
-            role: m.role === 'model' || m.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: String(m.text || m.content || '').slice(0, 8000) }],
-          }))
-          .filter((m) => m.parts[0].text.trim().length > 0);
+          .map((m) => {
+            const parts = [];
+            const txt = String(m.text || m.content || '').slice(0, 8000);
+            if (txt.trim()) parts.push({ text: txt });
+            if (m.image && typeof m.image.data === 'string' && typeof m.image.mimeType === 'string') {
+              const allowedMime = /^image\/(jpeg|jpg|png|webp|gif)$/i.test(m.image.mimeType);
+              if (allowedMime && m.image.data.length <= 4 * 1024 * 1024) {
+                parts.push({
+                  inlineData: {
+                    mimeType: m.image.mimeType,
+                    data: m.image.data,
+                  },
+                });
+              }
+            }
+            return {
+              role: m.role === 'model' || m.role === 'assistant' ? 'model' : 'user',
+              parts,
+            };
+          })
+          .filter((m) => m.parts.length > 0);
 
         if (!contents.length) {
           return jsonResponse(request, { error: 'Gönderilecek mesaj boş.' }, 400);
