@@ -148,6 +148,7 @@ function normTr(str) {
 }
 
 const SPOTLIGHT_COMMANDS = [
+  { id: 'gemini-ai', title: 'TercihAtlas AI · Gemini Asistanı (⌘J)', desc: 'Listen ve netlerin hakkında yapay zekaya anında soru sor', badge: 'Gemini', keywords: ['gemini', 'yapay zeka', 'ai', 'asistan', 'sor', 'sohbet', 'danisman', 'chat'] },
   { id: 'calc', title: 'Net & Sıralama Hesapla (16 Ders)', desc: 'Analiz → Puan Hesapla robotunu aç', badge: 'Araç', keywords: ['puan hesapla', 'net hesapla', 'siralama hesapla', 'yks hesapla', 'hesaplama', 'obp'] },
   { id: 'wallet', title: '3D Holografik YKS 2027 Aday Kartı', desc: 'Apple Wallet tarzı etkileşimli kartını aç ve PNG indir', badge: 'Kart', keywords: ['aday karti', 'hologram', 'wallet', 'kartim', 'story', 'paylasim karti'] },
   { id: 'jiggle', title: 'Titreşimli Sıralama Modu (Jiggle)', desc: 'Kartları tutup sürükleyerek sırasını değiştir', badge: 'Sırala', keywords: ['sirala', 'jiggle', 'tutup sirala', 'surukle', 'duzenle'] },

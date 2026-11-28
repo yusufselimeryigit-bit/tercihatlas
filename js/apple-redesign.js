@@ -446,7 +446,7 @@ export function renderIntelligenceDoctorHtml(intel, { collapsed = false } = {}) 
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <span class="ai-pill-badge">Intelligence</span>
+          <button class="ai-mini-cta ai-ask-gemini-pill" type="button" id="aiDoctorAskGeminiBtn" title="Gemini AI Asistanı aç (⌘J)">Gemini'ye Sor →</button>
           <span class="fitness-chevron ai-chevron" aria-hidden="true">
             <svg class="sf-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
           </span>

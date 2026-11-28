@@ -121,7 +121,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=40';
+} from './v35-features.js?v=41';
 import {
   isFocusModeEnabled,
   setFocusModeEnabled,
@@ -156,7 +156,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=40';
+} from './apple-redesign.js?v=41';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -171,6 +171,19 @@ import {
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
 } from './apple-v39.js?v=40';
+import {
+  getStoredGeminiKey,
+  setStoredGeminiKey,
+  getStoredGeminiModel,
+  setStoredGeminiModel,
+  loadChatHistory,
+  saveChatHistory,
+  clearChatHistory,
+  buildTercihAtlasAiContext,
+  renderAiMarkdown,
+  streamGeminiReply,
+  renderGeminiSheetHtml,
+} from './gemini-assistant.js?v=41';
 
 const STATE_KEY = 'tercihatlas_state_v1';
 const SYNC_KEY_STORAGE = 'tercihatlas_sync_key';
@@ -1264,6 +1277,232 @@ function closeTournamentModal() {
   overlay.setAttribute('aria-hidden', 'true');
 }
 
+// ============================================================================
+// v41: Apple Intelligence × Gemini AI Assistant Controller
+// ============================================================================
+const geminiUi = {
+  messages: loadChatHistory(),
+  model: getStoredGeminiModel(),
+  streaming: false,
+  settingsOpen: false,
+  workerAiReady: null,
+  abortCtrl: null,
+};
+
+function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
+  const drawer = document.getElementById('geminiDrawer');
+  if (!drawer) return;
+
+  drawer.innerHTML = renderGeminiSheetHtml({
+    messages: geminiUi.messages,
+    streaming: geminiUi.streaming,
+    model: geminiUi.model,
+    settingsOpen: geminiUi.settingsOpen,
+    workerAiReady: geminiUi.workerAiReady,
+    programsCount: state.programs.length,
+  });
+  initSlidingSegmentedControls();
+
+  const scrollEl = drawer.querySelector('#aiMessagesScroll');
+  if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+
+  drawer.querySelector('#closeGeminiSheetBtn')?.addEventListener('click', closeGeminiAssistant);
+  drawer.querySelector('#aiSettingsToggleBtn')?.addEventListener('click', () => {
+    geminiUi.settingsOpen = !geminiUi.settingsOpen;
+    playHapticTick('step');
+    renderGeminiSheet();
+  });
+
+  drawer.querySelector('#aiClearChatBtn')?.addEventListener('click', () => {
+    geminiUi.abortCtrl?.abort();
+    geminiUi.streaming = false;
+    geminiUi.messages = [];
+    clearChatHistory();
+    playHapticTick('step');
+    renderGeminiSheet({ focusInput: true });
+    showToast('Sohbet geçmişi temizlendi.');
+  });
+
+  drawer.querySelectorAll('[data-ai-model]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      geminiUi.model = setStoredGeminiModel(btn.dataset.aiModel);
+      playHapticTick('step');
+      renderGeminiSheet();
+    });
+  });
+
+  drawer.querySelector('#aiKeySaveForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = drawer.querySelector('#aiLocalKeyInput')?.value || '';
+    setStoredGeminiKey(val);
+    geminiUi.settingsOpen = false;
+    playHapticTick('commit');
+    renderGeminiSheet({ focusInput: true });
+    showToast(val.trim() ? 'Gemini API anahtarın bu cihaza kaydedildi!' : 'Kendi anahtarın kaldırıldı — Cloudflare Worker modu aktif.', 'success');
+  });
+
+  drawer.querySelector('#aiRemoveKeyBtn')?.addEventListener('click', () => {
+    setStoredGeminiKey('');
+    geminiUi.settingsOpen = false;
+    playHapticTick('step');
+    renderGeminiSheet();
+    showToast('Yerel API anahtarı kaldırıldı.');
+  });
+
+  drawer.querySelectorAll('[data-ai-prompt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sendGeminiUserMessage(btn.dataset.aiPrompt);
+    });
+  });
+
+  drawer.querySelectorAll('[data-ai-copy]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.aiCopy);
+      const txt = geminiUi.messages[idx]?.text || '';
+      if (!txt) return;
+      navigator.clipboard?.writeText(txt);
+      btn.textContent = 'Kopyalandı ✓';
+      setTimeout(() => { btn.textContent = 'Kopyala'; }, 1400);
+    });
+  });
+
+  drawer.querySelector('#aiStopBtn')?.addEventListener('click', () => {
+    geminiUi.abortCtrl?.abort();
+    geminiUi.streaming = false;
+    saveChatHistory(geminiUi.messages);
+    renderGeminiSheet({ focusInput: true });
+  });
+
+  const inp = drawer.querySelector('#aiComposerInput');
+  if (inp) {
+    if (prefill) inp.value = prefill;
+    const autoResize = () => {
+      inp.style.height = 'auto';
+      inp.style.height = `${Math.min(130, inp.scrollHeight)}px`;
+    };
+    inp.addEventListener('input', autoResize);
+    autoResize();
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        drawer.querySelector('#aiComposerForm')?.requestSubmit();
+      }
+    });
+    if (focusInput && !geminiUi.streaming) {
+      requestAnimationFrame(() => inp.focus());
+    }
+  }
+
+  drawer.querySelector('#aiComposerForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = inp?.value.trim() || '';
+    if (!text || geminiUi.streaming) return;
+    sendGeminiUserMessage(text);
+  });
+}
+
+async function sendGeminiUserMessage(text) {
+  const prompt = String(text || '').trim();
+  if (!prompt || geminiUi.streaming) return;
+
+  geminiUi.messages.push({ role: 'user', text: prompt });
+  geminiUi.messages.push({ role: 'model', text: '' });
+  geminiUi.streaming = true;
+  saveChatHistory(geminiUi.messages);
+  playHapticTick('step');
+  renderGeminiSheet();
+
+  const modelIdx = geminiUi.messages.length - 1;
+  const controller = new AbortController();
+  geminiUi.abortCtrl = controller;
+
+  const activeSc = getActiveScenario();
+  const systemInstruction = buildTercihAtlasAiContext(state, {
+    estimateYksRankFromNets,
+    compute2027Projection,
+    auditPreferenceOrder,
+    activeScenarioName: activeSc?.name || 'Plan A',
+  });
+
+  let rafPending = false;
+  const updateLiveBubble = (fullText) => {
+    geminiUi.messages[modelIdx].text = fullText;
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      const bubbles = document.querySelectorAll('#geminiDrawer .ai-msg-model .ai-msg-bubble');
+      const lastBubble = bubbles[bubbles.length - 1];
+      if (lastBubble) {
+        lastBubble.innerHTML = renderAiMarkdown(geminiUi.messages[modelIdx].text);
+      }
+      const sc = document.getElementById('aiMessagesScroll');
+      if (sc) sc.scrollTop = sc.scrollHeight;
+    });
+  };
+
+  try {
+    const finalReply = await streamGeminiReply({
+      messages: geminiUi.messages.slice(0, modelIdx),
+      systemInstruction,
+      model: geminiUi.model,
+      onChunk: (_delta, acc) => updateLiveBubble(acc),
+      signal: controller.signal,
+    });
+    geminiUi.messages[modelIdx].text = finalReply || 'Yanıt alınamadı. Tekrar deneyebilirsin.';
+    playHapticTick('commit');
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      if (!geminiUi.messages[modelIdx].text) {
+        geminiUi.messages[modelIdx].text = '_Yanıt durduruldu._';
+      }
+    } else {
+      geminiUi.messages[modelIdx].text = `**Bağlantı Uyarısı:** ${err?.message || 'Gemini yanıt veremedi.'}`;
+      if (err?.code === 'AI_KEY_MISSING' || err?.code === 'AI_KEY_INVALID') {
+        geminiUi.settingsOpen = true;
+        geminiUi.workerAiReady = false;
+      }
+    }
+  } finally {
+    geminiUi.streaming = false;
+    geminiUi.abortCtrl = null;
+    saveChatHistory(geminiUi.messages);
+    renderGeminiSheet({ focusInput: true });
+  }
+}
+
+function openGeminiAssistant({ prefill = '', autoSend = false } = {}) {
+  const overlay = document.getElementById('geminiOverlay');
+  if (!overlay) return;
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+  playHapticTick('step');
+  renderGeminiSheet({ focusInput: !autoSend, prefill });
+
+  if (geminiUi.workerAiReady === null && !getStoredGeminiKey()) {
+    checkApiHealth()
+      .then((res) => {
+        if (res && typeof res.aiConfigured === 'boolean') {
+          geminiUi.workerAiReady = res.aiConfigured;
+          if (!res.aiConfigured) geminiUi.settingsOpen = true;
+          if (overlay.classList.contains('open') && !geminiUi.streaming) renderGeminiSheet();
+        }
+      })
+      .catch(() => {});
+  }
+
+  if (autoSend && prefill) {
+    sendGeminiUserMessage(prefill);
+  }
+}
+
+function closeGeminiAssistant() {
+  const overlay = document.getElementById('geminiOverlay');
+  if (!overlay) return;
+  overlay.classList.remove('open');
+  overlay.setAttribute('aria-hidden', 'true');
+}
+
 let cleanupWalletPhysics = null;
 
 function openWalletCardModal() {
@@ -1374,6 +1613,9 @@ function executeSpotlightCommand(cmdId) {
   closeAddModal();
   playHapticTick('commit');
   switch (cmdId) {
+    case 'gemini-ai':
+      openGeminiAssistant();
+      break;
     case 'calc':
       ui.region = 'TR'; ui.tab = 'analysis'; ui.analysisSubTab = 'calculator'; renderAll();
       break;
@@ -4213,6 +4455,7 @@ function renderDrawer({ animateSwap = false } = {}) {
             </div>`
           : ''}
         <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
+        <button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>
         ${state.programs.length >= 2 ? `<button class="btn btn-sm" id="drawerSplitViewBtn" type="button" title="iPadOS Split View ile yan yana incele">Split View</button>` : ''}
         ${!ui.readOnlyShare ? `<button class="btn btn-sm" id="drawerRefreshBtn">${SF.refresh} Güncelle</button>` : ''}
         <button class="btn btn-sm ${state.compareCodes.includes(p.code) ? 'btn-soft' : ''}" id="drawerCompareBtn">
@@ -4677,6 +4920,13 @@ function bindDrawerEvents(p) {
     showToast(`Program kodu (${p.code}) kopyalandı.`, 'success');
   });
   document.getElementById('drawerRefreshBtn')?.addEventListener('click', () => refreshProgramLive(p.code));
+  document.getElementById('drawerAskGeminiBtn')?.addEventListener('click', () => {
+    closeDrawer();
+    openGeminiAssistant({
+      prefill: `${p.university} — ${p.department} (${formatRank(p.latestRank)}) hakkında artı/eksi değerlendirmesi, 2027 taban sıralama tahmini ve mezuniyet/kariyer açısından dürüst yorumunu yazar mısın?`,
+      autoSend: true,
+    });
+  });
   document.getElementById('drawerSplitViewBtn')?.addEventListener('click', () => {
     closeDrawer();
     openSplitView(p.code);
@@ -6380,6 +6630,11 @@ function bindPreferencesEvents() {
   document.getElementById('bentoOpenStageBtn')?.addEventListener('click', openStageManager);
   document.getElementById('openWidgetStudioBtn')?.addEventListener('click', openWidgetStudio);
 
+  document.getElementById('aiDoctorAskGeminiBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openGeminiAssistant();
+  });
+
   const aiToggleEl = document.getElementById('aiDoctorToggle');
   aiToggleEl?.addEventListener('click', () => {
     ui.aiDoctorCollapsed = !ui.aiDoctorCollapsed;
@@ -7931,6 +8186,11 @@ async function init() {
     }
   });
 
+  document.getElementById('openGeminiBtn')?.addEventListener('click', () => openGeminiAssistant());
+  document.getElementById('geminiOverlay')?.addEventListener('click', (e) => {
+    if (e.target.id === 'geminiOverlay') closeGeminiAssistant();
+  });
+
   document.getElementById('openMyNetsBtn')?.addEventListener('click', openMyNetsModal);
   document.getElementById('closeMyNetsBtn')?.addEventListener('click', closeMyNetsModal);
   document.getElementById('myNetsModalOverlay')?.addEventListener('click', (e) => {
@@ -8012,6 +8272,14 @@ async function init() {
       return;
     }
 
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+      e.preventDefault();
+      const ov = document.getElementById('geminiOverlay');
+      if (ov?.classList.contains('open')) closeGeminiAssistant();
+      else openGeminiAssistant();
+      return;
+    }
+
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !isTyping && !ui.readOnlyShare) {
       e.preventDefault();
       performUndo();
@@ -8060,6 +8328,7 @@ async function init() {
       closeWidgetStudio();
       closeWizardModal();
       closeTournamentModal();
+      closeGeminiAssistant();
       if (ui.filterPopoverOpen) {
         ui.filterPopoverOpen = false;
         document.getElementById('filterPopover')?.classList.remove('open');

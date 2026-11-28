@@ -2,13 +2,19 @@ import { fetchProgramFromYokAtlas, fetchUniversityLogo, searchProgramsFromYokAtl
 
 const CACHE_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 const MAX_SYNC_BYTES = 1024 * 1024 * 2; // 2 MB guard
+const MAX_AI_BODY_BYTES = 64 * 1024; // 64 KB guard for AI prompts
+const ALLOWED_GEMINI_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+]);
 
 function corsHeaders(request) {
   const origin = request.headers.get('Origin') || '*';
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Sync-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Sync-Key, X-Gemini-Key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -57,8 +63,110 @@ export default {
           ok: true,
           service: 'tercihatlas-api',
           kvConfigured: Boolean(env.TERCIH_KV),
+          aiConfigured: Boolean(env.GEMINI_API_KEY),
           timestamp: new Date().toISOString(),
         });
+      }
+
+      // 1b. Gemini AI Assistant Proxy (POST /api/ai/chat — SSE streaming & JSON)
+      if (path === '/api/ai/chat' && request.method === 'POST') {
+        const clientKey = String(request.headers.get('X-Gemini-Key') || '').trim();
+        const apiKey = clientKey || String(env.GEMINI_API_KEY || '').trim();
+        if (!apiKey) {
+          return jsonResponse(
+            request,
+            {
+              error: 'Gemini API anahtarı henüz tanımlı değil. Worker secret (GEMINI_API_KEY) ekleyin veya sohbet ayarlarından kendi ücretsiz Google AI Studio anahtarınızı girin.',
+              code: 'AI_KEY_MISSING',
+            },
+            503,
+          );
+        }
+
+        const rawText = await request.text();
+        if (rawText.length > MAX_AI_BODY_BYTES) {
+          return jsonResponse(request, { error: 'Mesaj boyutu sınırı (64 KB) aşıldı.' }, 413);
+        }
+
+        let body;
+        try {
+          body = JSON.parse(rawText);
+        } catch {
+          return jsonResponse(request, { error: 'Geçersiz JSON verisi.' }, 400);
+        }
+
+        const requestedModel = String(body.model || 'gemini-2.5-flash').trim();
+        const model = ALLOWED_GEMINI_MODELS.has(requestedModel) ? requestedModel : 'gemini-2.5-flash';
+        const wantStream = body.stream !== false;
+        const systemInstruction = String(body.systemInstruction || '').slice(0, 18000);
+        const rawMessages = Array.isArray(body.messages) ? body.messages.slice(-16) : [];
+        const contents = rawMessages
+          .map((m) => ({
+            role: m.role === 'model' || m.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: String(m.text || m.content || '').slice(0, 8000) }],
+          }))
+          .filter((m) => m.parts[0].text.trim().length > 0);
+
+        if (!contents.length) {
+          return jsonResponse(request, { error: 'Gönderilecek mesaj boş.' }, 400);
+        }
+
+        const payload = {
+          contents,
+          generationConfig: {
+            temperature: 0.65,
+            maxOutputTokens: 2048,
+          },
+        };
+        if (systemInstruction) {
+          payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+        }
+
+        const callGemini = async (targetModel) => {
+          const action = wantStream ? 'streamGenerateContent?alt=sse' : 'generateContent';
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:${action}`;
+          return fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: JSON.stringify(payload),
+          });
+        };
+
+        let upstream = await callGemini(model);
+        if (upstream.status === 404 && model !== 'gemini-2.0-flash') {
+          upstream = await callGemini('gemini-2.0-flash');
+        }
+
+        if (!upstream.ok) {
+          const errJson = await upstream.json().catch(() => null);
+          const errMsg = errJson?.error?.message || `Gemini API hatası (${upstream.status})`;
+          const friendly =
+            upstream.status === 401 || upstream.status === 403
+              ? 'Gemini API anahtarı geçersiz veya yetkisiz.'
+              : upstream.status === 429
+                ? 'Gemini ücretsiz kota sınırına ulaşıldı. Birkaç saniye sonra tekrar dene.'
+                : errMsg;
+          return jsonResponse(request, { error: friendly, upstreamStatus: upstream.status }, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502);
+        }
+
+        if (wantStream) {
+          return new Response(upstream.body, {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/event-stream; charset=utf-8',
+              'Cache-Control': 'no-cache, no-transform',
+              ...corsHeaders(request),
+            },
+          });
+        }
+
+        const data = await upstream.json();
+        const replyText =
+          data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        return jsonResponse(request, { ok: true, text: replyText, model });
       }
 
       // 2. Live YÖK Atlas natural-language & filtered search

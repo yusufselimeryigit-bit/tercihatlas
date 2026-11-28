@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=26" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=26" />
   <link rel="manifest" href="manifest.json?v=26" />
-  <link rel="stylesheet" href="css/styles.css?v=40" />
+  <link rel="stylesheet" href="css/styles.css?v=41" />
 </head>
 <body>
   <!-- macOS Tahoe / iPadOS Floating Liquid Glass Top Navigation -->
@@ -46,6 +46,10 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" class="glass-icon-btn ai-topbar-btn" id="openGeminiBtn" title="TercihAtlas AI · Gemini Asistanı (⌘J)" aria-label="Gemini Yapay Zeka Asistanı">
+          <span class="ai-orb ai-orb-sm" aria-hidden="true"></span>
+          <span class="sync-label">Gemini AI</span>
+        </button>
         <button type="button" class="glass-icon-btn" id="openMyNetsBtn" title="Netlerim & Dershane PDF Yükle">
           <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16"/><path d="M7 15V9"/><path d="M12 15V5"/><path d="M17 15v-3"/></svg>
           <span class="sync-label">Netlerim</span>
@@ -304,6 +308,7 @@
       <div class="modal-body" id="shortcutsModalBody">
         <div class="shortcuts-grid">
           <div class="shortcut-row"><span>Spotlight Arama & Bölüm Ekle</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>K</kbd></span></div>
+          <div class="shortcut-row"><span>TercihAtlas AI · Gemini Asistanı</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>J</kbd></span></div>
           <div class="shortcut-row"><span>Sekmeler (Tercih · Kıyasla · Analiz · Yurt Dışı)</span><span class="shortcut-keys"><kbd>1</kbd>–<kbd>4</kbd></span></div>
           <div class="shortcut-row"><span>Takvim & Yol Haritasına Git</span><span class="shortcut-keys"><kbd>5</kbd></span></div>
           <div class="shortcut-row"><span>Listede Aşağı / Yukarı Gezin</span><span class="shortcut-keys"><kbd>J</kbd> / <kbd>K</kbd></span></div>
@@ -423,9 +428,14 @@
     </div>
   </div>
 
+  <!-- Apple Intelligence × Gemini AI Assistant Drawer -->
+  <div class="modal-overlay gemini-overlay" id="geminiOverlay" aria-hidden="true">
+    <aside class="gemini-drawer" id="geminiDrawer" role="dialog" aria-modal="true" aria-label="TercihAtlas AI Gemini Asistanı"></aside>
+  </div>
+
   <!-- Floating Pill Toasts -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script type="module" src="js/app.js?v=40"></script>
+  <script type="module" src="js/app.js?v=41"></script>
 </body>
 </html>
