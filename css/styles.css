@@ -224,8 +224,8 @@ a { color: var(--accent); text-decoration: none; }
   margin: 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: center;
+  gap: 14px;
 }
 
 .brand-group {
@@ -5484,7 +5484,7 @@ html, body {
   }
 
   .topbar-inner {
-    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: space-between;
     gap: 8px;
   }
 
