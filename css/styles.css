@@ -17707,3 +17707,168 @@ body {
     margin: -7px -4px !important;
   }
 }
+
+
+/* ==========================================================================
+   v68 — Spacious Native macOS Desktop Scale-Up (>= 1120px & >= 1520px)
+   ========================================================================== */
+@media (min-width: 1120px) {
+  .topbar-inner,
+  .main {
+    max-width: 1360px;
+  }
+
+  .main {
+    padding: 20px 32px 112px;
+  }
+
+  .lg-bar-desktop {
+    height: 44px !important;
+  }
+
+  .lg-slot-desktop {
+    font-size: 14px;
+    padding: 0 18px;
+  }
+
+  .apple-hero.apple-hero-home {
+    padding: 46px 36px 40px;
+    margin-bottom: 18px;
+    border-radius: 26px;
+  }
+
+  .apple-hero.apple-hero-home .apple-hero-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 17px;
+  }
+
+  .apple-hero.apple-hero-home h2 {
+    font-size: 33px;
+    margin-bottom: 10px;
+  }
+
+  .apple-hero.apple-hero-home p {
+    font-size: 15.5px;
+    max-width: 600px;
+    margin-bottom: 24px;
+  }
+
+  .apple-hero-search-form {
+    max-width: 580px;
+  }
+
+  .apple-hero-search-pill {
+    height: 50px;
+    padding: 5px 6px 5px 18px;
+  }
+
+  .apple-hero-search-pill input {
+    font-size: 15px;
+  }
+
+  .toolbar {
+    padding: 11px 14px;
+    border-radius: 20px;
+    margin-bottom: 18px;
+    gap: 12px;
+  }
+
+  .toolbar .search-box {
+    height: 36px;
+  }
+
+  .toolbar .search-box .input {
+    font-size: 13.5px;
+  }
+
+  .cards-grid {
+    gap: 18px;
+  }
+
+  .prog-card {
+    padding: 22px 24px;
+    border-radius: 22px;
+    gap: 14px;
+  }
+
+  .prog-card .uni-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+  }
+
+  .prog-card .card-dept {
+    font-size: 18px;
+    line-height: 1.24;
+  }
+
+  .prog-card .card-uni {
+    font-size: 13.5px;
+  }
+
+  .prog-card .card-meta-line {
+    font-size: 12.5px;
+  }
+
+  .prog-card .metric-label {
+    font-size: 11.5px;
+  }
+
+  .prog-card .metric-val {
+    font-size: 23px;
+  }
+
+  .prog-card .metric-val-sub {
+    font-size: 15.5px;
+  }
+
+  .apple-list-row {
+    padding: 16px 20px;
+  }
+
+  .apple-list-dept {
+    font-size: 15.5px;
+  }
+
+  .apple-list-rank {
+    font-size: 17px;
+  }
+
+  .page-title {
+    font-size: 32px;
+  }
+
+  .page-status {
+    font-size: 13.5px;
+  }
+
+  .panel {
+    padding: 24px 26px;
+  }
+
+  .analysis-grid,
+  .abroad-tools-grid {
+    gap: 18px;
+  }
+
+  .drawer {
+    width: min(980px, calc(100vw - 64px));
+    height: min(88dvh, 880px);
+  }
+
+  .drawer-identity-text .drawer-title-text {
+    font-size: 24px;
+  }
+
+  .detail-metric-tile strong {
+    font-size: 24px;
+  }
+}
+
+@media (min-width: 1520px) {
+  .topbar-inner,
+  .main {
+    max-width: 1480px;
+  }
+}
