@@ -9645,10 +9645,10 @@ async function init() {
       ariaLabel: 'Ana sekmeler',
       initialId: initialNavKey,
       items: [
-        { id: 'preferences', label: 'Tercihlerim', icon: LG_ICONS.preferences, hasBadge: true, badge: state.programs.length },
-        { id: 'compare', label: 'Karşılaştır', icon: LG_ICONS.compare, hasBadge: true, badge: state.compareCodes.length },
+        { id: 'preferences', label: 'Tercihlerim', icon: LG_ICONS.preferences, hasBadge: false },
+        { id: 'compare', label: 'Karşılaştır', icon: LG_ICONS.compare, hasBadge: false },
         { id: 'analysis', label: 'Analiz', icon: LG_ICONS.analysis, hasBadge: false },
-        { id: 'abroad', label: 'Yurt Dışı', icon: LG_ICONS.abroad, hasBadge: true, badge: state.abroadPrograms.length },
+        { id: 'abroad', label: 'Yurt Dışı', icon: LG_ICONS.abroad, hasBadge: false },
       ],
       onChange: handleMainNavSelect,
     });
@@ -9661,10 +9661,10 @@ async function init() {
       ariaLabel: 'Mobil navigasyon',
       initialId: initialNavKey,
       items: [
-        { id: 'preferences', label: 'Tercihler', icon: LG_ICONS.preferences, hasBadge: true, badge: state.programs.length },
-        { id: 'compare', label: 'Karşılaştır', icon: LG_ICONS.compare, hasBadge: true, badge: state.compareCodes.length },
+        { id: 'preferences', label: 'Tercihler', icon: LG_ICONS.preferences, hasBadge: false },
+        { id: 'compare', label: 'Karşılaştır', icon: LG_ICONS.compare, hasBadge: false },
         { id: 'analysis', label: 'Analiz', icon: LG_ICONS.analysis, hasBadge: false },
-        { id: 'abroad', label: 'Yurt Dışı', icon: LG_ICONS.abroad, hasBadge: true, badge: state.abroadPrograms.length },
+        { id: 'abroad', label: 'Yurt Dışı', icon: LG_ICONS.abroad, hasBadge: false },
       ],
       onChange: handleMainNavSelect,
     });
