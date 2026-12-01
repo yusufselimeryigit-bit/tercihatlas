@@ -4227,10 +4227,10 @@ function renderPreferencesView() {
   const deadCount = prefAudit?.deadPreferences?.length || 0;
 
   const actionsMenuHtml = `<div class="actions-menu-wrap">
-        <button class="summary-tool-btn summary-actions-btn" id="prefActionsMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false">
+        <button class="hero-more-dot-btn" id="prefActionsMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Araçlar, Profil, Tema & Ayarlar" aria-label="İşlemler menüsü">
           ${ui.refreshBusy
-            ? `${SF.refresh} ${escapeHtml(ui.refreshProgressText || 'Güncelleniyor...')}`
-            : `<svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span>İşlemler</span>`}
+            ? SF.refresh
+            : `<svg class="sf-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>`}
         </button>
         <div class="actions-dropdown" id="prefActionsDropdown" role="menu">
           <button class="ctx-item" id="menuOpenGeminiBtn">${SF.sparkles} Gemini AI Asistanı (⌘J)</button>
@@ -4272,26 +4272,15 @@ function renderPreferencesView() {
         </div>
       </div>`;
 
-  // Minimal fallback utility bar ONLY if the summary strip is hidden or list is empty
-  const fallbackUtilityBar =
-    state.programs.length === 0 || !wp.bentoCockpit
-      ? `<div class="minimal-utility-row">
-          ${daysToYks > 0
-            ? `<button class="countdown-pill-btn tabular" id="openRoadmapShortcutBtn" type="button" title="YKS 2027 & Yurtdışı Takvim">${SF.clock} YKS 2027: ${daysToYks} gün</button>`
-            : ''}
-          ${deadCount > 0
-            ? `<button class="audit-warn-pill" id="openAuditShortcutBtn" type="button">${SF.warn} ${deadCount} Ölü Tercih</button>`
-            : ''}
-          <button class="btn btn-soft btn-sm" id="openDiscoverShortcutBtn" type="button">Keşfet</button>
-          ${actionsMenuHtml}
-        </div>`
-      : '';
-  const headerHtml = fallbackUtilityBar;
+  const heroLogoBtnHtml = `<button type="button" class="apple-hero-logo-btn" id="heroOpenGeminiLogoBtn" title="TercihAtlas AI · Gemini Asistanını Aç (⌘J)" aria-label="TercihAtlas AI Gemini Asistanını Aç">
+      <img src="icon-192.png?v=44" alt="TercihAtlas AI" class="apple-hero-icon" />
+    </button>`;
 
   const homeAddHeroHtml = !ui.readOnlyShare
     ? `<section class="apple-hero apple-hero-home" aria-label="Bölüm ara ve ekle">
+        <div class="hero-corner-menu">${actionsMenuHtml}</div>
         <div class="apple-hero-content">
-          <img src="icon-192.png?v=44" alt="TercihAtlas" class="apple-hero-icon" />
+          ${heroLogoBtnHtml}
           <h2>Bölüm ara veya program kodunu yapıştır.</h2>
           <p>"İTÜ Bilgisayar", "Ankara Devlet Tıp" gibi doğrudan YÖK Atlas'ta ara ya da 9 haneli program kodunu/linkini yapıştır.</p>
           <form class="hero-spotlight" id="heroSpotlightForm">
@@ -4353,10 +4342,11 @@ function renderPreferencesView() {
   const aiDoctorHtml = intelData ? renderIntelligenceDoctorHtml(intelData, { collapsed: ui.aiDoctorCollapsed }) : '';
 
   if (state.programs.length === 0) {
-    return `${headerHtml}${diffBannerHtml}
+    return `${diffBannerHtml}
     <section class="apple-hero">
+      <div class="hero-corner-menu">${actionsMenuHtml}</div>
       <div class="apple-hero-content">
-        <img src="icon-192.png?v=44" alt="TercihAtlas" class="apple-hero-icon" />
+        ${heroLogoBtnHtml}
         <h2>Bölüm ara veya program kodunu yapıştır.</h2>
         <p>"İTÜ Bilgisayar", "Ankara Devlet Tıp" gibi doğrudan YÖK Atlas'ta ara ya da 9 haneli program kodunu/linkini yapıştır.</p>
         <form class="hero-spotlight" id="heroSpotlightForm">
@@ -4501,7 +4491,7 @@ function renderPreferencesView() {
       : ui.viewMode === 'table'
         ? renderTableView(filtered, { est, prefAudit })
         : renderCardsView(filtered, { est, prefAudit });
-  return `${headerHtml}${diffBannerHtml}${bentoHtml}${aiDoctorHtml}${homeAddHeroHtml}${deadBannerHtml}${toolbarHtml}${jiggleBannerHtml}${contentHtml}`;
+  return `${diffBannerHtml}${homeAddHeroHtml}${deadBannerHtml}${toolbarHtml}${jiggleBannerHtml}${contentHtml}`;
 }
 
 function renderCardsView(programs, cached = {}) {
@@ -8137,6 +8127,11 @@ function bindPreferencesEvents() {
     e.stopPropagation();
     const open = prefDropdown?.classList.toggle('open');
     prefMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  document.getElementById('heroOpenGeminiLogoBtn')?.addEventListener('click', () => {
+    playHapticTick('commit');
+    openGeminiAssistant();
   });
 
   document.getElementById('menuOpenGeminiBtn')?.addEventListener('click', () => {

@@ -16903,3 +16903,73 @@ body {
     padding-top: calc(12px + env(safe-area-inset-top, 0px));
   }
 }
+
+
+/* v62 — Ultra-Minimal Apple Hero with Clickable Gemini Logo & Quiet Corner Menu */
+.apple-hero {
+  overflow: visible !important;
+}
+
+.apple-hero::before {
+  border-radius: inherit;
+}
+
+.apple-hero-logo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  margin: 0 auto 14px;
+  border-radius: 17px;
+  transition: transform 200ms var(--spring), filter 180ms;
+}
+
+.apple-hero-logo-btn .apple-hero-icon {
+  margin: 0 !important;
+  transition: box-shadow 200ms var(--ease-apple);
+}
+
+.apple-hero-logo-btn:hover {
+  transform: scale(1.07);
+}
+
+.apple-hero-logo-btn:hover .apple-hero-icon {
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 26%, rgba(0, 0, 0, 0.16)), 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.apple-hero-logo-btn:active {
+  transform: scale(0.95);
+}
+
+.hero-corner-menu {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 15;
+}
+
+.hero-more-dot-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-pill);
+  border: none;
+  background: var(--fill-quaternary);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 150ms, color 150ms, transform 150ms var(--spring);
+}
+
+.hero-more-dot-btn:hover {
+  background: var(--fill-tertiary);
+  color: var(--text);
+}
+
+.hero-more-dot-btn:active {
+  transform: scale(0.94);
+}
