@@ -4266,13 +4266,31 @@ function renderPreferencesView() {
       </div>`
     : '';
 
+  const greetingName = activeProfile?.name || 'Yusuf';
+  const heroHeadHtml = `<header class="prefs-hero-head">
+    <div class="prefs-hero-copy">
+      <div class="prefs-hero-kicker tabular">
+        ${daysToYks > 0 ? `<button type="button" class="prefs-kicker-link" id="heroRoadmapLink">YKS 2027 · ${daysToYks} gün</button>` : 'YKS 2027'}
+        <span>·</span>
+        <span>${state.programs.length} / 24 tercih${state.targetRank ? ` · Hedef ${formatRank(state.targetRank)}` : ''}</span>
+      </div>
+      <h1 class="prefs-hero-title">Merhaba, ${escapeHtml(greetingName)}</h1>
+    </div>
+    <div class="prefs-hero-actions">
+      ${!ui.readOnlyShare
+        ? `<button type="button" class="btn btn-primary prefs-hero-add-btn" id="heroAddProgramBtn" title="Spotlight Arama ve Bölüm Ekle (⌘K)">
+            ${SF.plus}
+            <span>Bölüm Ekle</span>
+            <kbd class="prefs-kbd-hint">⌘K</kbd>
+          </button>`
+        : ''}
+    </div>
+  </header>`;
+
   // Minimal fallback utility bar ONLY if the summary strip is hidden or list is empty
   const fallbackUtilityBar =
     state.programs.length === 0 || !wp.bentoCockpit
       ? `<div class="minimal-utility-row">
-          ${daysToYks > 0
-            ? `<button class="countdown-pill-btn tabular" id="openRoadmapShortcutBtn" type="button" title="YKS 2027 & Yurtdışı Takvim">${SF.clock} YKS 2027: ${daysToYks} gün</button>`
-            : ''}
           ${deadCount > 0
             ? `<button class="audit-warn-pill" id="openAuditShortcutBtn" type="button">${SF.warn} ${deadCount} Ölü Tercih</button>`
             : ''}
@@ -4280,7 +4298,7 @@ function renderPreferencesView() {
           ${actionsMenuHtml}
         </div>`
       : '';
-  const headerHtml = fallbackUtilityBar;
+  const headerHtml = `${heroHeadHtml}${fallbackUtilityBar}`;
 
   const diffBannerHtml = ui.refreshDiff
     ? `<div class="refresh-diff-banner">
@@ -8093,6 +8111,14 @@ function bindPreferencesEvents() {
     ui.region = 'TR';
     ui.tab = 'analysis';
     ui.analysisSubTab = 'discover';
+    renderAll();
+  });
+
+  document.getElementById('heroAddProgramBtn')?.addEventListener('click', () => openAddModal());
+  document.getElementById('heroRoadmapLink')?.addEventListener('click', () => {
+    ui.region = 'TR';
+    ui.tab = 'analysis';
+    ui.analysisSubTab = 'timeline';
     renderAll();
   });
 
