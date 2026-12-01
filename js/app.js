@@ -704,7 +704,7 @@ function applyThemeMode(mode) {
 
   document.documentElement.setAttribute('data-theme', resolved);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#111113' : '#F5F5F2');
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#000000' : '#F2F2F7');
   const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   if (statusMeta) statusMeta.setAttribute('content', resolved === 'dark' ? 'black-translucent' : 'default');
 

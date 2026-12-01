@@ -8,65 +8,65 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif;
   --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
 
-  /* Paper & Ink Matte Swiss Apple Light Palette (v46) */
-  --bg: #F5F5F2;
-  --bg-sheet: #F5F5F2;
-  --bg-grouped: rgba(20, 20, 22, 0.065);
-  --bg-grouped-hover: rgba(20, 20, 22, 0.11);
+  /* Authentic Apple HIG Light Palette (iOS 18–26 / macOS Sequoia System Colors) */
+  --bg: #F2F2F7;
+  --bg-sheet: #F2F2F7;
+  --bg-grouped: rgba(118, 118, 128, 0.12);
+  --bg-grouped-hover: rgba(118, 118, 128, 0.18);
   --surface: #FFFFFF;
-  --surface-secondary: #EFEFE9;
-  --surface-hover: #FAFAF8;
+  --surface-secondary: #F2F2F7;
+  --surface-hover: #FAFAFC;
   --bg-elevated: #FFFFFF;
-  --ink: #141416;
-  --paper: #F0F1EB;
+  --ink: #007AFF;
+  --paper: #FFFFFF;
 
   /* Authentic Apple System Fills (Light Mode) */
-  --fill-secondary: rgba(20, 20, 22, 0.14);
-  --fill-tertiary: rgba(20, 20, 22, 0.085);
-  --fill-quaternary: rgba(20, 20, 22, 0.048);
+  --fill-secondary: rgba(120, 120, 128, 0.16);
+  --fill-tertiary: rgba(118, 118, 128, 0.12);
+  --fill-quaternary: rgba(116, 116, 128, 0.08);
 
-  /* Crisp Matte Glass Surfaces */
-  --glass: rgba(255, 255, 255, 0.80);
-  --glass-strong: rgba(255, 255, 255, 0.94);
-  --glass-rim: rgba(255, 255, 255, 0.92);
-  --glass-outer: rgba(20, 20, 22, 0.08);
+  /* Apple Translucent Vibrancy Surfaces */
+  --glass: rgba(255, 255, 255, 0.78);
+  --glass-strong: rgba(255, 255, 255, 0.90);
+  --glass-rim: rgba(255, 255, 255, 0.94);
+  --glass-outer: rgba(0, 0, 0, 0.05);
 
-  --separator: rgba(20, 20, 22, 0.11);
-  --separator-subtle: rgba(20, 20, 22, 0.065);
-  --border: rgba(20, 20, 22, 0.09);
-  --border-strong: rgba(20, 20, 22, 0.17);
+  --separator: rgba(60, 60, 67, 0.14);
+  --separator-subtle: rgba(60, 60, 67, 0.08);
+  --border: rgba(60, 60, 67, 0.08);
+  --border-strong: rgba(60, 60, 67, 0.15);
 
-  --text: #141416;
-  --text-secondary: #5C5C62;
-  --text-tertiary: #84848B;
+  --text: #000000;
+  --text-secondary: rgba(60, 60, 67, 0.68);
+  --text-tertiary: rgba(60, 60, 67, 0.44);
 
-  /* Refined Matte Accent Tint (Harmonizes with Warm Paper & Ink) */
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
-  --accent-soft: rgba(37, 99, 235, 0.10);
-  --accent-ring: rgba(37, 99, 235, 0.24);
-  --accent-glow: rgba(37, 99, 235, 0.08);
+  /* Authentic Apple System Blue & Semantic Colors */
+  --accent: #007AFF;
+  --accent-hover: #0066D6;
+  --accent-soft: rgba(0, 122, 255, 0.11);
+  --accent-ring: rgba(0, 122, 255, 0.28);
+  --accent-glow: rgba(0, 122, 255, 0.09);
 
-  --rose: #FF2D55;
-  --rose-soft: rgba(255, 45, 85, 0.11);
-  --green: #1E8E3E;
+  --rose: #FF3B30;
+  --rose-soft: rgba(255, 59, 48, 0.12);
+  --green: #248A3D;
   --green-bright: #34C759;
-  --green-soft: rgba(52, 199, 89, 0.13);
+  --green-soft: rgba(52, 199, 89, 0.14);
   --amber: #C96A00;
   --amber-bright: #FF9500;
-  --amber-soft: rgba(255, 149, 0, 0.13);
+  --amber-soft: rgba(255, 149, 0, 0.14);
   --indigo-apple: #5856D6;
-  --indigo-soft: rgba(88, 86, 214, 0.11);
+  --indigo-soft: rgba(88, 86, 214, 0.12);
 
-  /* Matte Swiss Elevation (Crisp 1px Borders + Calm Shadows) */
-  --shadow-xs: 0 1px 2px rgba(20, 20, 22, 0.025), 0 0 0 1px rgba(20, 20, 22, 0.065);
-  --shadow-sm: 0 2px 6px rgba(20, 20, 22, 0.035), 0 0 0 1px rgba(20, 20, 22, 0.07);
-  --shadow-md: 0 6px 20px rgba(20, 20, 22, 0.065), 0 1px 2px rgba(20, 20, 22, 0.03), 0 0 0 1px rgba(20, 20, 22, 0.075);
-  --shadow-card: 0 1px 2px rgba(20, 20, 22, 0.03), 0 3px 10px rgba(20, 20, 22, 0.022), 0 0 0 1px rgba(20, 20, 22, 0.072);
-  --shadow-card-hover: 0 4px 12px rgba(20, 20, 22, 0.055), 0 10px 24px rgba(20, 20, 22, 0.045), 0 0 0 1px rgba(20, 20, 22, 0.12);
-  --shadow-glass-pill: 0 4px 18px rgba(0, 0, 0, 0.055), 0 1px 2px rgba(0, 0, 0, 0.035), inset 0 1px 0 var(--glass-rim), inset 0 -0.5px 0 rgba(0, 0, 0, 0.04), 0 0 0 0.5px var(--glass-outer);
-  --shadow-thumb: 0 2px 6px rgba(0, 0, 0, 0.09), 0 0.5px 1px rgba(0, 0, 0, 0.06), inset 0 0.5px 0 rgba(255, 255, 255, 0.95);
-  --shadow-float: 0 28px 72px rgba(0, 0, 0, 0.16), 0 6px 20px rgba(0, 0, 0, 0.065), inset 0 1px 0 var(--glass-rim), 0 0 0 0.5px rgba(0, 0, 0, 0.085);
+  /* Authentic Apple Soft Ambient Elevation (Borderless Tonal Separation) */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.035), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.045), 0 0 0 0.5px rgba(0, 0, 0, 0.045);
+  --shadow-md: 0 8px 26px rgba(0, 0, 0, 0.075), 0 1px 3px rgba(0, 0, 0, 0.035);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.03);
+  --shadow-card-hover: 0 6px 22px rgba(0, 0, 0, 0.075), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-glass-pill: 0 2px 10px rgba(0, 0, 0, 0.055), 0 0 0 0.5px rgba(0, 0, 0, 0.045);
+  --shadow-thumb: 0 3px 8px rgba(0, 0, 0, 0.10), 0 1px 1px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0 24px 64px rgba(0, 0, 0, 0.16), 0 4px 16px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
 
   --r-sm: 12px;
   --r-md: 16px;
@@ -80,61 +80,61 @@
 }
 
 [data-theme="dark"] {
-  /* Graphite Matte / Mat Kömür Dark Palette (v53 — Eye-Comfort Study Dark) */
-  --bg: #111113;
-  --bg-sheet: #141416;
-  --bg-grouped: rgba(255, 255, 255, 0.065);
-  --bg-grouped-hover: rgba(255, 255, 255, 0.11);
-  --surface: #18181B;
-  --surface-secondary: #202024;
-  --surface-hover: #212126;
-  --bg-elevated: #1B1B1F;
-  --ink: #ECECE8;
-  --paper: #141416;
+  /* Authentic Apple HIG Dark Palette (iOS 18–26 / macOS Sequoia Dark) */
+  --bg: #000000;
+  --bg-sheet: #1C1C1E;
+  --bg-grouped: rgba(118, 118, 128, 0.24);
+  --bg-grouped-hover: rgba(118, 118, 128, 0.32);
+  --surface: #1C1C1E;
+  --surface-secondary: #2C2C2E;
+  --surface-hover: #242426;
+  --bg-elevated: #2C2C2E;
+  --ink: #0A84FF;
+  --paper: #FFFFFF;
 
-  --fill-secondary: rgba(255, 255, 255, 0.14);
-  --fill-tertiary: rgba(255, 255, 255, 0.085);
-  --fill-quaternary: rgba(255, 255, 255, 0.048);
+  --fill-secondary: rgba(120, 120, 128, 0.32);
+  --fill-tertiary: rgba(118, 118, 128, 0.24);
+  --fill-quaternary: rgba(116, 116, 128, 0.16);
 
-  --glass: rgba(24, 24, 27, 0.92);
-  --glass-strong: rgba(24, 24, 27, 0.96);
-  --glass-rim: rgba(255, 255, 255, 0.09);
-  --glass-outer: rgba(255, 255, 255, 0.085);
+  --glass: rgba(28, 28, 30, 0.78);
+  --glass-strong: rgba(28, 28, 30, 0.90);
+  --glass-rim: rgba(255, 255, 255, 0.14);
+  --glass-outer: rgba(255, 255, 255, 0.09);
 
-  --separator: rgba(255, 255, 255, 0.10);
-  --separator-subtle: rgba(255, 255, 255, 0.065);
-  --border: rgba(255, 255, 255, 0.085);
+  --separator: rgba(84, 84, 88, 0.65);
+  --separator-subtle: rgba(84, 84, 88, 0.38);
+  --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.15);
 
-  --text: #ECECE8;
-  --text-secondary: #A0A0A8;
-  --text-tertiary: #71717A;
+  --text: #FFFFFF;
+  --text-secondary: rgba(235, 235, 245, 0.68);
+  --text-tertiary: rgba(235, 235, 245, 0.42);
 
-  --accent: #3B9BFF;
-  --accent-hover: #60AEFF;
-  --accent-soft: rgba(59, 155, 255, 0.16);
-  --accent-ring: rgba(59, 155, 255, 0.30);
-  --accent-glow: rgba(59, 155, 255, 0.12);
+  --accent: #0A84FF;
+  --accent-hover: #409CFF;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+  --accent-ring: rgba(10, 132, 255, 0.36);
+  --accent-glow: rgba(10, 132, 255, 0.14);
 
-  --rose: #F45B69;
-  --rose-soft: rgba(244, 91, 105, 0.16);
-  --green: #34C77B;
-  --green-bright: #34C77B;
-  --green-soft: rgba(52, 199, 123, 0.15);
-  --amber: #E5A038;
-  --amber-bright: #E5A038;
-  --amber-soft: rgba(229, 160, 56, 0.16);
-  --indigo-apple: #7C7AE6;
-  --indigo-soft: rgba(124, 122, 230, 0.18);
+  --rose: #FF453A;
+  --rose-soft: rgba(255, 69, 58, 0.18);
+  --green: #30D158;
+  --green-bright: #30D158;
+  --green-soft: rgba(48, 209, 88, 0.18);
+  --amber: #FF9F0A;
+  --amber-bright: #FF9F0A;
+  --amber-soft: rgba(255, 159, 10, 0.18);
+  --indigo-apple: #5E5CE6;
+  --indigo-soft: rgba(94, 92, 230, 0.22);
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.075);
-  --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.085);
-  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.10);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.085);
-  --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.15);
-  --shadow-glass-pill: 0 2px 8px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.09);
-  --shadow-thumb: 0 1px 4px rgba(0, 0, 0, 0.38);
-  --shadow-float: 0 24px 68px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.36), inset 0 0.5px 0 rgba(255, 255, 255, 0.09);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.44), inset 0 0.5px 0 rgba(255, 255, 255, 0.10);
+  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.56), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.38), inset 0 0.5px 0 rgba(255, 255, 255, 0.09);
+  --shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.56), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+  --shadow-glass-pill: 0 4px 16px rgba(0, 0, 0, 0.42), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+  --shadow-thumb: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
+  --shadow-float: 0 28px 80px rgba(0, 0, 0, 0.78), inset 0 0.5px 0 rgba(255, 255, 255, 0.14), 0 0 0 0.5px rgba(255, 255, 255, 0.10);
 }
 
 /* macOS System Accent Colors (Light & Dark Adaptive) */
@@ -16326,4 +16326,463 @@ body {
 .summary-target-input,
 .summary-readiness-btn {
   border-radius: var(--r-pill) !important;
+}
+
+
+/* ==========================================================================
+   v56 — Authentic Native Apple HIG Design System (macOS Sequoia / iOS 18–26)
+   ========================================================================== */
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---- 1. Apple Translucent Frosted Topbar & Vibrancy Tab Bar ---- */
+.topbar {
+  background: rgba(242, 242, 247, 0.78);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border-bottom: 0.5px solid transparent;
+  padding: 10px 24px 10px;
+}
+
+[data-theme="dark"] .topbar {
+  background: rgba(0, 0, 0, 0.74);
+}
+
+.topbar.scrolled {
+  background: rgba(242, 242, 247, 0.86);
+  border-bottom-color: var(--separator);
+}
+
+[data-theme="dark"] .topbar.scrolled {
+  background: rgba(18, 18, 20, 0.84);
+}
+
+.brand,
+.glass-icon-btn {
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: saturate(180%) blur(18px) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(18px) !important;
+  border: none !important;
+  box-shadow: var(--shadow-glass-pill) !important;
+  height: 38px;
+  border-radius: var(--r-pill) !important;
+  color: var(--text);
+  transition: transform 160ms var(--spring), background 160ms var(--ease-apple);
+}
+
+[data-theme="dark"] .brand,
+[data-theme="dark"] .glass-icon-btn {
+  background: rgba(44, 44, 46, 0.82) !important;
+  color: #FFFFFF;
+}
+
+.brand:hover,
+.glass-icon-btn:hover {
+  background: #FFFFFF !important;
+}
+
+[data-theme="dark"] .brand:hover,
+[data-theme="dark"] .glass-icon-btn:hover {
+  background: rgba(58, 58, 60, 0.92) !important;
+}
+
+.brand:active,
+.glass-icon-btn:active,
+.btn:active,
+.ai-ink-btn:active,
+.summary-tool-btn:active,
+.mini-action:active {
+  transform: scale(0.96);
+}
+
+/* Native Apple Vibrancy Capsule Tab Bar (Desktop & Mobile) */
+#desktopNav .lg-bar-bg,
+#mobileNav .lg-bar-bg {
+  background: rgba(118, 118, 128, 0.12) !important;
+  backdrop-filter: saturate(180%) blur(24px) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(24px) !important;
+  border: none !important;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.04) !important;
+}
+
+[data-theme="dark"] #desktopNav .lg-bar-bg,
+[data-theme="dark"] #mobileNav .lg-bar-bg {
+  background: rgba(118, 118, 128, 0.24) !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08) !important;
+}
+
+.lg-rest-fill {
+  background: #FFFFFF !important;
+  border: none !important;
+  box-shadow: var(--shadow-thumb) !important;
+}
+
+[data-theme="dark"] .lg-rest-fill {
+  background: #3A3A3C !important;
+  box-shadow: var(--shadow-thumb) !important;
+}
+
+.lg-accent-layer {
+  color: var(--accent) !important;
+}
+
+.lg-base-layer {
+  color: var(--text-secondary) !important;
+}
+
+.lg-bar-desktop {
+  height: 40px !important;
+}
+
+/* ---- 2. Authentic 3-Tier Apple HIG Buttons (Filled · Tinted · Gray) ---- */
+.btn,
+.btn-sm,
+.btn-primary,
+.btn-primary-nav,
+.btn-soft,
+.ai-ink-btn,
+.ai-ask-gemini-pill,
+.ai-magic-send-btn,
+.summary-tool-btn,
+.header-stage-btn,
+.mini-action,
+.countdown-pill-btn {
+  border-radius: var(--r-pill) !important;
+  font-family: var(--font-sans);
+  font-weight: 590;
+  letter-spacing: -0.01em;
+  border: none !important;
+  box-shadow: none !important;
+  transition: background 150ms var(--ease-apple), color 150ms, transform 150ms var(--spring), opacity 150ms;
+}
+
+/* Tier 1: Apple Filled Primary Button */
+.btn-primary,
+.btn-primary-nav,
+.ai-ink-btn,
+.ai-ask-gemini-pill,
+.ai-magic-send-btn {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-primary-nav:hover:not(:disabled),
+.ai-ink-btn:hover:not(:disabled),
+.ai-ask-gemini-pill:hover:not(:disabled),
+.ai-magic-send-btn:hover:not(:disabled) {
+  background: var(--accent-hover) !important;
+}
+
+/* Tier 2: Apple Tinted Button (App Store / Health / Calendar Style) */
+.btn-soft {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+.btn-soft:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
+}
+
+/* Tier 3: Apple Gray Fill Button (tertiarySystemFill) */
+.btn:not(.btn-primary):not(.btn-soft):not(.btn-ghost),
+.summary-tool-btn,
+.header-stage-btn,
+.mini-action:not(.active),
+.countdown-pill-btn {
+  background: var(--fill-tertiary) !important;
+  color: var(--text) !important;
+}
+
+.btn:not(.btn-primary):not(.btn-soft):not(.btn-ghost):hover,
+.mini-action:not(.active):hover,
+.countdown-pill-btn:hover {
+  background: var(--fill-secondary) !important;
+}
+
+.summary-tool-btn:hover,
+.header-stage-btn:hover {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+.summary-tool-ghost {
+  background: transparent !important;
+  color: var(--accent) !important;
+}
+
+.summary-tool-ghost:hover {
+  background: var(--accent-soft) !important;
+}
+
+.btn-ghost {
+  background: transparent !important;
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover {
+  background: var(--fill-quaternary) !important;
+  color: var(--text);
+}
+
+/* ---- 3. Native iOS UISegmentedControl & UISearchBar ---- */
+.segmented {
+  background: var(--fill-tertiary) !important;
+  border: none !important;
+  padding: 3px !important;
+  border-radius: var(--r-pill) !important;
+}
+
+.segmented .seg-btn {
+  border: none !important;
+  border-radius: var(--r-pill) !important;
+  font-weight: 560;
+  color: var(--text-secondary);
+}
+
+.segmented .seg-btn.active {
+  color: var(--text) !important;
+  font-weight: 620;
+}
+
+.segmented .seg-indicator,
+.segmented .seg-thumb,
+.segmented:not(.has-indicator) .seg-btn.active {
+  background: #FFFFFF !important;
+  box-shadow: var(--shadow-thumb) !important;
+  border-radius: var(--r-pill) !important;
+}
+
+[data-theme="dark"] .segmented .seg-indicator,
+[data-theme="dark"] .segmented .seg-thumb,
+[data-theme="dark"] .segmented:not(.has-indicator) .seg-btn.active {
+  background: #3A3A3C !important;
+  color: #FFFFFF !important;
+}
+
+.input,
+.select,
+.toolbar .search-box {
+  background: var(--fill-quaternary);
+  border: none;
+  box-shadow: none;
+  color: var(--text);
+  transition: background 160ms, box-shadow 160ms;
+}
+
+.input:focus,
+.select:focus,
+.toolbar .search-box:focus-within {
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.toolbar .search-box .input {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.header-scenario-inline {
+  background: var(--surface);
+  border: none;
+  box-shadow: var(--shadow-xs);
+  padding: 3px 4px;
+}
+
+/* ---- 4. Borderless Apple Grouped Cards & SF Pro Large Title ---- */
+.page-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  color: var(--text);
+}
+
+.page-status {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--text-secondary);
+}
+
+.prog-card,
+.panel,
+.summary-strip-shell,
+.ai-doctor-card,
+.toolbar,
+.apple-grouped-list {
+  background: var(--surface);
+  border: none !important;
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.summary-strip-shell,
+.ai-doctor-card,
+.toolbar {
+  border-radius: 18px;
+}
+
+.prog-card:hover {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-1.5px);
+}
+
+.prog-card .card-metrics,
+.prog-card .card-footer {
+  border-top-color: var(--separator-subtle);
+  border-top-width: 0.5px;
+}
+
+.prog-card .uni-avatar {
+  border: 0.5px solid var(--separator-subtle);
+  border-radius: 11px;
+}
+
+.order-pill {
+  background: var(--fill-quaternary) !important;
+  color: var(--text-secondary) !important;
+  border: none !important;
+  font-weight: 650;
+}
+
+.risk-dot-pill {
+  background: var(--fill-quaternary);
+  border: none;
+  color: var(--text-secondary);
+}
+
+/* ---- 5. Apple macOS/iOS Presentation Sheets, Popovers & AI Studio ---- */
+.modal,
+.drawer,
+.gemini-drawer,
+.profile-gate-card,
+.appearance-popover,
+.actions-dropdown,
+.filter-popover {
+  background: var(--glass-strong) !important;
+  backdrop-filter: saturate(190%) blur(28px) !important;
+  -webkit-backdrop-filter: saturate(190%) blur(28px) !important;
+  border: none !important;
+  border-radius: 24px !important;
+  box-shadow: var(--shadow-float) !important;
+}
+
+.appearance-popover,
+.actions-dropdown,
+.filter-popover {
+  border-radius: 18px !important;
+}
+
+/* Apple Notes / Mail Sidebar inside AI Studio */
+.ai-studio-sidebar {
+  background: rgba(242, 242, 247, 0.72) !important;
+  border-right: 0.5px solid var(--separator) !important;
+}
+
+[data-theme="dark"] .ai-studio-sidebar {
+  background: rgba(28, 28, 30, 0.78) !important;
+  border-right-color: var(--separator-subtle) !important;
+}
+
+.ai-studio-main {
+  background: transparent !important;
+}
+
+.ai-sheet-header {
+  border-bottom: 0.5px solid var(--separator-subtle) !important;
+}
+
+.ai-msg-model .ai-msg-bubble {
+  background: var(--fill-quaternary) !important;
+  border: none !important;
+  border-radius: 18px 18px 18px 6px;
+}
+
+.ai-msg-user .ai-msg-bubble {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+  border-radius: 18px 18px 6px 18px;
+}
+
+.ai-action-card,
+.coach-card,
+.study-day-card,
+.study-plan-hero,
+.mistake-card,
+.quiz-q-card,
+.interview-q-block,
+.drawer-ai-research-box,
+.abroad-writer-bar,
+.profile-card {
+  background: var(--surface) !important;
+  border: none !important;
+  box-shadow: var(--shadow-xs) !important;
+  border-radius: 16px;
+}
+
+[data-theme="dark"] .ai-action-card,
+[data-theme="dark"] .coach-card,
+[data-theme="dark"] .study-day-card,
+[data-theme="dark"] .study-plan-hero,
+[data-theme="dark"] .mistake-card,
+[data-theme="dark"] .quiz-q-card,
+[data-theme="dark"] .interview-q-block,
+[data-theme="dark"] .drawer-ai-research-box,
+[data-theme="dark"] .abroad-writer-bar,
+[data-theme="dark"] .profile-card {
+  background: var(--surface-secondary) !important;
+}
+
+.profile-gate-overlay {
+  background: rgba(242, 242, 247, 0.84) !important;
+  backdrop-filter: saturate(180%) blur(24px) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(24px) !important;
+}
+
+[data-theme="dark"] .profile-gate-overlay {
+  background: rgba(0, 0, 0, 0.84) !important;
+}
+
+.profile-card:hover {
+  box-shadow: var(--shadow-md) !important;
+  transform: translateY(-2px);
+}
+
+.ai-channel-btn {
+  border-radius: 10px;
+}
+
+.ai-channel-btn.active {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+}
+
+.ai-magic-capsule {
+  border-radius: 28px;
+  border: none;
+  box-shadow: var(--shadow-md);
+}
+
+.ai-magic-send-btn {
+  width: 38px;
+  height: 38px;
+}
+
+/* Native iOS Mobile Bottom Tab Bar */
+@media (max-width: 760px) {
+  .page-title {
+    font-size: 28px;
+  }
+
+  #mobileNav .lg-bar-mobile {
+    height: 60px !important;
+    border-radius: 999px !important;
+    box-shadow: var(--shadow-md) !important;
+  }
 }
