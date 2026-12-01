@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#F2F2F7" />
+  <meta name="color-scheme" content="light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TercihAtlas" />
@@ -184,16 +185,8 @@
     </div>
   </div>
 
-  <!-- macOS Appearance Popover (Light / Dark / Auto + Accent Color) -->
+  <!-- macOS Appearance Popover (Accent Color & Settings — Light Mode Only) -->
   <div class="appearance-popover" id="appearancePopover" role="dialog" aria-modal="true" aria-label="Görünüm ve Vurgu Rengi" aria-hidden="true">
-    <div class="ap-section">
-      <div class="ap-label">Görünüm</div>
-      <div class="segmented" style="width:100%;" id="themeModeSegmented">
-        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-theme-mode="light">Açık</button>
-        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-theme-mode="dark">Koyu</button>
-        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-theme-mode="auto">Sistem</button>
-      </div>
-    </div>
     <div class="ap-section">
       <div class="ap-label">Vurgu Rengi</div>
       <div class="accent-swatches" id="accentSwatches">
@@ -417,6 +410,6 @@
   <!-- Floating Pill Toasts -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script type="module" src="js/app.js?v=62"></script>
+  <script type="module" src="js/app.js?v=63"></script>
 </body>
 </html>

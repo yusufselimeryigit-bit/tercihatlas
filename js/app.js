@@ -127,7 +127,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=44';
+} from './v35-features.js?v=63';
 import {
   isFocusModeEnabled,
   setFocusModeEnabled,
@@ -678,49 +678,23 @@ function startRealtimeFirebaseSync() {
 }
 
 // ============================================================================
-// Theme (Light / Dark / System Auto), macOS Accent Color & Floating Pill Toast
+// Theme (Light Mode Only), macOS Accent Color & Floating Pill Toast
 // ============================================================================
-const systemDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-
 function initTheme() {
-  const savedMode = localStorage.getItem(THEME_STORAGE) || 'light';
   const savedAccent = localStorage.getItem(ACCENT_STORAGE) || 'blue';
   const savedSurface = localStorage.getItem(SURFACE_STORAGE) || 'classic';
-  applyThemeMode(savedMode);
+  applyThemeMode();
   applyAccent(savedAccent);
   applySurfaceStyle(savedSurface);
-
-  systemDarkQuery?.addEventListener?.('change', () => {
-    if ((localStorage.getItem(THEME_STORAGE) || 'light') === 'auto') {
-      applyThemeMode('auto');
-    }
-  });
 }
 
-function applyThemeMode(mode) {
-  const normalized = ['light', 'dark', 'auto'].includes(mode) ? mode : 'light';
-  localStorage.setItem(THEME_STORAGE, normalized);
-  const resolved = normalized === 'auto' ? (systemDarkQuery?.matches ? 'dark' : 'light') : normalized;
-
-  document.documentElement.setAttribute('data-theme', resolved);
+function applyThemeMode() {
+  localStorage.setItem(THEME_STORAGE, 'light');
+  document.documentElement.setAttribute('data-theme', 'light');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#000000' : '#F2F2F7');
+  if (meta) meta.setAttribute('content', '#F2F2F7');
   const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-  if (statusMeta) statusMeta.setAttribute('content', resolved === 'dark' ? 'black-translucent' : 'default');
-
-  const svgInner =
-    normalized === 'auto'
-      ? '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>'
-      : resolved === 'dark'
-        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
-        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
-
-  const icon = document.getElementById('themeIcon');
-  if (icon) icon.innerHTML = svgInner;
-
-  document.querySelectorAll('#themeModeSegmented [data-theme-mode]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.themeMode === normalized);
-  });
+  if (statusMeta) statusMeta.setAttribute('content', 'default');
   initSlidingSegmentedControls();
 }
 
@@ -3034,9 +3008,6 @@ function executeSpotlightCommand(cmdId) {
       showUndoToast('Tercihler taban sıralamasına göre dizildi.');
       break;
     }
-    case 'theme-dark': applyThemeMode('dark'); showToast('Koyu tema aktif.', 'success'); break;
-    case 'theme-light': applyThemeMode('light'); showToast('Açık tema aktif.', 'success'); break;
-    case 'theme-auto': applyThemeMode('auto'); showToast('Sistem teması aktif.'); break;
     case 'surface-aurora': applySurfaceStyle('aurora'); showToast('Aurora cam atmosferi aktif.', 'success'); break;
     case 'tab-compare': ui.region = 'TR'; ui.tab = 'compare'; renderAll(); break;
     case 'tab-simulator': ui.region = 'TR'; ui.tab = 'analysis'; ui.analysisSubTab = 'simulator'; renderAll(); break;
@@ -4227,7 +4198,7 @@ function renderPreferencesView() {
   const deadCount = prefAudit?.deadPreferences?.length || 0;
 
   const actionsMenuHtml = `<div class="actions-menu-wrap">
-        <button class="hero-more-dot-btn" id="prefActionsMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Araçlar, Profil, Tema & Ayarlar" aria-label="İşlemler menüsü">
+        <button class="hero-more-dot-btn" id="prefActionsMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Araçlar, Profil & Ayarlar" aria-label="İşlemler menüsü">
           ${ui.refreshBusy
             ? SF.refresh
             : `<svg class="sf-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>`}
@@ -4236,7 +4207,7 @@ function renderPreferencesView() {
           <button class="ctx-item" id="menuOpenGeminiBtn">${SF.sparkles} Gemini AI Asistanı (⌘J)</button>
           <button class="ctx-item" id="menuSwitchProfileBtn">${SF.targetBadge} Kullanıcı Değiştir (${escapeHtml(activeProfile?.name || 'Yusuf')})</button>
           <button class="ctx-item" id="menuOpenMyNetsBtn">${SF.chartBadge} Netlerim &amp; PDF Karne</button>
-          <button class="ctx-item" id="menuOpenAppearanceBtn">${SF.sparkles} Görünüm &amp; Tema</button>
+          <button class="ctx-item" id="menuOpenAppearanceBtn">${SF.sparkles} Görünüm &amp; Vurgu Rengi</button>
           <button class="ctx-item" id="menuOpenSyncBtn">${SF.refresh} Firebase Canlı Eşitleme</button>
           <div class="ctx-sep"></div>
           <button class="ctx-item" id="openWizardMenuBtn">${SF.sparkles} Akıllı Tercih Sihirbazı</button>
@@ -9711,10 +9682,6 @@ async function init() {
   document.getElementById('themeToggleBtn')?.addEventListener('click', toggleAppearancePopover);
 
   document.getElementById('appearancePopover')?.addEventListener('click', (e) => e.stopPropagation());
-
-  document.querySelectorAll('#themeModeSegmented [data-theme-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => applyThemeMode(btn.dataset.themeMode));
-  });
 
   document.querySelectorAll('#accentSwatches [data-accent-pick]').forEach((btn) => {
     btn.addEventListener('click', () => applyAccent(btn.dataset.accentPick));
