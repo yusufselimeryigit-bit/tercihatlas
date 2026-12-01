@@ -16887,3 +16887,19 @@ body {
     margin-bottom: 16px;
   }
 }
+
+
+/* v61 — Pure Centered Floating Island Only Topbar */
+.topbar-inner {
+  justify-content: center !important;
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    display: none !important;
+  }
+
+  .main {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+}

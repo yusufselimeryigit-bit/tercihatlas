@@ -4226,22 +4226,27 @@ function renderPreferencesView() {
   const prefAudit = state.programs.length >= 2 ? auditPreferenceOrder(state.programs, state.targetRank) : null;
   const deadCount = prefAudit?.deadPreferences?.length || 0;
 
-  const actionsMenuHtml = state.programs.length
-    ? `<div class="actions-menu-wrap">
+  const actionsMenuHtml = `<div class="actions-menu-wrap">
         <button class="summary-tool-btn summary-actions-btn" id="prefActionsMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false">
           ${ui.refreshBusy
             ? `${SF.refresh} ${escapeHtml(ui.refreshProgressText || 'Güncelleniyor...')}`
             : `<svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span>İşlemler</span>`}
         </button>
         <div class="actions-dropdown" id="prefActionsDropdown" role="menu">
+          <button class="ctx-item" id="menuOpenGeminiBtn">${SF.sparkles} Gemini AI Asistanı (⌘J)</button>
+          <button class="ctx-item" id="menuSwitchProfileBtn">${SF.targetBadge} Kullanıcı Değiştir (${escapeHtml(activeProfile?.name || 'Yusuf')})</button>
+          <button class="ctx-item" id="menuOpenMyNetsBtn">${SF.chartBadge} Netlerim &amp; PDF Karne</button>
+          <button class="ctx-item" id="menuOpenAppearanceBtn">${SF.sparkles} Görünüm &amp; Tema</button>
+          <button class="ctx-item" id="menuOpenSyncBtn">${SF.refresh} Firebase Canlı Eşitleme</button>
+          <div class="ctx-sep"></div>
           <button class="ctx-item" id="openWizardMenuBtn">${SF.sparkles} Akıllı Tercih Sihirbazı</button>
           ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openInterviewMenuBtn">${SF.targetBadge} AI Tercih Mülakatı (Kararsızlık Çözücü)</button>` : ''}
           ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openTournamentMenuBtn">${SF.targetBadge} Hangisi Üste? (Turnuva)</button>` : ''}
           <button class="ctx-item" id="openTopicsMenuBtn">${SF.listBadge} TYT &amp; AYT Konu Takip Haritası</button>
           <button class="ctx-item" id="openCalcMenuBtn">${SF.chartBadge} Net &amp; Sıralama Hesapla</button>
           <button class="ctx-item" id="openStandbyMenuBtn">${SF.clock} StandBy Çalışma &amp; Pomodoro</button>
-          <button class="ctx-item" id="openSplitMenuBtn">${SF.listBadge} iPadOS Split View İkili İnceleme</button>
-          <button class="ctx-item" id="openWalletMenuBtn">${SF.sparkles} 3D Holografik Aday Kartı</button>
+          ${state.programs.length >= 2 ? `<button class="ctx-item" id="openSplitMenuBtn">${SF.listBadge} iPadOS Split View İkili İnceleme</button>` : ''}
+          ${state.programs.length ? `<button class="ctx-item" id="openWalletMenuBtn">${SF.sparkles} 3D Holografik Aday Kartı</button>` : ''}
           ${!ui.readOnlyShare
             ? `<div class="ctx-sep"></div>
                <button class="ctx-item" id="openStageManagerBtn">${SF.listBadge} Planları Yönet (${state.scenarios.length} Plan)</button>
@@ -4250,21 +4255,22 @@ function renderPreferencesView() {
                <button class="ctx-item" id="renameScenarioBtn">Aktif Planı Adlandır</button>
                ${state.scenarios.length > 1 ? `<button class="ctx-item" id="delScenarioBtn" style="color:var(--rose);">${SF.trash} Aktif Planı Sil</button>` : ''}`
             : ''}
-          <div class="ctx-sep"></div>
-          ${!ui.readOnlyShare
-            ? `<button class="ctx-item" id="refreshAllBtn" ${ui.refreshBusy ? 'disabled' : ''}>${SF.refresh} Tümünü Canlı Güncelle</button>
-               <button class="ctx-item" id="openSnapshotsBtn">${SF.clock} Zaman Makinesi (${state.snapshots.length})</button>`
+          ${state.programs.length
+            ? `<div class="ctx-sep"></div>
+               ${!ui.readOnlyShare
+                 ? `<button class="ctx-item" id="refreshAllBtn" ${ui.refreshBusy ? 'disabled' : ''}>${SF.refresh} Tümünü Canlı Güncelle</button>
+                    <button class="ctx-item" id="openSnapshotsBtn">${SF.clock} Zaman Makinesi (${state.snapshots.length})</button>`
+                 : ''}
+               <button class="ctx-item" id="openWidgetStudioBtn">${SF.sparkles} Ana Ekranı Özelleştir</button>
+               <button class="ctx-item" id="openPresentationBtn"><svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Sunum / Okuma Modu</button>
+               <button class="ctx-item" id="exportPngCardBtn">${SF.share} PNG Özet Kartı İndir</button>
+               <button class="ctx-item" id="openOsymBtn">${SF.share} ÖSYM AİS &amp; Paylaşım Linki</button>
+               <button class="ctx-item" id="printReportBtn">${SF.print} PDF Raporu / Yazdır</button>`
             : ''}
-          <button class="ctx-item" id="openWidgetStudioBtn">${SF.sparkles} Ana Ekranı Özelleştir</button>
-          <button class="ctx-item" id="openPresentationBtn"><svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Sunum / Okuma Modu</button>
-          <button class="ctx-item" id="exportPngCardBtn">${SF.share} PNG Özet Kartı İndir</button>
-          <button class="ctx-item" id="openOsymBtn">${SF.share} ÖSYM AİS &amp; Paylaşım Linki</button>
-          <button class="ctx-item" id="printReportBtn">${SF.print} PDF Raporu / Yazdır</button>
           <div class="ctx-sep"></div>
           <button class="ctx-item" id="openShortcutsMenuBtn">${SF.keyboard} Klavye Kısayolları (?)</button>
         </div>
-      </div>`
-    : '';
+      </div>`;
 
   // Minimal fallback utility bar ONLY if the summary strip is hidden or list is empty
   const fallbackUtilityBar =
@@ -4495,7 +4501,7 @@ function renderPreferencesView() {
       : ui.viewMode === 'table'
         ? renderTableView(filtered, { est, prefAudit })
         : renderCardsView(filtered, { est, prefAudit });
-  return `${headerHtml}${diffBannerHtml}${homeAddHeroHtml}${bentoHtml}${aiDoctorHtml}${deadBannerHtml}${toolbarHtml}${jiggleBannerHtml}${contentHtml}`;
+  return `${headerHtml}${diffBannerHtml}${bentoHtml}${aiDoctorHtml}${homeAddHeroHtml}${deadBannerHtml}${toolbarHtml}${jiggleBannerHtml}${contentHtml}`;
 }
 
 function renderCardsView(programs, cached = {}) {
@@ -8131,6 +8137,28 @@ function bindPreferencesEvents() {
     e.stopPropagation();
     const open = prefDropdown?.classList.toggle('open');
     prefMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  document.getElementById('menuOpenGeminiBtn')?.addEventListener('click', () => {
+    prefDropdown?.classList.remove('open');
+    openGeminiAssistant();
+  });
+  document.getElementById('menuSwitchProfileBtn')?.addEventListener('click', () => {
+    prefDropdown?.classList.remove('open');
+    openProfileGate({ canDismiss: true });
+  });
+  document.getElementById('menuOpenMyNetsBtn')?.addEventListener('click', () => {
+    prefDropdown?.classList.remove('open');
+    openMyNetsModal();
+  });
+  document.getElementById('menuOpenAppearanceBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    prefDropdown?.classList.remove('open');
+    toggleAppearancePopover(e);
+  });
+  document.getElementById('menuOpenSyncBtn')?.addEventListener('click', () => {
+    prefDropdown?.classList.remove('open');
+    openSyncModal();
   });
 
   document.getElementById('openWizardMenuBtn')?.addEventListener('click', () => {
