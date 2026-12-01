@@ -359,7 +359,7 @@ export function renderWizardModalHtml(formState, previewItems = null, busy = fal
         </div>
 
         <div class="wiz-mode-row">
-          <div class="segmented" style="width:100%;">
+          <div class="segmented" style="width:100%;" role="tablist" aria-label="Sihirbaz oluşturma modu">
             <button type="button" class="seg-btn seg-btn-sm ${formState.mode !== 'safety' ? 'active' : ''}" style="flex:1;" data-wiz-mode="balanced">Yeni Dengeli Plan (12 Bölüm)</button>
             <button type="button" class="seg-btn seg-btn-sm ${formState.mode === 'safety' ? 'active' : ''}" style="flex:1;" data-wiz-mode="safety">Listeme +4 Güvenli Ekle</button>
           </div>

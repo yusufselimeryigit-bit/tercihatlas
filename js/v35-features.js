@@ -8,7 +8,7 @@
 
 import { escapeHtml, formatRank, RISK_META, getUniInitials } from './utils.js?v=40';
 import { getLogoUrl } from './api.js?v=40';
-import { playHapticTick } from './apple-craft.js?v=40';
+import { playHapticTick } from './apple-craft.js?v=67';
 
 // ============================================================================
 // Feature 6: Apple Live Activity Strip (YKS 2027 Countdown + Next Unlock Goal)

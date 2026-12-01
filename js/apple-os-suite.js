@@ -20,7 +20,7 @@ import {
 } from './utils.js?v=40';
 import { getLogoUrl } from './api.js?v=40';
 import { renderSparkline } from './charts.js?v=40';
-import { playHapticTick } from './apple-craft.js?v=40';
+import { playHapticTick } from './apple-craft.js?v=67';
 
 function formatSignedNet(val) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';

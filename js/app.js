@@ -107,7 +107,7 @@ import {
   buildOsymOfficialTableText,
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
-import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=66';
+import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=67';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -116,7 +116,7 @@ import {
   enhanceLiquidGlassSliders,
   initDesktopGlassPhysics,
   triggerCelebrationSpark,
-} from './apple-craft.js?v=40';
+} from './apple-craft.js?v=67';
 import {
   isLiveActivityEnabled,
   setLiveActivityEnabled,
@@ -127,7 +127,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=63';
+} from './v35-features.js?v=67';
 import {
   isFocusModeEnabled,
   setFocusModeEnabled,
@@ -147,7 +147,7 @@ import {
   initPullToRefresh,
   bindSwipeActions,
   closeActiveSwipe,
-} from './apple-os-suite.js?v=46';
+} from './apple-os-suite.js?v=67';
 import {
   DEFAULT_WIDGET_PREFS,
   loadWidgetPrefs,
@@ -176,7 +176,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=51';
+} from './apple-v39.js?v=67';
 import {
   getStoredGeminiKey,
   setStoredGeminiKey,
@@ -9854,8 +9854,6 @@ async function init() {
       onChange: handleMainNavSelect,
     });
   }
-
-  document.getElementById('themeToggleBtn')?.addEventListener('click', toggleAppearancePopover);
 
   document.getElementById('appearancePopover')?.addEventListener('click', (e) => e.stopPropagation());
 

@@ -16491,7 +16491,7 @@ body {
 }
 
 /* Tier 3: Apple Gray Fill Button (tertiarySystemFill) */
-.btn:not(.btn-primary):not(.btn-soft):not(.btn-ghost),
+.btn:not(.btn-primary):not(.btn-soft):not(.btn-ghost):not(.btn-danger),
 .summary-tool-btn,
 .header-stage-btn,
 .mini-action:not(.active),
@@ -16500,10 +16500,20 @@ body {
   color: var(--text) !important;
 }
 
-.btn:not(.btn-primary):not(.btn-soft):not(.btn-ghost):hover,
+.btn:not(.btn-primary):not(.btn-soft):not(.btn-ghost):not(.btn-danger):hover,
 .mini-action:not(.active):hover,
 .countdown-pill-btn:hover {
   background: var(--fill-secondary) !important;
+}
+
+.btn-danger {
+  background: var(--rose-soft) !important;
+  color: var(--rose) !important;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(255, 59, 48, 0.2) !important;
+  color: var(--rose) !important;
 }
 
 .summary-tool-btn:hover,
@@ -17641,4 +17651,59 @@ body {
     inset 0 1.5px 2px rgba(255, 255, 255, 0.98),
     inset 0 -1.5px 2px rgba(255, 255, 255, 0.84),
     inset 0 0 10px rgba(255, 255, 255, 0.16);
+}
+
+
+/* ==========================================================================
+   v67 — Systemic Visual & Interaction Glitch Fixes:
+   - Restore blue fill track behind Liquid Glass sliders (.lg-slider-wrap)
+   - Remove legacy cyan/orange hover rim overlays on flat Apple HIG buttons
+   - Prevent mobile .filter-pills & .toolbar from clipping lifted Liquid Glass droplets
+   ========================================================================== */
+
+/* 1. Fix Liquid Glass Slider track layering so Apple Blue fill is always visible */
+.lg-slider-wrap::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 6px;
+  border-radius: 999px;
+  background: var(--fill-tertiary);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lg-slider-wrap .apple-slider {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 2. Disable legacy cyan/orange specular pseudo-element halos on flat Apple HIG buttons */
+.btn:not(.btn-ghost)::before,
+.btn:not(.btn-ghost)::after,
+.filter-pill::before,
+.filter-pill::after,
+.scenario-pill::before,
+.scenario-pill::after,
+.countdown-pill-btn::before,
+.countdown-pill-btn::after,
+.subject-boost-chip::before,
+.subject-boost-chip::after {
+  display: none !important;
+}
+
+/* 3. Ensure lifted Liquid Glass segmented droplets are never clipped by parent containers */
+.toolbar,
+.drawer-tabs-wrap {
+  overflow: visible;
+}
+
+@media (max-width: 760px) {
+  .filter-pills {
+    padding: 9px 4px !important;
+    margin: -7px -4px !important;
+  }
 }

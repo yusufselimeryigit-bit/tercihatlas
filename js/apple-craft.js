@@ -244,7 +244,7 @@ export function initDesktopGlassPhysics() {
   desktopPhysicsBound = true;
 
   const SPECULAR_SELECTOR = '.prog-card, .kpi-card, .sample-tile, .yks-hero-result, .radar-compare-wrap';
-  const TILT_SELECTOR = '.prog-card:not(.dragging):not(.is-selected), .sample-tile';
+  const TILT_SELECTOR = '.prog-card:not(.dragging):not(.drag-over):not(.is-selected), .sample-tile';
 
   let activeCard = null;
   let rafId = 0;
@@ -277,11 +277,14 @@ export function initDesktopGlassPhysics() {
     target.style.setProperty('--my', `${(relY * 100).toFixed(1)}%`);
     target.classList.add('vg-lit');
 
-    if (target.matches(TILT_SELECTOR)) {
+    if (target.matches(TILT_SELECTOR) && !target.closest('.jiggle-mode')) {
       const tiltY = ((relX - 0.5) * 3.6).toFixed(2); // ±1.8deg
       const tiltX = ((0.5 - relY) * 3.6).toFixed(2); // ±1.8deg
       target.style.setProperty('--tilt-x', `${tiltX}deg`);
       target.style.setProperty('--tilt-y', `${tiltY}deg`);
+    } else {
+      target.style.removeProperty('--tilt-x');
+      target.style.removeProperty('--tilt-y');
     }
   };
 

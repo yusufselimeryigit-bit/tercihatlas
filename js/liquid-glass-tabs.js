@@ -3,7 +3,7 @@
  * Spring-physics magnifying glass droplet, evenodd clip-path silhouette cutout,
  * velocity stretch/squash, rubber-band overscroll & symmetric chromatic rim.
  */
-import { playHapticTick } from './apple-craft.js?v=40';
+import { playHapticTick } from './apple-craft.js?v=67';
 
 export const LG_ICONS = {
   preferences: `<svg viewBox="0 0 24 24" class="lg-icon" fill="currentColor" aria-hidden="true">
@@ -557,12 +557,11 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
   const measureButtons = () => {
     const btns = getButtons();
     if (!btns.length) return [];
-    const segRect = seg.getBoundingClientRect();
-    const padOffset = seg.scrollLeft || 0;
+    // Use unscaled offsetLeft/offsetWidth so parent CSS scale() transitions (drawer/modal/popover open)
+    // never shrink or shift the Liquid Glass pill measurements!
     return btns.map((btn, idx) => {
-      const r = btn.getBoundingClientRect();
-      const left = r.left - segRect.left + padOffset;
-      const width = r.width;
+      const left = btn.offsetLeft;
+      const width = btn.offsetWidth;
       return { btn, idx, left, width, center: left + width / 2 };
     });
   };
@@ -767,7 +766,8 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
 
     physics.barHeight = seg.offsetHeight || 34;
     const segRect = seg.getBoundingClientRect();
-    const localX = e.clientX - segRect.left + (seg.scrollLeft || 0);
+    const scaleX = seg.offsetWidth > 0 ? segRect.width / seg.offsetWidth : 1;
+    const localX = (e.clientX - segRect.left) / (scaleX || 1) + (seg.scrollLeft || 0);
     const touched = findNearestMetric(metrics, localX);
     if (!touched) return;
 
@@ -926,6 +926,14 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
   seg.addEventListener('contextmenu', (e) => {
     if (physics.dragging) e.preventDefault();
   });
+
+  const ro =
+    typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => {
+          if (!physics.dragging) syncActive({ animate: false });
+        })
+      : null;
+  ro?.observe(seg);
 
   const api = { syncActive };
   attachedSegmentedMap.set(seg, api);
