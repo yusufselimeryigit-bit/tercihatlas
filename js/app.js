@@ -162,7 +162,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=44';
+} from './apple-redesign.js?v=53';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -375,7 +375,7 @@ const ui = {
   splitLeftCode: null,
   splitRightCode: null,
   widgetPrefs: loadWidgetPrefs(),
-  aiDoctorCollapsed: typeof window !== 'undefined' && window.innerWidth <= 760,
+  aiDoctorCollapsed: true,
   masterDetailCode: null,
   discover: {
     q: 'Bilgisayar',
@@ -704,7 +704,7 @@ function applyThemeMode(mode) {
 
   document.documentElement.setAttribute('data-theme', resolved);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#000000' : '#F5F5F7');
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#111113' : '#F5F5F2');
   const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   if (statusMeta) statusMeta.setAttribute('content', resolved === 'dark' ? 'black-translucent' : 'default');
 
@@ -4513,24 +4513,21 @@ function renderCardsView(programs, cached = {}) {
         const isCompared = state.compareCodes.includes(p.code);
         const isReachable = isProgramCurrentlyReachable(p, est);
         const riskMeta = RISK_META[p.risk] || RISK_META.hedef;
-        const metaParts = [p.scoreType, p.city, p.language, p.scholarship, p.accreditation].filter(Boolean);
+        const metaParts = [p.city, p.scoreType, p.language, p.scholarship].filter(Boolean);
         const netSummary = net0
-          ? `TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`} net`
-          : 'Net verisi yok';
+          ? `TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`}`
+          : '';
 
         let netGapChip = '';
         if (gap && (gap.tytDiff !== null || gap.aytDiff !== null)) {
           const totalGap = (gap.tytDiff || 0) + (gap.aytDiff || 0);
-          netGapChip = `<span class="${totalGap >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular" title="Kendi netlerinle son yerleşen farkı">Sen: ${formatSignedNet(totalGap)} net</span>`;
+          netGapChip = `<span class="${totalGap >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular" title="Kendi netlerinle son yerleşen farkı">${formatSignedNet(totalGap)} net</span>`;
         }
 
-        const checkDone = PROGRAM_CHECKLIST_ITEMS.filter((it) => p.checklist?.[it.key]).length;
-        const medalCls = p._order === 1 ? 'order-gold' : p._order === 2 ? 'order-silver' : p._order === 3 ? 'order-bronze' : '';
         const isSel = ui.selectMode && ui.selectedCodes.has(p.code);
         const isKbd = !ui.selectMode && ui.kbdFocusCode === p.code;
         const deadInfo = deadMap.get(p.code);
         const quotaInfo = getQuotaChangeInfo(p);
-        const bkTags = deriveProgramBkTags(p).slice(0, 2);
         const readiness = computeCardReadiness(p, { myNets: state.myNets, est, gap, isReachable });
 
         return `<article class="prog-card ${isSel ? 'is-selected' : ''} ${isKbd ? 'kbd-focused' : ''} ${deadInfo ? 'is-dead-pref' : ''}" data-code="${escapeHtml(p.code)}" draggable="${manualMode && !ui.selectMode ? 'true' : 'false'}">
@@ -4546,11 +4543,11 @@ function renderCardsView(programs, cached = {}) {
             </div>
             <div class="card-top-right">
               <div class="card-top-badges">
-                ${deadInfo ? `<span class="dead-pref-pill" title="Ölü Tercih: #${deadInfo.blockerOrder} (${escapeHtml(deadInfo.blocker.university)}) daha düşük tabanlı olmasına rağmen bunun üstünde">${SF.warn} Ölü Tercih</span>` : ''}
-                <span class="pill pill-risk-${escapeHtml(p.risk || 'hedef')}" title="${escapeHtml(riskMeta.desc || '')}">${escapeHtml(riskMeta.label)}</span>
+                ${deadInfo ? `<span class="dead-pref-pill" title="Ölü Tercih: #${deadInfo.blockerOrder} (${escapeHtml(deadInfo.blocker.university)}) daha düşük tabanlı olmasına rağmen bunun üstünde">${SF.warn} Ölü</span>` : ''}
+                <span class="risk-dot-pill risk-${escapeHtml(p.risk || 'hedef')}" title="${escapeHtml(riskMeta.desc || '')}"><i></i>${escapeHtml(riskMeta.label)}</span>
               </div>
-              <span class="order-pill ${medalCls} tabular" title="${manualMode ? 'Sürükleyerek sırala' : 'Tercih sıran'}">
-                ${manualMode ? SF.grip : ''}#${String(p._order).padStart(2, '0')}
+              <span class="order-pill tabular" title="${manualMode ? 'Sürükleyerek sırala' : 'Tercih sıran'}">
+                #${String(p._order).padStart(2, '0')}
               </span>
             </div>
           </div>
@@ -4563,7 +4560,7 @@ function renderCardsView(programs, cached = {}) {
               </div>
               <div class="metric-item">
                 <span class="metric-label">2027 Tahmini</span>
-                <span class="metric-val-sub tabular" style="color:var(--accent)">${proj ? `${formatRank(proj.low)}–${formatRank(proj.high)}` : '—'}</span>
+                <span class="metric-val-sub tabular">${proj ? `${formatRank(proj.low)}–${formatRank(proj.high)}` : '—'}</span>
               </div>
               <div class="metric-item">
                 <span class="metric-label">Kontenjan</span>
@@ -4580,17 +4577,11 @@ function renderCardsView(programs, cached = {}) {
 
           <div class="card-footer">
             <div class="card-footer-left">
-              ${isReachable ? `<span class="reachable-pill">${SF.check} Şu an giriyorsun</span>` : ''}
-              ${bkTags
-                .map(
-                  (bk) => `<button class="bk-chip bk-tone-${bk.tone}" type="button" data-stop-card="1" data-bk-prog="${escapeHtml(p.code)}" data-bk-code="${escapeHtml(bk.code)}" title="${escapeHtml(bk.title)} — Detay için dokun">Bk. ${escapeHtml(bk.code)}</button>`,
-                )
-                .join('')}
-              <span class="tabular" style="font-weight:500;">${escapeHtml(netSummary)}</span>
+              ${isReachable ? `<span class="reachable-dot-label"><i></i>Giriyorsun</span>` : ''}
               ${netGapChip}
+              ${netSummary ? `<span class="card-net-summary tabular">${escapeHtml(netSummary)}</span>` : ''}
               ${renderStarsInline(p.rating)}
-              ${checkDone ? `<span style="font-size:11.5px;color:var(--green);font-weight:600;">${checkDone}/4</span>` : ''}
-              ${p.notes ? `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--text-tertiary);" title="Kişisel not var">${SF.note}</span>` : ''}
+              ${p.notes ? `<span class="card-note-ic" title="Kişisel not var">${SF.note}</span>` : ''}
             </div>
             <div class="card-footer-actions" data-stop-card="1">
               ${manualMode
@@ -4600,7 +4591,7 @@ function renderCardsView(programs, cached = {}) {
                    </span>`
                 : ''}
               <button class="mini-action ${isCompared ? 'active' : ''}" data-toggle-compare="${escapeHtml(p.code)}" title="Karşılaştır">
-                ${isCompared ? `${SF.check} Kıyasla` : `${SF.plus} Kıyasla`}
+                ${isCompared ? `${SF.check} Kıyasla` : 'Kıyasla'}
               </button>
             </div>
           </div>
@@ -8229,8 +8220,7 @@ function bindPreferencesEvents() {
   });
 
   const ringsToggle = document.getElementById('fitnessRingsToggle');
-  ringsToggle?.addEventListener('click', (e) => {
-    if (e.target.closest('button')) return;
+  ringsToggle?.addEventListener('click', () => {
     ui.fitnessExpanded = !ui.fitnessExpanded;
     playHapticTick('step');
     renderAll();

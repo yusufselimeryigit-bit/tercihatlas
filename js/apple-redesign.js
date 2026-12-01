@@ -32,14 +32,14 @@ function fmtSigned(val) {
 // ============================================================================
 // Feature 8: iOS Dashboard Widget Studio (Persistent Widget Preferences)
 // ============================================================================
-const WIDGET_PREFS_KEY = 'tercihatlas_widgets_v1';
+const WIDGET_PREFS_KEY = 'tercihatlas_widgets_v2';
 
 export const DEFAULT_WIDGET_PREFS = {
-  liveActivity: true,
+  liveActivity: false,
   bentoCockpit: true,
   intelligenceDoctor: true,
   scenarioBar: true,
-  ambientMesh: true,
+  ambientMesh: false,
 };
 
 export function loadWidgetPrefs() {
@@ -98,7 +98,7 @@ export function renderWidgetStudioModalHtml(prefs) {
 }
 
 // ============================================================================
-// Feature 1: Apple Bento Cockpit (Unified Rings + Portfolio + Control Center)
+// Feature 1 (v53): Compact Single-Row Editorial Summary Bar (55% Slimmer)
 // ============================================================================
 export function renderBentoCockpitHtml(state, { ringsData, expanded = false, readOnlyShare = false }) {
   const programs = state.programs || [];
@@ -111,131 +111,76 @@ export function renderBentoCockpitHtml(state, { ringsData, expanded = false, rea
   const validRanks = programs.map((p) => p.latestRank).filter((r) => r && r > 0);
   const bestRank = validRanks.length ? Math.min(...validRanks) : null;
   const worstRank = validRanks.length ? Math.max(...validRanks) : null;
-  const top = programs[0] || null;
-
-  const ringSvg = ringsData
-    ? `<svg class="bento-rings-svg" width="76" height="76" viewBox="0 0 82 82" aria-hidden="true">
-        ${ringsData.rings
-          .map((rg) => {
-            const c = 2 * Math.PI * rg.r;
-            const dashOffset = c * (1 - Math.max(0.04, rg.pct / 100));
-            return `
-              <circle cx="41" cy="41" r="${rg.r}" fill="none" stroke="${rg.track}" stroke-width="6.4" />
-              <circle class="fitness-ring-arc" cx="41" cy="41" r="${rg.r}" fill="none" stroke="${rg.color}" stroke-width="6.4"
-                stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}"
-                transform="rotate(-90 41 41)" />
-            `;
-          })
-          .join('')}
-      </svg>`
-    : '';
+  const overallPct = ringsData?.overall ?? 0;
+  const cMini = 2 * Math.PI * 11;
+  const dashMini = (cMini * (1 - Math.max(0.05, overallPct / 100))).toFixed(2);
 
   return `
-    <section class="bento-cockpit" aria-label="TercihAtlas Kontrol Kokpiti">
-      <!-- Tile 1: Apple Fitness+ Rings & #1 Target -->
-      <div class="bento-tile bento-rings-tile ${expanded ? 'expanded' : ''}" id="fitnessRingsToggle" role="button" tabindex="0" aria-expanded="${expanded ? 'true' : 'false'}">
-        <div class="bento-rings-top">
-          ${ringSvg}
-          <div class="bento-rings-info">
-            <div class="bento-kicker">YKS AKTİVİTE · <span class="tabular">%${ringsData?.overall ?? 0}</span></div>
-            <div class="bento-top-target">${escapeHtml(top ? top.university : '1. Hedefini Ekle')}</div>
-            <div class="bento-ring-mini-legend tabular">
-              ${(ringsData?.rings || [])
-                .map((rg) => `<span><i style="background:${rg.color};"></i>%${rg.pct}</span>`)
-                .join('')}
-            </div>
-          </div>
-          <span class="fitness-chevron" aria-hidden="true">
-            <svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+    <section class="summary-strip-shell" aria-label="TercihAtlas Özet Çubuğu">
+      <div class="summary-strip-row">
+        <!-- Readiness Ring Pill (Click to expand breakdown) -->
+        <button class="summary-readiness-btn ${expanded ? 'expanded' : ''}" id="fitnessRingsToggle" type="button" aria-expanded="${expanded ? 'true' : 'false'}" title="YKS hazırlık detaylarını aç/kapat">
+          <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+            <circle cx="14" cy="14" r="11" fill="none" stroke="var(--separator)" stroke-width="2.6" />
+            <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ink)" stroke-width="2.6"
+              stroke-linecap="round" stroke-dasharray="${cMini.toFixed(2)}" stroke-dashoffset="${dashMini}"
+              transform="rotate(-90 14 14)" />
+          </svg>
+          <span class="summary-metric-pair">
+            <span class="summary-label">Hazırlık</span>
+            <strong class="tabular">%${overallPct}</strong>
           </span>
-        </div>
-        ${expanded && ringsData
-          ? `<div class="bento-rings-tips">
-              ${ringsData.rings
-                .map(
-                  (rg) => `<div class="bento-tip-item">
-                    <i style="background:${rg.color};"></i>
-                    <span><strong>${rg.label}:</strong> ${escapeHtml(rg.tip)}</span>
-                  </div>`,
-                )
-                .join('')}
-            </div>`
-          : ''}
-      </div>
+          <svg class="summary-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
 
-      <!-- Tile 2: Portfolio Health, Risk Stack & Inline Target Rank -->
-      <div class="bento-tile bento-portfolio-tile">
-        <div class="bento-port-top">
-          <div>
-            <div class="bento-kicker">TERCİH PORTFÖYÜ</div>
-            <div class="bento-port-big tabular">${total}<span>/ 24</span></div>
+        <span class="summary-sep" aria-hidden="true"></span>
+
+        <!-- Inline Editable Target Rank -->
+        <label class="summary-target-field" for="targetRankInput">
+          <span class="summary-label">Hedef</span>
+          <input id="targetRankInput" class="summary-target-input tabular" type="number" min="1" max="3000000" step="500"
+            value="${state.targetRank || ''}" placeholder="15000" aria-label="Hedef sıralama" ${readOnlyShare ? 'disabled' : ''} />
+        </label>
+
+        <span class="summary-sep" aria-hidden="true"></span>
+
+        <!-- Compact Risk Balance + Rank Band -->
+        <div class="summary-portfolio-pill">
+          <div class="summary-stack-bar" aria-label="Risk dağılımı">
+            ${hayal ? `<i style="width:${pct(hayal)}%;background:var(--rose)"></i>` : ''}
+            ${hedef ? `<i style="width:${pct(hedef)}%;background:var(--ink)"></i>` : ''}
+            ${guvenli ? `<i style="width:${pct(guvenli)}%;background:var(--green)"></i>` : ''}
           </div>
-          <div class="bento-target-box">
-            <label for="targetRankInput" class="bento-kicker">HEDEF SIRALAMAN</label>
-            <input id="targetRankInput" class="bento-target-input tabular" type="number" min="1" max="3000000" step="500"
-              value="${state.targetRank || ''}" placeholder="15000" aria-label="Hedef sıralama" ${readOnlyShare ? 'disabled' : ''} />
-          </div>
-        </div>
-        <div class="apple-stack-bar" aria-label="Risk dağılım çubuğu">
-          ${hayal ? `<div class="apple-stack-seg" style="width:${pct(hayal)}%;background:var(--rose)"></div>` : ''}
-          ${hedef ? `<div class="apple-stack-seg" style="width:${pct(hedef)}%;background:var(--accent)"></div>` : ''}
-          ${guvenli ? `<div class="apple-stack-seg" style="width:${pct(guvenli)}%;background:var(--green-bright)"></div>` : ''}
-        </div>
-        <div class="bento-port-bottom tabular">
-          <span class="bento-risk-counts">
-            <i style="background:var(--rose)"></i>${hayal}H
-            <i style="background:var(--accent)"></i>${hedef}O
-            <i style="background:var(--green-bright)"></i>${guvenli}G
+          <span class="summary-risk-txt tabular">
+            <span><b style="color:var(--rose)">${hayal}</b>H</span>
+            <span><b>${hedef}</b>O</span>
+            <span><b style="color:var(--green)">${guvenli}</b>G</span>
           </span>
-          <span class="bento-band-chip" title="En yüksek ve en düşük taban sıra bandı">${bestRank ? `${formatRank(bestRank)} – ${formatRank(worstRank)}` : 'Band yok'}</span>
+          ${bestRank ? `<span class="summary-band-txt tabular" title="Taban sıra bandı">${formatRank(bestRank)}–${formatRank(worstRank)}</span>` : ''}
+        </div>
+
+        <!-- Monochrome Quick Tools -->
+        <div class="summary-quick-tools">
+          <button class="summary-tool-btn" type="button" id="openStandbyQuickBtn" title="StandBy Pomodoro">StandBy</button>
+          <button class="summary-tool-btn" type="button" id="bentoOpenCalcBtn" title="16 Ders Puan Robotu">Puan</button>
+          <button class="summary-tool-btn" type="button" id="bentoOpenWizardBtn" title="Akıllı Tercih Sihirbazı">Sihirbaz</button>
+          <button class="summary-tool-btn" type="button" id="bentoOpenTourBtn" title="İkili Turnuva Sıralayıcı">Turnuva</button>
+          <button class="summary-tool-btn summary-tool-ghost" type="button" id="openWidgetStudioBtn" title="Ana ekranı özelleştir">Özelleştir</button>
         </div>
       </div>
 
-      <!-- Tile 3: Control Center Quick Launchpad + Customize -->
-      <div class="bento-tile bento-cc-tile">
-        <div class="bento-cc-head">
-          <span class="bento-kicker">KONTROL MERKEZİ</span>
-          <button class="bento-customize-btn" type="button" id="openWidgetStudioBtn" title="Ana ekran widget'larını özelleştir">Özelleştir</button>
-        </div>
-        <div class="bento-cc-grid">
-          <button class="cc-btn" type="button" id="openStandbyQuickBtn" title="StandBy Çalışma & Pomodoro">
-            <span class="cc-ico cc-ico-rose">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            </span>
-            <span>StandBy</span>
-          </button>
-          <button class="cc-btn" type="button" id="bentoOpenCalcBtn" title="16 Ders Puan & Sıralama Robotu">
-            <span class="cc-ico cc-ico-blue">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 18 9 13l4 3 7-8"/></svg>
-            </span>
-            <span>Puan</span>
-          </button>
-          <button class="cc-btn" type="button" id="bentoOpenWizardBtn" title="0 ms Akıllı Tercih Sihirbazı">
-            <span class="cc-ico cc-ico-green">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
-            </span>
-            <span>Sihirbaz</span>
-          </button>
-          <button class="cc-btn" type="button" id="bentoOpenTourBtn" title="Hangisi Üste? İkili Turnuva Sıralayıcı">
-            <span class="cc-ico cc-ico-indigo">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
-            </span>
-            <span>Turnuva</span>
-          </button>
-          <button class="cc-btn" type="button" id="bentoOpenWalletBtn" title="3D Holografik YKS 2027 Aday Kartı">
-            <span class="cc-ico cc-ico-purple">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>
-            </span>
-            <span>3D Kart</span>
-          </button>
-          <button class="cc-btn" type="button" id="bentoOpenStageBtn" title="Stage Manager 3D Plan Destesi">
-            <span class="cc-ico cc-ico-amber">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="4" width="7.5" height="16" rx="2"/><rect x="13.5" y="4" width="7.5" height="16" rx="2"/></svg>
-            </span>
-            <span>Planlar</span>
-          </button>
-        </div>
-      </div>
+      ${expanded && ringsData
+        ? `<div class="summary-expanded-tips">
+            ${ringsData.rings
+              .map(
+                (rg) => `<div class="summary-tip-chip">
+                  <i style="background:${rg.color};"></i>
+                  <span><strong>${rg.label} (%${rg.pct}):</strong> ${escapeHtml(rg.tip)}</span>
+                </div>`,
+              )
+              .join('')}
+          </div>`
+        : ''}
     </section>
   `;
 }
