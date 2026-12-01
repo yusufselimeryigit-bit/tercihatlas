@@ -600,12 +600,12 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
     const visualLift = Math.max(0, Math.min(1, lift));
 
     const restH = Math.max(22, H - 6);
-    const liftedH = H + 10;
-    const extraW = 14 * clampedLift;
+    const liftedH = H + 12;
+    const extraW = 16 * clampedLift;
 
     const speed = physics.reducedMotion ? 0 : Math.abs(vx);
-    const velNorm = Math.min(1, speed / 900);
-    const velStretchX = 1 + velNorm * 0.24 * visualLift;
+    const velNorm = Math.min(1, speed / 1050);
+    const velStretchX = 1 + velNorm * 0.28 * visualLift;
     const velSquashY = 1 - velNorm * 0.14 * visualLift;
 
     const w = Math.max(24, (curW + extraW) * velStretchX);
@@ -620,10 +620,10 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
     thumb.style.transform = `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0)`;
 
     if (restFillEl) {
-      restFillEl.style.opacity = `${Math.max(0, 1 - visualLift * 1.85).toFixed(3)}`;
+      restFillEl.style.opacity = `${Math.max(0, 1 - visualLift * 1.9).toFixed(3)}`;
     }
     if (shellEl) {
-      shellEl.style.opacity = `${Math.min(1, visualLift * 1.3).toFixed(3)}`;
+      shellEl.style.opacity = `${Math.min(1, visualLift * 1.25).toFixed(3)}`;
     }
   };
 
@@ -636,18 +636,18 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
       const dt = Math.min(0.032, Math.max(0.001, (now - prev) / 1000));
       lastTime = now;
 
-      const posStiffness = physics.dragging ? 560 : 300;
-      const posDamping = physics.dragging ? 32 : 22;
+      const posStiffness = physics.dragging ? 540 : 280;
+      const posDamping = physics.dragging ? 31 : 20.5;
 
       const ax = (physics.targetX - physics.x) * posStiffness - physics.vx * posDamping;
       physics.vx += ax * dt;
       physics.x += physics.vx * dt;
 
-      const aw = (physics.targetW - physics.w) * 340 - physics.vw * 24;
+      const aw = (physics.targetW - physics.w) * 320 - physics.vw * 22.5;
       physics.vw += aw * dt;
       physics.w += physics.vw * dt;
 
-      const liftStiffness = physics.targetLift > physics.lift ? 440 : 280;
+      const liftStiffness = physics.targetLift > physics.lift ? 420 : 280;
       const liftDamping = physics.targetLift > physics.lift ? 23 : 22;
       const aLift = (physics.targetLift - physics.lift) * liftStiffness - physics.vLift * liftDamping;
       physics.vLift += aLift * dt;
@@ -698,14 +698,26 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
 
     if (useHandoff && key) {
       const prev = segmentedHandoffState.get(key);
-      if (prev && performance.now() - prev.ts < 500) {
+      if (prev && performance.now() - prev.ts < 600) {
         physics.x = prev.x;
         physics.w = prev.w;
         physics.vx = prev.vx || 0;
+        physics.vw = prev.vw || 0;
         physics.lift = prev.lift;
-        physics.targetLift = 0;
         physics.initialized = true;
         segmentedHandoffState.delete(key);
+        if (prev.withFlight) {
+          physics.targetLift = 1;
+          if (settleTimer !== null) window.clearTimeout(settleTimer);
+          settleTimer = window.setTimeout(() => {
+            if (!physics.dragging) {
+              physics.targetLift = 0;
+              startLoop();
+            }
+          }, 190);
+        } else {
+          physics.targetLift = 0;
+        }
         applyDOM(physics.x, physics.w, physics.vx, physics.lift);
         startLoop();
         return;
@@ -807,7 +819,7 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
 
     const minX = metrics[0].center;
     const maxX = metrics[metrics.length - 1].center;
-    const nextX = rubberBandClamp(gesture.startCenterX + deltaX, minX, maxX, 11);
+    const nextX = rubberBandClamp(gesture.startCenterX + deltaX, minX, maxX, 14);
     physics.targetX = nextX;
 
     const nearest = findNearestMetric(metrics, nextX);
@@ -869,19 +881,22 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
         x: physics.x,
         w: physics.w,
         vx: physics.vx,
-        lift: Math.max(physics.lift, isQuickTap ? 0.88 : 0.72),
+        vw: physics.vw,
+        lift: Math.max(physics.lift, isQuickTap ? 0.92 : 0.78),
+        withFlight: isQuickTap,
         ts: performance.now(),
       });
     }
 
     if (isQuickTap) {
       physics.targetLift = 1;
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(() => {
         if (!physics.dragging) {
           physics.targetLift = 0;
           startLoop();
         }
-      }, 175);
+      }, 210);
     } else {
       physics.targetLift = 0;
     }

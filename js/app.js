@@ -107,7 +107,7 @@ import {
   buildOsymOfficialTableText,
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
-import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=40';
+import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=66';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -3939,12 +3939,14 @@ function initSlidingSegmentedControls() {
   updateDesktopNavThumb({ animate: true });
   updateMobileNavThumb({ animate: true });
 
-  requestAnimationFrame(() => {
+  const mountAll = () => {
     document.querySelectorAll('.segmented').forEach((seg, idx) => {
       if (seg.offsetWidth === 0) return;
       enhanceLiquidGlassSegmented(seg, `seg-${idx}`);
     });
-  });
+  };
+  mountAll();
+  requestAnimationFrame(mountAll);
 }
 
 function renderShimmerSkeleton(count = 4) {
