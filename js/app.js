@@ -162,7 +162,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=54';
+} from './apple-redesign.js?v=57';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -4222,79 +4222,65 @@ function renderPreferencesView() {
   const reachableCount = est ? state.programs.filter((p) => isProgramCurrentlyReachable(p, est)).length : 0;
 
   const wp = ui.widgetPrefs || DEFAULT_WIDGET_PREFS;
-  const activeSc = getActiveScenario();
   const daysToYks = getDaysUntil('2027-06-19');
   const prefAudit = state.programs.length >= 2 ? auditPreferenceOrder(state.programs, state.targetRank) : null;
-  const inlineScenarioHtml =
-    !ui.readOnlyShare && wp.scenarioBar
-      ? `<div class="header-scenario-inline" aria-label="Tercih senaryosu seç">
-          <select class="header-scenario-select" id="headerScenarioSelect" aria-label="Aktif tercih planı">
-            ${state.scenarios
-              .map(
-                (sc) =>
-                  `<option value="${escapeHtml(sc.id)}" ${sc.id === state.activeScenarioId ? 'selected' : ''}>${escapeHtml(sc.name)} (${sc.programs.length})</option>`,
-              )
-              .join('')}
-          </select>
-          <button class="header-stage-btn" id="openStageManagerBtn" type="button" title="Tüm planları 3D kart destesi olarak gör & yönet">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V8"/></svg>
-            <span>Planlar</span>
-          </button>
+  const deadCount = prefAudit?.deadPreferences?.length || 0;
+
+  const actionsMenuHtml = state.programs.length
+    ? `<div class="actions-menu-wrap">
+        <button class="summary-tool-btn summary-actions-btn" id="prefActionsMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false">
+          ${ui.refreshBusy
+            ? `${SF.refresh} ${escapeHtml(ui.refreshProgressText || 'Güncelleniyor...')}`
+            : `<svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span>İşlemler</span>`}
+        </button>
+        <div class="actions-dropdown" id="prefActionsDropdown" role="menu">
+          <button class="ctx-item" id="openWizardMenuBtn">${SF.sparkles} Akıllı Tercih Sihirbazı</button>
+          ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openInterviewMenuBtn">${SF.targetBadge} AI Tercih Mülakatı (Kararsızlık Çözücü)</button>` : ''}
+          ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openTournamentMenuBtn">${SF.targetBadge} Hangisi Üste? (Turnuva)</button>` : ''}
+          <button class="ctx-item" id="openTopicsMenuBtn">${SF.listBadge} TYT &amp; AYT Konu Takip Haritası</button>
+          <button class="ctx-item" id="openCalcMenuBtn">${SF.chartBadge} Net &amp; Sıralama Hesapla</button>
+          <button class="ctx-item" id="openStandbyMenuBtn">${SF.clock} StandBy Çalışma &amp; Pomodoro</button>
+          <button class="ctx-item" id="openSplitMenuBtn">${SF.listBadge} iPadOS Split View İkili İnceleme</button>
+          <button class="ctx-item" id="openWalletMenuBtn">${SF.sparkles} 3D Holografik Aday Kartı</button>
+          ${!ui.readOnlyShare
+            ? `<div class="ctx-sep"></div>
+               <button class="ctx-item" id="openStageManagerBtn">${SF.listBadge} Planları Yönet (${state.scenarios.length} Plan)</button>
+               <button class="ctx-item" id="newScenarioBtn">${SF.plus} Yeni Senaryo Planı</button>
+               <button class="ctx-item" id="dupScenarioBtn">${SF.copy} Aktif Planı Kopyala</button>
+               <button class="ctx-item" id="renameScenarioBtn">Aktif Planı Adlandır</button>
+               ${state.scenarios.length > 1 ? `<button class="ctx-item" id="delScenarioBtn" style="color:var(--rose);">${SF.trash} Aktif Planı Sil</button>` : ''}`
+            : ''}
+          <div class="ctx-sep"></div>
+          ${!ui.readOnlyShare
+            ? `<button class="ctx-item" id="refreshAllBtn" ${ui.refreshBusy ? 'disabled' : ''}>${SF.refresh} Tümünü Canlı Güncelle</button>
+               <button class="ctx-item" id="openSnapshotsBtn">${SF.clock} Zaman Makinesi (${state.snapshots.length})</button>`
+            : ''}
+          <button class="ctx-item" id="openWidgetStudioBtn">${SF.sparkles} Ana Ekranı Özelleştir</button>
+          <button class="ctx-item" id="openPresentationBtn"><svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Sunum / Okuma Modu</button>
+          <button class="ctx-item" id="exportPngCardBtn">${SF.share} PNG Özet Kartı İndir</button>
+          <button class="ctx-item" id="openOsymBtn">${SF.share} ÖSYM AİS &amp; Paylaşım Linki</button>
+          <button class="ctx-item" id="printReportBtn">${SF.print} PDF Raporu / Yazdır</button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" id="openShortcutsMenuBtn">${SF.keyboard} Klavye Kısayolları (?)</button>
+        </div>
+      </div>`
+    : '';
+
+  // Minimal fallback utility bar ONLY if the summary strip is hidden or list is empty
+  const fallbackUtilityBar =
+    state.programs.length === 0 || !wp.bentoCockpit
+      ? `<div class="minimal-utility-row">
+          ${daysToYks > 0
+            ? `<button class="countdown-pill-btn tabular" id="openRoadmapShortcutBtn" type="button" title="YKS 2027 & Yurtdışı Takvim">${SF.clock} YKS 2027: ${daysToYks} gün</button>`
+            : ''}
+          ${deadCount > 0
+            ? `<button class="audit-warn-pill" id="openAuditShortcutBtn" type="button">${SF.warn} ${deadCount} Ölü Tercih</button>`
+            : ''}
+          <button class="btn btn-soft btn-sm" id="openDiscoverShortcutBtn" type="button">Keşfet</button>
+          ${actionsMenuHtml}
         </div>`
       : '';
-  const headerHtml = `<div class="page-header">
-    <div>
-      <div class="page-title-row">
-        <h1 class="page-title">Tercihlerim</h1>
-        ${inlineScenarioHtml}
-      </div>
-      <p class="page-status tabular">${state.programs.length} / 24 tercih${state.targetRank ? ` · Hedef ${formatRank(state.targetRank)}` : ''}${ui.readOnlyShare && activeSc ? ` · ${escapeHtml(activeSc.name)}` : ''}</p>
-    </div>
-    <div class="actions-menu-wrap" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-      ${daysToYks > 0
-        ? `<button class="countdown-pill-btn tabular" id="openRoadmapShortcutBtn" type="button" title="YKS 2027 & Yurtdışı Takvim">${SF.clock} YKS 2027: ${daysToYks} gün</button>`
-        : ''}
-      ${prefAudit?.deadPreferences?.length
-        ? `<button class="audit-warn-pill" id="openAuditShortcutBtn" type="button" title="Ölü tercih uyarısını incele">${SF.warn} ${prefAudit.deadPreferences.length} Ölü Tercih</button>`
-        : ''}
-      <button class="btn btn-soft btn-sm" id="openDiscoverShortcutBtn">${SF.sparkles} Keşfet</button>
-      ${state.programs.length
-        ? `<button class="btn btn-sm" id="prefActionsMenuBtn" aria-haspopup="menu" aria-expanded="false">
-            ${ui.refreshBusy
-              ? `${SF.refresh} ${escapeHtml(ui.refreshProgressText || 'Güncelleniyor...')}`
-              : `<svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>İşlemler</span>`}
-          </button>
-          <div class="actions-dropdown" id="prefActionsDropdown" role="menu">
-            <button class="ctx-item" id="openWizardMenuBtn">${SF.sparkles} Akıllı Tercih Sihirbazı</button>
-            ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openInterviewMenuBtn">${SF.targetBadge} AI Tercih Mülakatı (Kararsızlık Çözücü)</button>` : ''}
-            ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openTournamentMenuBtn">${SF.targetBadge} Hangisi Üste? (Turnuva)</button>` : ''}
-            <button class="ctx-item" id="openTopicsMenuBtn">${SF.listBadge} TYT & AYT Konu Takip Haritası</button>
-            <button class="ctx-item" id="openCalcMenuBtn">${SF.chartBadge} Net & Sıralama Hesapla</button>
-            <button class="ctx-item" id="openStandbyMenuBtn">${SF.clock} StandBy Çalışma & Pomodoro</button>
-            <button class="ctx-item" id="openSplitMenuBtn">${SF.listBadge} iPadOS Split View İkili İnceleme</button>
-            <button class="ctx-item" id="openWalletMenuBtn">${SF.sparkles} 3D Holografik Aday Kartı</button>
-            ${!ui.readOnlyShare
-              ? `<div class="ctx-sep"></div>
-                 <button class="ctx-item" id="newScenarioBtn">${SF.plus} Yeni Senaryo Planı</button>
-                 <button class="ctx-item" id="dupScenarioBtn">${SF.copy} Aktif Planı Kopyala</button>
-                 <button class="ctx-item" id="renameScenarioBtn">Aktif Planı Adlandır</button>
-                 ${state.scenarios.length > 1 ? `<button class="ctx-item" id="delScenarioBtn" style="color:var(--rose);">${SF.trash} Aktif Planı Sil</button>` : ''}`
-              : ''}
-            <div class="ctx-sep"></div>
-            ${!ui.readOnlyShare
-              ? `<button class="ctx-item" id="refreshAllBtn" ${ui.refreshBusy ? 'disabled' : ''}>${SF.refresh} Tümünü Canlı Güncelle</button>
-                 <button class="ctx-item" id="openSnapshotsBtn">${SF.clock} Zaman Makinesi (${state.snapshots.length})</button>`
-              : ''}
-            <button class="ctx-item" id="openPresentationBtn"><svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Sunum / Okuma Modu</button>
-            <button class="ctx-item" id="exportPngCardBtn">${SF.share} PNG Özet Kartı İndir</button>
-            <button class="ctx-item" id="openOsymBtn">${SF.share} ÖSYM AİS & Paylaşım Linki</button>
-            <button class="ctx-item" id="printReportBtn">${SF.print} PDF Raporu / Yazdır</button>
-            <div class="ctx-sep"></div>
-            <button class="ctx-item" id="openShortcutsMenuBtn">${SF.keyboard} Klavye Kısayolları (?)</button>
-          </div>`
-        : ''}
-    </div>
-  </div>`;
+  const headerHtml = fallbackUtilityBar;
 
   const diffBannerHtml = ui.refreshDiff
     ? `<div class="refresh-diff-banner">
@@ -4324,7 +4310,14 @@ function renderPreferencesView() {
     auditPreferenceOrder,
   });
   const bentoHtml = wp.bentoCockpit
-    ? renderBentoCockpitHtml(state, { ringsData, expanded: ui.fitnessExpanded, readOnlyShare: ui.readOnlyShare })
+    ? renderBentoCockpitHtml(state, {
+        ringsData,
+        expanded: ui.fitnessExpanded,
+        readOnlyShare: ui.readOnlyShare,
+        daysToYks,
+        deadCount,
+        actionsMenuHtml,
+      })
     : '';
   const intelData =
     wp.intelligenceDoctor && state.programs.length
@@ -8075,7 +8068,10 @@ function bindPreferencesEvents() {
   document.querySelectorAll('[data-switch-scenario]').forEach((btn) => {
     btn.addEventListener('click', () => switchScenario(btn.dataset.switchScenario));
   });
-  document.getElementById('openStageManagerBtn')?.addEventListener('click', openStageManager);
+  document.getElementById('openStageManagerBtn')?.addEventListener('click', () => {
+    document.getElementById('prefActionsDropdown')?.classList.remove('open');
+    openStageManager();
+  });
   document.getElementById('newScenarioBtn')?.addEventListener('click', () => {
     document.getElementById('prefActionsDropdown')?.classList.remove('open');
     createScenario({ duplicateCurrent: false });
@@ -8175,7 +8171,10 @@ function bindPreferencesEvents() {
   document.getElementById('bentoOpenTourBtn')?.addEventListener('click', openTournamentModal);
   document.getElementById('bentoOpenWalletBtn')?.addEventListener('click', openWalletCardModal);
   document.getElementById('bentoOpenStageBtn')?.addEventListener('click', openStageManager);
-  document.getElementById('openWidgetStudioBtn')?.addEventListener('click', openWidgetStudio);
+  document.getElementById('openWidgetStudioBtn')?.addEventListener('click', () => {
+    document.getElementById('prefActionsDropdown')?.classList.remove('open');
+    openWidgetStudio();
+  });
 
   document.getElementById('aiDoctorAskGeminiBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();

@@ -16786,3 +16786,63 @@ body {
     box-shadow: var(--shadow-md) !important;
   }
 }
+
+
+/* v57 — Decluttered Header-Free Preferences Top Strip */
+.summary-strip-shell {
+  position: relative;
+  z-index: 12;
+  overflow: visible;
+  padding: 8px 14px;
+}
+
+.summary-countdown-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--fill-quaternary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 540;
+  cursor: pointer;
+  transition: background 140ms, color 140ms;
+}
+
+.summary-countdown-btn strong {
+  color: var(--text);
+  font-weight: 660;
+}
+
+.summary-countdown-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.summary-countdown-btn:hover strong {
+  color: var(--accent);
+}
+
+.summary-discover-btn {
+  height: 28px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+}
+
+.summary-actions-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.minimal-utility-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}

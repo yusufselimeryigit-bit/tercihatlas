@@ -100,7 +100,17 @@ export function renderWidgetStudioModalHtml(prefs) {
 // ============================================================================
 // Feature 1 (v53): Compact Single-Row Editorial Summary Bar (55% Slimmer)
 // ============================================================================
-export function renderBentoCockpitHtml(state, { ringsData, expanded = false, readOnlyShare = false }) {
+export function renderBentoCockpitHtml(
+  state,
+  {
+    ringsData,
+    expanded = false,
+    readOnlyShare = false,
+    daysToYks = 0,
+    deadCount = 0,
+    actionsMenuHtml = '',
+  } = {},
+) {
   const programs = state.programs || [];
   const total = programs.length;
   const hayal = programs.filter((p) => p.risk === 'hayal').length;
@@ -108,30 +118,38 @@ export function renderBentoCockpitHtml(state, { ringsData, expanded = false, rea
   const guvenli = programs.filter((p) => p.risk === 'guvenli').length;
   const pct = (n) => (total ? (n / total) * 100 : 0);
 
-  const validRanks = programs.map((p) => p.latestRank).filter((r) => r && r > 0);
-  const bestRank = validRanks.length ? Math.min(...validRanks) : null;
-  const worstRank = validRanks.length ? Math.max(...validRanks) : null;
   const overallPct = ringsData?.overall ?? 0;
   const cMini = 2 * Math.PI * 11;
   const dashMini = (cMini * (1 - Math.max(0.05, overallPct / 100))).toFixed(2);
 
   return `
-    <section class="summary-strip-shell" aria-label="TercihAtlas Özet Çubuğu">
+    <section class="summary-strip-shell" aria-label="TercihAtlas Özet ve Hızlı Araçlar">
       <div class="summary-strip-row">
-        <!-- Readiness Ring Pill (Click to expand breakdown) -->
+        <!-- Readiness Ring Pill -->
         <button class="summary-readiness-btn ${expanded ? 'expanded' : ''}" id="fitnessRingsToggle" type="button" aria-expanded="${expanded ? 'true' : 'false'}" title="YKS hazırlık detaylarını aç/kapat">
-          <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true">
             <circle cx="14" cy="14" r="11" fill="none" stroke="var(--separator)" stroke-width="2.6" />
             <circle cx="14" cy="14" r="11" fill="none" stroke="var(--accent)" stroke-width="2.6"
               stroke-linecap="round" stroke-dasharray="${cMini.toFixed(2)}" stroke-dashoffset="${dashMini}"
               transform="rotate(-90 14 14)" />
           </svg>
           <span class="summary-metric-pair">
-            <span class="summary-label">Hazırlık</span>
             <strong class="tabular">%${overallPct}</strong>
           </span>
-          <svg class="summary-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          <svg class="summary-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
+
+        ${daysToYks > 0
+          ? `<span class="summary-sep" aria-hidden="true"></span>
+             <button class="summary-countdown-btn tabular" id="openRoadmapShortcutBtn" type="button" title="YKS 2027 & Yurtdışı Takvim">
+               <svg class="sf-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+               <span>YKS 2027: <strong>${daysToYks} gün</strong></span>
+             </button>`
+          : ''}
+
+        ${deadCount > 0
+          ? `<button class="audit-warn-pill" id="openAuditShortcutBtn" type="button" title="Ölü tercih uyarısını incele">${deadCount} Ölü Tercih</button>`
+          : ''}
 
         <span class="summary-sep" aria-hidden="true"></span>
 
@@ -144,7 +162,7 @@ export function renderBentoCockpitHtml(state, { ringsData, expanded = false, rea
 
         <span class="summary-sep" aria-hidden="true"></span>
 
-        <!-- Compact Risk Balance + Rank Band -->
+        <!-- Compact Risk Balance -->
         <div class="summary-portfolio-pill">
           <div class="summary-stack-bar" aria-label="Risk dağılımı">
             ${hayal ? `<i style="width:${pct(hayal)}%;background:var(--rose)"></i>` : ''}
@@ -156,16 +174,15 @@ export function renderBentoCockpitHtml(state, { ringsData, expanded = false, rea
             <span><b>${hedef}</b>O</span>
             <span><b style="color:var(--green)">${guvenli}</b>G</span>
           </span>
-          ${bestRank ? `<span class="summary-band-txt tabular" title="Taban sıra bandı">${formatRank(bestRank)}–${formatRank(worstRank)}</span>` : ''}
         </div>
 
-        <!-- Monochrome Quick Tools -->
+        <!-- Apple Right Action Cluster (Keşfet + Quick Tools + İşlemler) -->
         <div class="summary-quick-tools">
+          <button class="btn btn-soft btn-sm summary-discover-btn" id="openDiscoverShortcutBtn" type="button">Keşfet</button>
           <button class="summary-tool-btn" type="button" id="openStandbyQuickBtn" title="StandBy Pomodoro">StandBy</button>
           <button class="summary-tool-btn" type="button" id="bentoOpenCalcBtn" title="16 Ders Puan Robotu">Puan</button>
           <button class="summary-tool-btn" type="button" id="bentoOpenWizardBtn" title="Akıllı Tercih Sihirbazı">Sihirbaz</button>
-          <button class="summary-tool-btn" type="button" id="bentoOpenTourBtn" title="İkili Turnuva Sıralayıcı">Turnuva</button>
-          <button class="summary-tool-btn summary-tool-ghost" type="button" id="openWidgetStudioBtn" title="Ana ekranı özelleştir">Özelleştir</button>
+          ${actionsMenuHtml}
         </div>
       </div>
 
