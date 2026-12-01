@@ -4266,31 +4266,13 @@ function renderPreferencesView() {
       </div>`
     : '';
 
-  const greetingName = activeProfile?.name || 'Yusuf';
-  const heroHeadHtml = `<header class="prefs-hero-head">
-    <div class="prefs-hero-copy">
-      <div class="prefs-hero-kicker tabular">
-        ${daysToYks > 0 ? `<button type="button" class="prefs-kicker-link" id="heroRoadmapLink">YKS 2027 · ${daysToYks} gün</button>` : 'YKS 2027'}
-        <span>·</span>
-        <span>${state.programs.length} / 24 tercih${state.targetRank ? ` · Hedef ${formatRank(state.targetRank)}` : ''}</span>
-      </div>
-      <h1 class="prefs-hero-title">Merhaba, ${escapeHtml(greetingName)}</h1>
-    </div>
-    <div class="prefs-hero-actions">
-      ${!ui.readOnlyShare
-        ? `<button type="button" class="btn btn-primary prefs-hero-add-btn" id="heroAddProgramBtn" title="Spotlight Arama ve Bölüm Ekle (⌘K)">
-            ${SF.plus}
-            <span>Bölüm Ekle</span>
-            <kbd class="prefs-kbd-hint">⌘K</kbd>
-          </button>`
-        : ''}
-    </div>
-  </header>`;
-
   // Minimal fallback utility bar ONLY if the summary strip is hidden or list is empty
   const fallbackUtilityBar =
     state.programs.length === 0 || !wp.bentoCockpit
       ? `<div class="minimal-utility-row">
+          ${daysToYks > 0
+            ? `<button class="countdown-pill-btn tabular" id="openRoadmapShortcutBtn" type="button" title="YKS 2027 & Yurtdışı Takvim">${SF.clock} YKS 2027: ${daysToYks} gün</button>`
+            : ''}
           ${deadCount > 0
             ? `<button class="audit-warn-pill" id="openAuditShortcutBtn" type="button">${SF.warn} ${deadCount} Ölü Tercih</button>`
             : ''}
@@ -4298,7 +4280,22 @@ function renderPreferencesView() {
           ${actionsMenuHtml}
         </div>`
       : '';
-  const headerHtml = `${heroHeadHtml}${fallbackUtilityBar}`;
+  const headerHtml = fallbackUtilityBar;
+
+  const homeAddHeroHtml = !ui.readOnlyShare
+    ? `<section class="apple-hero apple-hero-home" aria-label="Bölüm ara ve ekle">
+        <div class="apple-hero-content">
+          <img src="icon-192.png?v=44" alt="TercihAtlas" class="apple-hero-icon" />
+          <h2>Bölüm ara veya program kodunu yapıştır.</h2>
+          <p>"İTÜ Bilgisayar", "Ankara Devlet Tıp" gibi doğrudan YÖK Atlas'ta ara ya da 9 haneli program kodunu/linkini yapıştır.</p>
+          <form class="hero-spotlight" id="heroSpotlightForm">
+            <svg class="sf-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+            <input id="heroCodeInput" type="text" placeholder="Örn: İTÜ Bilgisayar veya 102210277..." autocomplete="off" />
+            <button class="btn btn-primary btn-sm" type="submit">Ara / Getir</button>
+          </form>
+        </div>
+      </section>`
+    : '';
 
   const diffBannerHtml = ui.refreshDiff
     ? `<div class="refresh-diff-banner">
@@ -4498,7 +4495,7 @@ function renderPreferencesView() {
       : ui.viewMode === 'table'
         ? renderTableView(filtered, { est, prefAudit })
         : renderCardsView(filtered, { est, prefAudit });
-  return `${headerHtml}${diffBannerHtml}${bentoHtml}${aiDoctorHtml}${deadBannerHtml}${toolbarHtml}${jiggleBannerHtml}${contentHtml}`;
+  return `${headerHtml}${diffBannerHtml}${homeAddHeroHtml}${bentoHtml}${aiDoctorHtml}${deadBannerHtml}${toolbarHtml}${jiggleBannerHtml}${contentHtml}`;
 }
 
 function renderCardsView(programs, cached = {}) {
@@ -8111,14 +8108,6 @@ function bindPreferencesEvents() {
     ui.region = 'TR';
     ui.tab = 'analysis';
     ui.analysisSubTab = 'discover';
-    renderAll();
-  });
-
-  document.getElementById('heroAddProgramBtn')?.addEventListener('click', () => openAddModal());
-  document.getElementById('heroRoadmapLink')?.addEventListener('click', () => {
-    ui.region = 'TR';
-    ui.tab = 'analysis';
-    ui.analysisSubTab = 'timeline';
     renderAll();
   });
 
