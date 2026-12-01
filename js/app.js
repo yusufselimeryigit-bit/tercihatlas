@@ -3413,8 +3413,16 @@ function reorderPrograms(fromCode, toCode) {
   state.programs.splice(toIdx, 0, moved);
   ui.sortBy = 'manual';
   saveState();
+  playHapticTick('commit');
   renderAll();
   animateProgramFlip(prevRects);
+  requestAnimationFrame(() => {
+    const movedEl = document.querySelector(`#programList [data-code="${CSS.escape(fromCode)}"]`);
+    if (movedEl) {
+      movedEl.classList.add('just-reordered');
+      setTimeout(() => movedEl.classList.remove('just-reordered'), 480);
+    }
+  });
 }
 
 function moveProgramStep(code, delta) {
@@ -3956,6 +3964,101 @@ function renderShimmerSkeleton(count = 4) {
   </div>`;
 }
 
+function renderInlineShimmerPills(count = 3) {
+  return Array.from({ length: count })
+    .map((_, i) => `<span class="shimmer-block" style="display:inline-block;width:${110 + (i % 3) * 28}px;height:28px;border-radius:999px;"></span>`)
+    .join('');
+}
+
+function renderTextShimmerLines() {
+  return `<div class="shimmer-text-stack" aria-hidden="true">
+    <div class="shimmer-block" style="width:88%;height:11px;"></div>
+    <div class="shimmer-block" style="width:74%;height:11px;"></div>
+    <div class="shimmer-block" style="width:52%;height:11px;"></div>
+  </div>`;
+}
+
+let activeRiskPopoverCode = null;
+
+function closeRiskQuickPopover() {
+  const pop = document.getElementById('riskQuickPopover');
+  if (pop) {
+    pop.classList.remove('open');
+    pop.setAttribute('aria-hidden', 'true');
+  }
+  activeRiskPopoverCode = null;
+}
+
+function openRiskQuickPopover(anchorEl, code) {
+  if (!anchorEl || !code) return;
+  if (activeRiskPopoverCode === code) {
+    closeRiskQuickPopover();
+    return;
+  }
+  const prog = state.programs.find((item) => item.code === code);
+  if (!prog) return;
+
+  let pop = document.getElementById('riskQuickPopover');
+  if (!pop) {
+    pop = document.createElement('div');
+    pop.id = 'riskQuickPopover';
+    pop.className = 'risk-quick-popover';
+    pop.setAttribute('role', 'menu');
+    pop.setAttribute('aria-label', 'Kategori seç');
+    document.body.appendChild(pop);
+    pop.addEventListener('click', (e) => e.stopPropagation());
+    document.addEventListener('click', closeRiskQuickPopover);
+    window.addEventListener('scroll', closeRiskQuickPopover, { passive: true, capture: true });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeRiskQuickPopover();
+    });
+  }
+
+  activeRiskPopoverCode = code;
+  const options = [
+    { key: 'hayal', label: RISK_META.hayal.label, dot: 'var(--rose)' },
+    { key: 'hedef', label: RISK_META.hedef.label, dot: 'var(--accent)' },
+    { key: 'guvenli', label: RISK_META.guvenli.label, dot: 'var(--green)' },
+  ];
+
+  pop.innerHTML = options
+    .map(
+      (opt) => `<button type="button" class="risk-pop-item ${prog.risk === opt.key ? 'active' : ''}" data-pick-risk="${opt.key}" role="menuitemradio" aria-checked="${prog.risk === opt.key ? 'true' : 'false'}">
+        <span class="risk-pop-left"><i style="background:${opt.dot};"></i><span>${escapeHtml(opt.label)}</span></span>
+        ${prog.risk === opt.key ? `<span class="risk-pop-check">${SF.check}</span>` : ''}
+      </button>`,
+    )
+    .join('');
+
+  pop.querySelectorAll('[data-pick-risk]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextRisk = btn.dataset.pickRisk;
+      if (prog.risk !== nextRisk) {
+        prog.risk = nextRisk;
+        saveState();
+        playHapticTick('tick');
+        renderAll();
+        if (ui.drawerCode === code) renderDrawer();
+        showToast(`${prog.department} → ${RISK_META[nextRisk]?.label || nextRisk}`, 'success');
+      }
+      closeRiskQuickPopover();
+    });
+  });
+
+  const rect = anchorEl.getBoundingClientRect();
+  pop.style.visibility = 'hidden';
+  pop.classList.add('open');
+  pop.setAttribute('aria-hidden', 'false');
+  const popW = pop.offsetWidth || 152;
+  const popH = pop.offsetHeight || 116;
+  const left = Math.max(10, Math.min(window.innerWidth - popW - 10, rect.right - popW));
+  const fitsBelow = rect.bottom + 8 + popH <= window.innerHeight - 10;
+  const top = fitsBelow ? rect.bottom + 6 : Math.max(10, rect.top - popH - 6);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+  pop.style.visibility = '';
+}
+
 function closeContextMenu() {
   const menu = document.getElementById('contextMenu');
   if (!menu) return;
@@ -4115,6 +4218,7 @@ function renderAll() {
   lastRenderedViewKey = viewKey;
 
   const finishRender = () => {
+    closeRiskQuickPopover();
     if (viewChanged) {
       root.classList.remove('view-enter');
       void root.offsetWidth;
@@ -4520,10 +4624,13 @@ function renderCardsView(programs, cached = {}) {
             <div class="card-top-right">
               <div class="card-top-badges">
                 ${deadInfo ? `<span class="dead-pref-pill" title="Ölü Tercih: #${deadInfo.blockerOrder} (${escapeHtml(deadInfo.blocker.university)}) daha düşük tabanlı olmasına rağmen bunun üstünde">${SF.warn} Ölü</span>` : ''}
-                <span class="risk-dot-pill risk-${escapeHtml(p.risk || 'hedef')}" title="${escapeHtml(riskMeta.desc || '')}"><i></i>${escapeHtml(riskMeta.label)}</span>
+                ${!ui.readOnlyShare
+                  ? `<button type="button" class="risk-dot-pill risk-picker-trigger risk-${escapeHtml(p.risk || 'hedef')}" data-risk-trigger="${escapeHtml(p.code)}" data-stop-card="1" title="Kategoriyi değiştir" aria-haspopup="menu"><i></i>${escapeHtml(riskMeta.label)}<svg class="risk-caret" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`
+                  : `<span class="risk-dot-pill risk-${escapeHtml(p.risk || 'hedef')}" title="${escapeHtml(riskMeta.desc || '')}"><i></i>${escapeHtml(riskMeta.label)}</span>`}
               </div>
-              <span class="order-pill tabular" title="${manualMode ? 'Sürükleyerek sırala' : 'Tercih sıran'}">
-                #${String(p._order).padStart(2, '0')}
+              <span class="order-pill ${manualMode && !ui.selectMode ? 'is-draggable' : ''} tabular" title="${manualMode ? 'Kartı tutup sürükleyerek sırala' : 'Tercih sıran'}">
+                ${manualMode && !ui.selectMode ? `<svg class="drag-grip-ic" width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3.5" r="1.35"/><circle cx="11" cy="3.5" r="1.35"/><circle cx="5" cy="8" r="1.35"/><circle cx="11" cy="8" r="1.35"/><circle cx="5" cy="12.5" r="1.35"/><circle cx="11" cy="12.5" r="1.35"/></svg>` : ''}
+                <span>#${String(p._order).padStart(2, '0')}</span>
               </span>
             </div>
           </div>
@@ -4618,7 +4725,9 @@ function renderTableView(programs, cached = {}) {
           <div class="apple-list-right">
             <div class="apple-list-badges">
               ${deadInfo ? `<span class="dead-pref-pill" title="Ölü Tercih: #${deadInfo.blockerOrder} bunun üstünde">${SF.warn} Ölü</span>` : ''}
-              <span class="pill pill-risk-${escapeHtml(p.risk || 'hedef')}">${escapeHtml(riskMeta.label)}</span>
+              ${!ui.readOnlyShare
+                ? `<button type="button" class="pill pill-risk-${escapeHtml(p.risk || 'hedef')} risk-picker-trigger" data-risk-trigger="${escapeHtml(p.code)}" data-stop-card="1" title="Kategoriyi değiştir" aria-haspopup="menu">${escapeHtml(riskMeta.label)}</button>`
+                : `<span class="pill pill-risk-${escapeHtml(p.risk || 'hedef')}">${escapeHtml(riskMeta.label)}</span>`}
               ${isReachable ? `<span class="reachable-pill">${SF.check} Giriyorsun</span>` : ''}
             </div>
             <div class="apple-list-spark">${renderSparkline(p.history, { width: 76, height: 24 })}</div>
@@ -4765,8 +4874,8 @@ function renderCompareView() {
             ${available.map((p) => `<option value="${escapeHtml(p.code)}">${escapeHtml(p.university)} — ${escapeHtml(p.department)}</option>`).join('')}
           </select>`
         : ''}
-      ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="ai-ink-btn" style="height:32px;padding:0 12px;font-size:12px;" id="cmpOpenInterviewBtn" type="button">AI Tercih Mülakatı</button>` : ''}
-      ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="btn btn-soft btn-sm" id="cmpOpenSplitViewBtn" type="button">Split View</button>` : ''}
+      ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="btn btn-soft btn-sm" id="cmpOpenInterviewBtn" type="button">AI Tercih Mülakatı</button>` : ''}
+      ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="btn btn-sm" id="cmpOpenSplitViewBtn" type="button">Split View</button>` : ''}
       ${ui.compareMode === 'programs' && selected.length ? `<button class="btn btn-sm" id="cmpClearBtn">Temizle</button>` : ''}
     </div>
   </div>`;
@@ -5692,7 +5801,7 @@ function renderAnalysisView() {
                     ${escapeHtml(gp.fromProgram.university)} ile ${escapeHtml(gp.toProgram.university)} arasındaki bandı dengelemek için 12.239 programlık katalogdan öneriler:
                   </div>
                   <div class="gap-fillers-row" id="gapFillers_${idx}" data-gap-low="${gp.lowRank}" data-gap-high="${gp.highRank}">
-                    <span style="font-size:12px;color:var(--text-tertiary);">Öneriler yükleniyor...</span>
+                    ${renderInlineShimmerPills(3)}
                   </div>
                 </div>`,
               )
@@ -5785,7 +5894,7 @@ function stepDrawerProgram(delta) {
   renderDrawer({ animateSwap: true });
 }
 
-function renderDrawer({ animateSwap = false } = {}) {
+function renderDrawer({ animateSwap = false, animateTab = false } = {}) {
   const container = document.getElementById('drawerContent');
   const p = state.programs.find((item) => item.code === ui.drawerCode);
   if (!container || !p) return;
@@ -6072,7 +6181,7 @@ function renderDrawer({ animateSwap = false } = {}) {
                 </button>
               </div>
               ${resObj?.loading && !parsed?.cleanText
-                ? `<div class="ai-typing-dots" style="padding:6px 0;"><span></span><span></span><span></span></div>`
+                ? `<div class="ai-typing-dots" style="padding:6px 0;"><span></span><span></span><span></span></div>${renderTextShimmerLines()}`
                 : ''}
               ${resObj?.loading || parsed?.cleanText
                 ? `<div class="drawer-ai-research-body" id="drawerAiResearchLive">${parsed?.cleanText ? renderAiMarkdown(parsed.cleanText) : ''}</div>`
@@ -6229,7 +6338,7 @@ function renderDrawer({ animateSwap = false } = {}) {
           <span style="font-size:11.5px;color:var(--text-tertiary);font-weight:500;">12.239 Katalog · 0 ms</span>
         </div>
         <div class="similar-list" id="drawerSimilarHost">
-          <div style="font-size:12.5px;color:var(--text-tertiary);padding:6px 2px;">Benzer bölümler aranıyor...</div>
+          ${renderShimmerSkeleton(3)}
         </div>
       </section>
   `;
@@ -6293,7 +6402,7 @@ function renderDrawer({ animateSwap = false } = {}) {
     </div>
 
     <div class="drawer-body drawer-body-clean">
-      <div class="drawer-flow">
+      <div class="drawer-flow ${animateTab ? 'drawer-tab-enter' : ''}">
         ${drawerTab === 'overview' ? overviewTabHtml : drawerTab === 'notes' ? notesTabHtml : researchTabHtml}
       </div>
     </div>
@@ -6422,7 +6531,8 @@ function bindDrawerEvents(p) {
       const nextTab = btn.dataset.drawerTab;
       if (!nextTab || ui.drawerTab === nextTab) return;
       ui.drawerTab = nextTab;
-      renderDrawer();
+      playHapticTick('tick');
+      renderDrawer({ animateTab: true });
       const bodyEl = document.querySelector('#drawerContent .drawer-body');
       if (bodyEl) bodyEl.scrollTop = 0;
     });
@@ -8561,6 +8671,13 @@ function bindPreferencesEvents() {
     });
   });
 
+  listEl.querySelectorAll('[data-risk-trigger]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openRiskQuickPopover(btn, btn.dataset.riskTrigger);
+    });
+  });
+
   listEl.querySelectorAll('[data-bk-prog][data-bk-code]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -8668,6 +8785,7 @@ function bindPreferencesEvents() {
 
     item.addEventListener('dragend', () => {
       ui.dragCode = null;
+      suppressClickUntil = Date.now() + 260;
       listEl.querySelectorAll('.dragging, .drag-over').forEach((n) => n.classList.remove('dragging', 'drag-over'));
     });
 

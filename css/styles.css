@@ -17226,3 +17226,359 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   v65 — Full Apple HIG Polish:
+   1. Inline Risk Quick Popover on Cards
+   2. Direct Spring Drag & Drop with Grip Cue & Settle Pulse
+   3. Silky Apple Shimmer Skeleton Loaders
+   4. Compare / Analysis / Abroad Apple HIG Parity
+   5. Smooth View & Detail-Tab Micro-Transitions
+   ========================================================================== */
+
+/* 1. Inline One-Tap Risk Badge Trigger & Native Apple Popover */
+.risk-picker-trigger {
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 140ms var(--spring), filter 140ms ease, box-shadow 140ms ease;
+}
+
+.risk-picker-trigger .risk-caret {
+  opacity: 0.55;
+  margin-left: -1px;
+  transition: transform 160ms var(--ease-apple), opacity 140ms;
+}
+
+.risk-picker-trigger:hover {
+  filter: brightness(0.96);
+  transform: translateY(-0.5px);
+}
+
+.risk-picker-trigger:hover .risk-caret {
+  opacity: 0.9;
+}
+
+.risk-picker-trigger:active {
+  transform: scale(0.95);
+}
+
+.risk-quick-popover {
+  position: fixed;
+  z-index: 120;
+  min-width: 158px;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(210%) blur(28px);
+  -webkit-backdrop-filter: saturate(210%) blur(28px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px) scale(0.95);
+  transform-origin: top right;
+  transition: opacity 160ms ease, transform 200ms var(--spring);
+}
+
+.risk-quick-popover.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.risk-pop-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.risk-pop-item:hover {
+  background: var(--fill-quaternary);
+}
+
+.risk-pop-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.risk-pop-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.risk-pop-left i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.risk-pop-check {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 2. Direct Spring Drag & Drop Feedback on Program Cards & List Rows */
+.prog-card[draggable="true"],
+.apple-list-row[draggable="true"] {
+  cursor: grab;
+}
+
+.prog-card[draggable="true"]:active,
+.apple-list-row[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.order-pill.is-draggable {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.order-pill .drag-grip-ic {
+  opacity: 0.34;
+  transition: opacity 160ms ease;
+}
+
+.prog-card:hover .order-pill .drag-grip-ic {
+  opacity: 0.8;
+}
+
+.prog-card.dragging,
+.apple-list-row.dragging {
+  opacity: 0.45 !important;
+  transform: scale(0.975) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12) !important;
+}
+
+.prog-card.drag-over,
+.apple-list-row.drag-over {
+  transform: scale(1.014) !important;
+  box-shadow: 0 0 0 2.5px var(--accent), 0 14px 32px color-mix(in srgb, var(--accent) 18%, transparent) !important;
+  z-index: 5;
+}
+
+@keyframes appleReorderPulse {
+  0% {
+    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--accent) 75%, transparent), 0 12px 28px color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  100% {
+    box-shadow: var(--shadow-card);
+  }
+}
+
+.prog-card.just-reordered,
+.apple-list-row.just-reordered {
+  animation: appleReorderPulse 480ms var(--ease-apple);
+}
+
+/* 3. Silky Apple Shimmer Skeleton Loaders */
+@keyframes appleShimmerSweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.shimmer-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+
+.shimmer-block {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #EFEFF4 25%, #F8F8FA 50%, #EFEFF4 75%);
+  background-size: 200% 100%;
+  animation: appleShimmerSweep 1.35s ease-in-out infinite;
+}
+
+.shimmer-text-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 2px 4px;
+}
+
+/* 4. Apple HIG Parity Across Compare, Analysis & Abroad Tabs */
+.analysis-grid {
+  align-items: stretch;
+  gap: 16px;
+}
+
+.analysis-grid > .panel {
+  height: 100%;
+}
+
+.panel,
+.compare-table-wrap,
+.kpi-card,
+.empty-state {
+  background: #FFFFFF;
+  border: none !important;
+  border-radius: 22px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.035), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+
+.panel {
+  padding: 20px 22px;
+}
+
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.compare-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 14px 16px;
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.09);
+  border-right: 0.5px solid rgba(60, 60, 67, 0.06);
+}
+
+.compare-table thead th {
+  background: rgba(242, 242, 247, 0.55);
+}
+
+.compare-table .compare-row-label {
+  background: #FFFFFF;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.analysis-grouped-header {
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.analysis-sub-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.analysis-sub-chip {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(118, 118, 128, 0.1);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, transform 140ms var(--spring);
+}
+
+.analysis-sub-chip:hover {
+  background: rgba(118, 118, 128, 0.16);
+  color: var(--text);
+}
+
+.analysis-sub-chip.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 660;
+}
+
+.analysis-sub-chip:active {
+  transform: scale(0.96);
+}
+
+.abroad-tools-grid {
+  align-items: stretch;
+  gap: 16px;
+}
+
+.abroad-tools-grid > .panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.abroad-tools-grid .input {
+  background: var(--fill-quaternary);
+  border: none;
+  border-radius: 12px;
+}
+
+.abroad-tools-grid .input:focus {
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.bavarian-tile {
+  background: var(--bg-grouped);
+  border: none;
+  border-radius: 16px;
+}
+
+.empty-state {
+  padding: 48px 28px;
+}
+
+.empty-state h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+/* 5. Smooth Apple View & Detail-Tab Micro-Transitions */
+@keyframes appleViewFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.main.view-enter {
+  animation: appleViewFadeSlide 230ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drawer-flow.drawer-tab-enter {
+  animation: appleViewFadeSlide 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main.view-enter,
+  .drawer-flow.drawer-tab-enter,
+  .prog-card.just-reordered,
+  .apple-list-row.just-reordered,
+  .shimmer-block {
+    animation: none !important;
+  }
+}
