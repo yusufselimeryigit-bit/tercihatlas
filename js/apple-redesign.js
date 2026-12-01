@@ -122,7 +122,7 @@ export function renderBentoCockpitHtml(state, { ringsData, expanded = false, rea
         <button class="summary-readiness-btn ${expanded ? 'expanded' : ''}" id="fitnessRingsToggle" type="button" aria-expanded="${expanded ? 'true' : 'false'}" title="YKS hazırlık detaylarını aç/kapat">
           <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
             <circle cx="14" cy="14" r="11" fill="none" stroke="var(--separator)" stroke-width="2.6" />
-            <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ink)" stroke-width="2.6"
+            <circle cx="14" cy="14" r="11" fill="none" stroke="var(--accent)" stroke-width="2.6"
               stroke-linecap="round" stroke-dasharray="${cMini.toFixed(2)}" stroke-dashoffset="${dashMini}"
               transform="rotate(-90 14 14)" />
           </svg>
@@ -148,7 +148,7 @@ export function renderBentoCockpitHtml(state, { ringsData, expanded = false, rea
         <div class="summary-portfolio-pill">
           <div class="summary-stack-bar" aria-label="Risk dağılımı">
             ${hayal ? `<i style="width:${pct(hayal)}%;background:var(--rose)"></i>` : ''}
-            ${hedef ? `<i style="width:${pct(hedef)}%;background:var(--ink)"></i>` : ''}
+            ${hedef ? `<i style="width:${pct(hedef)}%;background:var(--accent)"></i>` : ''}
             ${guvenli ? `<i style="width:${pct(guvenli)}%;background:var(--green)"></i>` : ''}
           </div>
           <span class="summary-risk-txt tabular">

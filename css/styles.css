@@ -40,12 +40,12 @@
   --text-secondary: #5C5C62;
   --text-tertiary: #84848B;
 
-  /* Authentic Apple System Tints */
-  --accent: #0071E3;
-  --accent-hover: #0077ED;
-  --accent-soft: rgba(0, 113, 227, 0.1);
-  --accent-ring: rgba(0, 113, 227, 0.24);
-  --accent-glow: rgba(0, 113, 227, 0.085);
+  /* Refined Matte Accent Tint (Harmonizes with Warm Paper & Ink) */
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --accent-ring: rgba(37, 99, 235, 0.24);
+  --accent-glow: rgba(37, 99, 235, 0.08);
 
   --rose: #FF2D55;
   --rose-soft: rgba(255, 45, 85, 0.11);
@@ -16171,4 +16171,117 @@ body {
     height: 58px !important;
     border-radius: 20px !important;
   }
+}
+
+
+/* ==========================================================================
+   v54 — Theme-Adaptive Matte Accent Buttons (Replaces Harsh Black Buttons)
+   ========================================================================== */
+
+/* Primary CTA Buttons (+ Ekle, Kaydet, AI buttons, Gemini'ye Sor) */
+.btn-primary,
+.btn-primary-nav,
+.ai-ink-btn,
+.ai-ask-gemini-pill,
+.ai-magic-send-btn {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-primary-nav:hover:not(:disabled),
+.ai-ink-btn:hover:not(:disabled),
+.ai-ask-gemini-pill:hover:not(:disabled),
+.ai-magic-send-btn:hover:not(:disabled) {
+  background: var(--accent-hover) !important;
+  opacity: 1 !important;
+}
+
+/* Active Tabs, Chips, Selected Cards & Switches */
+.ai-channel-btn.active,
+.coach-sub-btn.active,
+.coach-chip.active,
+.interview-prog-chip.selected,
+.interview-opt-btn.selected,
+.mini-action.active,
+.topic-q-btn.active-done,
+.study-check-btn.checked,
+.ai-copy-btn.is-speaking,
+.profile-current-tag {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #FFFFFF !important;
+}
+
+.ai-msg-user .ai-msg-bubble {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.ai-action-ic {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ai-action-card:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* Calm Tinted Hover for Secondary Utility Pills (instead of harsh black) */
+.summary-tool-btn:hover,
+.header-stage-btn:hover,
+.study-standby-btn:hover,
+.topic-bulk-btn:hover,
+.ai-pin-prog-btn:hover,
+.coach-chip:hover:not(.active) {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent) !important;
+}
+
+/* Badges, Mini Avatar & Progress Bars in Theme Accent */
+.profile-mini-avatar,
+.topic-exam-tag {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.study-progress-fill,
+.topic-mini-bar > div {
+  background: var(--accent);
+}
+
+.lg-accent-layer {
+  color: var(--accent) !important;
+}
+
+.summary-target-input:focus {
+  border-color: var(--accent);
+}
+
+.quiz-finish-banner,
+.interview-score-card.is-winner,
+.profile-card.is-current,
+.profile-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.profile-card.is-current {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.profile-avatar-sq {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.profile-card.tone-stone .profile-avatar-sq {
+  background: var(--fill-tertiary);
+  color: var(--text);
+}
+
+.profile-remember-row input[type="checkbox"] {
+  accent-color: var(--accent);
 }

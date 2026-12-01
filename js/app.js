@@ -162,7 +162,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=53';
+} from './apple-redesign.js?v=54';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
