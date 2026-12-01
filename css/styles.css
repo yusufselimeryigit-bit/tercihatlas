@@ -15647,16 +15647,50 @@ body {
   filter: none !important;
 }
 
-.btn,
 .input,
-.select,
-.segmented {
-  border-radius: 10px;
+.select {
+  border-radius: 12px;
 }
 
 .btn {
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   box-shadow: none;
+}
+
+.btn-primary-nav {
+  height: 38px;
+  padding: 0 15px;
+  border-radius: var(--r-pill) !important;
+}
+
+.segmented,
+.segmented .seg-btn,
+.segmented .seg-indicator,
+.segmented .seg-thumb {
+  border-radius: var(--r-pill) !important;
+}
+
+.btn-icon {
+  border-radius: var(--r-pill) !important;
+}
+
+.header-scenario-inline,
+.header-stage-btn,
+.summary-tool-btn,
+.mini-action,
+.ai-ask-gemini-pill,
+.countdown-pill-btn,
+.toolbar .search-box,
+.toolbar .search-box .input,
+.toolbar .toolbar-select {
+  border-radius: var(--r-pill) !important;
+}
+
+.summary-strip-shell,
+.ai-doctor-card,
+.toolbar {
+  border-radius: 18px;
 }
 
 .btn:hover {
@@ -15830,9 +15864,9 @@ body {
 }
 
 .summary-tool-btn {
-  height: 27px;
-  padding: 0 9px;
-  border-radius: 8px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   background: var(--fill-quaternary);
   color: var(--text);
@@ -15919,8 +15953,8 @@ body {
   background: var(--ink) !important;
   color: var(--paper) !important;
   border: none !important;
-  border-radius: 8px !important;
-  padding: 4px 9px !important;
+  border-radius: var(--r-pill) !important;
+  padding: 5px 11px !important;
   font-size: 11.5px !important;
 }
 
@@ -16088,7 +16122,7 @@ body {
 }
 
 .mini-action {
-  border-radius: 8px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   background: transparent;
   font-size: 11.5px;
@@ -16137,7 +16171,7 @@ body {
   border: 1px solid var(--border) !important;
   color: var(--text-secondary) !important;
   box-shadow: none !important;
-  border-radius: 10px !important;
+  border-radius: var(--r-pill) !important;
   font-size: 12px !important;
 }
 
@@ -16284,4 +16318,12 @@ body {
 
 .profile-remember-row input[type="checkbox"] {
   accent-color: var(--accent);
+}
+
+/* v55 — Unified Soft Capsule Corner Harmonization */
+.ai-ink-btn,
+.order-pill,
+.summary-target-input,
+.summary-readiness-btn {
+  border-radius: var(--r-pill) !important;
 }
