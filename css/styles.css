@@ -19167,4 +19167,17 @@ body {
     height: 32px;
     font-size: 11.5px;
   }
+
+  /* v74 — Lower mobile floating bottom island closer to iPhone bottom edge */
+  #mobileNav.lg-tabbar-host.lg-mobile,
+  .mobile-nav {
+    bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 20px)) !important;
+  }
+}
+
+@media (max-width: 760px) and (display-mode: standalone) {
+  #mobileNav.lg-tabbar-host.lg-mobile,
+  .mobile-nav {
+    bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 22px)) !important;
+  }
 }
