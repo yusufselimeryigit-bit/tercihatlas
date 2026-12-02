@@ -1639,7 +1639,9 @@ function renderProfileGate() {
     profileGateUi.addFormOpen = true;
     playHapticTick('step');
     renderProfileGate();
-    requestAnimationFrame(() => overlay.querySelector('#profileNewNameInput')?.focus());
+    if (!isMobileTouchDevice()) {
+      requestAnimationFrame(() => overlay.querySelector('#profileNewNameInput')?.focus());
+    }
   });
 
   overlay.querySelector('#profileAddCancelBtn')?.addEventListener('click', () => {
@@ -2656,7 +2658,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
         }
       }
     });
-    if (focusInput && !geminiUi.streaming) {
+    if (focusInput && !geminiUi.streaming && !isMobileTouchDevice()) {
       requestAnimationFrame(() => inp.focus());
     }
   }
@@ -3169,7 +3171,7 @@ function openAppleDialog({ title, message = '', fields = [], confirmLabel = 'Tam
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
 
-    if (fields.length) {
+    if (fields.length && !isMobileTouchDevice()) {
       const firstInput = document.getElementById(`ad_${fields[0].id}`);
       setTimeout(() => {
         firstInput?.focus();
@@ -4146,6 +4148,18 @@ function openContextMenu(e, code) {
   });
 }
 
+function isMobileTouchDevice() {
+  return window.innerWidth <= 760 || Boolean(window.matchMedia?.('(hover: none) and (pointer: coarse)')?.matches);
+}
+
+function dismissMobileKeyboardIfFocused() {
+  if (!isMobileTouchDevice()) return;
+  const active = document.activeElement;
+  if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) {
+    try { active.blur(); } catch { /* ignore */ }
+  }
+}
+
 function attachSheetSwipe(sheetEl, { handleSelectors = [], scrollSelector = '', onClose, withDepth = false } = {}) {
   if (!sheetEl || sheetEl.dataset.swipeBound === '1') return;
   sheetEl.dataset.swipeBound = '1';
@@ -4834,7 +4848,7 @@ function renderPreferencesView() {
     <div class="toolbar-left">
       <div class="search-box">
         <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
-        <input id="searchInput" class="input" type="search" value="${escapeHtml(ui.search)}" placeholder="Listemde ara..." />
+        <input id="searchInput" class="input" type="search" value="${escapeHtml(ui.search)}" placeholder="Listemde ara..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
       </div>
 
       <div class="toolbar-filter-cluster">
@@ -7808,7 +7822,9 @@ function openAddModal(prefillText = '') {
     input.value = prefillText;
     autoSizeSpotlightInput(input);
     renderSpotlightLocalHits(prefillText);
-    setTimeout(() => input.focus(), 60);
+    if (!isMobileTouchDevice()) {
+      setTimeout(() => input.focus(), 60);
+    }
   }
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
@@ -9549,13 +9565,17 @@ function bindPreferencesEvents() {
     const pos = searchInput.selectionStart;
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
+      const wasFocused = document.activeElement === searchInput;
       renderAll();
       const fresh = document.getElementById('searchInput');
-      if (fresh) {
+      if (fresh && wasFocused) {
         fresh.focus({ preventScroll: true });
-        fresh.setSelectionRange(pos, pos);
+        if (typeof pos === 'number') fresh.setSelectionRange(pos, pos);
       }
     }, 140);
+  });
+  searchInput?.addEventListener('search', () => {
+    if (isMobileTouchDevice()) searchInput.blur();
   });
 
   document.getElementById('filterPopoverBtn')?.addEventListener('click', (e) => {
@@ -10879,17 +10899,26 @@ function initOverlayA11yAndScrollLock() {
     const locked = openOnes.length > 0;
     document.body.classList.toggle('overlay-scroll-locked', locked);
 
+    const mobileTouch = isMobileTouchDevice();
+
     if (locked && !wasLocked) {
       lastTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const topOverlay = openOnes[openOnes.length - 1];
-      const firstFocusable = topOverlay?.querySelector('input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])');
-      if (firstFocusable && !topOverlay.contains(document.activeElement)) {
-        requestAnimationFrame(() => {
-          try { firstFocusable.focus({ preventScroll: true }); } catch { /* ignore */ }
-        });
+      if (mobileTouch) {
+        // Never auto-focus text inputs on phone when opening overlays/sheets (prevents unwanted keyboard pop-up)
+        dismissMobileKeyboardIfFocused();
+      } else {
+        const firstFocusable = topOverlay?.querySelector('input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        if (firstFocusable && !topOverlay.contains(document.activeElement)) {
+          requestAnimationFrame(() => {
+            try { firstFocusable.focus({ preventScroll: true }); } catch { /* ignore */ }
+          });
+        }
       }
     } else if (!locked && wasLocked) {
-      if (lastTriggerEl && document.body.contains(lastTriggerEl)) {
+      if (mobileTouch) {
+        dismissMobileKeyboardIfFocused();
+      } else if (lastTriggerEl && document.body.contains(lastTriggerEl)) {
         try { lastTriggerEl.focus({ preventScroll: true }); } catch { /* ignore */ }
       }
       lastTriggerEl = null;
@@ -10951,6 +10980,7 @@ async function init() {
   });
 
   const handleMainNavSelect = (target) => {
+    dismissMobileKeyboardIfFocused();
     if (target === 'abroad') {
       ui.region = 'ABROAD';
     } else {
@@ -11466,7 +11496,12 @@ async function init() {
       .catch(() => {});
   }
 
+  window.addEventListener('pageshow', () => {
+    dismissMobileKeyboardIfFocused();
+  });
+
   renderAll();
+  dismissMobileKeyboardIfFocused();
   const loadedShare = await loadSharedLinkIfPresent();
   if (!loadedShare) {
     const urlUser = resolveInitialProfileFromUrl();
