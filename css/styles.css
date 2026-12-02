@@ -19103,3 +19103,68 @@ body {
     border-radius: 999px !important;
   }
 }
+
+
+/* ==========================================================================
+   v73 — Clean Unified Liquid Glass Sub-Tab Navigation on Analysis Page
+   ========================================================================== */
+.analysis-grouped-header {
+  align-items: center !important;
+  margin-bottom: 14px !important;
+}
+
+.analysis-subbar-wrap {
+  margin-bottom: 16px;
+}
+
+.analysis-sub-segmented {
+  width: fit-content;
+  max-width: 100%;
+  display: inline-flex;
+}
+
+.analysis-sub-segmented .seg-btn {
+  flex: 0 0 auto;
+  padding: 0 16px;
+  height: 33px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .analysis-grouped-header {
+    align-items: stretch !important;
+    margin-bottom: 10px !important;
+  }
+
+  .analysis-pillar-segmented {
+    width: 100%;
+    display: flex;
+  }
+
+  .analysis-pillar-segmented .seg-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0 5px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .analysis-subbar-wrap {
+    margin-bottom: 12px;
+  }
+
+  .analysis-sub-segmented {
+    width: 100%;
+    display: flex;
+  }
+
+  .analysis-sub-segmented .seg-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0 6px;
+    height: 32px;
+    font-size: 11.5px;
+  }
+}

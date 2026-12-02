@@ -106,8 +106,8 @@ export const ANALYSIS_PILLARS = [
     label: 'Deneme & Net',
     subs: [
       { key: 'progression', label: 'Deneme Analizi' },
-      { key: 'calculator', label: 'Puan Hesapla (16 Ders)' },
-      { key: 'topics', label: 'Konu Haritası (TYT/AYT)' },
+      { key: 'calculator', label: 'Puan Hesapla' },
+      { key: 'topics', label: 'Konu Haritası' },
     ],
   },
   {
@@ -115,9 +115,9 @@ export const ANALYSIS_PILLARS = [
     label: 'Liste & Risk',
     subs: [
       { key: 'overview', label: 'Sağlık & Özet' },
-      { key: 'simulator', label: 'Simülatör & Stres Testi' },
+      { key: 'simulator', label: 'Simülatör' },
       { key: 'decision', label: 'Karar Skoru' },
-      { key: 'profiles', label: 'Profiller (Yusuf ↔ Çağan)' },
+      { key: 'profiles', label: 'Profiller' },
     ],
   },
   {
@@ -132,7 +132,7 @@ export const ANALYSIS_PILLARS = [
   {
     id: 'timeline',
     label: 'Takvim',
-    subs: [{ key: 'timeline', label: 'YKS 2027 Takvim & Yol Haritası' }],
+    subs: [{ key: 'timeline', label: 'YKS 2027 Takvim' }],
   },
 ];
 
@@ -150,25 +150,25 @@ export function renderGroupedAnalysisHeaderHtml(activeSub, programCount) {
         <h1 class="page-title">Analiz</h1>
         <p class="page-status tabular">${escapeHtml(activeSubObj.label)} · ${programCount} tercih</p>
       </div>
-      <div class="analysis-nav-stack">
-        <div class="segmented" role="tablist" aria-label="Analiz ana kategorileri">
-          ${ANALYSIS_PILLARS.map(
-            (p) =>
-              `<button class="seg-btn seg-btn-sm ${p.id === activePillar.id ? 'active' : ''}" data-analysis-pillar="${p.id}">${p.label}</button>`,
-          ).join('')}
-        </div>
-        ${activePillar.subs.length > 1
-          ? `<div class="analysis-sub-pills" role="tablist" aria-label="${escapeHtml(activePillar.label)} alt görünümleri">
-              ${activePillar.subs
-                .map(
-                  (s) =>
-                    `<button class="analysis-sub-chip ${s.key === activeSub ? 'active' : ''}" type="button" data-analysis-sub="${s.key}">${s.label}</button>`,
-                )
-                .join('')}
-            </div>`
-          : ''}
+      <div class="segmented analysis-pillar-segmented" role="tablist" aria-label="Analiz ana kategorileri">
+        ${ANALYSIS_PILLARS.map(
+          (p) =>
+            `<button type="button" class="seg-btn seg-btn-sm ${p.id === activePillar.id ? 'active' : ''}" data-analysis-pillar="${p.id}">${p.label}</button>`,
+        ).join('')}
       </div>
     </div>
+    ${activePillar.subs.length > 1
+      ? `<div class="subtab-bar-wrap analysis-subbar-wrap">
+          <div class="segmented subtab-segmented analysis-sub-segmented" role="tablist" aria-label="Analiz alt sekmeleri ${escapeHtml(activePillar.id)}">
+            ${activePillar.subs
+              .map(
+                (s) =>
+                  `<button type="button" class="seg-btn ${s.key === activeSub ? 'active' : ''}" data-analysis-sub="${s.key}">${s.label}</button>`,
+              )
+              .join('')}
+          </div>
+        </div>`
+      : ''}
   `;
 }
 

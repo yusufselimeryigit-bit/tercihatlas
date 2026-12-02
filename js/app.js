@@ -176,7 +176,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=70';
+} from './apple-v39.js?v=73';
 import {
   getStoredGeminiKey,
   setStoredGeminiKey,
