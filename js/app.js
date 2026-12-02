@@ -4146,28 +4146,39 @@ function openContextMenu(e, code) {
   });
 }
 
-function attachSheetSwipe(sheetEl, { handleSelectors = [], onClose, withDepth = false } = {}) {
+function attachSheetSwipe(sheetEl, { handleSelectors = [], scrollSelector = '', onClose, withDepth = false } = {}) {
   if (!sheetEl || sheetEl.dataset.swipeBound === '1') return;
   sheetEl.dataset.swipeBound = '1';
 
   let startY = 0;
+  let startX = 0;
   let startTime = 0;
   let currentDy = 0;
+  let armed = false;
   let dragging = false;
+  let fromHandle = false;
 
   sheetEl.addEventListener(
     'touchstart',
     (e) => {
       if (window.innerWidth > 760 || e.touches.length !== 1) return;
       const target = e.target;
-      if (target.closest('input, textarea, select, [data-stop-swipe]')) return;
-      const inHandle = handleSelectors.some((sel) => target.closest(sel));
-      if (!inHandle) return;
+      if (target.closest('input, textarea, select, [data-stop-swipe], .segmented')) return;
+      fromHandle = handleSelectors.some((sel) => target.closest(sel));
+      let atScrollTop = false;
+      if (!fromHandle && scrollSelector) {
+        const scroller = sheetEl.querySelector(scrollSelector);
+        if (scroller && scroller.contains(target) && scroller.scrollTop <= 1) {
+          atScrollTop = true;
+        }
+      }
+      if (!fromHandle && !atScrollTop) return;
       startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
       startTime = performance.now();
       currentDy = 0;
-      dragging = true;
-      sheetEl.style.transition = 'none';
+      armed = true;
+      dragging = false;
     },
     { passive: true },
   );
@@ -4175,34 +4186,55 @@ function attachSheetSwipe(sheetEl, { handleSelectors = [], onClose, withDepth = 
   sheetEl.addEventListener(
     'touchmove',
     (e) => {
-      if (!dragging) return;
+      if (!armed || e.touches.length !== 1) return;
       const dy = e.touches[0].clientY - startY;
+      const dx = e.touches[0].clientX - startX;
+
+      if (!dragging) {
+        // Cancel if user is swiping horizontally or scrolling down inside body
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+          armed = false;
+          return;
+        }
+        if (!fromHandle && dy < 6) {
+          if (dy < -4) armed = false;
+          return;
+        }
+        if (Math.abs(dy) < 5) return;
+        dragging = true;
+        sheetEl.style.transition = 'none';
+        sheetEl.classList.add('is-sheet-dragging');
+      }
+
       if (dy > 0) {
+        if (e.cancelable) e.preventDefault();
         currentDy = dy;
-        sheetEl.style.transform = `translateY(${dy.toFixed(1)}px)`;
+        sheetEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
         if (withDepth) {
           const depth = Math.max(0, 1 - dy / 340);
           document.body.classList.add('drawer-depth-dragging');
           document.documentElement.style.setProperty('--sheet-depth', depth.toFixed(3));
         }
-      } else {
-        // Gentle elastic rubber-band resistance when pulling upward
+      } else if (fromHandle) {
+        if (e.cancelable) e.preventDefault();
         currentDy = 0;
         const resist = Math.max(-18, dy * 0.14);
-        sheetEl.style.transform = `translateY(${resist.toFixed(1)}px)`;
+        sheetEl.style.transform = `translate3d(0, ${resist.toFixed(1)}px, 0)`;
       }
     },
-    { passive: true },
+    { passive: false },
   );
 
   const finishDrag = () => {
+    armed = false;
     if (!dragging) return;
     dragging = false;
+    sheetEl.classList.remove('is-sheet-dragging');
     sheetEl.style.transition = '';
     if (withDepth) document.body.classList.remove('drawer-depth-dragging');
     const elapsed = Math.max(16, performance.now() - startTime);
     const velocity = currentDy / elapsed; // px/ms
-    if (currentDy > 96 || (currentDy > 42 && velocity > 0.52)) {
+    if (currentDy > 95 || (currentDy > 42 && velocity > 0.45)) {
       sheetEl.style.transform = '';
       playHapticTick('step');
       onClose?.();
@@ -4217,26 +4249,28 @@ function attachSheetSwipe(sheetEl, { handleSelectors = [], onClose, withDepth = 
 }
 
 function initSheetSwipeDismiss() {
-  // 1. Detail Drawer
+  // 1. Detail Drawer (full-screen on mobile; swipe down from header or top of body to close)
   const drawer = document.getElementById('detailDrawer');
   if (drawer) {
     attachSheetSwipe(drawer, {
       handleSelectors: ['.sheet-grabber', '.drawer-header'],
+      scrollSelector: '.drawer-body',
       onClose: closeDrawer,
       withDepth: true,
     });
   }
 
-  // 2. Gemini AI Sheet (inject subtle iOS grabber pill on mobile)
+  // 2. Gemini AI Sheet (swipe down from top handle, header, sidebar, or top of chat)
   const geminiDrawer = document.getElementById('geminiDrawer');
   if (geminiDrawer) {
     attachSheetSwipe(geminiDrawer, {
       handleSelectors: ['.sheet-grabber-pill', '.ai-sheet-header', '.ai-studio-sidebar'],
+      scrollSelector: '#aiMessagesScroll',
       onClose: closeGeminiAssistant,
     });
   }
 
-  // 3. All Modal Overlays on Mobile (inject subtle top iOS grabber + drag-header-to-dismiss)
+  // 3. All Modal Overlays on Mobile (swipe down from grabber, header, or top of modal body)
   const modalCloseMap = [
     ['addModalOverlay', closeAddModal],
     ['myNetsModalOverlay', closeMyNetsModal],
@@ -4261,6 +4295,7 @@ function initSheetSwipeDismiss() {
     }
     attachSheetSwipe(modal, {
       handleSelectors: ['.sheet-grabber-pill', '.modal-header', '.spotlight-bar'],
+      scrollSelector: '.modal-body, .spotlight-body',
       onClose: closeFn,
     });
   });
