@@ -2118,7 +2118,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   const prevVal = prefill || drawer.querySelector('#aiComposerInput')?.value || '';
   if (prefill) geminiUi.composerExpanded = true;
 
-  drawer.innerHTML = renderGeminiSheetHtml({
+  drawer.innerHTML = `<div class="sheet-grabber-pill" aria-hidden="true"></div>` + renderGeminiSheetHtml({
     channels: geminiUi.channels,
     activeChannel: geminiUi.activeChannel,
     studyPlan: geminiUi.studyPlan,
@@ -4146,49 +4146,164 @@ function openContextMenu(e, code) {
   });
 }
 
-function initSheetSwipeDismiss() {
-  const drawer = document.getElementById('detailDrawer');
-  if (!drawer) return;
+function attachSheetSwipe(sheetEl, { handleSelectors = [], onClose, withDepth = false } = {}) {
+  if (!sheetEl || sheetEl.dataset.swipeBound === '1') return;
+  sheetEl.dataset.swipeBound = '1';
+
   let startY = 0;
+  let startTime = 0;
   let currentDy = 0;
   let dragging = false;
 
-  drawer.addEventListener('touchstart', (e) => {
-    if (window.innerWidth > 760) return;
-    const target = e.target;
-    const inHandle = target.closest('.sheet-grabber') || target.closest('.drawer-header');
-    if (!inHandle) return;
-    startY = e.touches[0].clientY;
-    currentDy = 0;
-    dragging = true;
-    drawer.style.transition = 'none';
-  }, { passive: true });
+  sheetEl.addEventListener(
+    'touchstart',
+    (e) => {
+      if (window.innerWidth > 760 || e.touches.length !== 1) return;
+      const target = e.target;
+      if (target.closest('input, textarea, select, [data-stop-swipe]')) return;
+      const inHandle = handleSelectors.some((sel) => target.closest(sel));
+      if (!inHandle) return;
+      startY = e.touches[0].clientY;
+      startTime = performance.now();
+      currentDy = 0;
+      dragging = true;
+      sheetEl.style.transition = 'none';
+    },
+    { passive: true },
+  );
 
-  drawer.addEventListener('touchmove', (e) => {
-    if (!dragging) return;
-    const dy = e.touches[0].clientY - startY;
-    if (dy > 0) {
-      currentDy = dy;
-      drawer.style.transform = `translateY(${dy}px)`;
-      const depth = Math.max(0, 1 - dy / 340);
-      document.body.classList.add('drawer-depth-dragging');
-      document.documentElement.style.setProperty('--sheet-depth', depth.toFixed(3));
-    }
-  }, { passive: true });
+  sheetEl.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!dragging) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 0) {
+        currentDy = dy;
+        sheetEl.style.transform = `translateY(${dy.toFixed(1)}px)`;
+        if (withDepth) {
+          const depth = Math.max(0, 1 - dy / 340);
+          document.body.classList.add('drawer-depth-dragging');
+          document.documentElement.style.setProperty('--sheet-depth', depth.toFixed(3));
+        }
+      } else {
+        // Gentle elastic rubber-band resistance when pulling upward
+        currentDy = 0;
+        const resist = Math.max(-18, dy * 0.14);
+        sheetEl.style.transform = `translateY(${resist.toFixed(1)}px)`;
+      }
+    },
+    { passive: true },
+  );
 
-  drawer.addEventListener('touchend', () => {
+  const finishDrag = () => {
     if (!dragging) return;
     dragging = false;
-    drawer.style.transition = '';
-    document.body.classList.remove('drawer-depth-dragging');
-    if (currentDy > 110) {
-      drawer.style.transform = '';
-      closeDrawer();
+    sheetEl.style.transition = '';
+    if (withDepth) document.body.classList.remove('drawer-depth-dragging');
+    const elapsed = Math.max(16, performance.now() - startTime);
+    const velocity = currentDy / elapsed; // px/ms
+    if (currentDy > 96 || (currentDy > 42 && velocity > 0.52)) {
+      sheetEl.style.transform = '';
+      playHapticTick('step');
+      onClose?.();
     } else {
-      drawer.style.transform = '';
-      document.documentElement.style.setProperty('--sheet-depth', '1');
+      sheetEl.style.transform = '';
+      if (withDepth) document.documentElement.style.setProperty('--sheet-depth', '1');
     }
+  };
+
+  sheetEl.addEventListener('touchend', finishDrag, { passive: true });
+  sheetEl.addEventListener('touchcancel', finishDrag, { passive: true });
+}
+
+function initSheetSwipeDismiss() {
+  // 1. Detail Drawer
+  const drawer = document.getElementById('detailDrawer');
+  if (drawer) {
+    attachSheetSwipe(drawer, {
+      handleSelectors: ['.sheet-grabber', '.drawer-header'],
+      onClose: closeDrawer,
+      withDepth: true,
+    });
+  }
+
+  // 2. Gemini AI Sheet (inject subtle iOS grabber pill on mobile)
+  const geminiDrawer = document.getElementById('geminiDrawer');
+  if (geminiDrawer) {
+    attachSheetSwipe(geminiDrawer, {
+      handleSelectors: ['.sheet-grabber-pill', '.ai-sheet-header', '.ai-studio-sidebar'],
+      onClose: closeGeminiAssistant,
+    });
+  }
+
+  // 3. All Modal Overlays on Mobile (inject subtle top iOS grabber + drag-header-to-dismiss)
+  const modalCloseMap = [
+    ['addModalOverlay', closeAddModal],
+    ['myNetsModalOverlay', closeMyNetsModal],
+    ['abroadModalOverlay', closeAbroadModal],
+    ['syncModalOverlay', closeSyncModal],
+    ['osymModalOverlay', closeOsymModal],
+    ['snapshotModalOverlay', closeSnapshotModal],
+    ['wizardModalOverlay', closeWizardModal],
+    ['interviewModalOverlay', closeInterviewModal],
+    ['tournamentModalOverlay', closeTournamentModal],
+  ];
+
+  modalCloseMap.forEach(([overlayId, closeFn]) => {
+    const overlay = document.getElementById(overlayId);
+    const modal = overlay?.querySelector('.modal');
+    if (!modal) return;
+    if (!modal.querySelector('.sheet-grabber-pill')) {
+      const grabber = document.createElement('div');
+      grabber.className = 'sheet-grabber-pill';
+      grabber.setAttribute('aria-hidden', 'true');
+      modal.prepend(grabber);
+    }
+    attachSheetSwipe(modal, {
+      handleSelectors: ['.sheet-grabber-pill', '.modal-header', '.spotlight-bar'],
+      onClose: closeFn,
+    });
   });
+}
+
+function hydrateCardAmbientTints(container) {
+  if (!container) return;
+  const cards = container.querySelectorAll('.prog-card[data-code]');
+  if (!cards.length) return;
+  cards.forEach((card) => {
+    const code = card.dataset.code;
+    const prog = state.programs.find((item) => item.code === code);
+    const logoSrc = prog ? getLogoUrl(prog) : '';
+    if (!logoSrc) return;
+    extractLogoAmbientColor(logoSrc).then((col) => {
+      if (!col || !card.isConnected) return;
+      card.style.setProperty('--card-brand-rgb', col.rgb);
+      card.classList.add('has-ambient-tint');
+    });
+  });
+}
+
+function hydrateRollingViewNumbers(container) {
+  if (!container) return;
+  const simEl = container.querySelector('#simRankRollVal');
+  if (simEl && simEl.dataset.rollVal) {
+    animateNumberRoll(simEl, 'simRankRoll', Number(simEl.dataset.rollVal), (v) => formatRank(Math.round(v)), { duration: 240 });
+  }
+  const cmpNetEl = container.querySelector('#examCmpNewNetRoll');
+  if (cmpNetEl && cmpNetEl.dataset.rollVal) {
+    animateNumberRoll(cmpNetEl, 'examCmpNewNet', Number(cmpNetEl.dataset.rollVal), (v) => formatNet(Number(v.toFixed(2))), { duration: 280 });
+  }
+  const cmpDeltaEl = container.querySelector('#examCmpDeltaRoll');
+  if (cmpDeltaEl && cmpDeltaEl.dataset.rollVal) {
+    const dir = cmpDeltaEl.dataset.rollArrow || '';
+    animateNumberRoll(
+      cmpDeltaEl,
+      'examCmpDelta',
+      Number(cmpDeltaEl.dataset.rollVal),
+      (v) => `${formatSignedNet(Number(v.toFixed(2)))} net${dir ? ` ${dir}` : ''}`,
+      { duration: 280 },
+    );
+  }
 }
 
 function updateHeaderBadges() {
@@ -4246,6 +4361,10 @@ function renderAll() {
     renderBatchActionBar();
     renderCompareDock();
     initScrollEdgeFades(root);
+    if (ui.region === 'TR' && ui.tab === 'preferences') {
+      hydrateCardAmbientTints(root);
+    }
+    hydrateRollingViewNumbers(root);
     if (ui.region === 'TR' && ui.tab === 'preferences' && ui.viewMode === 'master-detail') {
       bindInteractiveCharts(root);
     }
@@ -5211,7 +5330,7 @@ function renderSimulatorPanel() {
     <div class="panel panel-full">
       <div class="panel-title">
         <span>"Ne Olursa?" Net & Sıralama Simülatörü</span>
-        <span class="pill pill-accent tabular">Tahmini Yeni Sıralaman: <strong>${formatRank(simulatedRank)}</strong>${improvedBy > 0 ? ` (+${formatRank(improvedBy)} sıra öne)` : ''}</span>
+        <span class="pill pill-accent tabular">Tahmini Yeni Sıralaman: <strong id="simRankRollVal" data-roll-val="${simulatedRank}">${formatRank(simulatedRank)}</strong>${improvedBy > 0 ? ` (+${formatRank(improvedBy)} sıra öne)` : ''}</span>
       </div>
 
       <div class="sim-grid">
@@ -5561,8 +5680,8 @@ function renderProgressionPanel() {
         <div class="exam-cmp-kpi">
           <span>Toplam ${escapeHtml(ui.progressionType)} Net Değişimi</span>
           <div class="exam-cmp-kpi-row">
-            <strong>${formatNet(exA.total)} → ${formatNet(exB.total)}</strong>
-            <span class="${netDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(netDiff)} net ${netDiff > 0 ? '▲' : netDiff < 0 ? '▼' : ''}</span>
+            <strong>${formatNet(exA.total)} → <span id="examCmpNewNetRoll" data-roll-val="${Number(exB.total)}">${formatNet(exB.total)}</span></strong>
+            <span id="examCmpDeltaRoll" data-roll-val="${netDiff}" data-roll-arrow="${netDiff > 0 ? '▲' : netDiff < 0 ? '▼' : ''}" class="${netDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(netDiff)} net ${netDiff > 0 ? '▲' : netDiff < 0 ? '▼' : ''}</span>
           </div>
         </div>
         ${rankDiff !== null

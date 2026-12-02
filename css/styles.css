@@ -19181,3 +19181,181 @@ body {
     bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 22px)) !important;
   }
 }
+
+
+/* ==========================================================================
+   v75 — Apple Design Award Craft Suite:
+   1. Puan Hesapla & Konu Haritası iOS Settings / Health Polish
+   2. iOS 26 Progressive Edge Blur (Desktop Top & Mobile Bottom Floating Islands)
+   3. Subtle Apple Music University Logo Ambient Tint on Program Cards
+   4. Native iOS Sheet Grabber Pill for Mobile Swipe-to-Dismiss Modals & Gemini
+   ========================================================================== */
+
+/* 1. Puan Hesapla (16 Ders) & Konu Haritası Clean Apple Grouped Polish */
+.yks-hero-result {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 7%, #FFFFFF) 0%,
+    #FFFFFF 62%
+  ) !important;
+  border: none !important;
+  border-radius: 22px !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.05) !important;
+}
+
+.yks-field-row {
+  background: var(--bg-grouped) !important;
+  border: none !important;
+  border-radius: 14px !important;
+  padding: 10px 13px;
+  transition: background 140ms ease;
+}
+
+.yks-field-row:focus-within {
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg-grouped)) !important;
+}
+
+.yks-field-row input[type="number"],
+.yks-field-row .input {
+  background: #FFFFFF !important;
+  border: none !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.yks-field-row input[type="number"]:focus,
+.yks-field-row .input:focus {
+  box-shadow: 0 0 0 3px var(--accent-ring) !important;
+}
+
+.topic-hero-panel,
+.topic-subject-card {
+  border: none !important;
+  border-radius: 22px !important;
+}
+
+.topic-row {
+  border: none !important;
+  border-radius: 13px !important;
+  background: var(--bg-grouped);
+  padding: 10px 12px;
+  transition: background 140ms ease, transform 140ms var(--spring);
+}
+
+.topic-row:hover {
+  background: color-mix(in srgb, var(--fill-quaternary) 82%, #FFFFFF);
+}
+
+.topic-row.is-done {
+  background: color-mix(in srgb, var(--green) 8%, var(--bg-grouped));
+}
+
+.topic-row.is-review {
+  background: color-mix(in srgb, var(--amber) 10%, var(--bg-grouped));
+}
+
+.topic-q-btn {
+  border-radius: 999px !important;
+  border: none !important;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* 2. iOS 26 Progressive Edge Blur Behind Floating Islands */
+@media (min-width: 761px) {
+  .topbar {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-bottom: none !important;
+  }
+
+  .topbar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -18px 0;
+    pointer-events: none;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      rgba(242, 242, 247, 0.92) 0%,
+      rgba(242, 242, 247, 0.72) 55%,
+      rgba(242, 242, 247, 0) 100%
+    );
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+  }
+}
+
+@media (max-width: 760px) {
+  body::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(78px + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+    z-index: 40;
+    background: linear-gradient(
+      to top,
+      rgba(242, 242, 247, 0.94) 0%,
+      rgba(242, 242, 247, 0.68) 54%,
+      rgba(242, 242, 247, 0) 100%
+    );
+    backdrop-filter: saturate(160%) blur(14px);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    mask-image: linear-gradient(to top, #000 48%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to top, #000 48%, transparent 100%);
+  }
+}
+
+/* 3. Subtle Apple Music University Logo Ambient Tint on Program Cards */
+.prog-card.has-ambient-tint {
+  background-image: radial-gradient(
+    260px circle at 10% 0%,
+    rgba(var(--card-brand-rgb), 0.068) 0%,
+    transparent 72%
+  ) !important;
+}
+
+.prog-card.has-ambient-tint:hover {
+  background-image: radial-gradient(
+    280px circle at 10% 0%,
+    rgba(var(--card-brand-rgb), 0.105) 0%,
+    transparent 74%
+  ) !important;
+}
+
+/* 4. Native iOS Grabber Pill for Swipe-to-Dismiss Sheets on Mobile */
+.sheet-grabber-pill {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .sheet-grabber-pill {
+    display: block;
+    width: 38px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: rgba(60, 60, 67, 0.24);
+    margin: 8px auto 2px;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+
+  .modal-overlay:not(.spotlight-overlay) {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-overlay:not(.spotlight-overlay) .modal {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    border-radius: 24px 24px 0 0 !important;
+    max-height: 90dvh !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
