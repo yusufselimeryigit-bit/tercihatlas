@@ -9,7 +9,7 @@
 
 import { escapeHtml, formatRank, formatNet, RISK_META, getUniInitials } from './utils.js?v=40';
 import { getLogoUrl } from './api.js?v=40';
-import { renderSparkline } from './charts.js?v=71';
+import { renderSparkline } from './charts.js?v=72';
 
 // ============================================================================
 // Feature 6: Apple Focus Mode Persistence

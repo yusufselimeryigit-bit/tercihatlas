@@ -42,7 +42,7 @@ import {
   renderMiniNetSparkline,
   renderAppleActivityRings,
   renderCompareRadarChart,
-} from './charts.js?v=71';
+} from './charts.js?v=72';
 import {
   compute2027Projection,
   compareWithMyNets,
@@ -62,7 +62,7 @@ import {
   SUBJECT_BOOST_PRESETS,
   simulateSubjectNetBoost,
 } from './analytics.js?v=40';
-import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=70';
+import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=72';
 import { parseExamPdfFile } from './pdf-parser.js?v=40';
 import {
   renderTurkeyCampusMap,
@@ -136,7 +136,7 @@ import {
   renderQuickLookHtml,
   renderCompareDockHtml,
   initScrollEdgeFades,
-} from './apple-signature.js?v=71';
+} from './apple-signature.js?v=72';
 import {
   computeActivityRings,
   createStandbyController,
@@ -147,7 +147,7 @@ import {
   initPullToRefresh,
   bindSwipeActions,
   closeActiveSwipe,
-} from './apple-os-suite.js?v=71';
+} from './apple-os-suite.js?v=72';
 import {
   DEFAULT_WIDGET_PREFS,
   loadWidgetPrefs,
@@ -162,7 +162,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=71';
+} from './apple-redesign.js?v=72';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -365,6 +365,8 @@ const ui = {
   topicSubjectFilter: 'all',
   drawerAiResearch: {}, // { [code]: { loading, rawText, applied } }
   progressionType: 'TYT',
+  progressionMetric: 'total', // 'total' | 'rank' | 'subject'
+  progressionSubject: 'matematik',
   examListFilter: 'ALL',
   examCmpA: null,
   examCmpB: null,
@@ -374,6 +376,8 @@ const ui = {
   profileCompareCache: {},
   profileCompareLoading: false,
   compareMode: 'programs', // 'programs' | 'scenarios'
+  compareSubTab: 'table', // 'table' | 'radar' | 'matrix'
+  abroadTab: 'programs', // 'programs' | 'tools'
   cmpScenarioA: null,
   cmpScenarioB: null,
   jiggleMode: false,
@@ -4223,7 +4227,7 @@ function renderAll() {
   const root = document.getElementById('mainRoot');
   if (!root) return;
 
-  const viewKey = `${ui.region}:${ui.tab}:${ui.tab === 'analysis' ? ui.analysisSubTab : ui.tab === 'compare' ? ui.compareMode : ''}`;
+  const viewKey = `${ui.region}:${ui.tab}:${ui.region === 'ABROAD' ? ui.abroadTab : ui.tab === 'analysis' ? ui.analysisSubTab : ui.tab === 'compare' ? `${ui.compareMode}:${ui.compareSubTab}` : ''}`;
   const viewChanged = lastRenderedViewKey && lastRenderedViewKey !== viewKey;
   lastRenderedViewKey = viewKey;
 
@@ -4256,7 +4260,7 @@ function renderAll() {
   };
 
   if (ui.region === 'ABROAD') {
-    root.innerHTML = renderAbroadView(state.abroadPrograms, ui.abroadFilter, state.abroadTools, state.costSettings?.eurTry || 39);
+    root.innerHTML = renderAbroadView(state.abroadPrograms, ui.abroadFilter, state.abroadTools, state.costSettings?.eurTry || 39, ui.abroadTab);
     bindAbroadEvents();
     finishRender();
     return;
@@ -4987,8 +4991,16 @@ function renderCompareView() {
     },
   ];
 
-  return `${headerHtml}
-  ${selected.length >= 2 ? renderCompareRadarChart(selected) : ''}
+  const cmpSub = ['table', 'radar', 'matrix'].includes(ui.compareSubTab) ? ui.compareSubTab : 'table';
+  const subBarHtml = `<div class="subtab-bar-wrap">
+    <div class="segmented subtab-segmented" role="tablist" aria-label="Karşılaştırma alt sekmeleri">
+      <button type="button" class="seg-btn ${cmpSub === 'table' ? 'active' : ''}" data-cmp-sub="table">Özet Tablo</button>
+      <button type="button" class="seg-btn ${cmpSub === 'radar' ? 'active' : ''}" data-cmp-sub="radar">Radar Grafik</button>
+      <button type="button" class="seg-btn ${cmpSub === 'matrix' ? 'active' : ''}" data-cmp-sub="matrix">Karar Matrisi</button>
+    </div>
+  </div>`;
+
+  const tableHtml = `
   ${selected.length >= 2 ? `<div class="compare-scroll-hint">← Tabloyu yana kaydırarak tüm üniversiteleri incele →</div>` : ''}
   <div class="compare-grid-wrap">
     <table class="compare-table">
@@ -5024,8 +5036,16 @@ function renderCompareView() {
           .join('')}
       </tbody>
     </table>
-  </div>
-  ${renderCompareDecisionMatrix(selected)}`;
+  </div>`;
+
+  const radarHtml =
+    selected.length >= 2
+      ? renderCompareRadarChart(selected)
+      : `<div class="empty-state"><h2>Radar için en az 2 bölüm seç</h2><p>Yukarıdan en az 2 bölüm seçtiğinde 5 eksenli karşılaştırma radarı burada çizilir.</p></div>`;
+
+  const matrixHtml = renderCompareDecisionMatrix(selected);
+
+  return `${headerHtml}${subBarHtml}${cmpSub === 'table' ? tableHtml : cmpSub === 'radar' ? radarHtml : matrixHtml}`;
 }
 
 // ============================================================================
@@ -5655,17 +5675,53 @@ function renderProgressionPanel() {
       ${cmpHtml}
     </div>
 
-    <!-- 3. Net Progression Chart, PRs & Estimated YKS Rank -->
+    <!-- 3. Net Progression Chart (Total Net | Institution Rank | Subject), PRs & Estimated YKS Rank -->
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
         <span>${escapeHtml(ui.progressionType)} Gelişim Grafiği &amp; Rekorlar</span>
-        ${est && scoreTypes.length
-          ? `<div style="display:flex;gap:6px;flex-wrap:wrap;" class="tabular">
-              ${scoreTypes.map((st) => `<span class="pill pill-accent">${st}: <strong>${formatRank(est[st].rank)}</strong></span>`).join('')}
-              ${state.programs.length ? `<span class="pill pill-risk-guvenli">${reachableCount}/${state.programs.length} tercih açık</span>` : ''}
-            </div>`
-          : ''}
+        <div class="segmented" role="tablist" aria-label="Grafik ölçütü">
+          <button type="button" class="seg-btn seg-btn-sm ${ui.progressionMetric === 'total' ? 'active' : ''}" data-prog-metric="total">Toplam Net</button>
+          <button type="button" class="seg-btn seg-btn-sm ${ui.progressionMetric === 'rank' ? 'active' : ''}" data-prog-metric="rank">Kurum Sırası</button>
+          <button type="button" class="seg-btn seg-btn-sm ${ui.progressionMetric === 'subject' ? 'active' : ''}" data-prog-metric="subject">Ders Bazlı</button>
+        </div>
       </div>
+
+      ${ui.progressionMetric === 'subject'
+        ? (() => {
+            const subOpts =
+              ui.progressionType === 'TYT'
+                ? [
+                    { key: 'turkce', label: 'Türkçe' },
+                    { key: 'matematik', label: 'Matematik' },
+                    { key: 'sosyal', label: 'Sosyal' },
+                    { key: 'fen', label: 'Fen' },
+                  ]
+                : [
+                    { key: 'matematik', label: 'AYT Mat' },
+                    { key: 'fizik', label: 'Fizik' },
+                    { key: 'kimya', label: 'Kimya' },
+                    { key: 'biyoloji', label: 'Biyoloji' },
+                    { key: 'edebiyat', label: 'Edebiyat' },
+                    { key: 'tarih1', label: 'Tarih-1' },
+                    { key: 'cografya1', label: 'Coğrafya-1' },
+                  ];
+            const activeSub = subOpts.some((s) => s.key === ui.progressionSubject) ? ui.progressionSubject : subOpts[0].key;
+            return `<div class="prog-subject-pills" role="tablist" aria-label="Ders seçimi">
+              ${subOpts
+                .map(
+                  (s) => `<button type="button" class="analysis-sub-chip ${activeSub === s.key ? 'active' : ''}" data-prog-subject="${s.key}">${s.label}</button>`,
+                )
+                .join('')}
+            </div>`;
+          })()
+        : ''}
+
+      ${est && scoreTypes.length
+        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" class="tabular">
+            ${scoreTypes.map((st) => `<span class="pill pill-accent">Tahmini ${st}: <strong>${formatRank(est[st].rank)}</strong></span>`).join('')}
+            ${state.programs.length ? `<span class="pill pill-risk-guvenli">${reachableCount}/${state.programs.length} tercih açık</span>` : ''}
+          </div>`
+        : ''}
 
       ${hasPrs
         ? `<div class="pr-strip tabular" style="margin-bottom:14px;">
@@ -5689,12 +5745,33 @@ function renderProgressionPanel() {
 
       ${(() => {
         const thresholds = buildProgressionThresholds(state.programs, ui.progressionType);
-        return `${renderExamProgressionChart(allExams, {
+        const subMap = {
+          turkce: 'TYT Türkçe',
+          matematik: ui.progressionType === 'TYT' ? 'TYT Matematik' : 'AYT Matematik',
+          sosyal: 'TYT Sosyal',
+          fen: 'TYT Fen',
+          fizik: 'AYT Fizik',
+          kimya: 'AYT Kimya',
+          biyoloji: 'AYT Biyoloji',
+          edebiyat: 'AYT Edebiyat',
+          tarih1: 'AYT Tarih-1',
+          cografya1: 'AYT Coğrafya-1',
+        };
+        const subKey =
+          ui.progressionType === 'TYT' && !['turkce', 'matematik', 'sosyal', 'fen'].includes(ui.progressionSubject)
+            ? 'matematik'
+            : ui.progressionSubject || 'matematik';
+        const chartHtml = renderExamProgressionChart(allExams, {
           examType: ui.progressionType,
           targetNet,
           targetLabel,
           thresholds,
-        })}${renderThresholdUnlockStripHtml(allExams, thresholds, ui.progressionType)}`;
+          metricMode: ui.progressionMetric || 'total',
+          subjectKey: subKey,
+          subjectLabel: subMap[subKey] || subKey,
+        });
+        const unlockHtml = ui.progressionMetric === 'total' ? renderThresholdUnlockStripHtml(allExams, thresholds, ui.progressionType) : '';
+        return `${chartHtml}${unlockHtml}`;
       })()}
     </div>
 
@@ -6335,16 +6412,27 @@ function renderAnalysisView() {
     </div>`;
 
   return `${headerHtml}<section class="analysis-grid">
+    <!-- Unified Apple Health & Order Audit Card -->
     <div class="panel panel-full">
       <div class="health-panel-head">
         <div>
-          <h3 class="panel-title" style="margin:0;">ÖSYM Tercih Listesi Sağlık Kontrolü</h3>
-          <div style="font-size:13px;color:var(--text-secondary);margin-top:3px;">Sıralama akışı, ölü tercih riski, güvenli bant genişliği ve kontenjan değişimleri otomatik denetlenir.</div>
+          <h3 class="panel-title" style="margin:0;">ÖSYM Liste Sağlığı &amp; Sıra Denetimi</h3>
+          <div style="font-size:13px;color:var(--text-secondary);margin-top:3px;">
+            ${orderAudit.healthy
+              ? 'Ölü tercih ve kritik sıralama boşluğu görünmüyor.'
+              : `${orderAudit.issueCount} sıra bulgusu tespit edildi — aşağıdan tek tıkla düzeltebilirsin.`}
+          </div>
         </div>
-        <div class="health-score-badge tabular" style="background:var(--${scoreTone}-soft);color:var(--${scoreTone});">
-          ${health.score}<span style="font-size:13px;font-weight:500;opacity:0.8;">/ 100</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          ${orderAudit.deadPreferences.length && !ui.readOnlyShare
+            ? `<button class="btn btn-primary btn-sm" id="autoFixOrderBtn" type="button">${SF.sparkles} Sıralamayı Otomatik Düzelt</button>`
+            : ''}
+          <div class="health-score-badge tabular" style="background:var(--${scoreTone}-soft);color:var(--${scoreTone});">
+            ${health.score}<span style="font-size:13px;font-weight:500;opacity:0.8;">/ 100</span>
+          </div>
         </div>
       </div>
+
       <div class="health-alerts">
         ${health.alerts
           .map(
@@ -6355,33 +6443,14 @@ function renderAnalysisView() {
           )
           .join('')}
       </div>
-    </div>
 
-    <!-- Feature #6: Dead Preference & Rank Gap Auditor -->
-    <div class="panel panel-full">
-      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
-        <span>Ölü Tercih & Sıralama Boşluğu (Gap) Denetçisi</span>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          ${orderAudit.healthy
-            ? `<span class="pill pill-risk-guvenli">✓ Ölü Tercih & Kritik Boşluk Yok</span>`
-            : `<span class="pill pill-risk-hayal">${orderAudit.issueCount} bulgu tespit edildi</span>`}
-          ${orderAudit.deadPreferences.length && !ui.readOnlyShare
-            ? `<button class="btn btn-primary btn-sm" id="autoFixOrderBtn" type="button">${SF.sparkles} Sıralamayı Otomatik Düzelt</button>`
-            : ''}
-        </div>
-      </div>
-
-      ${orderAudit.healthy
-        ? `<div style="font-size:13px;color:var(--text-secondary);">Tercih merdivenin ÖSYM yerleştirme kuralına tam uyumlu: ölü tercih, tehlikeli sıralama uçurumu veya emniyet açığı görünmüyor.</div>`
-        : `<div class="audit-issue-list">
+      ${!orderAudit.healthy
+        ? `<div class="audit-issue-list" style="margin-top:12px;">
             ${orderAudit.deadPreferences
               .map(
                 (dp) => `<div class="audit-issue-card dead">
-                  <div style="font-size:13.5px;font-weight:650;color:var(--rose);display:flex;align-items:center;gap:6px;">
+                  <div style="font-size:13px;font-weight:650;color:var(--rose);display:flex;align-items:center;gap:6px;">
                     ${SF.warn} Ölü Tercih: #${dp.blockerOrder} (${escapeHtml(dp.blocker.university)} · ${formatRank(dp.blockerRank)}) üstteyken #${dp.blockedOrder} (${escapeHtml(dp.blocked.university)} · ${formatRank(dp.blockedRank)}) değerlendirilmeyebilir
-                  </div>
-                  <div style="font-size:12.5px;color:var(--text-secondary);">
-                    ÖSYM yukarıdan aşağıya yerleştirir; #${dp.blockerOrder} tercihinin gelmesi durumunda daha yüksek tabanlı #${dp.blockedOrder} hiç denenmez.
                   </div>
                 </div>`,
               )
@@ -6389,11 +6458,8 @@ function renderAnalysisView() {
             ${orderAudit.rankGaps
               .map(
                 (gp, idx) => `<div class="audit-issue-card gap">
-                  <div style="font-size:13.5px;font-weight:650;color:var(--amber);display:flex;align-items:center;gap:6px;">
-                    ${SF.trendDown} Sıralama Uçurumu: #${gp.fromOrder} (${formatRank(gp.lowRank)}) → #${gp.toOrder} (${formatRank(gp.highRank)}) arasında ${gp.ratio}× boşluk var
-                  </div>
-                  <div style="font-size:12.5px;color:var(--text-secondary);">
-                    ${escapeHtml(gp.fromProgram.university)} ile ${escapeHtml(gp.toProgram.university)} arasındaki bandı dengelemek için 12.239 programlık katalogdan öneriler:
+                  <div style="font-size:13px;font-weight:650;color:var(--amber);display:flex;align-items:center;gap:6px;">
+                    ${SF.trendDown} Sıralama Boşluğu: #${gp.fromOrder} (${formatRank(gp.lowRank)}) → #${gp.toOrder} (${formatRank(gp.highRank)}) arası ${gp.ratio}× fark
                   </div>
                   <div class="gap-fillers-row" id="gapFillers_${idx}" data-gap-low="${gp.lowRank}" data-gap-high="${gp.highRank}">
                     ${renderInlineShimmerPills(3)}
@@ -6403,11 +6469,11 @@ function renderAnalysisView() {
               .join('')}
             ${orderAudit.safetyWarning
               ? `<div class="audit-issue-card dead">
-                  <div style="font-size:13.5px;font-weight:650;color:var(--rose);display:flex;align-items:center;gap:6px;">${SF.shield} Güvenlik Ağı Uyarısı</div>
-                  <div style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(orderAudit.safetyWarning.text)}</div>
+                  <div style="font-size:13px;font-weight:650;color:var(--rose);display:flex;align-items:center;gap:6px;">${SF.shield} ${escapeHtml(orderAudit.safetyWarning.text)}</div>
                 </div>`
               : ''}
-          </div>`}
+          </div>`
+        : ''}
     </div>
 
     <div class="panel panel-full">
@@ -6418,33 +6484,39 @@ function renderAnalysisView() {
       ${renderRankSpectrum(state.programs, state.targetRank)}
     </div>
 
-    <div class="panel">
-      <h3 class="panel-title">Risk Dengesi</h3>
-      <div class="dist-bar-list">
-        ${risks
-          .map(
-            (r) => `<div class="dist-row">
-              <div class="dist-row-head"><span>${r.label}</span><span class="tabular" style="color:var(--text-secondary)">${r.count} · %${Math.round((r.count / total) * 100)}</span></div>
-              <div class="bar-track"><div class="bar-fill" style="width:${(r.count / total) * 100}%;background:${r.color};"></div></div>
-            </div>`,
-          )
-          .join('')}
+    <!-- Unified Compact 2x2 Distribution Card -->
+    <div class="panel panel-full">
+      <h3 class="panel-title">Liste Dağılımı (${total} Tercih)</h3>
+      <div class="overview-dist-grid">
+        <div class="overview-dist-box">
+          <h4>Risk Dengesi</h4>
+          <div class="dist-bar-list">
+            ${risks
+              .map(
+                (r) => `<div class="dist-row">
+                  <div class="dist-row-head"><span>${r.label}</span><span class="tabular" style="color:var(--text-secondary)">${r.count} · %${Math.round((r.count / total) * 100)}</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${(r.count / total) * 100}%;background:${r.color};"></div></div>
+                </div>`,
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="overview-dist-box">
+          <h4>Şehir Dağılımı</h4>
+          ${renderDist(cities)}
+        </div>
+
+        <div class="overview-dist-box">
+          <h4>Üniversite Türü</h4>
+          ${renderDist(uniTypes, 'var(--green-bright)')}
+        </div>
+
+        <div class="overview-dist-box">
+          <h4>Eğitim Dili</h4>
+          ${renderDist(languages, 'var(--accent)')}
+        </div>
       </div>
-    </div>
-
-    <div class="panel">
-      <h3 class="panel-title">Şehir Dağılımı</h3>
-      ${renderDist(cities)}
-    </div>
-
-    <div class="panel">
-      <h3 class="panel-title">Üniversite Türü</h3>
-      ${renderDist(uniTypes, 'var(--green-bright)')}
-    </div>
-
-    <div class="panel">
-      <h3 class="panel-title">Eğitim Dili</h3>
-      ${renderDist(languages, 'var(--accent)')}
     </div>
   </section>`;
 }
@@ -8549,6 +8621,12 @@ function bindAbroadEvents() {
     downloadTimelineIcs(state.abroadPrograms);
     showToast('YKS 2027 & Yurt Dışı takvimi (.ics) Apple Takvim için indirildi.', 'success');
   });
+  document.querySelectorAll('[data-abroad-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.abroadTab = btn.dataset.abroadTab || 'programs';
+      renderAll();
+    });
+  });
 
   document.querySelectorAll('[data-abroad-preset]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -9413,6 +9491,13 @@ function bindCompareEvents() {
     });
   });
 
+  document.querySelectorAll('[data-cmp-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.compareSubTab = btn.dataset.cmpSub || 'table';
+      renderAll();
+    });
+  });
+
   document.getElementById('cmpCreateSecondScenarioBtn')?.addEventListener('click', () => {
     createScenario({ duplicateCurrent: true });
   });
@@ -9756,6 +9841,21 @@ function bindAnalysisEvents() {
       ui.progressionType = btn.dataset.progType;
       ui.examCmpA = null;
       ui.examCmpB = null;
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-prog-metric]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.progressionMetric = btn.dataset.progMetric || 'total';
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-prog-subject]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.progressionSubject = btn.dataset.progSubject || 'matematik';
+      playHapticTick('step');
       renderAll();
     });
   });

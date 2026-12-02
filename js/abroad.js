@@ -276,11 +276,18 @@ function renderAbroadToolsSection(abroadTools, eurTry = 38) {
   `;
 }
 
-export function renderAbroadView(abroadPrograms, activeFilter = 'ALL', abroadTools = DEFAULT_ABROAD_TOOLS, eurTry = 38) {
+export function renderAbroadView(
+  abroadPrograms,
+  activeFilter = 'ALL',
+  abroadTools = DEFAULT_ABROAD_TOOLS,
+  eurTry = 38,
+  abroadTab = 'programs',
+) {
   const list = activeFilter === 'ALL' ? abroadPrograms : abroadPrograms.filter((p) => p.country === activeFilter);
   const deCount = abroadPrograms.filter((p) => p.country === 'DE').length;
   const itCount = abroadPrograms.filter((p) => p.country === 'IT').length;
   const appliedCount = abroadPrograms.filter((p) => p.status === 'applied' || p.status === 'accepted').length;
+  const activeTab = abroadTab === 'tools' ? 'tools' : 'programs';
 
   const headerHtml = `<div class="page-header">
     <div>
@@ -292,6 +299,17 @@ export function renderAbroadView(abroadPrograms, activeFilter = 'ALL', abroadToo
       <button class="btn btn-primary" id="openAbroadAddBtn">+ Program Ekle</button>
     </div>
   </div>`;
+
+  const tabBarHtml = `<div class="subtab-bar-wrap">
+    <div class="segmented subtab-segmented" role="tablist" aria-label="Yurt dışı sekmeleri">
+      <button type="button" class="seg-btn ${activeTab === 'programs' ? 'active' : ''}" data-abroad-tab="programs">Programlarım (${abroadPrograms.length})</button>
+      <button type="button" class="seg-btn ${activeTab === 'tools' ? 'active' : ''}" data-abroad-tab="tools">Alman Notu &amp; Bütçe</button>
+    </div>
+  </div>`;
+
+  if (activeTab === 'tools') {
+    return `${headerHtml}${tabBarHtml}${renderAbroadToolsSection(abroadTools, eurTry)}`;
+  }
 
   const kpiHtml = `<section class="kpi-strip">
     <div class="kpi-card">
@@ -316,8 +334,6 @@ export function renderAbroadView(abroadPrograms, activeFilter = 'ALL', abroadToo
     </div>
   </section>`;
 
-  const toolsHtml = renderAbroadToolsSection(abroadTools, eurTry);
-
   const filterBar = `<div class="toolbar">
     <div class="segmented" role="tablist" aria-label="Yurt dışı ülke filtresi">
       <button class="seg-btn seg-btn-sm ${activeFilter === 'ALL' ? 'active' : ''}" data-abroad-filter="ALL">Tümü (${abroadPrograms.length})</button>
@@ -328,7 +344,7 @@ export function renderAbroadView(abroadPrograms, activeFilter = 'ALL', abroadToo
   </div>`;
 
   if (!abroadPrograms.length) {
-    return `${headerHtml}${kpiHtml}${toolsHtml}
+    return `${headerHtml}${tabBarHtml}${kpiHtml}
     <section class="apple-hero" style="padding:40px 28px;">
       <div class="apple-hero-content">
         <h2 style="font-size:26px;">Almanya & İtalya hedeflerini ekle.</h2>
@@ -417,5 +433,5 @@ export function renderAbroadView(abroadPrograms, activeFilter = 'ALL', abroadToo
       .join('')}
   </section>`;
 
-  return `${headerHtml}${kpiHtml}${toolsHtml}${filterBar}${cardsHtml}`;
+  return `${headerHtml}${tabBarHtml}${kpiHtml}${filterBar}${cardsHtml}`;
 }

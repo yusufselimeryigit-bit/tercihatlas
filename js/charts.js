@@ -232,43 +232,90 @@ export function renderRankSpectrum(programs, targetRank) {
  * Apple Health / Stocks style Exam Progression Chart for uploaded TYT / AYT PDFs.
  * Optionally overlays a horizontal dashed goal line for the #1 preference's average net!
  */
-export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet = null, targetLabel = '', thresholds = [] } = {}) {
-  const list = [...(exams || [])]
-    .filter((e) => e.examType === examType && Number.isFinite(Number(e.total)))
+export function renderExamProgressionChart(
+  exams,
+  {
+    examType = 'TYT',
+    targetNet = null,
+    targetLabel = '',
+    thresholds = [],
+    metricMode = 'total',
+    subjectKey = 'matematik',
+    subjectLabel = '',
+  } = {},
+) {
+  const rawChrono = [...(exams || [])]
+    .filter((e) => e.examType === examType)
     .reverse(); // chronological oldest -> newest
 
+  const extractValue = (e) => {
+    if (metricMode === 'rank') {
+      const r = Number(e.institutionRank);
+      return Number.isFinite(r) && r > 0 ? r : null;
+    }
+    if (metricMode === 'subject') {
+      const src = examType === 'TYT' ? e.tyt : e.ayt;
+      const v = src?.[subjectKey];
+      return v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null;
+    }
+    const t = Number(e.total);
+    return Number.isFinite(t) ? t : null;
+  };
+
+  const list = rawChrono
+    .map((e) => ({ e, val: extractValue(e) }))
+    .filter((row) => row.val !== null);
+
   if (!list.length) {
+    if (metricMode === 'rank') {
+      return `<div class="chart-empty">Kurum sıralaması içeren ${examType} denemesi henüz yok. Kurum sıralı PDF yüklediğinde veya denemeyi düzenleyip kurum sırası eklediğinde grafik burada otomatik oluşur.</div>`;
+    }
+    if (metricMode === 'subject') {
+      return `<div class="chart-empty"><strong>${subjectLabel || subjectKey}</strong> dersi için kayıtlı ${examType} denemesi bulunmuyor. Kurum PDF'i yüklediğinde ders netleri otomatik çıkar.</div>`;
+    }
     return `<div class="chart-empty">Henüz ${examType} denemesi eklemedin. Yukarıdaki <strong>Kurum Deneme PDF Yükle</strong> kartından PDF yükledikçe gelişim grafiğin burada otomatik çizilir.</div>`;
   }
 
+  const isRankMode = metricMode === 'rank';
+  const showThresholds = metricMode === 'total';
   const width = 640;
   const height = 248;
   const padL = 34;
-  const padR = 76; // Dedicated right gutter for threshold value badges (zero overlap with exam nets)
+  const padR = showThresholds ? 76 : 34;
   const padT = 34;
   const padB = 40;
   const plotRight = width - padR;
   const innerW = plotRight - padL;
   const innerH = height - padT - padB;
 
-  const activeThresholds = Array.isArray(thresholds) && thresholds.length
-    ? thresholds.filter((t) => Number.isFinite(Number(t?.value)))
-    : targetNet !== null && Number.isFinite(Number(targetNet))
-      ? [{ label: targetLabel || '1. Tercih', value: Number(targetNet), color: 'var(--amber-bright)' }]
-      : [];
+  const activeThresholds = showThresholds
+    ? Array.isArray(thresholds) && thresholds.length
+      ? thresholds.filter((t) => Number.isFinite(Number(t?.value)))
+      : targetNet !== null && Number.isFinite(Number(targetNet))
+        ? [{ label: targetLabel || '1. Tercih', value: Number(targetNet), color: 'var(--amber-bright)' }]
+        : []
+    : [];
 
-  const vals = list.map((e) => Number(e.total));
+  const vals = list.map((row) => row.val);
   activeThresholds.forEach((t) => vals.push(Number(t.value)));
-  const minV = Math.max(0, Math.floor(Math.min(...vals) - 6));
-  const maxV = Math.ceil(Math.max(...vals) + 7);
+  const rawMin = Math.min(...vals);
+  const rawMax = Math.max(...vals);
+  const padVal = isRankMode ? Math.max(2, Math.round((rawMax - rawMin) * 0.16) || 4) : metricMode === 'subject' ? 3 : 6;
+  const minV = isRankMode ? Math.max(1, Math.floor(rawMin - padVal)) : Math.max(0, Math.floor(rawMin - padVal));
+  const maxV = Math.ceil(rawMax + padVal + (isRankMode ? 0 : 1));
   const span = maxV - minV || 1;
 
-  const yFor = (v) => padT + (1 - (v - minV) / span) * innerH;
+  // For Kurum Sırası: smaller rank (#1) sits at the TOP so improvement trends UPWARD!
+  const yFor = (v) =>
+    isRankMode
+      ? padT + ((v - minV) / span) * innerH
+      : padT + (1 - (v - minV) / span) * innerH;
 
-  const coords = list.map((e, i) => ({
+  const coords = list.map((row, i) => ({
     x: list.length === 1 ? padL + innerW / 2 : padL + 14 + (i / (list.length - 1)) * (innerW - 28),
-    y: yFor(Number(e.total)),
-    e,
+    y: yFor(row.val),
+    val: row.val,
+    e: row.e,
   }));
 
   const linePath = buildSmoothPath(coords);
@@ -277,8 +324,8 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
       ? `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${height - padB} L${coords[0].x.toFixed(1)},${height - padB} Z`
       : '';
 
-  const color = examType === 'TYT' ? 'var(--accent)' : 'var(--green-bright)';
-  const gradId = `ep-${examType}-${Math.random().toString(36).slice(2, 7)}`;
+  const color = isRankMode ? '#5856D6' : examType === 'TYT' ? 'var(--accent)' : 'var(--green-bright)';
+  const gradId = `ep-${examType}-${metricMode}-${Math.random().toString(36).slice(2, 7)}`;
 
   const gridLines = [0, 0.5, 1]
     .map((f) => {
@@ -293,8 +340,6 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
-  // Sort thresholds top-to-bottom by Y and separate their right-margin pill badges (>= 19px apart)
-  // Full university names live cleanly in the color-matched chip strip below the chart (zero overlap!)
   const sortedTh = activeThresholds
     .map((th, idx) => ({ ...th, origIdx: idx, ty: yFor(Number(th.value)) }))
     .sort((a, b) => a.ty - b.ty);
@@ -307,7 +352,6 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
     }
     badgeYs.push(by);
   }
-  // Backward pass if pushed past bottom
   for (let i = badgeYs.length - 2; i >= 0; i--) {
     if (badgeYs[i + 1] - badgeYs[i] < 19) {
       badgeYs[i] = Math.max(padT + 2, badgeYs[i + 1] - 19);
@@ -347,12 +391,20 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
   const nodes = coords
     .map((c, idx) => {
       const isLast = idx === coords.length - 1;
-      const valTxt = Number(c.e.total).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+      const valTxt = isRankMode
+        ? `#${Math.round(c.val)}`
+        : Number(c.val).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
       const shortLbl = (c.e.examDate || c.e.examName || `#${idx + 1}`).slice(0, 12);
       const tipTitle = `${c.e.examName || examType}${c.e.examDate ? ` (${c.e.examDate})` : ''}`;
-      const tipMain = `${examType} Toplam: ${valTxt} net`;
+      const tipMain = isRankMode
+        ? `Kurum Sırası: #${Math.round(c.val)}${c.e.totalParticipants ? ` / ${c.e.totalParticipants}` : ''}`
+        : metricMode === 'subject'
+          ? `${subjectLabel || subjectKey}: ${valTxt} net`
+          : `${examType} Toplam: ${valTxt} net`;
       const parts = [];
-      if (examType === 'TYT' && c.e.tyt) {
+      if (isRankMode && Number.isFinite(Number(c.e.total))) {
+        parts.push(`Toplam ${Number(c.e.total).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} net`);
+      } else if (examType === 'TYT' && c.e.tyt) {
         if (c.e.tyt.turkce != null) parts.push(`Tr ${c.e.tyt.turkce}`);
         if (c.e.tyt.matematik != null) parts.push(`Mat ${c.e.tyt.matematik}`);
         if (c.e.tyt.fen != null) parts.push(`Fen ${c.e.tyt.fen}`);
@@ -363,7 +415,7 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
         if (c.e.ayt.kimya != null) parts.push(`Kim ${c.e.ayt.kimya}`);
         if (c.e.ayt.biyoloji != null) parts.push(`Biy ${c.e.ayt.biyoloji}`);
       }
-      if (c.e.institutionRank) parts.push(`Kurum #${c.e.institutionRank}`);
+      if (!isRankMode && c.e.institutionRank) parts.push(`Kurum #${c.e.institutionRank}`);
       const tipSub = parts.join(' · ');
 
       const showXLabel = coords.length <= 6 || idx === 0 || idx === coords.length - 1 || idx % 2 === 0;

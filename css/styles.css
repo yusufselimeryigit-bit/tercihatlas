@@ -18912,3 +18912,194 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* ==========================================================================
+   v72 — Tabbed Compare/Abroad Bars, Subject Chart Pills, Unified Overview Grid
+   & Minimal Apple Intelligence Gemini AI Studio Polish
+   ========================================================================== */
+.subtab-bar-wrap {
+  margin-bottom: 16px;
+}
+
+.subtab-segmented {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+}
+
+.subtab-segmented .seg-btn {
+  flex: 1;
+  justify-content: center;
+  height: 34px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.prog-subject-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.overview-dist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.overview-dist-box {
+  background: var(--bg-grouped);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.overview-dist-box h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 680;
+  color: var(--text-secondary);
+  letter-spacing: -0.01em;
+}
+
+/* Minimal Apple Intelligence Gemini AI Drawer Polish */
+.gemini-drawer {
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: saturate(200%) blur(32px) !important;
+  -webkit-backdrop-filter: saturate(200%) blur(32px) !important;
+  border: none !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.06) !important;
+}
+
+.ai-studio-layout {
+  grid-template-columns: 216px minmax(0, 1fr);
+}
+
+.ai-studio-sidebar {
+  background: rgba(242, 242, 247, 0.68) !important;
+  padding: 16px 12px 14px;
+  gap: 12px;
+}
+
+.ai-channel-btn {
+  border-radius: 12px !important;
+  padding: 9px 11px;
+  font-weight: 560;
+  color: var(--text-secondary);
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.ai-channel-btn:hover {
+  background: rgba(118, 118, 128, 0.1);
+  color: var(--text);
+}
+
+.ai-channel-btn.active {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  font-weight: 660;
+}
+
+.ai-channel-btn.active .ai-channel-count {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.ai-sheet-header {
+  padding: 15px 20px 13px;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+.ai-main-head-title strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.ai-main-head-title span {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.ai-welcome {
+  padding: 34px 20px 24px;
+  gap: 10px;
+}
+
+.ai-welcome h4 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: -0.025em;
+}
+
+.ai-prompt-chip {
+  background: var(--bg-grouped);
+  border: none;
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text);
+  transition: background 150ms ease, transform 150ms var(--spring);
+}
+
+.ai-prompt-chip:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.ai-sidebar-models {
+  background: var(--fill-quaternary);
+  border-radius: 999px;
+  padding: 3px;
+  border: none;
+}
+
+.ai-model-pill {
+  border-radius: 999px;
+  border: none;
+}
+
+.ai-model-pill.active {
+  background: #FFFFFF;
+  color: var(--accent);
+  box-shadow: var(--shadow-thumb);
+}
+
+@media (max-width: 760px) {
+  .subtab-segmented {
+    max-width: 100%;
+  }
+
+  .subtab-segmented .seg-btn {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+
+  .prog-subject-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .prog-subject-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .overview-dist-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .ai-channel-btn {
+    border-radius: 999px !important;
+  }
+}
