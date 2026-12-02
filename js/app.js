@@ -4248,8 +4248,198 @@ function attachSheetSwipe(sheetEl, { handleSelectors = [], scrollSelector = '', 
   sheetEl.addEventListener('touchcancel', finishDrag, { passive: true });
 }
 
+function initDrawerHorizontalSwipe(drawerEl) {
+  if (!drawerEl || drawerEl.dataset.hSwipeBound === '1') return;
+  drawerEl.dataset.hSwipeBound = '1';
+
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+  let currentDx = 0;
+  let armed = false;
+  let dragging = false;
+  let thresholdCrossed = false;
+  let activePool = [];
+  let activeIdx = -1;
+  let snapTimer = null;
+
+  const ensureHintPill = () => {
+    let pill = drawerEl.querySelector(':scope > .drawer-swipe-hint');
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.className = 'drawer-swipe-hint';
+      pill.setAttribute('aria-hidden', 'true');
+      drawerEl.appendChild(pill);
+    }
+    return pill;
+  };
+
+  const hideHintPill = () => {
+    const pill = drawerEl.querySelector(':scope > .drawer-swipe-hint');
+    if (pill) pill.classList.remove('visible', 'is-ready', 'from-left', 'from-right');
+  };
+
+  const getPoolAndIdx = () => {
+    const list = getFilteredPrograms();
+    const pool = list.length ? list : state.programs;
+    const idx = pool.findIndex((item) => item.code === ui.drawerCode);
+    return { pool, idx };
+  };
+
+  const shortUniLabel = (prog) => {
+    if (!prog) return '';
+    const uni = (prog.university || '').replace(/\s+Üniversitesi$/i, '').trim();
+    const dept = (prog.department || '').trim();
+    const label = uni || dept;
+    return label.length > 20 ? `${label.slice(0, 19).trim()}…` : label;
+  };
+
+  drawerEl.addEventListener(
+    'touchstart',
+    (e) => {
+      if (window.innerWidth > 760 || e.touches.length !== 1) return;
+      if (!drawerEl.classList.contains('open') || !ui.drawerCode) return;
+      const target = e.target;
+      if (
+        target.closest(
+          '.segmented, input, textarea, select, .mini-table-wrap, .table-wrap, table, .interactive-chart-wrap, svg.chart-svg, .drawer-header-actions, [data-stop-swipe]',
+        )
+      ) {
+        return;
+      }
+
+      const touch = e.touches[0];
+      // Preserve iOS Safari native edge-back / edge-forward swipe gestures
+      if (touch.clientX < 22 || touch.clientX > window.innerWidth - 22) return;
+
+      const { pool, idx } = getPoolAndIdx();
+      if (pool.length < 2 || idx === -1) return;
+
+      activePool = pool;
+      activeIdx = idx;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      startTime = performance.now();
+      currentDx = 0;
+      armed = true;
+      dragging = false;
+      thresholdCrossed = false;
+    },
+    { passive: true },
+  );
+
+  drawerEl.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!armed || e.touches.length !== 1) return;
+      if (drawerEl.classList.contains('is-sheet-dragging')) {
+        armed = false;
+        return;
+      }
+
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (!dragging) {
+        // Yield immediately if user is scrolling vertically or pulling down to dismiss
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+          armed = false;
+          return;
+        }
+        if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+        dragging = true;
+        if (snapTimer) {
+          clearTimeout(snapTimer);
+          snapTimer = null;
+        }
+        const contentEl = document.getElementById('drawerContent');
+        if (contentEl) {
+          contentEl.style.transition = 'none';
+          contentEl.style.willChange = 'transform, opacity';
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      currentDx = dx;
+
+      const contentEl = document.getElementById('drawerContent');
+      const shift = Math.max(-108, Math.min(108, dx * 0.42));
+      const fade = 1 - Math.min(0.24, Math.abs(shift) / 380);
+      if (contentEl) {
+        contentEl.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
+        contentEl.style.opacity = fade.toFixed(3);
+      }
+
+      // Show frosted iOS neighbor preview pill on the incoming edge
+      const pill = ensureHintPill();
+      const absDx = Math.abs(dx);
+      const isReady = absDx >= 64;
+      if (isReady && !thresholdCrossed) {
+        thresholdCrossed = true;
+        playHapticTick('step');
+      } else if (!isReady && thresholdCrossed) {
+        thresholdCrossed = false;
+      }
+
+      if (absDx > 24 && activePool.length >= 2 && activeIdx !== -1) {
+        const delta = dx < 0 ? 1 : -1;
+        const targetIdx = (activeIdx + delta + activePool.length) % activePool.length;
+        const neighbor = activePool[targetIdx];
+        const posLabel = `${targetIdx + 1}/${activePool.length}`;
+        const nameLabel = shortUniLabel(neighbor);
+        pill.textContent = delta > 0 ? `${nameLabel} · ${posLabel} ›` : `‹ ${posLabel} · ${nameLabel}`;
+        pill.classList.toggle('from-right', delta > 0);
+        pill.classList.toggle('from-left', delta < 0);
+        pill.classList.toggle('is-ready', isReady);
+        pill.classList.add('visible');
+      } else {
+        hideHintPill();
+      }
+    },
+    { passive: false },
+  );
+
+  const finishHorizontalDrag = (cancelled = false) => {
+    armed = false;
+    if (!dragging) return;
+    dragging = false;
+    hideHintPill();
+
+    const contentEl = document.getElementById('drawerContent');
+    const elapsed = Math.max(16, performance.now() - startTime);
+    const velocity = Math.abs(currentDx) / elapsed; // px/ms
+    const shouldStep = !cancelled && (Math.abs(currentDx) >= 64 || (Math.abs(currentDx) >= 34 && velocity > 0.42));
+
+    if (shouldStep) {
+      const delta = currentDx < 0 ? 1 : -1;
+      if (contentEl) {
+        contentEl.style.transition = '';
+        contentEl.style.transform = '';
+        contentEl.style.opacity = '';
+        contentEl.style.willChange = '';
+      }
+      playHapticTick('commit');
+      stepDrawerProgram(delta);
+    } else if (contentEl) {
+      contentEl.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease';
+      contentEl.style.transform = 'translate3d(0, 0, 0)';
+      contentEl.style.opacity = '1';
+      snapTimer = setTimeout(() => {
+        contentEl.style.transition = '';
+        contentEl.style.transform = '';
+        contentEl.style.opacity = '';
+        contentEl.style.willChange = '';
+        snapTimer = null;
+      }, 270);
+    }
+  };
+
+  drawerEl.addEventListener('touchend', () => finishHorizontalDrag(false), { passive: true });
+  drawerEl.addEventListener('touchcancel', () => finishHorizontalDrag(true), { passive: true });
+}
+
 function initSheetSwipeDismiss() {
-  // 1. Detail Drawer (full-screen on mobile; swipe down from header or top of body to close)
+  // 1. Detail Drawer (full-screen on mobile; swipe down to close + swipe left/right between programs)
   const drawer = document.getElementById('detailDrawer');
   if (drawer) {
     attachSheetSwipe(drawer, {
@@ -4258,6 +4448,7 @@ function initSheetSwipeDismiss() {
       onClose: closeDrawer,
       withDepth: true,
     });
+    initDrawerHorizontalSwipe(drawer);
   }
 
   // 2. Gemini AI Sheet (swipe down from top handle, header, sidebar, or top of chat)
@@ -6712,10 +6903,10 @@ function stepDrawerProgram(delta) {
   if (!next) return;
   ui.drawerCode = next.code;
   ui.drawerNetYear = next.nets?.[0]?.year || null;
-  renderDrawer({ animateSwap: true });
+  renderDrawer({ animateSwap: true, slideDir: delta > 0 ? 'next' : 'prev' });
 }
 
-function renderDrawer({ animateSwap = false, animateTab = false } = {}) {
+function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null } = {}) {
   const container = document.getElementById('drawerContent');
   const p = state.programs.find((item) => item.code === ui.drawerCode);
   if (!container || !p) return;
@@ -7230,8 +7421,16 @@ function renderDrawer({ animateSwap = false, animateTab = false } = {}) {
   `;
 
   if (animateSwap) {
+    const swapClass =
+      slideDir === 'next'
+        ? 'drawer-slide-from-right'
+        : slideDir === 'prev'
+          ? 'drawer-slide-from-left'
+          : 'drawer-swap-in';
     const bodyEl = container.querySelector('.drawer-body');
-    bodyEl?.classList.add('drawer-swap-in');
+    const identityEl = container.querySelector('.drawer-identity-row');
+    bodyEl?.classList.add(swapClass);
+    if (slideDir) identityEl?.classList.add(swapClass);
   }
   bindDrawerEvents(p);
   bindInteractiveCharts(container);
