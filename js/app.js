@@ -6394,9 +6394,9 @@ function renderDrawer({ animateSwap = false, animateTab = false } = {}) {
 
       <div class="drawer-tabs-wrap">
         <div class="segmented drawer-tab-segmented" role="tablist" aria-label="Bölüm detay sekmeleri">
-          <button type="button" class="seg-btn ${drawerTab === 'overview' ? 'active' : ''}" data-drawer-tab="overview">Veriler &amp; Netler</button>
-          <button type="button" class="seg-btn ${drawerTab === 'notes' ? 'active' : ''}" data-drawer-tab="notes">Değerlendirme &amp; Notlar</button>
-          <button type="button" class="seg-btn ${drawerTab === 'research' ? 'active' : ''}" data-drawer-tab="research">Araştırma &amp; Benzerler</button>
+          <button type="button" class="seg-btn ${drawerTab === 'overview' ? 'active' : ''}" data-drawer-tab="overview"><span class="tab-lbl-full">Veriler &amp; Netler</span><span class="tab-lbl-short">Veriler</span></button>
+          <button type="button" class="seg-btn ${drawerTab === 'notes' ? 'active' : ''}" data-drawer-tab="notes"><span class="tab-lbl-full">Değerlendirme &amp; Notlar</span><span class="tab-lbl-short">Notlar</span></button>
+          <button type="button" class="seg-btn ${drawerTab === 'research' ? 'active' : ''}" data-drawer-tab="research"><span class="tab-lbl-full">Araştırma &amp; Benzerler</span><span class="tab-lbl-short">Benzerler</span></button>
         </div>
       </div>
 

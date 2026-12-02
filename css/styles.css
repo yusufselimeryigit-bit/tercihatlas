@@ -17754,16 +17754,13 @@ body {
     margin-bottom: 24px;
   }
 
-  .apple-hero-search-form {
+  .hero-spotlight {
     max-width: 580px;
-  }
-
-  .apple-hero-search-pill {
-    height: 50px;
+    min-height: 50px;
     padding: 5px 6px 5px 18px;
   }
 
-  .apple-hero-search-pill input {
+  .hero-spotlight input {
     font-size: 15px;
   }
 
@@ -17870,5 +17867,725 @@ body {
   .topbar-inner,
   .main {
     max-width: 1480px;
+  }
+}
+
+
+/* ==========================================================================
+   v69 — Authoritative Mobile & iPhone Responsive Overhaul (<= 760px / <= 400px)
+   Placed at end of cascade so NO desktop rule can clobber mobile geometry.
+   ========================================================================== */
+.tab-lbl-short {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* 1. Viewport Lock & Safe-Area Canvas */
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100vw;
+  }
+
+  .main {
+    max-width: 100%;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(98px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 2. Home Hero Widget & Search Bar */
+  .apple-hero,
+  .apple-hero.apple-hero-home {
+    padding: 24px 16px 20px !important;
+    margin-bottom: 12px;
+    border-radius: 22px !important;
+  }
+
+  .apple-hero.apple-hero-home .apple-hero-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+  }
+
+  .apple-hero-logo-btn {
+    margin-bottom: 10px;
+  }
+
+  .apple-hero.apple-hero-home h2 {
+    font-size: 21px;
+    line-height: 1.18;
+    margin-bottom: 6px;
+    padding: 0 18px;
+  }
+
+  .apple-hero.apple-hero-home p {
+    font-size: 13px;
+    line-height: 1.45;
+    margin-bottom: 16px;
+  }
+
+  .hero-corner-menu {
+    top: 12px;
+    right: 12px;
+  }
+
+  .hero-spotlight {
+    width: 100%;
+    max-width: 100%;
+    padding: 4px 4px 4px 12px;
+    gap: 6px;
+    min-height: 44px;
+  }
+
+  .hero-spotlight input {
+    font-size: 16px;
+    min-width: 0;
+  }
+
+  .hero-spotlight .btn {
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 13px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  /* 3. Home Toolbar — Clean 3-Row Stack with ZERO Horizontal Overflow */
+  .toolbar {
+    display: flex;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    padding: 10px !important;
+    border-radius: 18px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .toolbar-left {
+    display: flex;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    min-width: 0 !important;
+    gap: 8px;
+  }
+
+  .toolbar .search-box {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 38px;
+  }
+
+  .toolbar .search-box .input {
+    font-size: 16px;
+  }
+
+  .toolbar-filter-cluster {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-filter-cluster > .segmented {
+    flex: 1 1 230px;
+    display: flex;
+    min-width: 0;
+  }
+
+  .toolbar-filter-cluster > .segmented .seg-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .toolbar-filter-cluster .filter-popover-wrap {
+    flex-shrink: 0;
+  }
+
+  .toolbar-right {
+    display: flex;
+    flex-wrap: wrap !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    width: 100%;
+    gap: 7px !important;
+  }
+
+  .toolbar-right #toggleJiggleModeBtn,
+  .toolbar-right #toggleSelectModeBtn {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .toolbar-right .toolbar-select {
+    flex: 1 1 120px;
+    min-width: 112px;
+    max-width: 100%;
+    height: 32px;
+    font-size: 12.5px;
+  }
+
+  .toolbar-right .segmented {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .toolbar-right .segmented .seg-btn {
+    padding: 0 10px;
+    font-size: 12px;
+    height: 28px;
+  }
+
+  /* 4. Program Cards & List View — Crisp Mobile Proportions */
+  .cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 11px !important;
+  }
+
+  .prog-card {
+    padding: 15px 14px 13px !important;
+    border-radius: 20px !important;
+    gap: 10px;
+  }
+
+  .prog-card .card-top {
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .prog-card .card-left-head {
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .prog-card .uni-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    flex-shrink: 0;
+  }
+
+  .prog-card .card-dept {
+    font-size: 15.5px !important;
+    line-height: 1.24 !important;
+    -webkit-line-clamp: 2;
+  }
+
+  .prog-card .card-uni {
+    font-size: 12.5px !important;
+    line-height: 1.28;
+  }
+
+  .prog-card .card-meta-line {
+    font-size: 11.5px !important;
+    line-height: 1.3;
+  }
+
+  .prog-card .card-top-right {
+    flex-shrink: 0;
+    align-items: flex-end;
+    gap: 5px;
+  }
+
+  .prog-card .card-metrics {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    padding: 10px 0 8px !important;
+    margin-top: 6px !important;
+  }
+
+  .prog-card .metric-group {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100%;
+  }
+
+  .prog-card .metric-item {
+    min-width: 0;
+  }
+
+  .prog-card .metric-label {
+    font-size: 9.5px !important;
+    letter-spacing: 0.015em !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .prog-card .metric-val {
+    font-size: 16px !important;
+    line-height: 1.18;
+  }
+
+  .prog-card .metric-val-sub {
+    font-size: 12px !important;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+
+  .prog-card .spark-col {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100%;
+    gap: 8px;
+    padding-top: 2px;
+  }
+
+  .prog-card .card-footer {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    padding-top: 9px !important;
+    margin-top: 4px !important;
+  }
+
+  .prog-card .card-footer-left {
+    gap: 6px !important;
+    font-size: 11.5px !important;
+    flex-wrap: wrap;
+  }
+
+  .prog-card .card-footer-actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 0.5px solid var(--separator-subtle);
+    opacity: 1 !important;
+  }
+
+  /* 5. Detail Sheet (#detailDrawer) — Clean Mobile Header, Short Tabs & Balanced Widgets */
+  .drawer {
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 92dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    transform: translateY(100%) !important;
+  }
+
+  .drawer.open {
+    transform: translateY(0) !important;
+  }
+
+  .drawer-header.drawer-header-clean {
+    padding: 8px 14px 12px !important;
+    gap: 10px !important;
+  }
+
+  .drawer-topbar {
+    gap: 6px !important;
+    align-items: center;
+  }
+
+  .drawer-topbar-left {
+    gap: 5px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .drawer-header-clean .drawer-header-actions {
+    gap: 5px !important;
+    margin-left: auto;
+    flex-wrap: nowrap;
+  }
+
+  #drawerSplitViewBtn {
+    display: none !important;
+  }
+
+  .drawer-header-clean .drawer-header-actions .btn-sm {
+    height: 29px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .drawer-header-clean .drawer-header-actions .btn-icon {
+    width: 29px;
+    padding: 0;
+  }
+
+  .drawer-close-circle {
+    width: 29px;
+    height: 29px;
+    flex-shrink: 0;
+  }
+
+  .drawer-identity-row {
+    gap: 11px !important;
+    align-items: flex-start !important;
+  }
+
+  .drawer-identity-row .drawer-avatar-wrap .uni-avatar {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 12px !important;
+  }
+
+  .drawer-identity-text .drawer-title-text {
+    font-size: 17.5px !important;
+    line-height: 1.2;
+  }
+
+  .drawer-identity-text .drawer-subtitle-text {
+    font-size: 12.5px !important;
+  }
+
+  .drawer-meta-pills {
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .drawer-meta-chip {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .tab-lbl-full {
+    display: none;
+  }
+
+  .tab-lbl-short {
+    display: inline;
+  }
+
+  .drawer-tab-segmented .seg-btn {
+    height: 32px !important;
+    font-size: 12.5px !important;
+    padding: 0 6px !important;
+    white-space: nowrap;
+  }
+
+  .drawer-body.drawer-body-clean {
+    padding: 14px 12px calc(34px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .drawer-flow {
+    gap: 14px;
+  }
+
+  .detail-hero-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .detail-metric-tile {
+    padding: 11px 12px !important;
+    border-radius: 16px;
+  }
+
+  .detail-metric-tile strong {
+    font-size: 16.5px !important;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+
+  .nets-grid,
+  .pros-cons-grid,
+  .drawer-pair-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .staff-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+
+  .drawer-ai-research-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .drawer-ai-research-head .ai-ink-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .proj-banner,
+  .net-gap-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  /* 6. Gemini AI Drawer — True Full-Width Mobile Bottom Sheet */
+  .gemini-overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .gemini-drawer {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 93dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    border: none !important;
+    transform: translateY(36px);
+  }
+
+  .gemini-overlay.open .gemini-drawer {
+    transform: translateY(0) !important;
+  }
+
+  .ai-studio-layout {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+  }
+
+  .ai-studio-sidebar {
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 8px 10px !important;
+    border-right: none !important;
+    border-bottom: 0.5px solid var(--separator) !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    gap: 6px !important;
+  }
+
+  .ai-studio-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ai-channel-btn {
+    width: auto !important;
+    padding: 6px 11px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0;
+  }
+
+  .ai-magic-dock {
+    width: 100% !important;
+    padding: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .ai-magic-input {
+    font-size: 16px !important;
+  }
+
+  /* 7. Compare, Analysis & Abroad Tabs — Zero Overflow & Balanced Cards */
+  .page-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .page-title {
+    font-size: 26px !important;
+  }
+
+  .panel {
+    padding: 15px 14px !important;
+    border-radius: 18px !important;
+  }
+
+  .panel-title {
+    font-size: 15px !important;
+    gap: 6px;
+  }
+
+  .analysis-grid,
+  .abroad-tools-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .analysis-nav-stack {
+    align-items: stretch !important;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .analysis-nav-stack > .segmented {
+    width: 100%;
+    display: flex;
+  }
+
+  .analysis-nav-stack > .segmented .seg-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0 6px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .analysis-sub-pills {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 1px 4px;
+    width: 100%;
+  }
+
+  .analysis-sub-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .analysis-sub-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 10px 10px !important;
+    font-size: 12px;
+  }
+
+  .compare-table .compare-row-label {
+    width: 96px !important;
+    min-width: 96px !important;
+    font-size: 11px !important;
+    padding: 10px 8px !important;
+  }
+
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .kpi-card {
+    padding: 13px 12px !important;
+    border-radius: 18px !important;
+  }
+
+  .kpi-value {
+    font-size: 21px !important;
+  }
+
+  .abroad-exam-row {
+    grid-template-columns: 1fr !important;
+  }
+
+  .abroad-sample-tiles,
+  .sample-tiles {
+    grid-template-columns: 1fr !important;
+  }
+
+  .abroad-tools-grid .input {
+    font-size: 16px;
+  }
+
+  .empty-state {
+    padding: 32px 18px !important;
+    border-radius: 20px !important;
+  }
+
+  /* 8. Popovers, Action Sheets, Modals & Toasts */
+  .actions-dropdown {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    top: auto !important;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-height: 62dvh !important;
+    overflow-y: auto !important;
+    border-radius: 22px !important;
+    transform-origin: bottom center !important;
+    z-index: 95 !important;
+  }
+
+  .appearance-popover {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+    width: auto !important;
+    max-width: 360px !important;
+    margin: 0 auto !important;
+    max-height: 80dvh !important;
+    overflow-y: auto !important;
+    transform-origin: top center !important;
+  }
+
+  .filter-popover {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    top: auto !important;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-height: 68dvh !important;
+    overflow-y: auto !important;
+    border-radius: 22px !important;
+    transform-origin: bottom center !important;
+  }
+
+  .toast-container {
+    top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+    bottom: auto !important;
+    left: 12px !important;
+    right: 12px !important;
+    transform: none !important;
+    max-width: none !important;
+  }
+
+  .profile-gate-overlay {
+    align-items: flex-start !important;
+    overflow-y: auto !important;
+    padding: max(20px, env(safe-area-inset-top, 20px)) 14px 28px !important;
+  }
+
+  .profile-gate-card {
+    margin: auto 0;
+    width: 100%;
+    padding: 22px 16px 18px !important;
+    border-radius: 22px !important;
+  }
+
+  .modal {
+    width: calc(100vw - 20px) !important;
+    max-height: 88dvh !important;
+    border-radius: 22px !important;
+  }
+}
+
+/* Extra-Narrow Phones (iPhone SE / mini <= 400px) */
+@media (max-width: 400px) {
+  .prog-card .metric-val {
+    font-size: 14.5px !important;
+  }
+
+  .prog-card .metric-val-sub {
+    font-size: 11px !important;
+  }
+
+  .bavarian-result-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .drawer-header-clean .drawer-header-actions .btn-sm {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .drawer-tab-segmented .seg-btn {
+    font-size: 11.5px !important;
   }
 }
