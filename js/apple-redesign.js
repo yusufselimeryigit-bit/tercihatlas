@@ -21,7 +21,7 @@ import {
   getAytFieldsForScoreType,
 } from './utils.js?v=40';
 import { getLogoUrl } from './api.js?v=40';
-import { renderDetailTrendChart, renderSparkline } from './charts.js?v=40';
+import { renderDetailTrendChart, renderSparkline } from './charts.js?v=71';
 
 function fmtSigned(val) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';

@@ -238,16 +238,17 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
     .reverse(); // chronological oldest -> newest
 
   if (!list.length) {
-    return `<div class="chart-empty">Henüz ${examType} deneme PDF'i yüklemedin. Sağ üstteki <strong>Netlerim</strong> penceresinden dershane PDF'lerini yükledikçe gelişim grafiğin burada otomatik çizilir.</div>`;
+    return `<div class="chart-empty">Henüz ${examType} denemesi eklemedin. Yukarıdaki <strong>Kurum Deneme PDF Yükle</strong> kartından PDF yükledikçe gelişim grafiğin burada otomatik çizilir.</div>`;
   }
 
-  const width = 620;
-  const height = 236;
-  const padL = 44;
-  const padR = 44;
-  const padT = 36;
-  const padB = 42;
-  const innerW = width - padL - padR;
+  const width = 640;
+  const height = 248;
+  const padL = 34;
+  const padR = 76; // Dedicated right gutter for threshold value badges (zero overlap with exam nets)
+  const padT = 34;
+  const padB = 40;
+  const plotRight = width - padR;
+  const innerW = plotRight - padL;
   const innerH = height - padT - padB;
 
   const activeThresholds = Array.isArray(thresholds) && thresholds.length
@@ -259,13 +260,13 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
   const vals = list.map((e) => Number(e.total));
   activeThresholds.forEach((t) => vals.push(Number(t.value)));
   const minV = Math.max(0, Math.floor(Math.min(...vals) - 6));
-  const maxV = Math.ceil(Math.max(...vals) + 6);
+  const maxV = Math.ceil(Math.max(...vals) + 7);
   const span = maxV - minV || 1;
 
   const yFor = (v) => padT + (1 - (v - minV) / span) * innerH;
 
   const coords = list.map((e, i) => ({
-    x: list.length === 1 ? padL + innerW / 2 : padL + (i / (list.length - 1)) * innerW,
+    x: list.length === 1 ? padL + innerW / 2 : padL + 14 + (i / (list.length - 1)) * (innerW - 28),
     y: yFor(Number(e.total)),
     e,
   }));
@@ -282,7 +283,7 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
   const gridLines = [0, 0.5, 1]
     .map((f) => {
       const gy = (padT + f * innerH).toFixed(1);
-      return `<line x1="${padL}" y1="${gy}" x2="${width - padR}" y2="${gy}" stroke="var(--separator)" stroke-width="1" stroke-dasharray="2 5"/>`;
+      return `<line x1="${padL}" y1="${gy}" x2="${plotRight}" y2="${gy}" stroke="var(--separator)" stroke-width="1" stroke-dasharray="2 5"/>`;
     })
     .join('');
 
@@ -292,27 +293,47 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
-  const usedLabelYs = [];
-  const targetLineSvg = activeThresholds
-    .map((th, idx) => {
-      const tyNum = yFor(Number(th.value));
-      const ty = tyNum.toFixed(1);
-      let labelY = Math.max(14, tyNum - 5);
-      for (const prevY of usedLabelYs) {
-        if (Math.abs(labelY - prevY) < 13) {
-          labelY = Math.min(height - padB - 4, prevY + 13);
-        }
-      }
-      usedLabelYs.push(labelY);
-      const isLeft = idx % 2 === 1;
-      const xPos = isLeft ? padL + 2 : width - padR;
-      const anchor = isLeft ? 'start' : 'end';
+  // Sort thresholds top-to-bottom by Y and separate their right-margin pill badges (>= 19px apart)
+  // Full university names live cleanly in the color-matched chip strip below the chart (zero overlap!)
+  const sortedTh = activeThresholds
+    .map((th, idx) => ({ ...th, origIdx: idx, ty: yFor(Number(th.value)) }))
+    .sort((a, b) => a.ty - b.ty);
+
+  const badgeYs = [];
+  for (let i = 0; i < sortedTh.length; i++) {
+    let by = Math.max(padT + 4, Math.min(height - padB - 4, sortedTh[i].ty));
+    if (i > 0 && by - badgeYs[i - 1] < 19) {
+      by = Math.min(height - padB - 2, badgeYs[i - 1] + 19);
+    }
+    badgeYs.push(by);
+  }
+  // Backward pass if pushed past bottom
+  for (let i = badgeYs.length - 2; i >= 0; i--) {
+    if (badgeYs[i + 1] - badgeYs[i] < 19) {
+      badgeYs[i] = Math.max(padT + 2, badgeYs[i + 1] - 19);
+    }
+  }
+
+  const targetLineSvg = sortedTh
+    .map((th, i) => {
+      const ty = th.ty.toFixed(1);
+      const by = badgeYs[i];
+      const badgeX = plotRight + 8;
+      const badgeW = 54;
+      const badgeH = 17;
+      const strokeCol = th.color || 'var(--amber-bright)';
       const valStr = Number(th.value).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+      const connector =
+        Math.abs(by - th.ty) > 1.5
+          ? `<path d="M${plotRight} ${ty} L${plotRight + 4} ${ty} L${badgeX} ${by.toFixed(1)}" fill="none" stroke="${strokeCol}" stroke-width="1" opacity="0.6"/>`
+          : `<line x1="${plotRight}" y1="${ty}" x2="${badgeX}" y2="${ty}" stroke="${strokeCol}" stroke-width="1" opacity="0.6"/>`;
       return `
-        <line x1="${padL}" y1="${ty}" x2="${width - padR}" y2="${ty}" stroke="${th.color || 'var(--amber-bright)'}" stroke-width="${idx === 0 ? '1.8' : '1.35'}" stroke-dasharray="5 5" opacity="${idx === 0 ? '0.92' : '0.72'}"/>
-        <text x="${xPos}" y="${labelY.toFixed(1)}" text-anchor="${anchor}" fill="${th.color || 'var(--amber)'}" font-size="10.5" font-weight="650" font-family="var(--font-sans)">
-          ${escSvg(th.label)} · ${valStr}
-        </text>`;
+        <line x1="${padL}" y1="${ty}" x2="${plotRight}" y2="${ty}" stroke="${strokeCol}" stroke-width="${th.origIdx === 0 ? '1.6' : '1.25'}" stroke-dasharray="5 5" opacity="${th.origIdx === 0 ? '0.85' : '0.62'}"/>
+        ${connector}
+        <g aria-label="${escSvg(th.label)} ${valStr}">
+          <rect x="${badgeX}" y="${(by - badgeH / 2).toFixed(1)}" width="${badgeW}" height="${badgeH}" rx="8.5" fill="${strokeCol}" fill-opacity="0.14" stroke="${strokeCol}" stroke-opacity="0.35" stroke-width="0.75"/>
+          <text x="${(badgeX + badgeW / 2).toFixed(1)}" y="${(by + 3.6).toFixed(1)}" text-anchor="middle" fill="${strokeCol}" font-size="10" font-weight="700" font-family="var(--font-sans)">${valStr}</text>
+        </g>`;
     })
     .join('');
 
@@ -347,11 +368,11 @@ export function renderExamProgressionChart(exams, { examType = 'TYT', targetNet 
 
       const showXLabel = coords.length <= 6 || idx === 0 || idx === coords.length - 1 || idx % 2 === 0;
       const showValLabel = coords.length <= 8 || idx === 0 || idx === coords.length - 1 || idx % 2 === 0;
-      const valLabelY = c.y < padT + 14 ? c.y + 18 : Math.max(16, c.y - 12);
+      const valLabelY = c.y < padT + 16 ? c.y + 19 : Math.max(16, c.y - 12);
       return `<g class="chart-hit-pt" data-cx="${c.x.toFixed(1)}" data-cy="${c.y.toFixed(1)}" data-tip-title="${escAttr(tipTitle)}" data-tip-main="${escAttr(tipMain)}" data-tip-sub="${escAttr(tipSub)}">
         ${isLast ? `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="9" fill="${color}" fill-opacity="0.18"/>` : ''}
         <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isLast ? '5' : '4'}" fill="var(--surface)" stroke="${color}" stroke-width="2.4"/>
-        ${showValLabel ? `<text x="${c.x.toFixed(1)}" y="${valLabelY.toFixed(1)}" text-anchor="middle" class="chart-val-label ${isLast ? 'latest' : ''}">${valTxt}</text>` : ''}
+        ${showValLabel ? `<text x="${c.x.toFixed(1)}" y="${valLabelY.toFixed(1)}" text-anchor="middle" class="chart-val-label ${isLast ? 'latest' : ''}" style="paint-order:stroke;stroke:#FFFFFF;stroke-width:3.5px;stroke-linejoin:round;">${valTxt}</text>` : ''}
         ${showXLabel ? `<text x="${c.x.toFixed(1)}" y="${height - 12}" text-anchor="middle" class="chart-year-label">${shortLbl}</text>` : ''}
       </g>`;
     })

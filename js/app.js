@@ -42,7 +42,7 @@ import {
   renderMiniNetSparkline,
   renderAppleActivityRings,
   renderCompareRadarChart,
-} from './charts.js?v=40';
+} from './charts.js?v=71';
 import {
   compute2027Projection,
   compareWithMyNets,
@@ -136,7 +136,7 @@ import {
   renderQuickLookHtml,
   renderCompareDockHtml,
   initScrollEdgeFades,
-} from './apple-signature.js?v=40';
+} from './apple-signature.js?v=71';
 import {
   computeActivityRings,
   createStandbyController,
@@ -147,7 +147,7 @@ import {
   initPullToRefresh,
   bindSwipeActions,
   closeActiveSwipe,
-} from './apple-os-suite.js?v=67';
+} from './apple-os-suite.js?v=71';
 import {
   DEFAULT_WIDGET_PREFS,
   loadWidgetPrefs,
@@ -162,7 +162,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=57';
+} from './apple-redesign.js?v=71';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
