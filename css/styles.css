@@ -18589,3 +18589,326 @@ body {
     font-size: 11.5px !important;
   }
 }
+
+
+/* ==========================================================================
+   v70 — Clean Deneme Analizi Workspace & Multi-Profile Comparison (Desktop + Mobile)
+   ========================================================================== */
+.exam-pdf-name-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  max-width: 420px;
+}
+
+.exam-cmp-selectors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.exam-cmp-sel-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.exam-cmp-sel-box span {
+  font-size: 11.5px;
+  font-weight: 620;
+  color: var(--text-tertiary);
+}
+
+.exam-cmp-sel-box .select {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--fill-quaternary);
+  border: none;
+}
+
+.exam-cmp-vs {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.exam-cmp-headline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.exam-cmp-kpi {
+  background: var(--bg-grouped);
+  border-radius: 16px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.exam-cmp-kpi > span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.exam-cmp-kpi-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.exam-cmp-kpi-row strong {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.exam-cmp-subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.exam-cmp-sub-tile {
+  background: var(--bg-grouped);
+  border-radius: 14px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exam-cmp-sub-tile.tone-pos {
+  background: color-mix(in srgb, var(--green) 7%, var(--bg-grouped));
+}
+
+.exam-cmp-sub-tile.tone-neg {
+  background: color-mix(in srgb, var(--rose) 7%, var(--bg-grouped));
+}
+
+.exam-cmp-sub-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 620;
+  color: var(--text-secondary);
+}
+
+.exam-cmp-sub-vals {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14.5px;
+}
+
+.exam-cmp-sub-vals strong {
+  font-size: 16px;
+  font-weight: 720;
+  color: var(--text);
+}
+
+.exam-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.exam-mgr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: var(--bg-grouped);
+  transition: background 140ms ease;
+}
+
+.exam-mgr-row:hover {
+  background: color-mix(in srgb, var(--fill-quaternary) 80%, #FFFFFF);
+}
+
+.exam-mgr-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exam-mgr-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.exam-mgr-ord {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-tertiary);
+  min-width: 22px;
+}
+
+.exam-mgr-name {
+  font-size: 14px;
+  font-weight: 660;
+  color: var(--text);
+}
+
+.exam-mgr-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.exam-mgr-subs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+.exam-mgr-subs b {
+  color: var(--text-secondary);
+  font-weight: 650;
+}
+
+.exam-mgr-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.exam-mgr-order-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Multi-Profile Comparison Cards (Yusuf <-> Çağan) */
+.profile-cmp-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.profile-cmp-card {
+  background: var(--bg-grouped);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-cmp-card.is-me {
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg-grouped));
+}
+
+.profile-cmp-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.profile-cmp-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.profile-cmp-stats > div {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 9px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+
+.profile-cmp-stats span {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.profile-cmp-stats strong {
+  font-size: 15px;
+  font-weight: 720;
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .exam-pdf-name-row {
+    max-width: 100%;
+  }
+
+  .exam-pdf-name-row .input {
+    font-size: 16px;
+  }
+
+  .exam-cmp-selectors {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .exam-cmp-vs {
+    display: none;
+  }
+
+  .exam-cmp-subjects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .exam-mgr-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .exam-mgr-actions {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 0.5px solid var(--separator-subtle);
+  }
+
+  .profile-cmp-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-cmp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

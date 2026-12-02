@@ -387,13 +387,27 @@ export function downloadTimelineIcs(abroadPrograms = []) {
 
   for (const ev of events) {
     const dt = ev.date.replace(/-/g, '');
+    const nextDayDate = new Date(`${ev.date}T12:00:00Z`);
+    nextDayDate.setUTCDate(nextDayDate.getUTCDate() + 1);
+    const dtEnd = nextDayDate.toISOString().slice(0, 10).replace(/-/g, '');
     lines.push(
       'BEGIN:VEVENT',
       `UID:${ev.id}@tercihatlas`,
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${dt}`,
+      `DTEND;VALUE=DATE:${dtEnd}`,
       `SUMMARY:${esc(ev.title)}`,
       `DESCRIPTION:${esc(`${ev.category} — ${ev.desc}`)}`,
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${esc(ev.title)} — 7 gün kaldı`,
+      'TRIGGER:-P7D',
+      'END:VALARM',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${esc(ev.title)} — Yarın!`,
+      'TRIGGER:-P1D',
+      'END:VALARM',
       'END:VEVENT',
     );
   }

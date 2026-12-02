@@ -102,21 +102,22 @@ export function renderFilterPopoverHtml(ui, programs, { est, reachableCount, new
 // ============================================================================
 export const ANALYSIS_PILLARS = [
   {
+    id: 'scores',
+    label: 'Deneme & Net',
+    subs: [
+      { key: 'progression', label: 'Deneme Analizi' },
+      { key: 'calculator', label: 'Puan Hesapla (16 Ders)' },
+      { key: 'topics', label: 'Konu Haritası (TYT/AYT)' },
+    ],
+  },
+  {
     id: 'risk',
-    label: 'Özet & Risk',
+    label: 'Liste & Risk',
     subs: [
       { key: 'overview', label: 'Sağlık & Özet' },
       { key: 'simulator', label: 'Simülatör & Stres Testi' },
       { key: 'decision', label: 'Karar Skoru' },
-    ],
-  },
-  {
-    id: 'scores',
-    label: 'Puan & Gelişim',
-    subs: [
-      { key: 'calculator', label: 'Puan Hesapla (16 Ders)' },
-      { key: 'progression', label: 'Deneme Gelişimi' },
-      { key: 'topics', label: 'Konu Haritası (TYT/AYT)' },
+      { key: 'profiles', label: 'Profiller (Yusuf ↔ Çağan)' },
     ],
   },
   {

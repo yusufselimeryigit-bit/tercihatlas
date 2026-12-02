@@ -62,14 +62,14 @@ import {
   SUBJECT_BOOST_PRESETS,
   simulateSubjectNetBoost,
 } from './analytics.js?v=40';
-import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=40';
+import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=70';
 import { parseExamPdfFile } from './pdf-parser.js?v=40';
 import {
   renderTurkeyCampusMap,
   renderCostCalculator,
   renderTimelineView,
   downloadTimelineIcs,
-} from './map-cost.js?v=40';
+} from './map-cost.js?v=70';
 import {
   findSimilarProgramsInCatalog,
   findGapFillersInCatalog,
@@ -176,7 +176,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=67';
+} from './apple-v39.js?v=70';
 import {
   getStoredGeminiKey,
   setStoredGeminiKey,
@@ -359,12 +359,20 @@ const SF = {
 const ui = {
   region: 'TR',
   tab: 'preferences',
-  analysisSubTab: 'overview', // 'overview' | 'progression' | 'topics' | 'discover' | 'decision' | 'map' | 'simulator' | 'cost' | 'timeline'
+  analysisSubTab: 'progression', // 'progression' | 'calculator' | 'topics' | 'overview' | 'simulator' | 'decision' | 'profiles' | 'discover' | 'map' | 'cost' | 'timeline'
   topicExamFilter: 'all',
   topicStatusFilter: 'all',
   topicSubjectFilter: 'all',
   drawerAiResearch: {}, // { [code]: { loading, rawText, applied } }
   progressionType: 'TYT',
+  examListFilter: 'ALL',
+  examCmpA: null,
+  examCmpB: null,
+  quickExamFormOpen: false,
+  progPdfMessageHtml: '',
+  profileCompareTargetId: null,
+  profileCompareCache: {},
+  profileCompareLoading: false,
   compareMode: 'programs', // 'programs' | 'scenarios'
   cmpScenarioA: null,
   cmpScenarioB: null,
@@ -5230,6 +5238,207 @@ function renderSimulatorPanel() {
   `;
 }
 
+function parseExamDateToTimestamp(ex) {
+  const raw = String(ex?.examDate || '').trim();
+  if (raw) {
+    // DD.MM.YYYY or DD/MM/YYYY or DD-MM-YYYY
+    const dmy = raw.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
+    if (dmy) {
+      const dd = Number(dmy[1]);
+      const mm = Number(dmy[2]) - 1;
+      const yy = Number(dmy[3]) < 100 ? 2000 + Number(dmy[3]) : Number(dmy[3]);
+      const ts = new Date(yy, mm, dd).getTime();
+      if (Number.isFinite(ts)) return ts;
+    }
+    // YYYY-MM-DD
+    const iso = raw.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+    if (iso) {
+      const ts = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])).getTime();
+      if (Number.isFinite(ts)) return ts;
+    }
+  }
+  const fallback = Date.parse(ex?.importedAt || ex?.addedAt || '');
+  return Number.isFinite(fallback) ? fallback : 0;
+}
+
+function getExamSubjectEntries(ex) {
+  if (!ex) return [];
+  if (ex.examType === 'TYT' && ex.tyt) {
+    return [
+      { key: 'turkce', label: 'Türkçe', short: 'Tür', val: ex.tyt.turkce },
+      { key: 'matematik', label: 'Matematik', short: 'Mat', val: ex.tyt.matematik },
+      { key: 'sosyal', label: 'Sosyal', short: 'Sos', val: ex.tyt.sosyal },
+      { key: 'fen', label: 'Fen', short: 'Fen', val: ex.tyt.fen },
+    ].filter((s) => s.val !== null && s.val !== undefined && Number.isFinite(Number(s.val)));
+  }
+  if (ex.examType === 'AYT' && ex.ayt) {
+    return [
+      { key: 'matematik', label: 'AYT Matematik', short: 'Mat', val: ex.ayt.matematik },
+      { key: 'fizik', label: 'Fizik', short: 'Fiz', val: ex.ayt.fizik },
+      { key: 'kimya', label: 'Kimya', short: 'Kim', val: ex.ayt.kimya },
+      { key: 'biyoloji', label: 'Biyoloji', short: 'Biy', val: ex.ayt.biyoloji },
+      { key: 'edebiyat', label: 'Edebiyat', short: 'Edb', val: ex.ayt.edebiyat },
+      { key: 'tarih1', label: 'Tarih-1', short: 'Tar1', val: ex.ayt.tarih1 },
+      { key: 'cografya1', label: 'Coğrafya-1', short: 'Coğ1', val: ex.ayt.cografya1 },
+    ].filter((s) => s.val !== null && s.val !== undefined && Number.isFinite(Number(s.val)));
+  }
+  return [];
+}
+
+function moveExamHistoryStep(index, delta) {
+  const list = state.examHistory || [];
+  const next = index + delta;
+  if (index < 0 || next < 0 || next >= list.length) return;
+  const [item] = list.splice(index, 1);
+  list.splice(next, 0, item);
+  saveState();
+  playHapticTick('step');
+  renderAll();
+}
+
+function sortExamHistoryByDate() {
+  if (!Array.isArray(state.examHistory) || state.examHistory.length < 2) return;
+  state.examHistory.sort((a, b) => parseExamDateToTimestamp(b) - parseExamDateToTimestamp(a));
+  saveState();
+  playHapticTick('commit');
+  renderAll();
+  showToast('Denemeler en yeniden en eskiye tarihe göre dizildi.', 'success');
+}
+
+function applyExamHistoryRecord(index) {
+  const ex = state.examHistory?.[index];
+  if (!ex) return;
+  if (ex.examType === 'TYT' && ex.tyt) {
+    state.myNets.tyt = { ...state.myNets.tyt, ...ex.tyt };
+  }
+  if (ex.examType === 'AYT' && ex.ayt) {
+    for (const [k, v] of Object.entries(ex.ayt)) {
+      if (v !== null && v !== undefined) state.myNets.ayt[k] = v;
+    }
+  }
+  saveState();
+  playHapticTick('commit');
+  renderAll();
+  if (ui.drawerCode) renderDrawer();
+  showToast(`${ex.examName} aktif netlerin olarak uygulandı.`, 'success');
+}
+
+async function editExamHistoryRecord(index) {
+  const ex = state.examHistory?.[index];
+  if (!ex) return;
+  const res = await applePrompt({
+    title: 'Denemeyi Düzenle',
+    fields: [
+      { id: 'name', label: 'Deneme Adı', value: ex.examName || '', placeholder: 'Örn: 3D TYT Deneme 4' },
+      { id: 'date', label: 'Tarih', value: ex.examDate || '', placeholder: 'Örn: 25.11.2026' },
+      { id: 'total', label: 'Toplam Net', value: ex.total !== null && ex.total !== undefined ? String(ex.total) : '', placeholder: 'Örn: 82.5' },
+      { id: 'rank', label: 'Kurum Sırası (opsiyonel)', value: ex.institutionRank ? String(ex.institutionRank) : '', placeholder: 'Örn: 14' },
+    ],
+    confirmLabel: 'Kaydet',
+  });
+  if (!res) return;
+  if (res.name?.trim()) ex.examName = res.name.trim();
+  if (res.date !== undefined) ex.examDate = res.date.trim() || ex.examDate;
+  const parsedTotal = Number(String(res.total || '').replace(',', '.'));
+  if (res.total?.trim() && Number.isFinite(parsedTotal)) ex.total = Number(parsedTotal.toFixed(2));
+  const parsedRank = Number(res.rank);
+  if (res.rank?.trim() && Number.isFinite(parsedRank) && parsedRank > 0) ex.institutionRank = Math.round(parsedRank);
+  else if (res.rank !== undefined && !res.rank.trim()) ex.institutionRank = null;
+  saveState();
+  playHapticTick('commit');
+  renderAll();
+  showToast('Deneme bilgileri güncellendi.', 'success');
+}
+
+function deleteExamHistoryRecord(index) {
+  const ex = state.examHistory?.[index];
+  if (!ex) return;
+  pushUndoSnapshot('Deneme Sil', state);
+  state.examHistory.splice(index, 1);
+  saveState();
+  playHapticTick('step');
+  renderAll();
+  showUndoToast(`"${ex.examName}" silindi.`);
+}
+
+async function handleProgressionPdfBatch(fileList, examType) {
+  const files = Array.from(fileList || []).filter((f) => f && (/\.pdf$/i.test(f.name) || f.type === 'application/pdf'));
+  if (!files.length) return;
+  const statusEl = document.getElementById('progPdfStatus');
+  const studentName =
+    document.getElementById('progPdfStudentName')?.value.trim() ||
+    state.studentName ||
+    activeProfile?.name ||
+    'Yusuf Selim Eryiğit';
+  state.studentName = studentName;
+  state.examHistory = state.examHistory || [];
+
+  const successes = [];
+  const failures = [];
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (statusEl) {
+      statusEl.innerHTML = `<div class="info-banner">${examType} PDF taranıyor (${i + 1}/${files.length}): <strong>${escapeHtml(file.name)}</strong>...</div>`;
+    }
+    try {
+      const parsed = await parseExamPdfFile(file, { examType, studentName });
+      successes.push(parsed);
+      state.examHistory.unshift({
+        id: `ex-${Date.now()}-${i}`,
+        examType,
+        examName: parsed.examName,
+        examDate: parsed.examDate,
+        institutionRank: parsed.institutionRank ?? null,
+        totalParticipants: parsed.totalParticipants ?? null,
+        tyt: parsed.tyt || null,
+        ayt: parsed.ayt || null,
+        total: parsed.total,
+        importedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      failures.push(`${file.name}: ${err.message || 'Okunamadı'}`);
+    }
+  }
+
+  if (state.examHistory.length > 60) state.examHistory.length = 60;
+
+  if (successes.length) {
+    const latest = successes[successes.length - 1];
+    if (examType === 'TYT' && latest.tyt) {
+      state.myNets.tyt = { ...state.myNets.tyt, ...latest.tyt };
+    } else if (examType === 'AYT' && latest.ayt) {
+      for (const [k, v] of Object.entries(latest.ayt)) {
+        if (v !== null && v !== undefined) state.myNets.ayt[k] = v;
+      }
+    }
+    ui.progressionType = examType;
+    ui.examCmpA = null;
+    ui.examCmpB = null;
+    const lastRankTxt = latest.institutionRank
+      ? ` · Kurum Sırası: #${latest.institutionRank}${latest.totalParticipants ? `/${latest.totalParticipants}` : ''}`
+      : '';
+    const msg =
+      successes.length === 1
+        ? `✓ ${studentName} bulundu (${latest.examName}) · Toplam ${formatNet(latest.total)} net${lastRankTxt}`
+        : `✓ ${successes.length}/${files.length} ${examType} PDF toplu işlendi · Son deneme (${latest.examName}: ${formatNet(latest.total)} net) aktif edildi.`;
+    ui.progPdfMessageHtml =
+      `<div class="quota-alert-good">${escapeHtml(msg)}</div>` +
+      (failures.length ? `<div class="error-banner" style="margin-top:6px;">${failures.map(escapeHtml).join('<br/>')}</div>` : '');
+    saveState();
+    renderAll();
+    if (ui.drawerCode) renderDrawer();
+    playHapticTick('commit');
+    showToast(
+      successes.length > 1 ? `${successes.length} ${examType} PDF'i yüklendi!` : `${examType} denemen PDF'den eklendi!`,
+      'success',
+    );
+  } else if (failures.length) {
+    ui.progPdfMessageHtml = `<div class="error-banner">${failures.map(escapeHtml).join('<br/>')}</div>`;
+    if (statusEl) statusEl.innerHTML = ui.progPdfMessageHtml;
+  }
+}
+
 function renderProgressionPanel() {
   const est = estimateYksRankFromNets(state.myNets);
   const reachableCount = est ? state.programs.filter((p) => isProgramCurrentlyReachable(p, est)).length : 0;
@@ -5245,103 +5454,197 @@ function renderProgressionPanel() {
         : topNet0?.aytTotal ?? null;
   const targetLabel = topProg ? `${topProg.university}` : '';
 
-  const typedExams = (state.examHistory || [])
-    .filter((e) => e.examType === ui.progressionType && Number.isFinite(Number(e.total)))
-    .reverse();
-  const delta =
-    typedExams.length >= 2
-      ? Number((Number(typedExams[typedExams.length - 1].total) - Number(typedExams[0].total)).toFixed(2))
+  const allExams = state.examHistory || [];
+  const typedNewestFirst = allExams.filter((e) => e.examType === ui.progressionType && Number.isFinite(Number(e.total)));
+  const typedChrono = [...typedNewestFirst].reverse();
+  const overallDelta =
+    typedChrono.length >= 2
+      ? Number((Number(typedChrono[typedChrono.length - 1].total) - Number(typedChrono[0].total)).toFixed(2))
       : null;
 
-  const rings = computeGoalRingsAndWeeklyPlan(state.programs, state.myNets);
-  const leverage = analyzeSubjectLeverage(state.myNets, state.examHistory, topProg, state.targetRank);
-  const prs = computeExamPersonalRecords(state.examHistory);
+  const leverage = analyzeSubjectLeverage(state.myNets, allExams, topProg, state.targetRank);
+  const prs = computeExamPersonalRecords(allExams);
   const hasPrs = Boolean(prs.bestTyt || prs.bestAyt || prs.bestInstRank);
 
-  return `
-    <!-- Feature 3: Apple Fitness Activity Rings & YKS 2027 Weekly Net Planner -->
-    <div class="panel panel-full">
-      <div class="panel-title">
-        <span>YKS 2027 Hedef Halkaları & Haftalık Plan</span>
-        <span class="pill pill-accent tabular">YKS 2027'ye ${rings.weeksLeft} hafta (${rings.daysLeft} gün)</span>
-      </div>
-      <div class="rings-layout">
-        ${renderAppleActivityRings({ tytPct: rings.tytPct, aytPct: rings.aytPct, researchPct: rings.researchPct })}
-        <div class="rings-legend">
-          <div class="ring-stat-tile">
-            <span class="ring-stat-title"><span class="dot" style="background:#0071E3"></span>TYT Hedefi</span>
-            <span class="ring-stat-val tabular" style="color:#0071E3;">%${rings.tytPct}</span>
-            <div style="font-size:11.5px;color:var(--text-secondary);" class="tabular">
-              ${rings.myTyt !== null ? `${formatNet(rings.myTyt)} / ${formatNet(rings.targetTyt)} net` : 'TYT neti girilmedi'}
-            </div>
-            ${rings.tytPerWeek !== null && rings.tytPerWeek > 0
-              ? `<div style="font-size:11.5px;color:var(--accent);font-weight:600;" class="tabular">Haftalık +${formatNet(rings.tytPerWeek)} net</div>`
-              : rings.myTyt !== null
-                ? `<div style="font-size:11.5px;color:var(--green);font-weight:600;">✓ Hedef netin üstündesin</div>`
-                : ''}
-          </div>
+  // Exam-to-Exam Side-by-Side Comparison (Oldest/Previous = A, Newer = B)
+  let cmpHtml = '';
+  if (typedNewestFirst.length >= 2) {
+    const defaultB = typedNewestFirst[0];
+    const defaultA = typedNewestFirst[1];
+    const exB = typedNewestFirst.find((x) => x.id === ui.examCmpB) || defaultB;
+    const exA = typedNewestFirst.find((x) => x.id === ui.examCmpA && x.id !== exB.id) || (defaultA.id === exB.id ? typedNewestFirst[0] : defaultA);
 
-          <div class="ring-stat-tile">
-            <span class="ring-stat-title"><span class="dot" style="background:#34C759"></span>${rings.isDil ? 'YDT' : 'AYT'} Hedefi</span>
-            <span class="ring-stat-val tabular" style="color:#248A3D;">%${rings.aytPct}</span>
-            <div style="font-size:11.5px;color:var(--text-secondary);" class="tabular">
-              ${rings.myAyt !== null ? `${formatNet(rings.myAyt)} / ${formatNet(rings.targetAyt)} net` : `${rings.isDil ? 'YDT' : 'AYT'} neti girilmedi`}
-            </div>
-            ${rings.aytPerWeek !== null && rings.aytPerWeek > 0
-              ? `<div style="font-size:11.5px;color:var(--green);font-weight:600;" class="tabular">Haftalık +${formatNet(rings.aytPerWeek)} net</div>`
-              : rings.myAyt !== null
-                ? `<div style="font-size:11.5px;color:var(--green);font-weight:600;">✓ Hedef netin üstündesin</div>`
-                : ''}
-          </div>
+    const netDiff = Number((Number(exB.total) - Number(exA.total)).toFixed(2));
+    const rankDiff =
+      exA.institutionRank && exB.institutionRank
+        ? Number(exA.institutionRank) - Number(exB.institutionRank) // positive = improved rank!
+        : null;
 
-          <div class="ring-stat-tile">
-            <span class="ring-stat-title"><span class="dot" style="background:#FF9F0A"></span>Bölüm Araştırması</span>
-            <span class="ring-stat-val tabular" style="color:var(--amber);">%${rings.researchPct}</span>
-            <div style="font-size:11.5px;color:var(--text-secondary);" class="tabular">${rings.doneChecks} / ${rings.totalChecks} madde tamam</div>
-            <div style="font-size:11.5px;color:var(--text-tertiary);">${rings.topProg ? `Hedef: ${escapeHtml(rings.topProg.university)}` : '1. tercih eklenmedi'}</div>
-          </div>
-        </div>
-      </div>
-    </div>
+    const subsA = new Map(getExamSubjectEntries(exA).map((s) => [s.key, s]));
+    const subsB = new Map(getExamSubjectEntries(exB).map((s) => [s.key, s]));
+    const allSubKeys = [...new Set([...subsA.keys(), ...subsB.keys()])];
 
-    <div class="panel panel-full">
-      <div class="panel-title">
-        <span>Mevcut Netlerinle Tahmini YKS Sıralaman</span>
-        <button class="btn btn-sm" id="progOpenNetsBtn">Netlerim / PDF Yükle</button>
-      </div>
-      ${est && scoreTypes.length
-        ? `<div class="detail-hero-metrics tabular" style="margin-bottom:10px;">
-            ${scoreTypes
+    const subCardsHtml = allSubKeys.length
+      ? `<div class="exam-cmp-subjects">
+          ${allSubKeys
+            .map((k) => {
+              const a = subsA.get(k);
+              const b = subsB.get(k);
+              const label = b?.label || a?.label || k;
+              const vA = a ? Number(a.val) : null;
+              const vB = b ? Number(b.val) : null;
+              const diff = vA !== null && vB !== null ? Number((vB - vA).toFixed(2)) : null;
+              const tone = diff === null ? 'neutral' : diff > 0 ? 'pos' : diff < 0 ? 'neg' : 'neutral';
+              const arrow = diff > 0 ? '▲' : diff < 0 ? '▼' : '•';
+              return `<div class="exam-cmp-sub-tile tone-${tone}">
+                <div class="exam-cmp-sub-top">
+                  <span>${escapeHtml(label)}</span>
+                  ${diff !== null ? `<span class="${diff >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular">${formatSignedNet(diff)} ${arrow}</span>` : ''}
+                </div>
+                <div class="exam-cmp-sub-vals tabular">
+                  <span style="color:var(--text-tertiary);">${vA !== null ? formatNet(vA) : '—'}</span>
+                  <span style="opacity:0.45;">→</span>
+                  <strong>${vB !== null ? formatNet(vB) : '—'}</strong>
+                </div>
+              </div>`;
+            })
+            .join('')}
+        </div>`
+      : `<div style="font-size:12.5px;color:var(--text-tertiary);">Bu iki denemede ders kırılımı bulunmuyor; yalnızca toplam net kıyaslanıyor.</div>`;
+
+    cmpHtml = `
+      <div class="exam-cmp-selectors">
+        <label class="exam-cmp-sel-box">
+          <span>Önceki Deneme (A)</span>
+          <select id="examCmpASelect" class="select">
+            ${typedNewestFirst
               .map(
-                (st) => `<div class="detail-metric-tile">
-                  <span>Tahmini Y-${st} Sıralama</span>
-                  <strong style="color:var(--accent)">${formatRank(est[st].rank)}</strong>
-                  <div style="font-size:12px;color:var(--text-tertiary);margin-top:3px;">~${formatScore(est[st].score)} puan</div>
-                </div>`,
+                (ex) => `<option value="${escapeHtml(ex.id)}" ${ex.id === exA.id ? 'selected' : ''}>${escapeHtml(ex.examName)} (${formatNet(ex.total)} net${ex.examDate ? ` · ${escapeHtml(ex.examDate)}` : ''})</option>`,
               )
               .join('')}
-            ${state.programs.length
-              ? `<div class="detail-metric-tile">
-                  <span>Şu An Girdiğin Tercih</span>
-                  <strong style="color:var(--green)">${reachableCount} <span style="font-size:15px;font-weight:500;color:var(--text-tertiary)">/ ${state.programs.length}</span></strong>
-                  <div style="font-size:12px;color:var(--text-tertiary);margin-top:3px;">%5 güven bandı dahil</div>
-                </div>`
-              : ''}
+          </select>
+        </label>
+        <div class="exam-cmp-vs" aria-hidden="true">→</div>
+        <label class="exam-cmp-sel-box">
+          <span>Yeni Deneme (B)</span>
+          <select id="examCmpBSelect" class="select">
+            ${typedNewestFirst
+              .map(
+                (ex) => `<option value="${escapeHtml(ex.id)}" ${ex.id === exB.id ? 'selected' : ''}>${escapeHtml(ex.examName)} (${formatNet(ex.total)} net${ex.examDate ? ` · ${escapeHtml(ex.examDate)}` : ''})</option>`,
+              )
+              .join('')}
+          </select>
+        </label>
+      </div>
+
+      <div class="exam-cmp-headline tabular">
+        <div class="exam-cmp-kpi">
+          <span>Toplam ${escapeHtml(ui.progressionType)} Net Değişimi</span>
+          <div class="exam-cmp-kpi-row">
+            <strong>${formatNet(exA.total)} → ${formatNet(exB.total)}</strong>
+            <span class="${netDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(netDiff)} net ${netDiff > 0 ? '▲' : netDiff < 0 ? '▼' : ''}</span>
           </div>
-          <div style="font-size:12px;color:var(--text-tertiary);">
-            OBP ${est.obpUsed}${est.obpEstimated ? ' (varsayılan, Netlerim penceresinden kendi OBP\'ni girebilirsin)' : ''} üzerinden YÖK Atlas katsayılarıyla tahmin edilir.
+        </div>
+        ${rankDiff !== null
+          ? `<div class="exam-cmp-kpi">
+              <span>Kurum Sırası Değişimi</span>
+              <div class="exam-cmp-kpi-row">
+                <strong>#${exA.institutionRank} → #${exB.institutionRank}</strong>
+                <span class="${rankDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${rankDiff > 0 ? `+${rankDiff} sıra yükseldi ▲` : rankDiff < 0 ? `${Math.abs(rankDiff)} sıra geriledi ▼` : 'Aynı sıra'}</span>
+              </div>
+            </div>`
+          : ''}
+      </div>
+      ${subCardsHtml}
+    `;
+  } else if (typedNewestFirst.length === 1) {
+    const only = typedNewestFirst[0];
+    const subs = getExamSubjectEntries(only);
+    cmpHtml = `
+      <div class="exam-cmp-single">
+        <div style="font-size:13px;color:var(--text-secondary);">
+          <strong>${escapeHtml(only.examName)}</strong> (${formatNet(only.total)} net${only.institutionRank ? ` · Kurum #${only.institutionRank}` : ''}) kayıtlı.
+          Artış ve azalışları karşılaştırmak için 2. bir ${escapeHtml(ui.progressionType)} deneme PDF'i yükle.
+        </div>
+        ${subs.length
+          ? `<div class="exam-cmp-subjects" style="margin-top:10px;">
+              ${subs
+                .map(
+                  (s) => `<div class="exam-cmp-sub-tile">
+                    <div class="exam-cmp-sub-top"><span>${escapeHtml(s.label)}</span></div>
+                    <div class="exam-cmp-sub-vals tabular"><strong>${formatNet(s.val)} net</strong></div>
+                  </div>`,
+                )
+                .join('')}
+            </div>`
+          : ''}
+      </div>`;
+  } else {
+    cmpHtml = `<div class="chart-empty">Henüz kayıtlı ${escapeHtml(ui.progressionType)} denemen yok. Yukarıdan kurum sıralı PDF'ini yüklediğinde ders bazlı artış/azalışlar burada otomatik çıkar.</div>`;
+  }
+
+  // Filtered Exam History Manager List (with delta vs next older exam of same type!)
+  const visibleExams = allExams
+    .map((ex, idx) => ({ ex, idx }))
+    .filter(({ ex }) => ui.examListFilter === 'ALL' || ex.examType === ui.examListFilter);
+
+  const findPrevSameType = (curIdx, examType) => {
+    for (let j = curIdx + 1; j < allExams.length; j++) {
+      if (allExams[j].examType === examType && Number.isFinite(Number(allExams[j].total))) return allExams[j];
+    }
+    return null;
+  };
+
+  return `
+    <!-- 1. Direct Institution PDF Upload & Quick Manual Entry -->
+    <div class="panel panel-full exam-upload-hero">
+      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
+        <div>
+          <span>Kurum Deneme PDF Yükle</span>
+          <div style="font-size:12.5px;font-weight:450;color:var(--text-secondary);margin-top:2px;">Dershaneden gelen sıralı PDF'i seç; adın, netlerin ve kurum sıran otomatik işlenir.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" type="button" id="toggleQuickExamBtn">${ui.quickExamFormOpen ? 'Kapat' : '+ Elle Deneme Ekle'}</button>
+          <button class="btn btn-sm" type="button" id="progOpenNetsBtn">Netlerim &amp; OBP</button>
+        </div>
+      </div>
+
+      <div class="exam-pdf-name-row">
+        <label class="field-label" for="progPdfStudentName" style="margin:0;">PDF'de Aranacak Ad Soyad / Öğrenci No</label>
+        <input id="progPdfStudentName" class="input" type="text" value="${escapeHtml(state.studentName || activeProfile?.name || 'Yusuf Selim Eryiğit')}" placeholder="Örn: Yusuf Selim Eryiğit" />
+      </div>
+
+      <div class="pdf-upload-grid">
+        <label class="pdf-drop-card" id="progTytPdfDrop">
+          ${SF.upload}
+          <strong>TYT Kurum PDF Yükle</strong>
+          <span>Tekli veya çoklu PDF seç / sürükle-bırak</span>
+          <input type="file" id="progTytPdfInput" accept="application/pdf,.pdf" multiple style="display:none;" />
+        </label>
+        <label class="pdf-drop-card" id="progAytPdfDrop">
+          ${SF.upload}
+          <strong>AYT Kurum PDF Yükle</strong>
+          <span>Tekli veya çoklu PDF seç / sürükle-bırak</span>
+          <input type="file" id="progAytPdfInput" accept="application/pdf,.pdf" multiple style="display:none;" />
+        </label>
+      </div>
+
+      <div id="progPdfStatus" style="margin-top:10px;">${ui.progPdfMessageHtml || ''}</div>
+
+      ${ui.quickExamFormOpen
+        ? `<div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--separator-subtle);">
+            ${renderQuickExamBarHtml(ui.progressionType, computeWeeklyPaceAndEta(allExams, ui.progressionType, targetNet))}
           </div>`
-        : `<div class="chart-empty" style="margin-top:6px;">
-            Tahmini Türkiye sıralamanı ve <strong>"Şu An Giriyorsun"</strong> rozetlerini görmek için <strong>Netlerim & PDF</strong> penceresinden TYT + AYT netlerini gir veya dershane deneme PDF'ini yükle.
-          </div>`}
+        : ''}
     </div>
 
+    <!-- 2. Side-by-Side Exam Comparison (Artış & Azalış) -->
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span>Deneme Net Gelişim Grafiği</span>
-          ${delta !== null
-            ? `<span class="${delta >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular">${delta >= 0 ? '+' : ''}${formatNet(delta)} net gelişim (${typedExams.length} deneme)</span>`
+        <div>
+          <span>Deneme Karşılaştırma · Artış &amp; Azalış</span>
+          ${overallDelta !== null
+            ? `<span class="${overallDelta >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular" style="margin-left:8px;">Toplam ${formatSignedNet(overallDelta)} net (${typedChrono.length} deneme)</span>`
             : ''}
         </div>
         <div class="segmented" role="tablist" aria-label="Sınav türü">
@@ -5349,51 +5652,127 @@ function renderProgressionPanel() {
           <button class="seg-btn seg-btn-sm ${ui.progressionType === 'AYT' ? 'active' : ''}" data-prog-type="AYT">AYT</button>
         </div>
       </div>
-      ${renderQuickExamBarHtml(ui.progressionType, computeWeeklyPaceAndEta(state.examHistory, ui.progressionType, targetNet))}
+      ${cmpHtml}
+    </div>
+
+    <!-- 3. Net Progression Chart, PRs & Estimated YKS Rank -->
+    <div class="panel panel-full">
+      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
+        <span>${escapeHtml(ui.progressionType)} Gelişim Grafiği &amp; Rekorlar</span>
+        ${est && scoreTypes.length
+          ? `<div style="display:flex;gap:6px;flex-wrap:wrap;" class="tabular">
+              ${scoreTypes.map((st) => `<span class="pill pill-accent">${st}: <strong>${formatRank(est[st].rank)}</strong></span>`).join('')}
+              ${state.programs.length ? `<span class="pill pill-risk-guvenli">${reachableCount}/${state.programs.length} tercih açık</span>` : ''}
+            </div>`
+          : ''}
+      </div>
+
       ${hasPrs
-        ? `<div class="pr-strip tabular" style="margin-bottom:12px;">
+        ? `<div class="pr-strip tabular" style="margin-bottom:14px;">
             <div class="pr-tile">
-              <span>🏆 En Yüksek TYT (PR)</span>
+              <span>En Yüksek TYT (PR)</span>
               <strong>${prs.bestTyt ? `${formatNet(prs.bestTyt.total)} net` : '—'}</strong>
               <small>${escapeHtml(prs.bestTyt?.examName || 'TYT PDF bekleniyor')}</small>
             </div>
             <div class="pr-tile">
-              <span>🏆 En Yüksek AYT (PR)</span>
+              <span>En Yüksek AYT (PR)</span>
               <strong>${prs.bestAyt ? `${formatNet(prs.bestAyt.total)} net` : '—'}</strong>
               <small>${escapeHtml(prs.bestAyt?.examName || 'AYT PDF bekleniyor')}</small>
             </div>
             <div class="pr-tile">
-              <span>🏆 En İyi Kurum Sırası</span>
+              <span>En İyi Kurum Sırası</span>
               <strong>${prs.bestInstRank ? `#${prs.bestInstRank.rank}${prs.bestInstRank.totalParticipants ? ` / ${prs.bestInstRank.totalParticipants}` : ''}` : '—'}</strong>
-              <small>${escapeHtml(prs.bestInstRank?.examName || 'Kurum sıralı PDF bekleniyor')}</small>
+              <small>${escapeHtml(prs.bestInstRank?.examName || 'Sıralı PDF bekleniyor')}</small>
             </div>
           </div>`
         : ''}
+
       ${(() => {
         const thresholds = buildProgressionThresholds(state.programs, ui.progressionType);
-        return `${renderExamProgressionChart(state.examHistory, {
+        return `${renderExamProgressionChart(allExams, {
           examType: ui.progressionType,
           targetNet,
           targetLabel,
           thresholds,
-        })}${renderThresholdUnlockStripHtml(state.examHistory, thresholds, ui.progressionType)}`;
+        })}${renderThresholdUnlockStripHtml(allExams, thresholds, ui.progressionType)}`;
       })()}
-      ${topProg && targetNet
-        ? `<div style="font-size:12px;color:var(--text-tertiary);margin-top:8px;">Turuncu kesikli çizgi, 1. tercihin olan <strong>${escapeHtml(topProg.university)} — ${escapeHtml(topProg.department)}</strong> son yerleşen ortalama ${ui.progressionType} netini (${formatNet(targetNet)}) gösterir.</div>`
-        : ''}
     </div>
 
-    <!-- Feature 1: Subject-Level Weak Link & Leverage Analysis -->
+    <!-- 4. Full Exam Manager List (Reorder, Sort by Date, Edit, Apply, Delete) -->
+    <div class="panel panel-full">
+      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
+        <span>Yüklenen Denemelerim (${allExams.length})</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="segmented" role="tablist" aria-label="Deneme listesi filtresi">
+            <button type="button" class="seg-btn seg-btn-sm ${ui.examListFilter === 'ALL' ? 'active' : ''}" data-exam-list-filter="ALL">Tümü</button>
+            <button type="button" class="seg-btn seg-btn-sm ${ui.examListFilter === 'TYT' ? 'active' : ''}" data-exam-list-filter="TYT">TYT</button>
+            <button type="button" class="seg-btn seg-btn-sm ${ui.examListFilter === 'AYT' ? 'active' : ''}" data-exam-list-filter="AYT">AYT</button>
+          </div>
+          ${allExams.length >= 2
+            ? `<button type="button" class="btn btn-sm" id="sortExamsByDateBtn" title="Denemeleri tarihe göre yeniden eskiye diz">Tarihe Göre Diz</button>`
+            : ''}
+        </div>
+      </div>
+
+      ${visibleExams.length
+        ? `<div class="exam-manager-list">
+            ${visibleExams
+              .map(({ ex, idx }) => {
+                const prevSame = findPrevSameType(idx, ex.examType);
+                const stepDiff =
+                  prevSame && Number.isFinite(Number(ex.total)) && Number.isFinite(Number(prevSame.total))
+                    ? Number((Number(ex.total) - Number(prevSame.total)).toFixed(2))
+                    : null;
+                const subs = getExamSubjectEntries(ex);
+                return `<div class="exam-mgr-row">
+                  <div class="exam-mgr-main">
+                    <div class="exam-mgr-head">
+                      <span class="exam-mgr-ord tabular">#${idx + 1}</span>
+                      <span class="pill ${ex.examType === 'TYT' ? 'pill-accent' : 'pill-risk-guvenli'}">${escapeHtml(ex.examType)}</span>
+                      <strong class="exam-mgr-name">${escapeHtml(ex.examName)}</strong>
+                      ${stepDiff !== null
+                        ? `<span class="${stepDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular">${formatSignedNet(stepDiff)} ${stepDiff > 0 ? '▲' : stepDiff < 0 ? '▼' : ''}</span>`
+                        : ''}
+                    </div>
+                    <div class="exam-mgr-meta tabular">
+                      <span>${escapeHtml(ex.examDate || ex.importedAt?.slice(0, 10) || 'Tarih yok')}</span>
+                      <span>·</span>
+                      <strong>${formatNet(ex.total)} net</strong>
+                      ${ex.institutionRank ? `<span>·</span><span class="pill" style="padding:1px 7px;font-size:11px;">Kurum #${ex.institutionRank}${ex.totalParticipants ? ` / ${ex.totalParticipants}` : ''}</span>` : ''}
+                    </div>
+                    ${subs.length
+                      ? `<div class="exam-mgr-subs tabular">
+                          ${subs.map((s) => `<span>${escapeHtml(s.short)} <b>${formatNet(s.val)}</b></span>`).join('')}
+                        </div>`
+                      : ''}
+                  </div>
+                  <div class="exam-mgr-actions">
+                    <div class="exam-mgr-order-btns">
+                      <button type="button" class="btn btn-sm btn-icon" data-exam-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Yukarı taşı" aria-label="Yukarı taşı">${SF.up}</button>
+                      <button type="button" class="btn btn-sm btn-icon" data-exam-down="${idx}" ${idx === allExams.length - 1 ? 'disabled' : ''} title="Aşağı taşı" aria-label="Aşağı taşı">${SF.down}</button>
+                    </div>
+                    <button type="button" class="btn btn-soft btn-sm" data-prog-apply-exam="${idx}" title="Bu denemenin netlerini aktif profil neti yap">Aktif Et</button>
+                    <button type="button" class="btn btn-sm" data-prog-edit-exam="${idx}" title="Ad, tarih veya net düzenle">Düzenle</button>
+                    <button type="button" class="btn btn-sm btn-icon btn-danger" data-prog-del-exam="${idx}" title="Denemeyi sil" aria-label="Sil">${SF.trash}</button>
+                  </div>
+                </div>`;
+              })
+              .join('')}
+          </div>`
+        : `<div class="chart-empty">Bu filtrede kayıtlı deneme bulunmuyor. Yukarıdan kurum PDF'ini yükleyebilir veya "+ Elle Deneme Ekle" kullanabilirsin.</div>`}
+    </div>
+
+    <!-- 5. Subject Weak Link & Leverage Analysis -->
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:8px;">
-        <span>Ders Bazlı Zayıf Halka & Kaldıraç Analizi</span>
+        <span>Ders Bazlı Zayıf Halka &amp; Kaldıraç</span>
         <span style="font-size:12px;font-weight:500;color:var(--text-tertiary);">
           ${topProg ? `Referans: 1. Tercih (${escapeHtml(topProg.university)})` : '1. tercih ekleyince hedef farkı hesaplanır'}
         </span>
       </div>
       ${leverage.priority
         ? `<div class="quota-alert-warn" style="margin-bottom:12px;">
-            ⚡ <strong>En Yüksek Kaldıraç: ${escapeHtml(leverage.priority.label)}</strong> — Hedefinin <strong class="tabular">${formatNet(Math.abs(leverage.priority.gap))} net</strong> gerisindesin. Bu açığı kapatmak sıralamanı tahmini <strong class="tabular">+${formatRank(leverage.priority.rankGain)} sıra</strong> öne çeker!
+            <strong>En Yüksek Kaldıraç: ${escapeHtml(leverage.priority.label)}</strong> — Hedefinin <strong class="tabular">${formatNet(Math.abs(leverage.priority.gap))} net</strong> gerisindesin. Kapanırsa tahmini <strong class="tabular">+${formatRank(leverage.priority.rankGain)} sıra</strong> kazanç sağlar.
           </div>`
         : ''}
       ${leverage.subjects.length
@@ -5414,9 +5793,8 @@ function renderProgressionPanel() {
                     <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;" class="tabular">
                       Sen: <strong>${s.current !== null ? formatNet(s.current) : '—'}</strong> / ${s.max}
                       ${s.target !== null ? ` · Hedef: <strong>${formatNet(s.target)}</strong>` : ''}
-                      ${s.avg !== null && s.history.length >= 2 ? ` · Ort: ${formatNet(s.avg)}` : ''}
                     </div>
-                    ${s.rankGain > 0 ? `<div style="font-size:11.5px;color:var(--amber);font-weight:600;margin-top:2px;" class="tabular">Kapanırsa ≈ +${formatRank(s.rankGain)} sıra</div>` : ''}
+                    ${s.rankGain > 0 ? `<div style="font-size:11.5px;color:var(--amber);font-weight:600;margin-top:2px;" class="tabular">≈ +${formatRank(s.rankGain)} sıra</div>` : ''}
                   </div>
                   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;">
                     ${renderMiniNetSparkline(s.history)}
@@ -5426,7 +5804,218 @@ function renderProgressionPanel() {
               })
               .join('')}
           </div>`
-        : `<div class="chart-empty">Ders bazlı kıyaslama için <strong>Netlerim / PDF</strong> penceresinden TYT veya AYT denemeni yükle.</div>`}
+        : `<div class="chart-empty">Ders bazlı kıyaslama için yukarıdan TYT veya AYT deneme PDF'ini yükle.</div>`}
+    </div>
+  `;
+}
+
+// ============================================================================
+// Section 3: Multi-Profile Side-by-Side Comparison (Yusuf <-> Çağan)
+// ============================================================================
+function readLocalProfileStateSnapshot(profile) {
+  if (!profile) return null;
+  if (activeProfile && profile.id === activeProfile.id) return state;
+  if (ui.profileCompareCache?.[profile.id]) return ui.profileCompareCache[profile.id];
+  try {
+    const raw = localStorage.getItem(profile.stateKey);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function extractActiveProgramsFromSnapshot(snap) {
+  if (!snap) return [];
+  if (Array.isArray(snap.scenarios) && snap.scenarios.length) {
+    const sc = snap.scenarios.find((s) => s.id === snap.activeScenarioId) || snap.scenarios[0];
+    if (Array.isArray(sc?.programs)) return sc.programs;
+  }
+  return Array.isArray(snap.programs) ? snap.programs : [];
+}
+
+function sumNetValues(obj) {
+  if (!obj) return null;
+  const vals = Object.values(obj).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
+  if (!vals.length) return null;
+  return Number(vals.reduce((a, b) => a + Number(b), 0).toFixed(2));
+}
+
+async function fetchOtherProfileFromCloud(profile) {
+  if (!profile?.room) return;
+  ui.profileCompareLoading = true;
+  renderAll();
+  try {
+    const res = await pullStateOnceFromFirebase(profile.room);
+    if (res?.data) {
+      ui.profileCompareCache[profile.id] = res.data;
+      showToast(`${profile.name} profilinin güncel bulut verisi alındı.`, 'success');
+    } else {
+      showToast(`${profile.name} için bulutta kayıt bulunamadı.`);
+    }
+  } catch (err) {
+    showToast(err?.message || 'Bulut verisi çekilemedi.', 'error');
+  } finally {
+    ui.profileCompareLoading = false;
+    renderAll();
+  }
+}
+
+function renderProfilesComparePanel() {
+  const allProfiles = loadProfiles();
+  const me = activeProfile || allProfiles[0];
+  const others = allProfiles.filter((p) => p.id !== me?.id);
+  const peer = others.find((p) => p.id === ui.profileCompareTargetId) || others[0] || null;
+
+  if (!peer) {
+    return `<div class="panel panel-full">
+      <div class="empty-state" style="box-shadow:none;padding:28px 16px;">
+        <h2>Kıyaslanacak başka profil yok</h2>
+        <p>Kullanıcı Değiştir menüsünden yeni bir profil ekleyerek listelerinizi yan yana kıyaslayabilirsin.</p>
+      </div>
+    </div>`;
+  }
+
+  const myProgs = state.programs || [];
+  const peerSnap = readLocalProfileStateSnapshot(peer);
+  const peerProgs = extractActiveProgramsFromSnapshot(peerSnap);
+  const myEst = estimateYksRankFromNets(state.myNets);
+  const peerEst = peerSnap?.myNets ? estimateYksRankFromNets(peerSnap.myNets) : null;
+
+  const myTyt = sumNetValues(state.myNets?.tyt);
+  const peerTyt = sumNetValues(peerSnap?.myNets?.tyt);
+  const myAyt = sumNetValues(state.myNets?.ayt);
+  const peerAyt = sumNetValues(peerSnap?.myNets?.ayt);
+
+  const myTopEst = myEst?.SAY || myEst?.EA || myEst?.SÖZ || myEst?.DİL || null;
+  const peerTopEst = peerEst?.SAY || peerEst?.EA || peerEst?.SÖZ || peerEst?.DİL || null;
+
+  const peerMap = new Map(peerProgs.map((p, idx) => [p.code, { prog: p, order: idx + 1 }]));
+  const shared = myProgs
+    .map((p, idx) => {
+      const hit = peerMap.get(p.code);
+      return hit ? { prog: p, myOrder: idx + 1, peerOrder: hit.order } : null;
+    })
+    .filter(Boolean);
+
+  const tytCompareRows = [
+    { key: 'turkce', label: 'TYT Türkçe', max: 40 },
+    { key: 'matematik', label: 'TYT Matematik', max: 40 },
+    { key: 'sosyal', label: 'TYT Sosyal', max: 20 },
+    { key: 'fen', label: 'TYT Fen', max: 20 },
+  ];
+
+  return `
+    <div class="panel panel-full">
+      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
+        <div>
+          <span>Profiller Arası Kıyaslama (${escapeHtml(me.name)} ↔ ${escapeHtml(peer.name)})</span>
+          <div style="font-size:12.5px;font-weight:450;color:var(--text-secondary);margin-top:2px;">Salt-okunur karşılaştırma · Diğer kullanıcının verileri değiştirilmez.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          ${others.length > 1
+            ? `<select id="profileCmpPeerSelect" class="select toolbar-select">
+                ${others.map((o) => `<option value="${escapeHtml(o.id)}" ${o.id === peer.id ? 'selected' : ''}>${escapeHtml(o.name)}</option>`).join('')}
+              </select>`
+            : ''}
+          <button type="button" class="btn btn-soft btn-sm" id="profileCmpFetchCloudBtn" ${ui.profileCompareLoading ? 'disabled' : ''}>
+            ${SF.refresh} ${ui.profileCompareLoading ? 'Çekiliyor...' : `${escapeHtml(peer.name)} Buluttan Güncelle`}
+          </button>
+        </div>
+      </div>
+
+      <div class="profile-cmp-cards">
+        <div class="profile-cmp-card is-me">
+          <div class="profile-cmp-head">
+            <div class="profile-avatar-sq">${escapeHtml(me.initials || me.name.slice(0, 1))}</div>
+            <div>
+              <strong>${escapeHtml(me.name)} <span class="pill pill-accent" style="margin-left:4px;">Sen</span></strong>
+              <div style="font-size:12px;color:var(--text-secondary);">Hedef: <strong class="tabular">${state.targetRank ? formatRank(state.targetRank) : '—'}</strong></div>
+            </div>
+          </div>
+          <div class="profile-cmp-stats tabular">
+            <div><span>Tercih</span><strong>${myProgs.length}</strong></div>
+            <div><span>TYT Net</span><strong>${myTyt !== null ? formatNet(myTyt) : '—'}</strong></div>
+            <div><span>AYT Net</span><strong>${myAyt !== null ? formatNet(myAyt) : '—'}</strong></div>
+            <div><span>Deneme</span><strong>${(state.examHistory || []).length}</strong></div>
+          </div>
+          ${myTopEst ? `<div style="font-size:12px;color:var(--accent);font-weight:600;margin-top:8px;" class="tabular">Tahmini Sıra: ${formatRank(myTopEst.rank)}</div>` : ''}
+        </div>
+
+        <div class="profile-cmp-card">
+          <div class="profile-cmp-head">
+            <div class="profile-avatar-sq" style="background:var(--fill-tertiary);color:var(--text);">${escapeHtml(peer.initials || peer.name.slice(0, 1))}</div>
+            <div>
+              <strong>${escapeHtml(peer.name)}</strong>
+              <div style="font-size:12px;color:var(--text-secondary);">Hedef: <strong class="tabular">${peerSnap?.targetRank ? formatRank(peerSnap.targetRank) : '—'}</strong></div>
+            </div>
+          </div>
+          ${peerSnap
+            ? `<div class="profile-cmp-stats tabular">
+                <div><span>Tercih</span><strong>${peerProgs.length}</strong></div>
+                <div><span>TYT Net</span><strong>${peerTyt !== null ? formatNet(peerTyt) : '—'}</strong></div>
+                <div><span>AYT Net</span><strong>${peerAyt !== null ? formatNet(peerAyt) : '—'}</strong></div>
+                <div><span>Deneme</span><strong>${(peerSnap.examHistory || []).length}</strong></div>
+              </div>
+              ${peerTopEst ? `<div style="font-size:12px;color:var(--green);font-weight:600;margin-top:8px;" class="tabular">Tahmini Sıra: ${formatRank(peerTopEst.rank)}</div>` : ''}`
+            : `<div style="font-size:12.5px;color:var(--text-tertiary);margin-top:8px;">Bu cihazda yerel kayıt yok. Yukarıdaki <strong>"${escapeHtml(peer.name)} Buluttan Güncelle"</strong> butonuna basarak Firebase'den anlık çekebilirsin.</div>`}
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>Ortak Hedeflenen Bölümler (${shared.length})</span>
+      </div>
+      ${shared.length
+        ? `<div class="similar-list">
+            ${shared
+              .map(
+                (item) => `<div class="similar-row">
+                  <div class="similar-row-info">
+                    ${renderAvatar(item.prog)}
+                    <div style="min-width:0;flex:1;">
+                      <div class="similar-row-title">${escapeHtml(item.prog.department)}</div>
+                      <div class="similar-row-sub">${escapeHtml(item.prog.university)} · <strong class="tabular">${formatRank(item.prog.latestRank)}</strong></div>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-shrink:0;" class="tabular">
+                    <span class="pill pill-accent">${escapeHtml(me.name)} #${item.myOrder}</span>
+                    <span class="pill pill-risk-guvenli">${escapeHtml(peer.name)} #${item.peerOrder}</span>
+                  </div>
+                </div>`,
+              )
+              .join('')}
+          </div>`
+        : `<div class="chart-empty">${peerSnap ? 'İki listenizde şu an birebir aynı bölüm kodu bulunmuyor.' : 'Ortak bölümleri görmek için önce buluttan veriyi çek.'}</div>`}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>TYT Net Kıyaslaması</span>
+      </div>
+      <div class="dist-bar-list">
+        ${tytCompareRows
+          .map((row) => {
+            const vMe = state.myNets?.tyt?.[row.key] ?? null;
+            const vPeer = peerSnap?.myNets?.tyt?.[row.key] ?? null;
+            const pMe = vMe !== null ? Math.min(100, Math.max(0, (Number(vMe) / row.max) * 100)) : 0;
+            const pPeer = vPeer !== null ? Math.min(100, Math.max(0, (Number(vPeer) / row.max) * 100)) : 0;
+            return `<div class="dist-row">
+              <div class="dist-row-head">
+                <span>${row.label}</span>
+                <span class="tabular" style="font-size:12px;">
+                  <b style="color:var(--accent)">${escapeHtml(me.name)}: ${vMe !== null ? formatNet(vMe) : '—'}</b>
+                  ·
+                  <b style="color:var(--green)">${escapeHtml(peer.name)}: ${vPeer !== null ? formatNet(vPeer) : '—'}</b>
+                </span>
+              </div>
+              <div class="bar-track" style="margin-bottom:4px;"><div class="bar-fill" style="width:${pMe.toFixed(1)}%;background:var(--accent);"></div></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pPeer.toFixed(1)}%;background:var(--green-bright);"></div></div>
+            </div>`;
+          })
+          .join('')}
+      </div>
     </div>
   `;
 }
@@ -5684,6 +6273,10 @@ function renderAnalysisView() {
 
   if (ui.analysisSubTab === 'cost') {
     return `${headerHtml}<section class="analysis-grid">${renderCostCalculator(state.programs, state.abroadPrograms, state.costSettings)}</section>`;
+  }
+
+  if (ui.analysisSubTab === 'profiles') {
+    return `${headerHtml}<section class="analysis-grid">${renderProfilesComparePanel()}</section>`;
   }
 
   if (!state.programs.length) {
@@ -7952,6 +8545,10 @@ function closeAbroadModal() {
 function bindAbroadEvents() {
   document.getElementById('openAbroadAddBtn')?.addEventListener('click', () => openAbroadModal());
   document.getElementById('heroAbroadAddBtn')?.addEventListener('click', () => openAbroadModal());
+  document.getElementById('abroadExportIcsBtn')?.addEventListener('click', () => {
+    downloadTimelineIcs(state.abroadPrograms);
+    showToast('YKS 2027 & Yurt Dışı takvimi (.ics) Apple Takvim için indirildi.', 'success');
+  });
 
   document.querySelectorAll('[data-abroad-preset]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -9029,6 +9626,92 @@ function bindAnalysisEvents() {
   document.getElementById('analysisAddBtn')?.addEventListener('click', () => openAddModal());
   document.getElementById('progOpenNetsBtn')?.addEventListener('click', openMyNetsModal);
 
+  // v70: Direct Deneme Analizi PDF upload, comparison, ordering, editing & deletion
+  document.getElementById('toggleQuickExamBtn')?.addEventListener('click', () => {
+    ui.quickExamFormOpen = !ui.quickExamFormOpen;
+    renderAll();
+  });
+
+  document.getElementById('progPdfStudentName')?.addEventListener('change', (e) => {
+    const val = e.target.value.trim();
+    if (val) {
+      state.studentName = val;
+      saveState();
+    }
+  });
+
+  document.getElementById('progTytPdfInput')?.addEventListener('change', (e) => {
+    handleProgressionPdfBatch(e.target.files, 'TYT');
+  });
+  document.getElementById('progAytPdfInput')?.addEventListener('change', (e) => {
+    handleProgressionPdfBatch(e.target.files, 'AYT');
+  });
+
+  const wireProgPdfDrop = (id, examType) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      el.classList.add('drag-active');
+    });
+    el.addEventListener('dragleave', () => el.classList.remove('drag-active'));
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.classList.remove('drag-active');
+      handleProgressionPdfBatch(e.dataTransfer?.files, examType);
+    });
+  };
+  wireProgPdfDrop('progTytPdfDrop', 'TYT');
+  wireProgPdfDrop('progAytPdfDrop', 'AYT');
+
+  document.getElementById('examCmpASelect')?.addEventListener('change', (e) => {
+    ui.examCmpA = e.target.value;
+    renderAll();
+  });
+  document.getElementById('examCmpBSelect')?.addEventListener('change', (e) => {
+    ui.examCmpB = e.target.value;
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-exam-list-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.examListFilter = btn.dataset.examListFilter || 'ALL';
+      renderAll();
+    });
+  });
+
+  document.getElementById('sortExamsByDateBtn')?.addEventListener('click', sortExamHistoryByDate);
+
+  document.querySelectorAll('[data-exam-up]').forEach((btn) => {
+    btn.addEventListener('click', () => moveExamHistoryStep(Number(btn.dataset.examUp), -1));
+  });
+  document.querySelectorAll('[data-exam-down]').forEach((btn) => {
+    btn.addEventListener('click', () => moveExamHistoryStep(Number(btn.dataset.examDown), 1));
+  });
+  document.querySelectorAll('[data-prog-apply-exam]').forEach((btn) => {
+    btn.addEventListener('click', () => applyExamHistoryRecord(Number(btn.dataset.progApplyExam)));
+  });
+  document.querySelectorAll('[data-prog-edit-exam]').forEach((btn) => {
+    btn.addEventListener('click', () => editExamHistoryRecord(Number(btn.dataset.progEditExam)));
+  });
+  document.querySelectorAll('[data-prog-del-exam]').forEach((btn) => {
+    btn.addEventListener('click', () => deleteExamHistoryRecord(Number(btn.dataset.progDelExam)));
+  });
+
+  // v70: Section 3 — Multi-Profile Side-by-Side Comparison (Yusuf <-> Çağan)
+  document.getElementById('profileCmpPeerSelect')?.addEventListener('change', (e) => {
+    ui.profileCompareTargetId = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('profileCmpFetchCloudBtn')?.addEventListener('click', () => {
+    const allProfiles = loadProfiles();
+    const me = activeProfile || allProfiles[0];
+    const others = allProfiles.filter((p) => p.id !== me?.id);
+    const peer = others.find((p) => p.id === ui.profileCompareTargetId) || others[0];
+    if (peer) fetchOtherProfileFromCloud(peer);
+  });
+
   // Feature 2: Discover Wizard bindings
   document.getElementById('discoverForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -9071,6 +9754,8 @@ function bindAnalysisEvents() {
   document.querySelectorAll('[data-prog-type]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.progressionType = btn.dataset.progType;
+      ui.examCmpA = null;
+      ui.examCmpB = null;
       renderAll();
     });
   });

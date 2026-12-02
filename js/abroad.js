@@ -287,7 +287,10 @@ export function renderAbroadView(abroadPrograms, activeFilter = 'ALL', abroadToo
       <h1 class="page-title">Yurt Dışı</h1>
       <p class="page-status tabular">Almanya (${deCount}) · İtalya (${itCount}) · ${appliedCount} başvuru</p>
     </div>
-    <button class="btn btn-primary" id="openAbroadAddBtn">+ Program Ekle</button>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-soft btn-sm" id="abroadExportIcsBtn" type="button" title="YKS 2027 & Yurt Dışı son tarihlerini Apple Takvim'e aktar">Apple Takvim (.ics)</button>
+      <button class="btn btn-primary" id="openAbroadAddBtn">+ Program Ekle</button>
+    </div>
   </div>`;
 
   const kpiHtml = `<section class="kpi-strip">
