@@ -155,7 +155,7 @@ export function getCachedEaAtlas() {
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=85')
+    atlasPromise = fetch('./data/yokatlas-ea3.json?v=89')
       .then((res) => {
         if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
         return res.json();
@@ -167,8 +167,64 @@ export async function loadEaAtlas() {
         const citySet = new Set();
         const uniSet = new Set();
 
-        const programs = (raw.programs || []).map((p) => {
-          const latestNet = Array.isArray(p.nets) && p.nets.length ? p.nets[0] : null;
+        const programs = (raw.programs || []).map((rawP) => {
+          const p = {
+            ...rawP,
+            district: rawP.district || '',
+            scoreType: rawP.scoreType || 'EA',
+            language: rawP.language || 'Türkçe',
+            educationType: rawP.educationType || 'Örgün Öğretim',
+            scholarship: rawP.scholarship || '',
+            tuition: rawP.tuition ?? null,
+            latestYear: rawP.latestYear || 2026,
+            latestRank: rawP.latestRank ?? null,
+            latestScore: rawP.latestScore ?? null,
+            quota: rawP.quota ?? null,
+            quotaSchoolFirst: rawP.quotaSchoolFirst ?? null,
+            placed: rawP.placed ?? null,
+            placedSchoolFirst: rawP.placedSchoolFirst ?? null,
+            rankTrendDelta: rawP.rankTrendDelta ?? null,
+            accreditation: rawP.accreditation || null,
+            minRankRequirement: rawP.minRankRequirement || null,
+            conditionCodes: Array.isArray(rawP.conditionCodes) ? rawP.conditionCodes : [],
+            history: Array.isArray(rawP.history)
+              ? rawP.history.map((h) => ({
+                  year: h.year,
+                  quota: h.quota ?? null,
+                  quotaSchoolFirst: h.quotaSchoolFirst ?? null,
+                  placed: h.placed ?? null,
+                  placedSchoolFirst: h.placedSchoolFirst ?? null,
+                  minScore: h.minScore ?? null,
+                  rank: h.rank ?? null,
+                }))
+              : [],
+            nets: Array.isArray(rawP.nets)
+              ? rawP.nets.map((n) => ({
+                  year: n.year,
+                  puanTuru: n.puanTuru || 'EA',
+                  tabanPuan: n.tabanPuan ?? null,
+                  obp: n.obp ?? null,
+                  katsayi: n.katsayi ?? 0.12,
+                  tyt: {
+                    turkce: n.tyt?.turkce ?? null,
+                    sosyal: n.tyt?.sosyal ?? null,
+                    matematik: n.tyt?.matematik ?? null,
+                    fen: n.tyt?.fen ?? null,
+                  },
+                  tytTotal: n.tytTotal ?? null,
+                  ayt: {
+                    matematik: n.ayt?.matematik ?? null,
+                    edebiyat: n.ayt?.edebiyat ?? null,
+                    tarih1: n.ayt?.tarih1 ?? null,
+                    cografya1: n.ayt?.cografya1 ?? null,
+                  },
+                  aytTotal: n.aytTotal ?? null,
+                }))
+              : [],
+            yokAtlasUrl: rawP.yokAtlasUrl || `https://yokatlas.yok.gov.tr/detay/${rawP.code}`,
+          };
+
+          const latestNet = p.nets.length ? p.nets[0] : null;
           const tytTotal = latestNet?.tytTotal ?? null;
           const aytTotal = latestNet?.aytTotal ?? null;
           const totalNet =
@@ -176,7 +232,7 @@ export async function loadEaAtlas() {
               ? Number((tytTotal + aytTotal).toFixed(2))
               : tytTotal ?? aytTotal ?? null;
 
-          const hist = Array.isArray(p.history) ? p.history : [];
+          const hist = p.history;
           const h26 = hist.find((h) => h.year === 2026) || null;
           const h25 = hist.find((h) => h.year === 2025) || null;
           const h24 = hist.find((h) => h.year === 2024) || null;

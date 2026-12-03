@@ -88,7 +88,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=88';
+} from './ea-yokatlas.js?v=89';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -926,11 +926,13 @@ function renderCompareDock() {
   const dock = document.getElementById('compareDock');
   if (!dock) return;
   const selected = state.compareCodes.map((c) => state.programs.find((p) => p.code === c)).filter(Boolean);
+  const eaDockActive = ui.region === 'TR' && ui.tab === 'preferences' && ui.eaCompareCodes.length > 0;
   const shouldShow =
     selected.length >= 1 &&
     ui.region === 'TR' &&
     ui.tab !== 'compare' &&
     !ui.selectMode &&
+    !eaDockActive &&
     !document.body.classList.contains('presentation-mode');
 
   if (!shouldShow) {
@@ -1608,12 +1610,18 @@ function activateUserProfile(profileId, { rememberAuto = null, silent = false } 
   geminiUi.attachmentImage = null;
 
   ui.drawerCode = null;
+  ui.previewProgram = null;
+  ui.previewPool = [];
+  ui.eaCompareCodes = [];
+  ui.eaAtlasFilters = createDefaultEaAtlasFilters();
+  ui.eaAtlasResults = [];
   ui.quickLookCode = null;
   ui.masterDetailCode = null;
   ui.lastSyncedAt = null;
   ui.selectMode = false;
   ui.selectedCodes.clear();
   closeDrawer();
+  closeEaCompareModal();
   closeGeminiAssistant();
   closeProfileGate();
 
@@ -4913,7 +4921,7 @@ function renderPreferencesView() {
   </section>`;
 
   if (!filtered.length) {
-    return `${headerHtml}${diffBannerHtml}${scenarioHtml}${bentoHtml}${aiDoctorHtml}${deadBannerHtml}${toolbarHtml}<div class="empty-state" style="padding:40px 24px;">
+    return `${diffBannerHtml}${homeAddHeroHtml}${deadBannerHtml}${toolbarHtml}<div class="empty-state" style="padding:40px 24px;">
       <h2>Eşleşen program bulunamadı</h2>
       <p>Arama kelimesini veya seçili filtreyi temizleyerek tüm tercihlerini görebilirsin.</p>
       <button class="btn" id="clearFiltersBtn">Filtreleri Temizle</button>
@@ -6909,10 +6917,17 @@ function renderEaCompareDock() {
   const host = document.getElementById('eaCompareDockHost');
   if (!host) return;
   const atlas = getCachedEaAtlas();
-  const visible = ui.region === 'TR' && ui.tab === 'preferences' && ui.eaCompareCodes.length > 0 && Boolean(atlas);
+  const visible =
+    ui.region === 'TR' &&
+    ui.tab === 'preferences' &&
+    ui.eaCompareCodes.length > 0 &&
+    !ui.selectMode &&
+    !document.body.classList.contains('presentation-mode') &&
+    Boolean(atlas);
   host.innerHTML = visible
     ? renderEaCompareDockHtml({ atlas, compareCodes: ui.eaCompareCodes, escapeHtml })
     : '';
+  renderCompareDock();
   if (!visible) return;
 
   host.querySelectorAll('[data-ea-compare-remove]').forEach((btn) => {
@@ -9692,8 +9707,6 @@ function bindPreferencesEvents() {
     const scholEl = document.getElementById('eaAtlasScholarship');
     const langEl = document.getElementById('eaAtlasLanguage');
     const eduEl = document.getElementById('eaAtlasEduType');
-    const minEl = document.getElementById('eaAtlasMinRank');
-    const maxEl = document.getElementById('eaAtlasMaxRank');
     if (deptEl) ui.eaAtlasFilters.dept = deptEl.value || 'all';
     if (uniEl) ui.eaAtlasFilters.university = uniEl.value;
     if (qEl) ui.eaAtlasFilters.q = qEl.value;
@@ -9702,8 +9715,6 @@ function bindPreferencesEvents() {
     if (scholEl) ui.eaAtlasFilters.scholarship = scholEl.value;
     if (langEl) ui.eaAtlasFilters.language = langEl.value;
     if (eduEl) ui.eaAtlasFilters.educationType = eduEl.value;
-    if (minEl) ui.eaAtlasFilters.minRank = minEl.value;
-    if (maxEl) ui.eaAtlasFilters.maxRank = maxEl.value;
   };
 
   const refreshEaUniversitySelect = () => {
@@ -9728,7 +9739,7 @@ function bindPreferencesEvents() {
     const countEl = document.getElementById('eaAtlasLiveCount');
     if (!atlas || !countEl) return;
     const hits = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
-    countEl.textContent = String(hits.length);
+    countEl.textContent = hits.length.toLocaleString('tr-TR');
   };
 
   const runEaAtlasSearch = async ({ scrollToResults = false } = {}) => {
@@ -9752,39 +9763,15 @@ function bindPreferencesEvents() {
     runEaAtlasSearch({ scrollToResults: true });
   });
 
-  document.querySelectorAll('[data-ea-dept]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      syncEaFiltersFromDom();
-      const nextDept = btn.dataset.eaDept || 'all';
-      if (ui.eaAtlasFilters.dept === nextDept) return;
-      ui.eaAtlasFilters.dept = nextDept;
-      ui.eaAtlasFilters.visibleLimit = 30;
-      playHapticTick('step');
-      if (ui.eaAtlasFilters.searched) {
-        refreshEaUniversitySelect();
-        renderAll();
-      } else {
-        document.querySelectorAll('[data-ea-dept]').forEach((b) => b.classList.toggle('active', b.dataset.eaDept === nextDept));
-        initSlidingSegmentedControls();
-        refreshEaUniversitySelect();
-        updateEaLiveCount();
-      }
-    });
+  const eaQueryEl = document.getElementById('eaAtlasQuery');
+  eaQueryEl?.addEventListener('input', () => {
+    syncEaFiltersFromDom();
+    updateEaLiveCount();
   });
-
-  ['eaAtlasQuery', 'eaAtlasMinRank', 'eaAtlasMaxRank'].forEach((id) => {
-    const el = document.getElementById(id);
-    el?.addEventListener('input', () => {
-      syncEaFiltersFromDom();
-      updateEaLiveCount();
-    });
-    if (id === 'eaAtlasQuery') {
-      el?.addEventListener('search', () => {
-        syncEaFiltersFromDom();
-        updateEaLiveCount();
-        if (isMobileTouchDevice()) el.blur();
-      });
-    }
+  eaQueryEl?.addEventListener('search', () => {
+    syncEaFiltersFromDom();
+    updateEaLiveCount();
+    if (isMobileTouchDevice()) eaQueryEl.blur();
   });
 
   ['eaAtlasDept', 'eaAtlasUniversity', 'eaAtlasCity', 'eaAtlasUniType', 'eaAtlasScholarship', 'eaAtlasLanguage', 'eaAtlasEduType'].forEach((id) => {
@@ -9798,22 +9785,6 @@ function bindPreferencesEvents() {
       updateEaLiveCount();
       if (ui.eaAtlasFilters.searched) renderAll();
     });
-  });
-
-  document.getElementById('eaAtlasUseTargetBtn')?.addEventListener('click', () => {
-    if (!state.targetRank) return;
-    syncEaFiltersFromDom();
-    const minVal = Math.max(1, Math.round(state.targetRank * 0.55));
-    const maxVal = Math.round(state.targetRank * 1.45);
-    ui.eaAtlasFilters.minRank = String(minVal);
-    ui.eaAtlasFilters.maxRank = String(maxVal);
-    const minEl = document.getElementById('eaAtlasMinRank');
-    const maxEl = document.getElementById('eaAtlasMaxRank');
-    if (minEl) minEl.value = ui.eaAtlasFilters.minRank;
-    if (maxEl) maxEl.value = ui.eaAtlasFilters.maxRank;
-    playHapticTick('step');
-    updateEaLiveCount();
-    if (ui.eaAtlasFilters.searched) renderAll();
   });
 
   const resetEaFilters = () => {
@@ -9849,6 +9820,10 @@ function bindPreferencesEvents() {
   document.getElementById('eaAtlasQuickSelect')?.addEventListener('change', (e) => {
     syncEaFiltersFromDom();
     const val = e.target.value || '';
+    const prevPreset = EA_QUICK_PRESETS.find((pr) => pr.isActive(ui.eaAtlasFilters));
+    if (prevPreset) {
+      ui.eaAtlasFilters = prevPreset.clear(ui.eaAtlasFilters);
+    }
     ui.eaAtlasFilters.onlyQuotaUp = false;
     ui.eaAtlasFilters.onlyRankDropped = false;
     ui.eaAtlasFilters.onlyNew = false;
@@ -9934,12 +9909,6 @@ function bindPreferencesEvents() {
       renderAll();
       showToast(`${full.university} — ${full.department} tercih listene eklendi.`, 'success');
     });
-  });
-
-  document.getElementById('heroSpotlightForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const val = document.getElementById('heroCodeInput')?.value.trim();
-    openAddModal(val || '');
   });
 
   document.getElementById('clearFiltersBtn')?.addEventListener('click', () => {
