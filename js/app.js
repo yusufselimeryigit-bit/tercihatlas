@@ -77,6 +77,15 @@ import {
   searchProgramsInCatalog,
 } from './catalog.js?v=40';
 import {
+  loadEaAtlas,
+  getCachedEaAtlas,
+  createDefaultEaAtlasFilters,
+  filterEaAtlasPrograms,
+  eaAtlasProgramToFullProgram,
+  renderEaAtlasWidgetHtml,
+  renderEaAtlasResultsHtml,
+} from './ea-yokatlas.js?v=79';
+import {
   extractLogoAmbientColor,
   getDaysUntil,
   renderRoadmapPanelHtml,
@@ -432,6 +441,10 @@ const ui = {
   drawerTab: 'overview',
   drawerChartMode: 'rank',
   drawerNetYear: null,
+  previewProgram: null,
+  previewPool: [],
+  eaAtlasFilters: createDefaultEaAtlasFilters(),
+  eaAtlasResults: [],
   syncStatus: 'local',
   syncMessage: 'Yerel',
   lastSyncedAt: null,
@@ -4294,8 +4307,7 @@ function initDrawerHorizontalSwipe(drawerEl) {
   };
 
   const getPoolAndIdx = () => {
-    const list = getFilteredPrograms();
-    const pool = list.length ? list : state.programs;
+    const pool = getDrawerPool();
     const idx = pool.findIndex((item) => item.code === ui.drawerCode);
     return { pool, idx };
   };
@@ -4725,20 +4737,30 @@ function renderPreferencesView() {
       <img src="icon-192.png?v=44" alt="TercihAtlas AI" class="apple-hero-icon" />
     </button>`;
 
+  const eaAtlas = getCachedEaAtlas();
+  const savedCodesSet = new Set(state.programs.map((item) => item.code));
+  const eaLiveMatches = eaAtlas ? filterEaAtlasPrograms(eaAtlas, ui.eaAtlasFilters) : [];
+  if (ui.eaAtlasFilters.searched) {
+    ui.eaAtlasResults = eaLiveMatches;
+  }
+
   const homeAddHeroHtml = !ui.readOnlyShare
-    ? `<section class="apple-hero apple-hero-home" aria-label="Bölüm ara ve ekle">
-        <div class="hero-corner-menu">${actionsMenuHtml}</div>
-        <div class="apple-hero-content">
-          ${heroLogoBtnHtml}
-          <h2>Bölüm ara veya program kodunu yapıştır.</h2>
-          <p>"İTÜ Bilgisayar", "Ankara Devlet Tıp" gibi doğrudan YÖK Atlas'ta ara ya da 9 haneli program kodunu/linkini yapıştır.</p>
-          <form class="hero-spotlight" id="heroSpotlightForm">
-            <svg class="sf-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
-            <input id="heroCodeInput" type="text" placeholder="Örn: İTÜ Bilgisayar veya 102210277..." autocomplete="off" />
-            <button class="btn btn-primary btn-sm" type="submit">Ara / Getir</button>
-          </form>
-        </div>
-      </section>`
+    ? `${renderEaAtlasWidgetHtml({
+        atlas: eaAtlas,
+        filters: ui.eaAtlasFilters,
+        matchCount: eaLiveMatches.length,
+        targetRank: state.targetRank,
+        actionsMenuHtml,
+        heroLogoBtnHtml,
+        escapeHtml,
+      })}${renderEaAtlasResultsHtml({
+        results: ui.eaAtlasFilters.searched ? eaLiveMatches : [],
+        filters: ui.eaAtlasFilters,
+        savedCodes: savedCodesSet,
+        readOnlyShare: ui.readOnlyShare,
+        getLogoUrl,
+        escapeHtml,
+      })}`
     : '';
 
   const diffBannerHtml = ui.refreshDiff
@@ -4791,39 +4813,10 @@ function renderPreferencesView() {
   const aiDoctorHtml = intelData ? renderIntelligenceDoctorHtml(intelData, { collapsed: ui.aiDoctorCollapsed }) : '';
 
   if (state.programs.length === 0) {
-    return `${diffBannerHtml}
-    <section class="apple-hero">
-      <div class="hero-corner-menu">${actionsMenuHtml}</div>
-      <div class="apple-hero-content">
-        ${heroLogoBtnHtml}
-        <h2>Bölüm ara veya program kodunu yapıştır.</h2>
-        <p>"İTÜ Bilgisayar", "Ankara Devlet Tıp" gibi doğrudan YÖK Atlas'ta ara ya da 9 haneli program kodunu/linkini yapıştır.</p>
-        <form class="hero-spotlight" id="heroSpotlightForm">
-          <svg class="sf-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
-          <input id="heroCodeInput" type="text" placeholder="Örn: İTÜ Bilgisayar veya 102210277..." autocomplete="off" />
-          <button class="btn btn-primary btn-sm" type="submit">Ara / Getir</button>
-        </form>
-        <button class="btn btn-soft btn-sm" type="button" id="heroOpenWizardBtn" style="margin-top:10px;">${SF.sparkles} Tek Tıkla Akıllı Liste Sihirbazı (0 ms)</button>
-      </div>
-      <div class="sample-tiles">
-        <button class="sample-tile" data-quick-add="102210277">
-          <strong>Boğaziçi Üni.</strong>
-          <span>Bilgisayar Müh. · SAY</span>
-        </button>
-        <button class="sample-tile" data-quick-add="108410336">
-          <strong>ODTÜ</strong>
-          <span>Bilgisayar Müh. · SAY</span>
-        </button>
-        <button class="sample-tile" data-quick-add="203910399">
-          <strong>Koç Üni.</strong>
-          <span>Elektrik-Elektronik · Burslu</span>
-        </button>
-        <button class="sample-tile" data-quick-add="203910275">
-          <strong>Koç Üni.</strong>
-          <span>Ekonomi · EA · Burslu</span>
-        </button>
-      </div>
-    </section>`;
+    return `${diffBannerHtml}${homeAddHeroHtml}
+    <div class="empty-state" style="padding:28px 20px;margin-top:14px;">
+      <p style="margin:0;font-size:13.5px;color:var(--text-secondary);">Yukarıdaki YÖK Atlas filtresinden bölüm arayıp tek dokunuşla tercih listene ekleyebilirsin.</p>
+    </div>`;
   }
 
   const newCount = state.programs.filter((p) => isNewProgram(p)).length;
@@ -6883,10 +6876,47 @@ function renderAnalysisView() {
 // ============================================================================
 // Large Centered Apple Sheet Window (Program Detail View)
 // ============================================================================
-function openDrawer(code) {
+function getDrawerPool() {
+  if (Array.isArray(ui.previewPool) && ui.previewPool.length) {
+    return ui.previewPool;
+  }
+  const list = getFilteredPrograms();
+  return list.length ? list : state.programs;
+}
+
+function resolveDrawerProgramByCode(code) {
+  const saved = state.programs.find((item) => item.code === code);
+  if (saved) return { program: saved, isPreview: false };
+  if (ui.previewProgram && ui.previewProgram.code === code) {
+    return { program: ui.previewProgram, isPreview: true };
+  }
+  const atlas = getCachedEaAtlas();
+  const hit = atlas?.byCode?.get(code);
+  if (hit) {
+    const full = eaAtlasProgramToFullProgram(hit, atlas.conditions);
+    ui.previewProgram = {
+      ...full,
+      risk: suggestRisk(full.latestRank, state.targetRank),
+      rating: 0,
+      subRatings: {},
+      questions: [],
+      pros: [],
+      cons: [],
+      notes: '',
+      checklist: {},
+      links: [],
+    };
+    return { program: ui.previewProgram, isPreview: true };
+  }
+  return { program: null, isPreview: false };
+}
+
+function openDrawer(code, { previewPool = null } = {}) {
   ui.drawerCode = code;
   ui.drawerTab = 'overview';
-  const p = state.programs.find((item) => item.code === code);
+  ui.previewPool = Array.isArray(previewPool) && previewPool.length ? previewPool : [];
+  const { program: p, isPreview } = resolveDrawerProgramByCode(code);
+  if (!isPreview) ui.previewProgram = null;
   ui.drawerNetYear = p?.nets?.[0]?.year || null;
   renderDrawer();
   document.getElementById('drawerBackdrop').classList.add('open');
@@ -6899,6 +6929,8 @@ function openDrawer(code) {
 
 function closeDrawer() {
   ui.drawerCode = null;
+  ui.previewProgram = null;
+  ui.previewPool = [];
   document.getElementById('drawerBackdrop').classList.remove('open');
   const drawer = document.getElementById('detailDrawer');
   drawer.classList.remove('open');
@@ -6909,24 +6941,25 @@ function closeDrawer() {
 
 function stepDrawerProgram(delta) {
   if (!ui.drawerCode) return;
-  const list = getFilteredPrograms();
-  const pool = list.length ? list : state.programs;
+  const pool = getDrawerPool();
   const idx = pool.findIndex((item) => item.code === ui.drawerCode);
   if (idx === -1 || pool.length < 2) return;
   const next = pool[(idx + delta + pool.length) % pool.length];
   if (!next) return;
   ui.drawerCode = next.code;
-  ui.drawerNetYear = next.nets?.[0]?.year || null;
+  const { program: resolved, isPreview } = resolveDrawerProgramByCode(next.code);
+  if (!isPreview) ui.previewProgram = null;
+  if (isPreview && ui.drawerTab === 'notes') ui.drawerTab = 'overview';
+  ui.drawerNetYear = resolved?.nets?.[0]?.year || null;
   renderDrawer({ animateSwap: true, slideDir: delta > 0 ? 'next' : 'prev' });
 }
 
 function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null } = {}) {
   const container = document.getElementById('drawerContent');
-  const p = state.programs.find((item) => item.code === ui.drawerCode);
+  const { program: p, isPreview } = resolveDrawerProgramByCode(ui.drawerCode);
   if (!container || !p) return;
 
-  const list = getFilteredPrograms();
-  const pool = list.length ? list : state.programs;
+  const pool = getDrawerPool();
   const curIdx = pool.findIndex((item) => item.code === p.code);
 
   document.getElementById('detailDrawer')?.setAttribute('data-risk', p.risk || 'hedef');
@@ -7384,18 +7417,24 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                 </button>
               </div>`
             : ''}
-          <span class="pill pill-risk-${escapeHtml(p.risk || 'hedef')}">${escapeHtml(riskMeta.label)}</span>
+          ${isPreview
+            ? `<span class="pill" style="background:var(--accent-soft);color:var(--accent);font-weight:600;">YÖK Atlas</span>`
+            : `<span class="pill pill-risk-${escapeHtml(p.risk || 'hedef')}">${escapeHtml(riskMeta.label)}</span>`}
           <button class="pill mono drawer-code-chip" id="copyCodeBtn" title="Program kodunu kopyala">${escapeHtml(p.code)} ${SF.copy}</button>
         </div>
         <div class="drawer-header-actions">
-          <button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>
-          <button class="btn btn-sm ${state.compareCodes.includes(p.code) ? 'btn-soft' : ''}" id="drawerCompareBtn">
-            ${state.compareCodes.includes(p.code) ? `${SF.check} Kıyasla` : `${SF.plus} Kıyasla`}
-          </button>
-          <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
-          ${state.programs.length >= 2 ? `<button class="btn btn-sm" id="drawerSplitViewBtn" type="button" title="iPadOS Split View ile yan yana incele">Split View</button>` : ''}
-          ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon" id="drawerRefreshBtn" title="YÖK Atlas verisini güncelle" aria-label="Güncelle">${SF.refresh}</button>` : ''}
-          ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon btn-danger" id="drawerDeleteBtn" title="Listeden çıkar" aria-label="Listeden çıkar">${SF.trash}</button>` : ''}
+          ${isPreview
+            ? `${!ui.readOnlyShare ? `<button class="btn btn-primary btn-sm" id="drawerAddFromPreviewBtn" type="button">${SF.plus} Listeme Ekle</button>` : ''}
+               <button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>
+               <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>`
+            : `<button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>
+               <button class="btn btn-sm ${state.compareCodes.includes(p.code) ? 'btn-soft' : ''}" id="drawerCompareBtn">
+                 ${state.compareCodes.includes(p.code) ? `${SF.check} Kıyasla` : `${SF.plus} Kıyasla`}
+               </button>
+               <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
+               ${state.programs.length >= 2 ? `<button class="btn btn-sm" id="drawerSplitViewBtn" type="button" title="iPadOS Split View ile yan yana incele">Split View</button>` : ''}
+               ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon" id="drawerRefreshBtn" title="YÖK Atlas verisini güncelle" aria-label="Güncelle">${SF.refresh}</button>` : ''}
+               ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon btn-danger" id="drawerDeleteBtn" title="Listeden çıkar" aria-label="Listeden çıkar">${SF.trash}</button>` : ''}`}
           <button class="drawer-close-circle" id="closeDrawerBtn" type="button" aria-label="Kapat">${SF.close}</button>
         </div>
       </div>
@@ -7419,7 +7458,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
       <div class="drawer-tabs-wrap">
         <div class="segmented drawer-tab-segmented" role="tablist" aria-label="Bölüm detay sekmeleri">
           <button type="button" class="seg-btn ${drawerTab === 'overview' ? 'active' : ''}" data-drawer-tab="overview"><span class="tab-lbl-full">Veriler &amp; Netler</span><span class="tab-lbl-short">Veriler</span></button>
-          <button type="button" class="seg-btn ${drawerTab === 'notes' ? 'active' : ''}" data-drawer-tab="notes"><span class="tab-lbl-full">Değerlendirme &amp; Notlar</span><span class="tab-lbl-short">Notlar</span></button>
+          ${!isPreview ? `<button type="button" class="seg-btn ${drawerTab === 'notes' ? 'active' : ''}" data-drawer-tab="notes"><span class="tab-lbl-full">Değerlendirme &amp; Notlar</span><span class="tab-lbl-short">Notlar</span></button>` : ''}
           <button type="button" class="seg-btn ${drawerTab === 'research' ? 'active' : ''}" data-drawer-tab="research"><span class="tab-lbl-full">Araştırma &amp; Benzerler</span><span class="tab-lbl-short">Benzerler</span></button>
         </div>
       </div>
@@ -7537,6 +7576,17 @@ function bindDrawerEvents(p) {
   );
 
   document.getElementById('closeDrawerBtn')?.addEventListener('click', closeDrawer);
+  document.getElementById('drawerAddFromPreviewBtn')?.addEventListener('click', () => {
+    const atlas = getCachedEaAtlas();
+    const hit = atlas?.byCode?.get(p.code);
+    const full = hit ? eaAtlasProgramToFullProgram(hit, atlas.conditions) : p;
+    addProgramToState(full);
+    ui.previewProgram = null;
+    playHapticTick('commit');
+    renderAll();
+    renderDrawer();
+    showToast(`${full.university} — ${full.department} tercih listene eklendi.`, 'success');
+  });
   document.getElementById('copyCodeBtn')?.addEventListener('click', () => {
     navigator.clipboard?.writeText(p.code);
     showToast(`Program kodu (${p.code}) kopyalandı.`, 'success');
@@ -9509,6 +9559,200 @@ function bindPreferencesEvents() {
   document.getElementById('printReportBtn')?.addEventListener('click', () => {
     prefDropdown?.classList.remove('open');
     if (!openPrintableReport(state)) showToast('Tarayıcı açılır pencereyi engelledi.', 'error');
+  });
+
+  // Mini YÖK Atlas (İşletme · İktisat · Siyaset Bilimi ve Uluslararası İlişkiler)
+  const syncEaFiltersFromDom = () => {
+    const qEl = document.getElementById('eaAtlasQuery');
+    const cityEl = document.getElementById('eaAtlasCity');
+    const uniTypeEl = document.getElementById('eaAtlasUniType');
+    const scholEl = document.getElementById('eaAtlasScholarship');
+    const langEl = document.getElementById('eaAtlasLanguage');
+    const eduEl = document.getElementById('eaAtlasEduType');
+    const minEl = document.getElementById('eaAtlasMinRank');
+    const maxEl = document.getElementById('eaAtlasMaxRank');
+    if (qEl) ui.eaAtlasFilters.q = qEl.value;
+    if (cityEl) ui.eaAtlasFilters.city = cityEl.value;
+    if (uniTypeEl) ui.eaAtlasFilters.uniType = uniTypeEl.value;
+    if (scholEl) ui.eaAtlasFilters.scholarship = scholEl.value;
+    if (langEl) ui.eaAtlasFilters.language = langEl.value;
+    if (eduEl) ui.eaAtlasFilters.educationType = eduEl.value;
+    if (minEl) ui.eaAtlasFilters.minRank = minEl.value;
+    if (maxEl) ui.eaAtlasFilters.maxRank = maxEl.value;
+  };
+
+  const updateEaLiveCount = () => {
+    const atlas = getCachedEaAtlas();
+    const countEl = document.getElementById('eaAtlasLiveCount');
+    if (!atlas || !countEl) return;
+    const hits = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
+    countEl.textContent = String(hits.length);
+  };
+
+  const runEaAtlasSearch = async ({ scrollToResults = false } = {}) => {
+    syncEaFiltersFromDom();
+    dismissMobileKeyboardIfFocused();
+    const atlas = getCachedEaAtlas() || (await loadEaAtlas());
+    ui.eaAtlasFilters.searched = true;
+    ui.eaAtlasFilters.visibleLimit = 30;
+    ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
+    playHapticTick('commit');
+    renderAll();
+    if (scrollToResults) {
+      requestAnimationFrame(() => {
+        document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  };
+
+  document.getElementById('eaAtlasSearchForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runEaAtlasSearch({ scrollToResults: true });
+  });
+
+  document.querySelectorAll('[data-ea-dept]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      syncEaFiltersFromDom();
+      const nextDept = btn.dataset.eaDept || 'all';
+      if (ui.eaAtlasFilters.dept === nextDept) return;
+      ui.eaAtlasFilters.dept = nextDept;
+      ui.eaAtlasFilters.visibleLimit = 30;
+      playHapticTick('step');
+      if (ui.eaAtlasFilters.searched) {
+        renderAll();
+      } else {
+        document.querySelectorAll('[data-ea-dept]').forEach((b) => b.classList.toggle('active', b.dataset.eaDept === nextDept));
+        initSlidingSegmentedControls();
+        updateEaLiveCount();
+      }
+    });
+  });
+
+  ['eaAtlasQuery', 'eaAtlasMinRank', 'eaAtlasMaxRank'].forEach((id) => {
+    const el = document.getElementById(id);
+    el?.addEventListener('input', () => {
+      syncEaFiltersFromDom();
+      updateEaLiveCount();
+    });
+    if (id === 'eaAtlasQuery') {
+      el?.addEventListener('search', () => {
+        syncEaFiltersFromDom();
+        updateEaLiveCount();
+        if (isMobileTouchDevice()) el.blur();
+      });
+    }
+  });
+
+  ['eaAtlasCity', 'eaAtlasUniType', 'eaAtlasScholarship', 'eaAtlasLanguage', 'eaAtlasEduType'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', () => {
+      syncEaFiltersFromDom();
+      ui.eaAtlasFilters.visibleLimit = 30;
+      updateEaLiveCount();
+      if (ui.eaAtlasFilters.searched) renderAll();
+    });
+  });
+
+  document.getElementById('eaAtlasUseTargetBtn')?.addEventListener('click', () => {
+    if (!state.targetRank) return;
+    syncEaFiltersFromDom();
+    const minVal = Math.max(1, Math.round(state.targetRank * 0.55));
+    const maxVal = Math.round(state.targetRank * 1.45);
+    ui.eaAtlasFilters.minRank = String(minVal);
+    ui.eaAtlasFilters.maxRank = String(maxVal);
+    const minEl = document.getElementById('eaAtlasMinRank');
+    const maxEl = document.getElementById('eaAtlasMaxRank');
+    if (minEl) minEl.value = ui.eaAtlasFilters.minRank;
+    if (maxEl) maxEl.value = ui.eaAtlasFilters.maxRank;
+    playHapticTick('step');
+    updateEaLiveCount();
+    if (ui.eaAtlasFilters.searched) renderAll();
+  });
+
+  const resetEaFilters = () => {
+    const keepSearched = ui.eaAtlasFilters.searched;
+    ui.eaAtlasFilters = createDefaultEaAtlasFilters();
+    ui.eaAtlasFilters.searched = keepSearched;
+    playHapticTick('step');
+    renderAll();
+  };
+  document.getElementById('eaAtlasResetBtn')?.addEventListener('click', resetEaFilters);
+  document.getElementById('eaAtlasResetFromEmptyBtn')?.addEventListener('click', resetEaFilters);
+
+  document.getElementById('eaAtlasOpenGlobalSpotlightBtn')?.addEventListener('click', () => {
+    openAddModal('');
+  });
+
+  document.getElementById('eaAtlasSortSelect')?.addEventListener('change', (e) => {
+    ui.eaAtlasFilters.sort = e.target.value;
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-ea-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.eaView;
+      if (!mode) return;
+      ui.eaAtlasFilters.viewMode = mode;
+      playHapticTick('step');
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-ea-clear-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.eaClearFilter;
+      if (key === 'dept') ui.eaAtlasFilters.dept = 'all';
+      else if (key === 'rank') {
+        ui.eaAtlasFilters.minRank = '';
+        ui.eaAtlasFilters.maxRank = '';
+      } else if (key in ui.eaAtlasFilters) {
+        ui.eaAtlasFilters[key] = '';
+      }
+      ui.eaAtlasFilters.visibleLimit = 30;
+      playHapticTick('step');
+      renderAll();
+    });
+  });
+
+  document.getElementById('eaAtlasCloseResultsBtn')?.addEventListener('click', () => {
+    ui.eaAtlasFilters.searched = false;
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.getElementById('eaAtlasLoadMoreBtn')?.addEventListener('click', () => {
+    ui.eaAtlasFilters.visibleLimit = (Number(ui.eaAtlasFilters.visibleLimit) || 30) + 30;
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-ea-stop-row]').forEach((el) => {
+    el.addEventListener('click', (e) => e.stopPropagation());
+  });
+
+  document.querySelectorAll('[data-ea-open-detail]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-ea-add-code]')) return;
+      const code = el.dataset.eaOpenDetail;
+      if (!code) return;
+      playHapticTick('step');
+      openDrawer(code, { previewPool: ui.eaAtlasResults });
+    });
+  });
+
+  document.querySelectorAll('[data-ea-add-code]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const code = btn.dataset.eaAddCode;
+      const atlas = getCachedEaAtlas();
+      const hit = atlas?.byCode?.get(code);
+      if (!hit) return;
+      const full = eaAtlasProgramToFullProgram(hit, atlas.conditions);
+      addProgramToState(full);
+      playHapticTick('commit');
+      renderAll();
+      showToast(`${full.university} — ${full.department} tercih listene eklendi.`, 'success');
+    });
   });
 
   document.getElementById('heroSpotlightForm')?.addEventListener('submit', (e) => {
@@ -11499,6 +11743,12 @@ async function init() {
   window.addEventListener('pageshow', () => {
     dismissMobileKeyboardIfFocused();
   });
+
+  loadEaAtlas()
+    .then(() => {
+      if (ui.region === 'TR' && ui.tab === 'preferences') renderAll();
+    })
+    .catch(() => {});
 
   renderAll();
   dismissMobileKeyboardIfFocused();
