@@ -8,14 +8,22 @@ let atlasPromise = null;
 let atlasCache = null;
 
 export const EA_ATLAS_DEPTS = [
-  { id: 'all', label: 'Tümü', shortLabel: 'Tümü' },
-  { id: 'İşletme', label: 'İşletme', shortLabel: 'İşletme' },
-  { id: 'İktisat', label: 'İktisat', shortLabel: 'İktisat' },
+  { id: 'all', label: 'Tümü', midLabel: 'Tümü', shortLabel: 'Tümü' },
+  { id: 'İşletme', label: 'İşletme', midLabel: 'İşletme', shortLabel: 'İşletme' },
+  { id: 'İktisat', label: 'İktisat', midLabel: 'İktisat', shortLabel: 'İktisat' },
   {
     id: 'Siyaset Bilimi ve Uluslararası İlişkiler',
-    label: 'Siyaset Bilimi ve Uluslararası İlişkiler',
-    shortLabel: 'Siyaset Bil. & Uİ',
+    label: 'Siyaset Bilimi & Uİ',
+    midLabel: 'Siyaset Bil. & Uİ',
+    shortLabel: 'SBUİ',
   },
+  {
+    id: 'Yönetim Bilişim Sistemleri',
+    label: 'Yönetim Bilişim Sist.',
+    midLabel: 'YBS',
+    shortLabel: 'YBS',
+  },
+  { id: 'Hukuk', label: 'Hukuk', midLabel: 'Hukuk', shortLabel: 'Hukuk' },
 ];
 
 const PRIORITY_CITIES = ['İSTANBUL', 'ANKARA', 'İZMİR', 'BURSA', 'ANTALYA', 'ESKİŞEHİR', 'KOCAELİ', 'ADANA', 'KONYA'];
@@ -48,6 +56,8 @@ const UNI_ALIASES = {
   khas: 'kadir has',
   medipol: 'medipol',
   sbui: 'siyaset bilimi ve uluslararasi iliskiler',
+  ybs: 'yonetim bilisim sistemleri',
+  mis: 'yonetim bilisim sistemleri',
 };
 
 export function foldTrText(str) {
@@ -96,7 +106,7 @@ export function getCachedEaAtlas() {
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=79')
+    atlasPromise = fetch('./data/yokatlas-ea3.json?v=80')
       .then((res) => {
         if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
         return res.json();
@@ -344,10 +354,12 @@ export function renderEaAtlasWidgetHtml({
 }) {
   const ready = Boolean(atlas);
   const deptCounts = atlas?.deptCounts || {
-    all: 715,
+    all: 1106,
     'İşletme': 382,
     'İktisat': 193,
     'Siyaset Bilimi ve Uluslararası İlişkiler': 140,
+    'Yönetim Bilişim Sistemleri': 219,
+    'Hukuk': 172,
   };
   const cities = atlas?.cities || PRIORITY_CITIES;
   const activeFilterCount = countActiveEaFilters(filters);
@@ -362,7 +374,7 @@ export function renderEaAtlasWidgetHtml({
             <h2 class="ea-atlas-title">YÖK Atlas</h2>
             <span class="ea-atlas-scope-pill tabular">EA · ${deptCounts.all} Program · 2026</span>
           </div>
-          <p class="ea-atlas-sub">İşletme, İktisat ve Siyaset Bilimi &amp; Uluslararası İlişkiler — tüm 4 yıllık sıralamalar, kontenjanlar ve TYT/AYT netleri</p>
+          <p class="ea-atlas-sub">İşletme, İktisat, Siyaset Bilimi &amp; Uİ, YBS ve Hukuk — 4 yıllık sıralamalar, kontenjanlar ve TYT/AYT netleri</p>
         </div>
       </div>
       <div class="ea-atlas-head-right">
@@ -375,8 +387,9 @@ export function renderEaAtlasWidgetHtml({
         ${EA_ATLAS_DEPTS.map((d) => {
           const cnt = deptCounts[d.id] ?? 0;
           const isAct = (filters.dept || 'all') === d.id;
-          return `<button type="button" class="seg-btn ${isAct ? 'active' : ''}" data-ea-dept="${escapeHtml(d.id)}">
+          return `<button type="button" class="seg-btn ${isAct ? 'active' : ''}" data-ea-dept="${escapeHtml(d.id)}" title="${escapeHtml(d.id === 'all' ? 'Tüm EA Bölümleri' : d.id)}">
             <span class="ea-dept-lbl-full">${escapeHtml(d.label)}</span>
+            <span class="ea-dept-lbl-mid">${escapeHtml(d.midLabel || d.label)}</span>
             <span class="ea-dept-lbl-short">${escapeHtml(d.shortLabel)}</span>
             <span class="ea-dept-cnt tabular">${cnt}</span>
           </button>`;
@@ -446,6 +459,7 @@ export function renderEaAtlasWidgetHtml({
             <option value="İngilizce" ${filters.language === 'İngilizce' ? 'selected' : ''}>İngilizce (%100)</option>
             <option value="İngilizce (%30)" ${filters.language === 'İngilizce (%30)' ? 'selected' : ''}>İngilizce (%30)</option>
             <option value="Almanca" ${filters.language === 'Almanca' ? 'selected' : ''}>Almanca</option>
+            <option value="Almanca (%30)" ${filters.language === 'Almanca (%30)' ? 'selected' : ''}>Almanca (%30)</option>
             <option value="Fransızca" ${filters.language === 'Fransızca' ? 'selected' : ''}>Fransızca</option>
           </select>
         </label>
@@ -456,6 +470,7 @@ export function renderEaAtlasWidgetHtml({
             <option value="">Tümü</option>
             <option value="Örgün Öğretim" ${filters.educationType === 'Örgün Öğretim' ? 'selected' : ''}>Örgün Öğretim</option>
             <option value="Açık Öğretim" ${filters.educationType === 'Açık Öğretim' ? 'selected' : ''}>Açık Öğretim</option>
+            <option value="Uzaktan Öğretim" ${filters.educationType === 'Uzaktan Öğretim' ? 'selected' : ''}>Uzaktan Öğretim</option>
           </select>
         </label>
 
