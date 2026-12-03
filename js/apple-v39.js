@@ -140,35 +140,28 @@ export function getPillarForAnalysisSub(subKey) {
   return ANALYSIS_PILLARS.find((p) => p.subs.some((s) => s.key === subKey)) || ANALYSIS_PILLARS[0];
 }
 
-export function renderGroupedAnalysisHeaderHtml(activeSub, programCount) {
+export function renderGroupedAnalysisHeaderHtml(activeSub) {
   const activePillar = getPillarForAnalysisSub(activeSub);
-  const activeSubObj = activePillar.subs.find((s) => s.key === activeSub) || activePillar.subs[0];
 
   return `
-    <div class="page-header analysis-grouped-header">
-      <div>
-        <h1 class="page-title">Analiz</h1>
-        <p class="page-status tabular">${escapeHtml(activeSubObj.label)} · ${programCount} tercih</p>
-      </div>
+    <div class="page-header page-header-compact analysis-grouped-header">
       <div class="segmented analysis-pillar-segmented" role="tablist" aria-label="Analiz ana kategorileri">
         ${ANALYSIS_PILLARS.map(
           (p) =>
             `<button type="button" class="seg-btn seg-btn-sm ${p.id === activePillar.id ? 'active' : ''}" data-analysis-pillar="${p.id}">${p.label}</button>`,
         ).join('')}
       </div>
-    </div>
-    ${activePillar.subs.length > 1
-      ? `<div class="subtab-bar-wrap analysis-subbar-wrap">
-          <div class="segmented subtab-segmented analysis-sub-segmented" role="tablist" aria-label="Analiz alt sekmeleri ${escapeHtml(activePillar.id)}">
+      ${activePillar.subs.length > 1
+        ? `<div class="segmented subtab-segmented analysis-sub-segmented" role="tablist" aria-label="Analiz alt sekmeleri ${escapeHtml(activePillar.id)}">
             ${activePillar.subs
               .map(
                 (s) =>
-                  `<button type="button" class="seg-btn ${s.key === activeSub ? 'active' : ''}" data-analysis-sub="${s.key}">${s.label}</button>`,
+                  `<button type="button" class="seg-btn seg-btn-sm ${s.key === activeSub ? 'active' : ''}" data-analysis-sub="${s.key}">${s.label}</button>`,
               )
               .join('')}
-          </div>
-        </div>`
-      : ''}
+          </div>`
+        : ''}
+    </div>
   `;
 }
 

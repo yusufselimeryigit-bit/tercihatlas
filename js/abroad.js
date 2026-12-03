@@ -289,10 +289,10 @@ export function renderAbroadView(
   const appliedCount = abroadPrograms.filter((p) => p.status === 'applied' || p.status === 'accepted').length;
   const activeTab = abroadTab === 'tools' ? 'tools' : 'programs';
 
-  const headerHtml = `<div class="page-header">
-    <div>
-      <h1 class="page-title">Yurt Dışı</h1>
-      <p class="page-status tabular">Almanya (${deCount}) · İtalya (${itCount}) · ${appliedCount} başvuru</p>
+  const headerHtml = `<div class="page-header page-header-compact">
+    <div class="segmented subtab-segmented" role="tablist" aria-label="Yurt dışı sekmeleri">
+      <button type="button" class="seg-btn ${activeTab === 'programs' ? 'active' : ''}" data-abroad-tab="programs">Programlarım (${abroadPrograms.length})</button>
+      <button type="button" class="seg-btn ${activeTab === 'tools' ? 'active' : ''}" data-abroad-tab="tools">Alman Notu &amp; Bütçe</button>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <button class="btn btn-soft btn-sm" id="abroadExportIcsBtn" type="button" title="YKS 2027 & Yurt Dışı son tarihlerini Apple Takvim'e aktar">Apple Takvim (.ics)</button>
@@ -300,15 +300,8 @@ export function renderAbroadView(
     </div>
   </div>`;
 
-  const tabBarHtml = `<div class="subtab-bar-wrap">
-    <div class="segmented subtab-segmented" role="tablist" aria-label="Yurt dışı sekmeleri">
-      <button type="button" class="seg-btn ${activeTab === 'programs' ? 'active' : ''}" data-abroad-tab="programs">Programlarım (${abroadPrograms.length})</button>
-      <button type="button" class="seg-btn ${activeTab === 'tools' ? 'active' : ''}" data-abroad-tab="tools">Alman Notu &amp; Bütçe</button>
-    </div>
-  </div>`;
-
   if (activeTab === 'tools') {
-    return `${headerHtml}${tabBarHtml}${renderAbroadToolsSection(abroadTools, eurTry)}`;
+    return `${headerHtml}${renderAbroadToolsSection(abroadTools, eurTry)}`;
   }
 
   const kpiHtml = `<section class="kpi-strip">
@@ -433,5 +426,5 @@ export function renderAbroadView(
       .join('')}
   </section>`;
 
-  return `${headerHtml}${tabBarHtml}${kpiHtml}${filterBar}${cardsHtml}`;
+  return `${headerHtml}${kpiHtml}${filterBar}${cardsHtml}`;
 }

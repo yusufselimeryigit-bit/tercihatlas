@@ -62,7 +62,7 @@ import {
   SUBJECT_BOOST_PRESETS,
   simulateSubjectNetBoost,
 } from './analytics.js?v=40';
-import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=72';
+import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=90';
 import { parseExamPdfFile } from './pdf-parser.js?v=40';
 import {
   renderTurkeyCampusMap,
@@ -189,7 +189,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=73';
+} from './apple-v39.js?v=90';
 import {
   getStoredGeminiKey,
   setStoredGeminiKey,
@@ -5240,16 +5240,12 @@ function renderCompareView() {
   const selected = state.compareCodes.map((code) => state.programs.find((p) => p.code === code)).filter(Boolean);
   const available = state.programs.filter((p) => !state.compareCodes.includes(p.code));
 
-  const headerHtml = `<div class="page-header">
-    <div>
-      <h1 class="page-title">Karşılaştır</h1>
-      <p class="page-status tabular">${ui.compareMode === 'scenarios' ? `${state.scenarios.length} senaryo` : `${selected.length} / 4 bölüm seçili`}</p>
+  const headerHtml = `<div class="page-header page-header-compact">
+    <div class="segmented" role="tablist" aria-label="Karşılaştırma modu">
+      <button class="seg-btn seg-btn-sm ${ui.compareMode === 'programs' ? 'active' : ''}" data-cmp-mode="programs">Bölümler (${selected.length}/4)</button>
+      <button class="seg-btn seg-btn-sm ${ui.compareMode === 'scenarios' ? 'active' : ''}" data-cmp-mode="scenarios">Senaryolar (${state.scenarios.length})</button>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <div class="segmented" role="tablist" aria-label="Karşılaştırma modu">
-        <button class="seg-btn seg-btn-sm ${ui.compareMode === 'programs' ? 'active' : ''}" data-cmp-mode="programs">Bölümler</button>
-        <button class="seg-btn seg-btn-sm ${ui.compareMode === 'scenarios' ? 'active' : ''}" data-cmp-mode="scenarios">Senaryolar (${state.scenarios.length})</button>
-      </div>
       ${ui.compareMode === 'programs' && available.length && selected.length < 4
         ? `<select id="cmpAddSelect" class="select toolbar-select" style="max-width:260px;">
             <option value="">+ Listeden bölüm ekle...</option>
