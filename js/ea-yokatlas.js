@@ -84,6 +84,7 @@ export function foldTrText(str) {
 export function createDefaultEaAtlasFilters() {
   return {
     dept: 'all',
+    university: '',
     q: '',
     city: '',
     uniType: '',
@@ -233,9 +234,22 @@ export function eaAtlasProgramToFullProgram(item, conditionsDict = {}) {
   };
 }
 
+export function getEaAtlasUniversities(atlas, { dept = 'all', city = '', uniType = '' } = {}) {
+  if (!atlas?.programs) return atlas?.universities || [];
+  const set = new Set();
+  for (const p of atlas.programs) {
+    if (dept && dept !== 'all' && p.deptGroup !== dept) continue;
+    if (city && p.city !== city) continue;
+    if (uniType && p.universityType !== uniType) continue;
+    if (p.university) set.add(p.university);
+  }
+  return [...set].sort((a, b) => a.localeCompare(b, 'tr'));
+}
+
 export function filterEaAtlasPrograms(atlas, filters = {}) {
   if (!atlas?.programs) return [];
   const dept = filters.dept || 'all';
+  const university = filters.university || '';
   const city = filters.city || '';
   const uniType = filters.uniType || '';
   const scholarship = filters.scholarship || '';
@@ -255,6 +269,7 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
   const out = [];
   for (const p of atlas.programs) {
     if (dept !== 'all' && p.deptGroup !== dept) continue;
+    if (university && p.university !== university) continue;
     if (city && p.city !== city) continue;
     if (uniType && p.universityType !== uniType) continue;
     if (scholarship) {
@@ -301,6 +316,7 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
 export function countActiveEaFilters(filters = {}) {
   let n = 0;
   if (filters.dept && filters.dept !== 'all') n++;
+  if (filters.university) n++;
   if (String(filters.q || '').trim()) n++;
   if (filters.city) n++;
   if (filters.uniType) n++;
@@ -362,6 +378,11 @@ export function renderEaAtlasWidgetHtml({
     'Hukuk': 172,
   };
   const cities = atlas?.cities || PRIORITY_CITIES;
+  const universities = getEaAtlasUniversities(atlas, {
+    dept: filters.dept || 'all',
+    city: filters.city || '',
+    uniType: filters.uniType || '',
+  });
   const activeFilterCount = countActiveEaFilters(filters);
   const totalCount = ready ? matchCount : deptCounts.all;
 
@@ -399,8 +420,18 @@ export function renderEaAtlasWidgetHtml({
 
     <form class="ea-atlas-form" id="eaAtlasSearchForm" autocomplete="off">
       <div class="ea-atlas-filters-grid">
-        <label class="ea-field ea-field-wide">
-          <span class="ea-field-label">Üniversite / Kod</span>
+        <label class="ea-field ea-field-uni">
+          <span class="ea-field-label">Üniversite</span>
+          <select id="eaAtlasUniversity" class="ea-select">
+            <option value="">Tüm Üniversiteler (${universities.length})</option>
+            ${universities
+              .map((u) => `<option value="${escapeHtml(u)}" ${filters.university === u ? 'selected' : ''}>${escapeHtml(u)}</option>`)
+              .join('')}
+          </select>
+        </label>
+
+        <label class="ea-field ea-field-query">
+          <span class="ea-field-label">Hızlı Arama / Kod</span>
           <div class="ea-input-wrap">
             <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
             <input
@@ -408,7 +439,7 @@ export function renderEaAtlasWidgetHtml({
               type="search"
               class="ea-input"
               value="${escapeHtml(filters.q || '')}"
-              placeholder="Örn: Boğaziçi, Koç, ODTÜ, İTÜ veya 9 haneli kod..."
+              placeholder="Boğaziçi, Koç, ODTÜ veya kod..."
               autocomplete="off"
               autocorrect="off"
               autocapitalize="off"
@@ -418,7 +449,7 @@ export function renderEaAtlasWidgetHtml({
           </div>
         </label>
 
-        <label class="ea-field">
+        <label class="ea-field ea-field-city">
           <span class="ea-field-label">Şehir</span>
           <select id="eaAtlasCity" class="ea-select">
             <option value="">Tüm Şehirler (${cities.length})</option>
@@ -428,7 +459,7 @@ export function renderEaAtlasWidgetHtml({
           </select>
         </label>
 
-        <label class="ea-field">
+        <label class="ea-field ea-field-unitype">
           <span class="ea-field-label">Üniversite Türü</span>
           <select id="eaAtlasUniType" class="ea-select">
             <option value="">Tümü</option>
@@ -439,7 +470,7 @@ export function renderEaAtlasWidgetHtml({
           </select>
         </label>
 
-        <label class="ea-field">
+        <label class="ea-field ea-field-schol">
           <span class="ea-field-label">Ücret / Burs</span>
           <select id="eaAtlasScholarship" class="ea-select">
             <option value="">Tümü</option>
@@ -451,7 +482,7 @@ export function renderEaAtlasWidgetHtml({
           </select>
         </label>
 
-        <label class="ea-field">
+        <label class="ea-field ea-field-lang">
           <span class="ea-field-label">Öğrenim Dili</span>
           <select id="eaAtlasLanguage" class="ea-select">
             <option value="">Tümü</option>
@@ -464,7 +495,7 @@ export function renderEaAtlasWidgetHtml({
           </select>
         </label>
 
-        <label class="ea-field">
+        <label class="ea-field ea-field-edu">
           <span class="ea-field-label">Öğrenim Türü</span>
           <select id="eaAtlasEduType" class="ea-select">
             <option value="">Tümü</option>
@@ -513,6 +544,7 @@ export function renderEaAtlasWidgetHtml({
 function renderActiveChipsHtml(filters, escapeHtml) {
   const chips = [];
   if (filters.dept && filters.dept !== 'all') chips.push({ key: 'dept', label: filters.dept });
+  if (filters.university) chips.push({ key: 'university', label: filters.university });
   if (String(filters.q || '').trim()) chips.push({ key: 'q', label: `"${filters.q.trim()}"` });
   if (filters.city) chips.push({ key: 'city', label: filters.city });
   if (filters.uniType) chips.push({ key: 'uniType', label: getUniTypeMeta(filters.uniType).label });

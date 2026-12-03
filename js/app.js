@@ -80,11 +80,12 @@ import {
   loadEaAtlas,
   getCachedEaAtlas,
   createDefaultEaAtlasFilters,
+  getEaAtlasUniversities,
   filterEaAtlasPrograms,
   eaAtlasProgramToFullProgram,
   renderEaAtlasWidgetHtml,
   renderEaAtlasResultsHtml,
-} from './ea-yokatlas.js?v=83';
+} from './ea-yokatlas.js?v=84';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -9561,8 +9562,9 @@ function bindPreferencesEvents() {
     if (!openPrintableReport(state)) showToast('Tarayıcı açılır pencereyi engelledi.', 'error');
   });
 
-  // Mini YÖK Atlas (İşletme · İktisat · Siyaset Bilimi ve Uluslararası İlişkiler)
+  // Mini YÖK Atlas (İşletme · İktisat · SBUİ · YBS · Hukuk)
   const syncEaFiltersFromDom = () => {
+    const uniEl = document.getElementById('eaAtlasUniversity');
     const qEl = document.getElementById('eaAtlasQuery');
     const cityEl = document.getElementById('eaAtlasCity');
     const uniTypeEl = document.getElementById('eaAtlasUniType');
@@ -9571,6 +9573,7 @@ function bindPreferencesEvents() {
     const eduEl = document.getElementById('eaAtlasEduType');
     const minEl = document.getElementById('eaAtlasMinRank');
     const maxEl = document.getElementById('eaAtlasMaxRank');
+    if (uniEl) ui.eaAtlasFilters.university = uniEl.value;
     if (qEl) ui.eaAtlasFilters.q = qEl.value;
     if (cityEl) ui.eaAtlasFilters.city = cityEl.value;
     if (uniTypeEl) ui.eaAtlasFilters.uniType = uniTypeEl.value;
@@ -9579,6 +9582,23 @@ function bindPreferencesEvents() {
     if (eduEl) ui.eaAtlasFilters.educationType = eduEl.value;
     if (minEl) ui.eaAtlasFilters.minRank = minEl.value;
     if (maxEl) ui.eaAtlasFilters.maxRank = maxEl.value;
+  };
+
+  const refreshEaUniversitySelect = () => {
+    const atlas = getCachedEaAtlas();
+    const uniEl = document.getElementById('eaAtlasUniversity');
+    if (!atlas || !uniEl) return;
+    const unis = getEaAtlasUniversities(atlas, {
+      dept: ui.eaAtlasFilters.dept || 'all',
+      city: ui.eaAtlasFilters.city || '',
+      uniType: ui.eaAtlasFilters.uniType || '',
+    });
+    if (ui.eaAtlasFilters.university && !unis.includes(ui.eaAtlasFilters.university)) {
+      ui.eaAtlasFilters.university = '';
+    }
+    uniEl.innerHTML = `<option value="">Tüm Üniversiteler (${unis.length})</option>${unis
+      .map((u) => `<option value="${escapeHtml(u)}" ${ui.eaAtlasFilters.university === u ? 'selected' : ''}>${escapeHtml(u)}</option>`)
+      .join('')}`;
   };
 
   const updateEaLiveCount = () => {
@@ -9619,10 +9639,12 @@ function bindPreferencesEvents() {
       ui.eaAtlasFilters.visibleLimit = 30;
       playHapticTick('step');
       if (ui.eaAtlasFilters.searched) {
+        refreshEaUniversitySelect();
         renderAll();
       } else {
         document.querySelectorAll('[data-ea-dept]').forEach((b) => b.classList.toggle('active', b.dataset.eaDept === nextDept));
         initSlidingSegmentedControls();
+        refreshEaUniversitySelect();
         updateEaLiveCount();
       }
     });
@@ -9643,10 +9665,13 @@ function bindPreferencesEvents() {
     }
   });
 
-  ['eaAtlasCity', 'eaAtlasUniType', 'eaAtlasScholarship', 'eaAtlasLanguage', 'eaAtlasEduType'].forEach((id) => {
+  ['eaAtlasUniversity', 'eaAtlasCity', 'eaAtlasUniType', 'eaAtlasScholarship', 'eaAtlasLanguage', 'eaAtlasEduType'].forEach((id) => {
     document.getElementById(id)?.addEventListener('change', () => {
       syncEaFiltersFromDom();
       ui.eaAtlasFilters.visibleLimit = 30;
+      if (id === 'eaAtlasCity' || id === 'eaAtlasUniType') {
+        refreshEaUniversitySelect();
+      }
       updateEaLiveCount();
       if (ui.eaAtlasFilters.searched) renderAll();
     });
