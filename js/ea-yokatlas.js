@@ -1,29 +1,70 @@
 /**
- * TercihAtlas — Mini YÖK Atlas Engine (İşletme · İktisat · Siyaset Bilimi ve Uluslararası İlişkiler)
- * Loads the complete local YÖK Atlas dataset (./data/yokatlas-ea3.json) with all 715 programs,
- * 4-year rank/score/quota histories, TYT & AYT average nets, academic staff, and ÖSYM Bk. conditions.
+ * TercihAtlas — Built-In EA YÖK Atlas Engine
+ * Complete 9-department live YÖK Atlas dataset (./data/yokatlas-ea3.json):
+ * 1,733 programs across İşletme, İktisat, SBUİ, YBS, Hukuk, Ekonomi, Uluslararası İlişkiler,
+ * Uluslararası Ticaret ve Finansman, and Psikoloji — with 4-year histories, TYT/AYT nets,
+ * academic staff, ÖSYM Bk. conditions, quick presets, trend/opportunity filters & instant compare.
  */
 
 let atlasPromise = null;
 let atlasCache = null;
 
 export const EA_ATLAS_DEPTS = [
-  { id: 'all', label: 'Tümü', midLabel: 'Tümü', shortLabel: 'Tümü' },
-  { id: 'İşletme', label: 'İşletme', midLabel: 'İşletme', shortLabel: 'İşletme' },
-  { id: 'İktisat', label: 'İktisat', midLabel: 'İktisat', shortLabel: 'İktisat' },
+  { id: 'all', label: 'Tümü' },
+  { id: 'İşletme', label: 'İşletme' },
+  { id: 'İktisat', label: 'İktisat' },
+  { id: 'Siyaset Bilimi ve Uluslararası İlişkiler', label: 'Siyaset Bil. & Uİ' },
+  { id: 'Yönetim Bilişim Sistemleri', label: 'YBS' },
+  { id: 'Hukuk', label: 'Hukuk' },
+  { id: 'Ekonomi', label: 'Ekonomi' },
+  { id: 'Uluslararası İlişkiler', label: 'Uluslararası İlişkiler' },
+  { id: 'Uluslararası Ticaret ve Finansman', label: 'Ulus. Tic. & Fin.' },
+  { id: 'Psikoloji', label: 'Psikoloji' },
+];
+
+export const EA_QUICK_PRESETS = [
   {
-    id: 'Siyaset Bilimi ve Uluslararası İlişkiler',
-    label: 'Siyaset Bilimi & Uİ',
-    midLabel: 'Siyaset Bil. & Uİ',
-    shortLabel: 'SBUİ',
+    id: 'ist-devlet',
+    label: 'İstanbul Devlet',
+    isActive: (f) => f.city === 'İSTANBUL' && f.uniType === 'DEVLET',
+    apply: (f) => ({ ...f, city: 'İSTANBUL', uniType: 'DEVLET', university: '' }),
+    clear: (f) => ({ ...f, city: '', uniType: '', university: '' }),
   },
   {
-    id: 'Yönetim Bilişim Sistemleri',
-    label: 'Yönetim Bilişim Sist.',
-    midLabel: 'YBS',
-    shortLabel: 'YBS',
+    id: 'ank-devlet',
+    label: 'Ankara Devlet',
+    isActive: (f) => f.city === 'ANKARA' && f.uniType === 'DEVLET',
+    apply: (f) => ({ ...f, city: 'ANKARA', uniType: 'DEVLET', university: '' }),
+    clear: (f) => ({ ...f, city: '', uniType: '', university: '' }),
   },
-  { id: 'Hukuk', label: 'Hukuk', midLabel: 'Hukuk', shortLabel: 'Hukuk' },
+  {
+    id: 'ing-100',
+    label: '%100 İngilizce',
+    isActive: (f) => f.language === 'İngilizce',
+    apply: (f) => ({ ...f, language: 'İngilizce' }),
+    clear: (f) => ({ ...f, language: '' }),
+  },
+  {
+    id: 'burslu-vakif',
+    label: 'Burslu Vakıf',
+    isActive: (f) => f.uniType === 'VAKIF' && f.scholarship === 'Burslu',
+    apply: (f) => ({ ...f, uniType: 'VAKIF', scholarship: 'Burslu', university: '' }),
+    clear: (f) => ({ ...f, uniType: '', scholarship: '', university: '' }),
+  },
+  {
+    id: 'ilk-25k',
+    label: 'İlk 25.000',
+    isActive: (f) => String(f.maxRank || '') === '25000',
+    apply: (f) => ({ ...f, maxRank: '25000' }),
+    clear: (f) => ({ ...f, maxRank: '' }),
+  },
+];
+
+export const EA_OPPORTUNITY_FLAGS = [
+  { key: 'onlyQuotaUp', label: 'Kontenjanı Artan' },
+  { key: 'onlyRankDropped', label: 'Sırası Düşen (Fırsat)' },
+  { key: 'onlyNew', label: 'Yeni Açılan' },
+  { key: 'onlyAccredited', label: 'Akredite' },
 ];
 
 const PRIORITY_CITIES = ['İSTANBUL', 'ANKARA', 'İZMİR', 'BURSA', 'ANTALYA', 'ESKİŞEHİR', 'KOCAELİ', 'ADANA', 'KONYA'];
@@ -58,6 +99,9 @@ const UNI_ALIASES = {
   sbui: 'siyaset bilimi ve uluslararasi iliskiler',
   ybs: 'yonetim bilisim sistemleri',
   mis: 'yonetim bilisim sistemleri',
+  utf: 'uluslararasi ticaret ve finansman',
+  ui: 'uluslararasi iliskiler',
+  psk: 'psikoloji',
 };
 
 export function foldTrText(str) {
@@ -93,6 +137,10 @@ export function createDefaultEaAtlasFilters() {
     educationType: '',
     minRank: '',
     maxRank: '',
+    onlyQuotaUp: false,
+    onlyRankDropped: false,
+    onlyNew: false,
+    onlyAccredited: false,
     sort: 'rank-asc',
     viewMode: 'auto', // 'auto' | 'table' | 'cards'
     visibleLimit: 30,
@@ -107,7 +155,7 @@ export function getCachedEaAtlas() {
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=80')
+    atlasPromise = fetch('./data/yokatlas-ea3.json?v=85')
       .then((res) => {
         if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
         return res.json();
@@ -128,12 +176,28 @@ export async function loadEaAtlas() {
               ? Number((tytTotal + aytTotal).toFixed(2))
               : tytTotal ?? aytTotal ?? null;
 
+          const hist = Array.isArray(p.history) ? p.history : [];
+          const h26 = hist.find((h) => h.year === 2026) || null;
+          const h25 = hist.find((h) => h.year === 2025) || null;
+          const h24 = hist.find((h) => h.year === 2024) || null;
+          const quotaDelta =
+            h26?.quota !== null && h26?.quota !== undefined && h25?.quota !== null && h25?.quota !== undefined
+              ? h26.quota - h25.quota
+              : 0;
+          const isNew = Boolean(h26 && !h25?.rank && !h24?.rank);
+          const isRankDropped = p.rankTrendDelta !== null && p.rankTrendDelta !== undefined && p.rankTrendDelta < 0;
+          const hasAccreditation = Boolean(p.accreditation);
+
           const enriched = {
             ...p,
             _latestNet: latestNet,
             _tytTotal: tytTotal,
             _aytTotal: aytTotal,
             _totalNet: totalNet,
+            _quotaDelta: quotaDelta,
+            _isNew: isNew,
+            _isRankDropped: isRankDropped,
+            _hasAccreditation: hasAccreditation,
             _search: foldTrText(
               `${p.code} ${p.university} ${p.department} ${p.deptGroup} ${p.faculty} ${p.city} ${p.district} ${p.universityType} ${p.language} ${p.scholarship} ${p.educationType}`,
             ),
@@ -283,6 +347,10 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
     if (educationType && p.educationType !== educationType) continue;
     if (minR !== null && (p.latestRank === null || p.latestRank < minR)) continue;
     if (maxR !== null && (p.latestRank === null || p.latestRank > maxR)) continue;
+    if (filters.onlyQuotaUp && !(p._quotaDelta > 0)) continue;
+    if (filters.onlyRankDropped && !p._isRankDropped) continue;
+    if (filters.onlyNew && !p._isNew) continue;
+    if (filters.onlyAccredited && !p._hasAccreditation) continue;
     if (terms.length && !terms.every((t) => p._search.includes(t))) continue;
     out.push(p);
   }
@@ -290,9 +358,7 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
   const sort = filters.sort || 'rank-asc';
   out.sort((a, b) => {
     if (sort === 'rank-desc') {
-      const ra = a.latestRank ?? -1;
-      const rb = b.latestRank ?? -1;
-      return rb - ra;
+      return (b.latestRank ?? -1) - (a.latestRank ?? -1);
     }
     if (sort === 'score-desc') {
       return (b.latestScore ?? -1) - (a.latestScore ?? -1);
@@ -300,13 +366,15 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
     if (sort === 'quota-desc') {
       return (b.quota ?? -1) - (a.quota ?? -1);
     }
+    if (sort === 'quota-delta-desc') {
+      return (b._quotaDelta ?? -999) - (a._quotaDelta ?? -999) || (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
+    }
     if (sort === 'net-desc') {
       return (b._totalNet ?? -1) - (a._totalNet ?? -1);
     }
     if (sort === 'uni-asc') {
       return a.university.localeCompare(b.university, 'tr') || (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
     }
-    // Default: 2026 rank ascending (best rank first)
     return (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
   });
 
@@ -325,6 +393,10 @@ export function countActiveEaFilters(filters = {}) {
   if (filters.educationType) n++;
   if (Number(filters.minRank) > 0) n++;
   if (Number(filters.maxRank) > 0) n++;
+  if (filters.onlyQuotaUp) n++;
+  if (filters.onlyRankDropped) n++;
+  if (filters.onlyNew) n++;
+  if (filters.onlyAccredited) n++;
   return n;
 }
 
@@ -370,12 +442,16 @@ export function renderEaAtlasWidgetHtml({
 }) {
   const ready = Boolean(atlas);
   const deptCounts = atlas?.deptCounts || {
-    all: 1106,
+    all: 1733,
     'İşletme': 382,
     'İktisat': 193,
     'Siyaset Bilimi ve Uluslararası İlişkiler': 140,
     'Yönetim Bilişim Sistemleri': 219,
     'Hukuk': 172,
+    'Ekonomi': 66,
+    'Uluslararası İlişkiler': 127,
+    'Uluslararası Ticaret ve Finansman': 82,
+    'Psikoloji': 352,
   };
   const cities = atlas?.cities || PRIORITY_CITIES;
   const universities = getEaAtlasUniversities(atlas, {
@@ -393,9 +469,9 @@ export function renderEaAtlasWidgetHtml({
         <div class="ea-atlas-title-wrap">
           <div class="ea-atlas-title-row">
             <h2 class="ea-atlas-title">TercihAtlas</h2>
-            <span class="ea-atlas-scope-pill tabular">EA · ${deptCounts.all} Program · 2026</span>
+            <span class="ea-atlas-scope-pill tabular">9 EA Bölümü · ${deptCounts.all.toLocaleString('tr-TR')} Program · 2026</span>
           </div>
-          <p class="ea-atlas-sub">İşletme, İktisat, Siyaset Bilimi &amp; Uİ, YBS ve Hukuk — 4 yıllık sıralamalar, kontenjanlar ve TYT/AYT netleri</p>
+          <p class="ea-atlas-sub">İşletme, İktisat, SBUİ, YBS, Hukuk, Ekonomi, Uluslararası İlişkiler, Ulus. Tic. &amp; Finansman ve Psikoloji</p>
         </div>
       </div>
       <div class="ea-atlas-head-right">
@@ -403,19 +479,15 @@ export function renderEaAtlasWidgetHtml({
       </div>
     </div>
 
-    <div class="ea-atlas-dept-bar">
-      <div class="segmented ea-atlas-dept-segmented" role="tablist" aria-label="Bölüm seçimi">
-        ${EA_ATLAS_DEPTS.map((d) => {
-          const cnt = deptCounts[d.id] ?? 0;
-          const isAct = (filters.dept || 'all') === d.id;
-          return `<button type="button" class="seg-btn ${isAct ? 'active' : ''}" data-ea-dept="${escapeHtml(d.id)}" title="${escapeHtml(d.id === 'all' ? 'Tüm EA Bölümleri' : d.id)}">
-            <span class="ea-dept-lbl-full">${escapeHtml(d.label)}</span>
-            <span class="ea-dept-lbl-mid">${escapeHtml(d.midLabel || d.label)}</span>
-            <span class="ea-dept-lbl-short">${escapeHtml(d.shortLabel)}</span>
-            <span class="ea-dept-cnt tabular">${cnt}</span>
-          </button>`;
-        }).join('')}
-      </div>
+    <div class="ea-dept-scroll-wrap" role="tablist" aria-label="Bölüm seçimi">
+      ${EA_ATLAS_DEPTS.map((d) => {
+        const cnt = deptCounts[d.id] ?? 0;
+        const isAct = (filters.dept || 'all') === d.id;
+        return `<button type="button" class="ea-dept-pill ${isAct ? 'active' : ''}" data-ea-dept="${escapeHtml(d.id)}" title="${escapeHtml(d.id === 'all' ? 'Tüm EA Bölümleri' : d.id)}">
+          <span>${escapeHtml(d.label)}</span>
+          <span class="ea-dept-pill-cnt tabular">${cnt}</span>
+        </button>`;
+      }).join('')}
     </div>
 
     <form class="ea-atlas-form" id="eaAtlasSearchForm" autocomplete="off">
@@ -520,11 +592,23 @@ export function renderEaAtlasWidgetHtml({
         </div>
       </div>
 
+      <div class="ea-quick-strip" aria-label="Hızlı kısayollar ve fırsat filtreleri">
+        ${EA_QUICK_PRESETS.map((pr) => {
+          const act = pr.isActive(filters);
+          return `<button type="button" class="ea-quick-pill ${act ? 'active' : ''}" data-ea-preset="${escapeHtml(pr.id)}">${escapeHtml(pr.label)}</button>`;
+        }).join('')}
+        <span class="ea-quick-sep" aria-hidden="true"></span>
+        ${EA_OPPORTUNITY_FLAGS.map((fl) => {
+          const act = Boolean(filters[fl.key]);
+          return `<button type="button" class="ea-quick-pill is-opp ${act ? 'active' : ''}" data-ea-flag="${escapeHtml(fl.key)}">${escapeHtml(fl.label)}</button>`;
+        }).join('')}
+      </div>
+
       <div class="ea-atlas-actions-bar">
         <div class="ea-atlas-actions-left">
           <span class="ea-live-count-pill">
             <span class="ea-live-dot" aria-hidden="true"></span>
-            <strong id="eaAtlasLiveCount" class="tabular">${totalCount}</strong> program
+            <strong id="eaAtlasLiveCount" class="tabular">${totalCount.toLocaleString('tr-TR')}</strong> program
           </span>
           ${activeFilterCount
             ? `<button type="button" class="btn btn-ghost btn-sm" id="eaAtlasResetBtn">Sıfırla</button>`
@@ -556,6 +640,10 @@ function renderActiveChipsHtml(filters, escapeHtml) {
     const b = Number(filters.maxRank) > 0 ? `#${fmtRank(filters.maxRank)}` : '∞';
     chips.push({ key: 'rank', label: `Sıra: ${a} – ${b}` });
   }
+  if (filters.onlyQuotaUp) chips.push({ key: 'onlyQuotaUp', label: 'Kontenjanı Artan' });
+  if (filters.onlyRankDropped) chips.push({ key: 'onlyRankDropped', label: 'Sırası Düşen' });
+  if (filters.onlyNew) chips.push({ key: 'onlyNew', label: 'Yeni Açılan' });
+  if (filters.onlyAccredited) chips.push({ key: 'onlyAccredited', label: 'Akredite' });
   if (!chips.length) return '';
   return `<div class="ea-active-chips">
     ${chips
@@ -573,12 +661,14 @@ export function renderEaAtlasResultsHtml({
   results,
   filters,
   savedCodes,
+  compareCodes = [],
   readOnlyShare = false,
   getLogoUrl,
   escapeHtml,
 }) {
   if (!filters.searched) return '';
 
+  const compareSet = new Set(compareCodes);
   const total = results.length;
   const limit = Math.max(30, Number(filters.visibleLimit) || 30);
   const shown = results.slice(0, limit);
@@ -614,6 +704,13 @@ export function renderEaAtlasResultsHtml({
     return `<span class="ea-trend-down tabular" title="2025'e göre ${fmtRank(Math.abs(delta))} sıra geriledi">▼ ${fmtRank(Math.abs(delta))}</span>`;
   };
 
+  const renderOppMicroBadges = (p) => {
+    const out = [];
+    if (p._isNew) out.push(`<span class="ea-badge ea-badge-new">Yeni</span>`);
+    if (p._quotaDelta > 0) out.push(`<span class="ea-badge ea-badge-qdelta tabular">+${p._quotaDelta} kont.</span>`);
+    return out.join('');
+  };
+
   let bodyHtml = '';
   if (!total) {
     bodyHtml = `<div class="ea-empty-results">
@@ -639,6 +736,7 @@ export function renderEaAtlasResultsHtml({
           ${shown
             .map((p, idx) => {
               const isSaved = savedCodes.has(p.code);
+              const isCmp = compareSet.has(p.code);
               const uMeta = getUniTypeMeta(p.universityType);
               const condCount = p.conditionCodes?.length || 0;
               const h26 = getHistByYear(p, 2026);
@@ -680,7 +778,7 @@ export function renderEaAtlasResultsHtml({
                   </div>`
                 : `<span class="ea-net-empty">Veri yok</span>`;
 
-              return `<tr class="ea-yok-row ${isSaved ? 'is-saved' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
+              return `<tr class="ea-yok-row ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
                 <td class="ea-col-idx tabular">${idx + 1}</td>
                 <td class="ea-col-uni">
                   <div class="ea-uni-cell">
@@ -690,6 +788,7 @@ export function renderEaAtlasResultsHtml({
                         <strong class="ea-uni-name">${escapeHtml(p.university)}</strong>
                         <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
                         ${p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : ''}
+                        ${renderOppMicroBadges(p)}
                       </div>
                       <div class="ea-dept-name">${escapeHtml(p.department)}</div>
                       <div class="ea-meta-line">
@@ -712,6 +811,9 @@ export function renderEaAtlasResultsHtml({
                 <td class="ea-col-nets">${netHtml}</td>
                 <td class="ea-col-act" data-ea-stop-row>
                   <div class="ea-row-actions">
+                    <button type="button" class="btn btn-sm ${isCmp ? 'btn-soft ea-btn-cmp-active' : ''}" data-ea-compare-code="${escapeHtml(p.code)}" title="Listeye eklemeden yan yana kıyasla">
+                      ${isCmp ? '✓ Kıyasda' : '⇄ Kıyasla'}
+                    </button>
                     <button type="button" class="btn btn-sm" data-ea-open-detail="${escapeHtml(p.code)}">Detay</button>
                     ${!readOnlyShare
                       ? `<button type="button" class="btn btn-sm ${isSaved ? 'btn-soft ea-btn-saved' : 'btn-primary'}" data-ea-add-code="${escapeHtml(p.code)}" ${isSaved ? 'disabled' : ''}>
@@ -731,6 +833,7 @@ export function renderEaAtlasResultsHtml({
       ${shown
         .map((p, idx) => {
           const isSaved = savedCodes.has(p.code);
+          const isCmp = compareSet.has(p.code);
           const uMeta = getUniTypeMeta(p.universityType);
           const histStrip = years
             .map((y) => {
@@ -741,7 +844,7 @@ export function renderEaAtlasResultsHtml({
             .filter(Boolean)
             .join('');
 
-          return `<article class="ea-result-card ${isSaved ? 'is-saved' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
+          return `<article class="ea-result-card ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
             <div class="ea-rc-head">
               <div class="ea-uni-logo-box">${renderLogoImg(p)}</div>
               <div class="ea-rc-titles">
@@ -752,6 +855,8 @@ export function renderEaAtlasResultsHtml({
                 <div class="ea-rc-dept">${escapeHtml(p.department)}</div>
                 <div class="ea-rc-pills">
                   <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
+                  ${p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : ''}
+                  ${renderOppMicroBadges(p)}
                   <span class="ea-meta-pill">${escapeHtml(p.city)}</span>
                   <span class="ea-meta-pill">${escapeHtml(p.language)}</span>
                   ${p.scholarship ? `<span class="ea-meta-pill">${escapeHtml(p.scholarship)}</span>` : ''}
@@ -781,11 +886,14 @@ export function renderEaAtlasResultsHtml({
 
             ${histStrip ? `<div class="ea-rc-hist-strip">${histStrip}</div>` : ''}
 
-            <div class="ea-rc-actions" data-ea-stop-row>
-              <button type="button" class="btn btn-sm" data-ea-open-detail="${escapeHtml(p.code)}">YÖK Atlas Detayı</button>
+            <div class="ea-rc-actions ea-rc-actions-3" data-ea-stop-row>
+              <button type="button" class="btn btn-sm ${isCmp ? 'btn-soft ea-btn-cmp-active' : ''}" data-ea-compare-code="${escapeHtml(p.code)}">
+                ${isCmp ? '✓ Kıyasda' : '⇄ Kıyasla'}
+              </button>
+              <button type="button" class="btn btn-sm" data-ea-open-detail="${escapeHtml(p.code)}">Detay</button>
               ${!readOnlyShare
                 ? `<button type="button" class="btn btn-sm ${isSaved ? 'btn-soft ea-btn-saved' : 'btn-primary'}" data-ea-add-code="${escapeHtml(p.code)}" ${isSaved ? 'disabled' : ''}>
-                    ${isSaved ? '✓ Tercihlerimde' : '+ Listeme Ekle'}
+                    ${isSaved ? '✓ Listede' : '+ Ekle'}
                   </button>`
                 : ''}
             </div>
@@ -804,12 +912,12 @@ export function renderEaAtlasResultsHtml({
         </div>`
       : '';
 
-  return `<section class="ea-results-panel" id="eaAtlasResultsSection" aria-label="YÖK Atlas arama sonuçları">
+  return `<section class="ea-results-panel" id="eaAtlasResultsSection" aria-label="TercihAtlas arama sonuçları">
     <div class="ea-results-head">
       <div class="ea-results-head-left">
         <div class="ea-results-title-row">
-          <h3>YÖK Atlas Sonuçları</h3>
-          <span class="ea-results-count-badge tabular">${total} program</span>
+          <h3>Arama Sonuçları</h3>
+          <span class="ea-results-count-badge tabular">${total.toLocaleString('tr-TR')} program</span>
         </div>
         ${renderActiveChipsHtml(filters, escapeHtml)}
       </div>
@@ -821,6 +929,7 @@ export function renderEaAtlasResultsHtml({
           <option value="score-desc" ${filters.sort === 'score-desc' ? 'selected' : ''}>2026 Puan (Yüksek →)</option>
           <option value="net-desc" ${filters.sort === 'net-desc' ? 'selected' : ''}>Ort. Toplam Net (Yüksek →)</option>
           <option value="quota-desc" ${filters.sort === 'quota-desc' ? 'selected' : ''}>Kontenjan (En Büyük)</option>
+          <option value="quota-delta-desc" ${filters.sort === 'quota-delta-desc' ? 'selected' : ''}>Kontenjan Artışı (En Çok)</option>
           <option value="uni-asc" ${filters.sort === 'uni-asc' ? 'selected' : ''}>Üniversite (A → Z)</option>
         </select>
 
@@ -836,4 +945,183 @@ export function renderEaAtlasResultsHtml({
     ${bodyHtml}
     ${loadMoreHtml}
   </section>`;
+}
+
+export function renderEaCompareDockHtml({ atlas, compareCodes = [], escapeHtml }) {
+  if (!atlas || !compareCodes.length) return '';
+  const items = compareCodes.map((c) => atlas.byCode.get(c)).filter(Boolean);
+  if (!items.length) return '';
+  const shortUni = (u) => {
+    const clean = String(u || '').replace(/\s+ÜNİVERSİTESİ$/i, '').trim();
+    return clean.length > 16 ? `${clean.slice(0, 15).trim()}…` : clean;
+  };
+  return `<div class="ea-compare-dock" role="region" aria-label="Hızlı karşılaştırma çubuğu">
+    <div class="ea-compare-dock-chips">
+      ${items
+        .map(
+          (p) => `<button type="button" class="ea-cmp-dock-chip" data-ea-compare-remove="${escapeHtml(p.code)}" title="Kaldır">
+            <span>${escapeHtml(shortUni(p.university))} · ${escapeHtml(p.deptGroup)}</span>
+            <span aria-hidden="true">×</span>
+          </button>`,
+        )
+        .join('')}
+    </div>
+    <div class="ea-compare-dock-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="eaCompareClearBtn">Temizle</button>
+      <button type="button" class="btn btn-primary btn-sm" id="eaCompareOpenModalBtn" ${items.length < 2 ? 'disabled' : ''}>
+        Yan Yana Kıyasla (${items.length}/4)
+      </button>
+    </div>
+  </div>`;
+}
+
+export function renderEaCompareModalHtml({
+  atlas,
+  compareCodes = [],
+  savedCodes = new Set(),
+  readOnlyShare = false,
+  getLogoUrl,
+  escapeHtml,
+}) {
+  if (!atlas) return '';
+  const items = compareCodes.map((c) => atlas.byCode.get(c)).filter(Boolean);
+  if (items.length < 2) {
+    return `<div style="padding:28px;text-align:center;color:var(--text-secondary);">Karşılaştırmak için en az 2 program seçmelisin.</div>`;
+  }
+
+  const validRanks = items.map((p) => p.latestRank).filter((r) => typeof r === 'number');
+  const bestRank = validRanks.length ? Math.min(...validRanks) : null;
+  const easiestRank = validRanks.length > 1 ? Math.max(...validRanks) : null;
+
+  const renderRow = (label, cellsHtml, extraCls = '') =>
+    `<tr class="${extraCls}"><th>${label}</th>${cellsHtml.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+
+  const renderLogo = (p) => {
+    const src = getLogoUrl ? getLogoUrl(p) : '';
+    if (!src) return '';
+    return `<img class="ea-cmp-logo" src="${escapeHtml(src)}" alt="" onerror="this.style.display='none';" />`;
+  };
+
+  const colHeads = items
+    .map((p) => {
+      const isSaved = savedCodes.has(p.code);
+      const uMeta = getUniTypeMeta(p.universityType);
+      return `<th class="ea-cmp-col-head">
+        <div class="ea-cmp-head-card">
+          <button type="button" class="ea-cmp-remove-x" data-ea-compare-remove="${escapeHtml(p.code)}" title="Karşılaştırmadan çıkar" aria-label="Çıkar">×</button>
+          <div class="ea-cmp-head-top">
+            ${renderLogo(p)}
+            <div style="min-width:0;">
+              <div class="ea-cmp-uni">${escapeHtml(p.university)}</div>
+              <div class="ea-cmp-dept">${escapeHtml(p.department)}</div>
+            </div>
+          </div>
+          <div class="ea-cmp-head-badges">
+            <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
+            <span class="ea-meta-pill">${escapeHtml(p.city)}</span>
+            <span class="ea-code-tag mono">${escapeHtml(p.code)}</span>
+          </div>
+          <div class="ea-cmp-head-btns">
+            <button type="button" class="btn btn-sm" data-ea-cmp-detail="${escapeHtml(p.code)}">Detay</button>
+            ${!readOnlyShare
+              ? `<button type="button" class="btn btn-sm ${isSaved ? 'btn-soft ea-btn-saved' : 'btn-primary'}" data-ea-cmp-add="${escapeHtml(p.code)}" ${isSaved ? 'disabled' : ''}>
+                  ${isSaved ? '✓ Listede' : '+ Listeme Ekle'}
+                </button>`
+              : ''}
+          </div>
+        </div>
+      </th>`;
+    })
+    .join('');
+
+  const years = [2026, 2025, 2024, 2023];
+  const staffTotal = (p) =>
+    (p.academicStaff?.prof || 0) +
+    (p.academicStaff?.doc || 0) +
+    (p.academicStaff?.drOgr || 0) +
+    (p.academicStaff?.arGor || 0);
+
+  return `<div class="ea-cmp-table-wrap">
+    <table class="ea-cmp-table">
+      <thead>
+        <tr>
+          <th class="ea-cmp-label-head">Kriter</th>
+          ${colHeads}
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Genel Bilgiler</td></tr>
+        ${renderRow('Öğrenim Dili', items.map((p) => escapeHtml(p.language || 'Türkçe')))}
+        ${renderRow('Ücret / Burs', items.map((p) => `${escapeHtml(p.scholarship || '—')}${p.tuition ? `<div class="ea-tuition-tag tabular">${fmtMoney(p.tuition)}</div>` : ''}`))}
+        ${renderRow('Öğrenim Türü', items.map((p) => escapeHtml(p.educationType || 'Örgün Öğretim')))}
+        ${renderRow('Akreditasyon', items.map((p) => (p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : '—')))}
+
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">4 Yıllık Başarı Sırası &amp; Kontenjan</td></tr>
+        ${years
+          .map((y) =>
+            renderRow(
+              `${y} Sırası`,
+              items.map((p) => {
+                const h = getHistByYear(p, y);
+                const r = h?.rank ?? null;
+                const cls =
+                  y === 2026 && r !== null && r === bestRank
+                    ? 'ea-cmp-best'
+                    : y === 2026 && r !== null && r === easiestRank
+                      ? 'ea-cmp-easy'
+                      : '';
+                return `<strong class="tabular ${cls}">${fmtRank(r)}</strong>`;
+              }),
+              y === 2026 ? 'is-highlight-row' : '',
+            ),
+          )
+          .join('')}
+        ${renderRow(
+          '2026 Taban Puan',
+          items.map((p) => `<strong class="tabular">${fmtScore(p.latestScore)}</strong>`),
+        )}
+        ${renderRow(
+          '2026 Kontenjan / Yerl.',
+          items.map((p) => {
+            const delta = p._quotaDelta;
+            const dTag = delta > 0 ? ` <span class="ea-badge ea-badge-qdelta">+${delta}</span>` : delta < 0 ? ` <span class="ea-trend-down">${delta}</span>` : '';
+            return `<span class="tabular">${p.quota ?? '—'} / ${p.placed ?? '—'}</span>${dTag}`;
+          }),
+        )}
+
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Son Yıl Ortalama TYT Netleri</td></tr>
+        ${renderRow('TYT Türkçe (40)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.turkce)}</span>`))}
+        ${renderRow('TYT Sosyal (20)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.sosyal)}</span>`))}
+        ${renderRow('TYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.matematik)}</span>`))}
+        ${renderRow('TYT Fen (20)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.fen)}</span>`))}
+        ${renderRow(
+          'Toplam TYT Net',
+          items.map((p) => `<strong class="tabular ea-cmp-net-accent">${fmtNet(p._tytTotal)}</strong>`),
+          'is-highlight-row',
+        )}
+
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Son Yıl Ortalama AYT (EA) Netleri</td></tr>
+        ${renderRow('AYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.matematik)}</span>`))}
+        ${renderRow('AYT Edebiyat (24)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.edebiyat)}</span>`))}
+        ${renderRow('AYT Tarih-1 (10)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.tarih1)}</span>`))}
+        ${renderRow('AYT Coğrafya-1 (6)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.cografya1)}</span>`))}
+        ${renderRow(
+          'Toplam AYT Net',
+          items.map((p) => `<strong class="tabular ea-cmp-net-ayt">${fmtNet(p._aytTotal)}</strong>`),
+          'is-highlight-row',
+        )}
+        ${renderRow('Yerleşen Ort. OBP', items.map((p) => `<span class="tabular">${fmtScore(p._latestNet?.obp)}</span>`))}
+
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Akademik Kadro &amp; Koşullar</td></tr>
+        ${renderRow(
+          'Prof / Doç / Dr / Ar.Gör',
+          items.map(
+            (p) =>
+              `<span class="tabular">${p.academicStaff?.prof || 0} / ${p.academicStaff?.doc || 0} / ${p.academicStaff?.drOgr || 0} / ${p.academicStaff?.arGor || 0}</span> <small style="color:var(--text-tertiary);">(${staffTotal(p)})</small>`,
+          ),
+        )}
+        ${renderRow('ÖSYM Özel Koşul', items.map((p) => `<span class="tabular">${p.conditionCodes?.length || 0} koşul</span>`))}
+      </tbody>
+    </table>
+  </div>`;
 }

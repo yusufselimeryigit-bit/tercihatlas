@@ -77,6 +77,7 @@ import {
   searchProgramsInCatalog,
 } from './catalog.js?v=40';
 import {
+  EA_QUICK_PRESETS,
   loadEaAtlas,
   getCachedEaAtlas,
   createDefaultEaAtlasFilters,
@@ -85,7 +86,9 @@ import {
   eaAtlasProgramToFullProgram,
   renderEaAtlasWidgetHtml,
   renderEaAtlasResultsHtml,
-} from './ea-yokatlas.js?v=84';
+  renderEaCompareDockHtml,
+  renderEaCompareModalHtml,
+} from './ea-yokatlas.js?v=85';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -446,6 +449,7 @@ const ui = {
   previewPool: [],
   eaAtlasFilters: createDefaultEaAtlasFilters(),
   eaAtlasResults: [],
+  eaCompareCodes: [],
   syncStatus: 'local',
   syncMessage: 'Yerel',
   lastSyncedAt: null,
@@ -4499,6 +4503,7 @@ function initSheetSwipeDismiss() {
     ['wizardModalOverlay', closeWizardModal],
     ['interviewModalOverlay', closeInterviewModal],
     ['tournamentModalOverlay', closeTournamentModal],
+    ['eaCompareModalOverlay', closeEaCompareModal],
   ];
 
   modalCloseMap.forEach(([overlayId, closeFn]) => {
@@ -4613,6 +4618,7 @@ function renderAll() {
     enhanceLiquidGlassSliders(root);
     renderBatchActionBar();
     renderCompareDock();
+    renderEaCompareDock();
     initScrollEdgeFades(root);
     if (ui.region === 'TR' && ui.tab === 'preferences') {
       hydrateCardAmbientTints(root);
@@ -4758,6 +4764,7 @@ function renderPreferencesView() {
         results: ui.eaAtlasFilters.searched ? eaLiveMatches : [],
         filters: ui.eaAtlasFilters,
         savedCodes: savedCodesSet,
+        compareCodes: ui.eaCompareCodes,
         readOnlyShare: ui.readOnlyShare,
         getLogoUrl,
         escapeHtml,
@@ -6877,6 +6884,119 @@ function renderAnalysisView() {
 // ============================================================================
 // Large Centered Apple Sheet Window (Program Detail View)
 // ============================================================================
+function toggleEaCompareCode(code) {
+  if (!code) return;
+  const idx = ui.eaCompareCodes.indexOf(code);
+  if (idx !== -1) {
+    ui.eaCompareCodes.splice(idx, 1);
+    playHapticTick('step');
+  } else {
+    if (ui.eaCompareCodes.length >= 4) {
+      showToast('Aynı anda en fazla 4 bölüm karşılaştırabilirsin.', 'info');
+      return;
+    }
+    ui.eaCompareCodes.push(code);
+    playHapticTick('commit');
+  }
+  renderEaCompareDock();
+  if (document.getElementById('eaCompareModalOverlay')?.classList.contains('open')) {
+    if (ui.eaCompareCodes.length < 2) closeEaCompareModal();
+    else renderEaCompareModalBody();
+  }
+}
+
+function renderEaCompareDock() {
+  const host = document.getElementById('eaCompareDockHost');
+  if (!host) return;
+  const atlas = getCachedEaAtlas();
+  const visible = ui.region === 'TR' && ui.tab === 'preferences' && ui.eaCompareCodes.length > 0 && Boolean(atlas);
+  host.innerHTML = visible
+    ? renderEaCompareDockHtml({ atlas, compareCodes: ui.eaCompareCodes, escapeHtml })
+    : '';
+  if (!visible) return;
+
+  host.querySelectorAll('[data-ea-compare-remove]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      toggleEaCompareCode(btn.dataset.eaCompareRemove);
+      renderAll();
+    });
+  });
+  host.querySelector('#eaCompareClearBtn')?.addEventListener('click', () => {
+    ui.eaCompareCodes = [];
+    playHapticTick('step');
+    renderEaCompareDock();
+    renderAll();
+  });
+  host.querySelector('#eaCompareOpenModalBtn')?.addEventListener('click', () => {
+    openEaCompareModal();
+  });
+}
+
+function renderEaCompareModalBody() {
+  const body = document.getElementById('eaCompareModalBody');
+  const atlas = getCachedEaAtlas();
+  if (!body || !atlas) return;
+  const savedSet = new Set(state.programs.map((item) => item.code));
+  body.innerHTML = renderEaCompareModalHtml({
+    atlas,
+    compareCodes: ui.eaCompareCodes,
+    savedCodes: savedSet,
+    readOnlyShare: ui.readOnlyShare,
+    getLogoUrl,
+    escapeHtml,
+  });
+
+  body.querySelectorAll('[data-ea-compare-remove]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      toggleEaCompareCode(btn.dataset.eaCompareRemove);
+      renderAll();
+    });
+  });
+  body.querySelectorAll('[data-ea-cmp-detail]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.eaCmpDetail;
+      closeEaCompareModal();
+      const pool = ui.eaCompareCodes.map((c) => atlas.byCode.get(c)).filter(Boolean);
+      openDrawer(code, { previewPool: pool });
+    });
+  });
+  body.querySelectorAll('[data-ea-cmp-add]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.eaCmpAdd;
+      const hit = atlas.byCode.get(code);
+      if (!hit) return;
+      const full = eaAtlasProgramToFullProgram(hit, atlas.conditions);
+      addProgramToState(full);
+      playHapticTick('commit');
+      renderAll();
+      renderEaCompareModalBody();
+      showToast(`${full.university} — ${full.department} tercih listene eklendi.`, 'success');
+    });
+  });
+}
+
+function openEaCompareModal() {
+  if (ui.eaCompareCodes.length < 2) {
+    showToast('Karşılaştırmak için en az 2 bölüm seç.', 'info');
+    return;
+  }
+  renderEaCompareModalBody();
+  const ov = document.getElementById('eaCompareModalOverlay');
+  if (ov) {
+    ov.classList.add('open');
+    ov.setAttribute('aria-hidden', 'false');
+    playHapticTick('commit');
+  }
+}
+
+function closeEaCompareModal() {
+  const ov = document.getElementById('eaCompareModalOverlay');
+  if (ov) {
+    ov.classList.remove('open');
+    ov.setAttribute('aria-hidden', 'true');
+  }
+}
+
 function getDrawerPool() {
   if (Array.isArray(ui.previewPool) && ui.previewPool.length) {
     return ui.previewPool;
@@ -9723,6 +9843,35 @@ function bindPreferencesEvents() {
     });
   });
 
+  document.querySelectorAll('[data-ea-preset]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      syncEaFiltersFromDom();
+      const preset = EA_QUICK_PRESETS.find((pr) => pr.id === btn.dataset.eaPreset);
+      if (!preset) return;
+      const wasActive = preset.isActive(ui.eaAtlasFilters);
+      ui.eaAtlasFilters = wasActive ? preset.clear(ui.eaAtlasFilters) : preset.apply(ui.eaAtlasFilters);
+      ui.eaAtlasFilters.visibleLimit = 30;
+      if (!wasActive) {
+        await runEaAtlasSearch({ scrollToResults: false });
+      } else {
+        playHapticTick('step');
+        renderAll();
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-ea-flag]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      syncEaFiltersFromDom();
+      const key = btn.dataset.eaFlag;
+      if (!key || !(key in ui.eaAtlasFilters)) return;
+      ui.eaAtlasFilters[key] = !ui.eaAtlasFilters[key];
+      ui.eaAtlasFilters.visibleLimit = 30;
+      playHapticTick('step');
+      renderAll();
+    });
+  });
+
   document.querySelectorAll('[data-ea-clear-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.eaClearFilter;
@@ -9731,7 +9880,7 @@ function bindPreferencesEvents() {
         ui.eaAtlasFilters.minRank = '';
         ui.eaAtlasFilters.maxRank = '';
       } else if (key in ui.eaAtlasFilters) {
-        ui.eaAtlasFilters[key] = '';
+        ui.eaAtlasFilters[key] = typeof ui.eaAtlasFilters[key] === 'boolean' ? false : '';
       }
       ui.eaAtlasFilters.visibleLimit = 30;
       playHapticTick('step');
@@ -9755,9 +9904,17 @@ function bindPreferencesEvents() {
     el.addEventListener('click', (e) => e.stopPropagation());
   });
 
+  document.querySelectorAll('[data-ea-compare-code]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleEaCompareCode(btn.dataset.eaCompareCode);
+      renderAll();
+    });
+  });
+
   document.querySelectorAll('[data-ea-open-detail]').forEach((el) => {
     el.addEventListener('click', (e) => {
-      if (e.target.closest('[data-ea-add-code]')) return;
+      if (e.target.closest('[data-ea-add-code], [data-ea-compare-code]')) return;
       const code = el.dataset.eaOpenDetail;
       if (!code) return;
       playHapticTick('step');
@@ -11371,6 +11528,11 @@ async function init() {
     if (e.target.id === 'interviewModalOverlay') closeInterviewModal();
   });
 
+  document.getElementById('closeEaCompareModalBtn')?.addEventListener('click', closeEaCompareModal);
+  document.getElementById('eaCompareModalOverlay')?.addEventListener('click', (e) => {
+    if (e.target.id === 'eaCompareModalOverlay') closeEaCompareModal();
+  });
+
   initPullToRefresh({
     canRefresh: () => ui.region === 'TR' && ui.tab === 'preferences' && !ui.readOnlyShare && !ui.refreshBusy && state.programs.length > 0,
     onRefresh: () => refreshAllProgramsLive(),
@@ -11592,6 +11754,7 @@ async function init() {
       closeWizardModal();
       closeTournamentModal();
       closeInterviewModal();
+      closeEaCompareModal();
       closeGeminiAssistant();
       if (ui.filterPopoverOpen) {
         ui.filterPopoverOpen = false;
