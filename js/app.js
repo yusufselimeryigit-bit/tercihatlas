@@ -90,7 +90,7 @@ import {
   getDaysUntil,
   renderRoadmapPanelHtml,
   exportSummaryPngCard,
-} from './v21-extras.js?v=44';
+} from './v21-extras.js?v=82';
 import {
   DEFAULT_YKS_CALC_INPUT,
   CALC_TYT_FIELDS,
@@ -136,7 +136,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=67';
+} from './v35-features.js?v=82';
 import {
   isFocusModeEnabled,
   setFocusModeEnabled,
@@ -171,7 +171,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=72';
+} from './apple-redesign.js?v=82';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -204,7 +204,7 @@ import {
   streamGeminiReply,
   renderGeminiSheetHtml,
   mountMagicPlaceholder,
-} from './gemini-assistant.js?v=52';
+} from './gemini-assistant.js?v=82';
 import {
   YKS_TOPICS_CATALOG,
   summarizeTopicsForAi,
@@ -239,7 +239,7 @@ import {
   setSessionProfileId,
   resolveInitialProfileFromUrl,
   renderProfileGateHtml,
-} from './profiles.js?v=47';
+} from './profiles.js?v=82';
 
 const STATE_KEY = 'tercihatlas_state_v1';
 const SYNC_KEY_STORAGE = 'tercihatlas_sync_key';
@@ -4734,7 +4734,7 @@ function renderPreferencesView() {
       </div>`;
 
   const heroLogoBtnHtml = `<button type="button" class="apple-hero-logo-btn" id="heroOpenGeminiLogoBtn" title="TercihAtlas AI · Gemini Asistanını Aç (⌘J)" aria-label="TercihAtlas AI Gemini Asistanını Aç">
-      <img src="icon-192.png?v=44" alt="TercihAtlas AI" class="apple-hero-icon" />
+      <img src="icon-192.png?v=82" alt="TercihAtlas AI" class="apple-hero-icon" />
     </button>`;
 
   const eaAtlas = getCachedEaAtlas();

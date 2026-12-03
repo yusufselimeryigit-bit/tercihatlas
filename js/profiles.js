@@ -245,7 +245,7 @@ export function renderProfileGateHtml({
         : ''}
 
       <div class="profile-gate-head">
-        <img src="icon-192.png?v=44" alt="TercihAtlas" class="profile-gate-logo" />
+        <img src="icon-192.png?v=82" alt="TercihAtlas" class="profile-gate-logo" />
         <h2 id="profileGateTitle">${canDismiss ? 'Kullanıcı Değiştir' : 'TercihAtlas'}</h2>
         <p>${canDismiss ? 'Farklı bir profile geç. Her kullanıcının tercih listesi, netleri, AI sohbetleri ve bulut eşitlemesi tamamen ayrıdır.' : 'Devam etmek için profilini seç. Her kullanıcının verileri ve bulut senkronizasyonu kendi alanında saklanır.'}</p>
       </div>

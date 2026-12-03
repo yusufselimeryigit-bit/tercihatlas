@@ -250,7 +250,7 @@ export function renderWalletCardModalHtml(state, { finish = 'titanium', activeSc
           <div class="wallet-card-content">
             <div class="wallet-top-row">
               <div class="wallet-brand-mark">
-                <img src="icon-192.png?v=44" alt="TercihAtlas" />
+                <img src="icon-192.png?v=82" alt="TercihAtlas" />
                 <div>
                   <span class="wallet-kicker">YKS 2027 · ADAY KARTI</span>
                   <strong class="wallet-plan-name">${escapeHtml(activeScenarioName)}</strong>

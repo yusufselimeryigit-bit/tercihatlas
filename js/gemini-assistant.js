@@ -986,7 +986,7 @@ export function renderGeminiSheetHtml({
       return `
         ${abroadTopBar}
         <div class="ai-welcome">
-          <img src="icon-192.png?v=44" alt="TercihAtlas AI" class="ai-welcome-logo" />
+          <img src="icon-192.png?v=82" alt="TercihAtlas AI" class="ai-welcome-logo" />
           <h4>${escapeHtml(currentChannel.label)}</h4>
           <p>${escapeHtml(currentChannel.desc)}</p>
           ${activeChannel === 'solver'
@@ -1091,7 +1091,7 @@ export function renderGeminiSheetHtml({
 
           return `
             <div class="ai-msg ${isUser ? 'ai-msg-user' : 'ai-msg-model'}">
-              ${!isUser ? `<img src="icon-192.png?v=44" alt="" class="ai-logo-mark ai-msg-logo" aria-hidden="true" />` : ''}
+              ${!isUser ? `<img src="icon-192.png?v=82" alt="" class="ai-logo-mark ai-msg-logo" aria-hidden="true" />` : ''}
               <div class="ai-msg-col">
                 <div class="ai-msg-bubble">
                   ${imgBlock}
@@ -1147,7 +1147,7 @@ export function renderGeminiSheetHtml({
     <div class="ai-studio-layout">
       <aside class="ai-studio-sidebar" aria-label="AI Kanalları">
         <div class="ai-sidebar-brand">
-          <img src="icon-192.png?v=44" alt="" class="ai-logo-mark" aria-hidden="true" />
+          <img src="icon-192.png?v=82" alt="" class="ai-logo-mark" aria-hidden="true" />
           <div style="min-width:0;">
             <strong class="ai-sheet-title">TercihAtlas AI</strong>
             <span class="ai-conn-badge tone-${connTone}"><i></i>${connLabel}</span>

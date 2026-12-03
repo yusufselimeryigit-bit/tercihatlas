@@ -1,7 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="112" fill="#F0F1EB"/>
-  <path d="M256 108 A148 148 0 1 0 404 256" fill="none" stroke="#141416" stroke-width="32" stroke-linecap="butt"/>
-  <path d="M242 114 C166 154 166 346 252 400" fill="none" stroke="#141416" stroke-width="28" stroke-linecap="butt"/>
-  <path d="M150 362 L364 148" fill="none" stroke="#141416" stroke-width="30" stroke-linecap="butt"/>
-  <path d="M286 130 L402 104 L376 220 Z" fill="#141416"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ivoryBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FCFBF8"/>
+      <stop offset="100%" stop-color="#ECE8DE"/>
+    </linearGradient>
+    <linearGradient id="navyL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#152D58"/>
+      <stop offset="100%" stop-color="#0E2042"/>
+    </linearGradient>
+    <linearGradient id="navyR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E2144"/>
+      <stop offset="100%" stop-color="#091630"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D9B254"/>
+      <stop offset="100%" stop-color="#B88A2C"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#ivoryBg)"/>
+  <!-- Royal Navy Shield (left & right subtle split) -->
+  <path d="M256 96 C202 96 156 106 130 120 L130 250 C130 338 190 388 256 420 Z" fill="url(#navyL)"/>
+  <path d="M256 96 C310 96 356 106 382 120 L382 250 C382 338 322 388 256 420 Z" fill="url(#navyR)"/>
+  <!-- Brushed Gold Inner Border -->
+  <path d="M256 112 C206 112 166 121 144 132 L144 248 C144 326 198 372 256 402 C314 372 368 326 368 248 L368 132 C346 121 306 112 256 112 Z" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Gold 4-Point Guiding Star -->
+  <path d="M256 136 L263 163 L284 170 L263 177 L256 204 L249 177 L228 170 L249 163 Z" fill="url(#gold)"/>
+  <!-- Ivory Open Book -->
+  <path d="M251 226 C234 214 210 212 190 215 L190 302 C210 299 234 301 251 314 Z" fill="#FCFBF8"/>
+  <path d="M261 226 C278 214 302 212 322 215 L322 302 C302 299 278 301 261 314 Z" fill="#FCFBF8"/>
+  <path d="M178 228 L178 314 L244 314" fill="none" stroke="#FCFBF8" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M334 228 L334 314 L268 314" fill="none" stroke="#FCFBF8" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter"/>
 </svg>
