@@ -479,19 +479,21 @@ export function renderEaAtlasWidgetHtml({
       </div>
     </div>
 
-    <div class="ea-dept-scroll-wrap" role="tablist" aria-label="Bölüm seçimi">
-      ${EA_ATLAS_DEPTS.map((d) => {
-        const cnt = deptCounts[d.id] ?? 0;
-        const isAct = (filters.dept || 'all') === d.id;
-        return `<button type="button" class="ea-dept-pill ${isAct ? 'active' : ''}" data-ea-dept="${escapeHtml(d.id)}" title="${escapeHtml(d.id === 'all' ? 'Tüm EA Bölümleri' : d.id)}">
-          <span>${escapeHtml(d.label)}</span>
-          <span class="ea-dept-pill-cnt tabular">${cnt}</span>
-        </button>`;
-      }).join('')}
-    </div>
-
     <form class="ea-atlas-form" id="eaAtlasSearchForm" autocomplete="off">
       <div class="ea-atlas-filters-grid">
+        <label class="ea-field ea-field-dept">
+          <span class="ea-field-label">Bölüm</span>
+          <select id="eaAtlasDept" class="ea-select">
+            <option value="all" ${(filters.dept || 'all') === 'all' ? 'selected' : ''}>Tüm Bölümler (${deptCounts.all.toLocaleString('tr-TR')})</option>
+            ${EA_ATLAS_DEPTS.filter((d) => d.id !== 'all')
+              .map((d) => {
+                const cnt = deptCounts[d.id] ?? 0;
+                return `<option value="${escapeHtml(d.id)}" ${filters.dept === d.id ? 'selected' : ''}>${escapeHtml(d.id)} (${cnt})</option>`;
+              })
+              .join('')}
+          </select>
+        </label>
+
         <label class="ea-field ea-field-uni">
           <span class="ea-field-label">Üniversite</span>
           <select id="eaAtlasUniversity" class="ea-select">
@@ -500,25 +502,6 @@ export function renderEaAtlasWidgetHtml({
               .map((u) => `<option value="${escapeHtml(u)}" ${filters.university === u ? 'selected' : ''}>${escapeHtml(u)}</option>`)
               .join('')}
           </select>
-        </label>
-
-        <label class="ea-field ea-field-query">
-          <span class="ea-field-label">Hızlı Arama / Kod</span>
-          <div class="ea-input-wrap">
-            <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
-            <input
-              id="eaAtlasQuery"
-              type="search"
-              class="ea-input"
-              value="${escapeHtml(filters.q || '')}"
-              placeholder="Boğaziçi, Koç, ODTÜ veya kod..."
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="off"
-              spellcheck="false"
-              enterkeyhint="search"
-            />
-          </div>
         </label>
 
         <label class="ea-field ea-field-city">
@@ -575,6 +558,25 @@ export function renderEaAtlasWidgetHtml({
             <option value="Açık Öğretim" ${filters.educationType === 'Açık Öğretim' ? 'selected' : ''}>Açık Öğretim</option>
             <option value="Uzaktan Öğretim" ${filters.educationType === 'Uzaktan Öğretim' ? 'selected' : ''}>Uzaktan Öğretim</option>
           </select>
+        </label>
+
+        <label class="ea-field ea-field-query">
+          <span class="ea-field-label">Hızlı Arama / Kod</span>
+          <div class="ea-input-wrap">
+            <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+            <input
+              id="eaAtlasQuery"
+              type="search"
+              class="ea-input"
+              value="${escapeHtml(filters.q || '')}"
+              placeholder="Örn: Boğaziçi, Koç, ODTÜ, İTÜ veya 9 haneli kod..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              enterkeyhint="search"
+            />
+          </div>
         </label>
 
         <div class="ea-field ea-field-range">

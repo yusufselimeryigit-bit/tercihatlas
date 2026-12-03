@@ -19646,20 +19646,20 @@ body {
   grid-column: span 3;
 }
 
+.ea-field-dept {
+  grid-column: span 4;
+}
+
 .ea-field-uni {
   grid-column: span 4;
 }
 
-.ea-field-query {
-  grid-column: span 3;
-}
-
 .ea-field-city {
-  grid-column: span 3;
+  grid-column: span 4;
 }
 
 .ea-field-unitype {
-  grid-column: span 2;
+  grid-column: span 3;
 }
 
 .ea-field-schol {
@@ -19671,11 +19671,15 @@ body {
 }
 
 .ea-field-edu {
-  grid-column: span 2;
+  grid-column: span 3;
+}
+
+.ea-field-query {
+  grid-column: span 6;
 }
 
 .ea-field-range {
-  grid-column: span 4;
+  grid-column: span 6;
 }
 
 .ea-field-label {
@@ -20407,18 +20411,17 @@ body {
 /* --- Responsive: Tablet & Phone --- */
 @media (max-width: 1020px) {
   .ea-field,
+  .ea-field-dept,
   .ea-field-uni,
   .ea-field-query,
   .ea-field-city,
   .ea-field-unitype,
   .ea-field-schol,
   .ea-field-lang,
-  .ea-field-edu,
-  .ea-field-range {
+  .ea-field-edu {
     grid-column: span 6;
   }
 
-  .ea-field-uni,
   .ea-field-range {
     grid-column: span 12;
   }
@@ -20471,6 +20474,7 @@ body {
     grid-column: span 6;
   }
 
+  .ea-field-dept,
   .ea-field-uni,
   .ea-field-query,
   .ea-field-edu,

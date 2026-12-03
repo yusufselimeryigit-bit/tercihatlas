@@ -88,7 +88,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=85';
+} from './ea-yokatlas.js?v=86';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -9682,8 +9682,9 @@ function bindPreferencesEvents() {
     if (!openPrintableReport(state)) showToast('Tarayıcı açılır pencereyi engelledi.', 'error');
   });
 
-  // Mini YÖK Atlas (İşletme · İktisat · SBUİ · YBS · Hukuk)
+  // Mini YÖK Atlas (9 EA Bölümü)
   const syncEaFiltersFromDom = () => {
+    const deptEl = document.getElementById('eaAtlasDept');
     const uniEl = document.getElementById('eaAtlasUniversity');
     const qEl = document.getElementById('eaAtlasQuery');
     const cityEl = document.getElementById('eaAtlasCity');
@@ -9693,6 +9694,7 @@ function bindPreferencesEvents() {
     const eduEl = document.getElementById('eaAtlasEduType');
     const minEl = document.getElementById('eaAtlasMinRank');
     const maxEl = document.getElementById('eaAtlasMaxRank');
+    if (deptEl) ui.eaAtlasFilters.dept = deptEl.value || 'all';
     if (uniEl) ui.eaAtlasFilters.university = uniEl.value;
     if (qEl) ui.eaAtlasFilters.q = qEl.value;
     if (cityEl) ui.eaAtlasFilters.city = cityEl.value;
@@ -9785,13 +9787,14 @@ function bindPreferencesEvents() {
     }
   });
 
-  ['eaAtlasUniversity', 'eaAtlasCity', 'eaAtlasUniType', 'eaAtlasScholarship', 'eaAtlasLanguage', 'eaAtlasEduType'].forEach((id) => {
+  ['eaAtlasDept', 'eaAtlasUniversity', 'eaAtlasCity', 'eaAtlasUniType', 'eaAtlasScholarship', 'eaAtlasLanguage', 'eaAtlasEduType'].forEach((id) => {
     document.getElementById(id)?.addEventListener('change', () => {
       syncEaFiltersFromDom();
       ui.eaAtlasFilters.visibleLimit = 30;
-      if (id === 'eaAtlasCity' || id === 'eaAtlasUniType') {
+      if (id === 'eaAtlasDept' || id === 'eaAtlasCity' || id === 'eaAtlasUniType') {
         refreshEaUniversitySelect();
       }
+      playHapticTick('step');
       updateEaLiveCount();
       if (ui.eaAtlasFilters.searched) renderAll();
     });
