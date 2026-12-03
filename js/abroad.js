@@ -337,7 +337,7 @@ export function renderAbroadView(
   </div>`;
 
   if (!abroadPrograms.length) {
-    return `${headerHtml}${tabBarHtml}${kpiHtml}
+    return `${headerHtml}${kpiHtml}
     <section class="apple-hero" style="padding:40px 28px;">
       <div class="apple-hero-content">
         <h2 style="font-size:26px;">Almanya & İtalya hedeflerini ekle.</h2>
