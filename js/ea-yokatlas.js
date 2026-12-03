@@ -365,13 +365,13 @@ export function renderEaAtlasWidgetHtml({
   const activeFilterCount = countActiveEaFilters(filters);
   const totalCount = ready ? matchCount : deptCounts.all;
 
-  return `<section class="apple-hero apple-hero-home ea-atlas-hero" aria-label="YÖK Atlas EA Program Arama">
+  return `<section class="apple-hero apple-hero-home ea-atlas-hero" aria-label="TercihAtlas EA Program Arama">
     <div class="ea-atlas-head">
       <div class="ea-atlas-head-left">
         ${heroLogoBtnHtml}
         <div class="ea-atlas-title-wrap">
           <div class="ea-atlas-title-row">
-            <h2 class="ea-atlas-title">YÖK Atlas</h2>
+            <h2 class="ea-atlas-title">TercihAtlas</h2>
             <span class="ea-atlas-scope-pill tabular">EA · ${deptCounts.all} Program · 2026</span>
           </div>
           <p class="ea-atlas-sub">İşletme, İktisat, Siyaset Bilimi &amp; Uİ, YBS ve Hukuk — 4 yıllık sıralamalar, kontenjanlar ve TYT/AYT netleri</p>

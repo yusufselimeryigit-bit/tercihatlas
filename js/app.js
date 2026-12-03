@@ -84,7 +84,7 @@ import {
   eaAtlasProgramToFullProgram,
   renderEaAtlasWidgetHtml,
   renderEaAtlasResultsHtml,
-} from './ea-yokatlas.js?v=80';
+} from './ea-yokatlas.js?v=83';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
