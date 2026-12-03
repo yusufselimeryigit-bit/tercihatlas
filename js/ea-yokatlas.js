@@ -461,6 +461,15 @@ export function renderEaAtlasWidgetHtml({
   });
   const activeFilterCount = countActiveEaFilters(filters);
   const totalCount = ready ? matchCount : deptCounts.all;
+  let activeQuickVal = '';
+  if (filters.onlyQuotaUp) activeQuickVal = 'flag:onlyQuotaUp';
+  else if (filters.onlyRankDropped) activeQuickVal = 'flag:onlyRankDropped';
+  else if (filters.onlyNew) activeQuickVal = 'flag:onlyNew';
+  else if (filters.onlyAccredited) activeQuickVal = 'flag:onlyAccredited';
+  else {
+    const matchedPreset = EA_QUICK_PRESETS.find((pr) => pr.isActive(filters));
+    if (matchedPreset) activeQuickVal = `preset:${matchedPreset.id}`;
+  }
 
   return `<section class="apple-hero apple-hero-home ea-atlas-hero" aria-label="TercihAtlas EA Program Arama">
     <div class="ea-atlas-head">
@@ -579,31 +588,24 @@ export function renderEaAtlasWidgetHtml({
           </div>
         </label>
 
-        <div class="ea-field ea-field-range">
-          <span class="ea-field-label">
-            <span>2026 Başarı Sırası Aralığı</span>
-            ${targetRank
-              ? `<button type="button" class="ea-target-quick-btn" id="eaAtlasUseTargetBtn" title="Hedef sıralamana (${fmtRank(targetRank)}) göre ±%45 aralık doldur">Hedefim (#${fmtRank(targetRank)})</button>`
-              : ''}
-          </span>
-          <div class="ea-range-pair">
-            <input id="eaAtlasMinRank" type="number" inputmode="numeric" min="1" step="500" class="ea-input tabular" value="${escapeHtml(filters.minRank || '')}" placeholder="En iyi (ör. 1)" />
-            <span class="ea-range-sep">–</span>
-            <input id="eaAtlasMaxRank" type="number" inputmode="numeric" min="1" step="500" class="ea-input tabular" value="${escapeHtml(filters.maxRank || '')}" placeholder="En son (ör. 50000)" />
-          </div>
-        </div>
-      </div>
-
-      <div class="ea-quick-strip" aria-label="Hızlı kısayollar ve fırsat filtreleri">
-        ${EA_QUICK_PRESETS.map((pr) => {
-          const act = pr.isActive(filters);
-          return `<button type="button" class="ea-quick-pill ${act ? 'active' : ''}" data-ea-preset="${escapeHtml(pr.id)}">${escapeHtml(pr.label)}</button>`;
-        }).join('')}
-        <span class="ea-quick-sep" aria-hidden="true"></span>
-        ${EA_OPPORTUNITY_FLAGS.map((fl) => {
-          const act = Boolean(filters[fl.key]);
-          return `<button type="button" class="ea-quick-pill is-opp ${act ? 'active' : ''}" data-ea-flag="${escapeHtml(fl.key)}">${escapeHtml(fl.label)}</button>`;
-        }).join('')}
+        <label class="ea-field ea-field-quick">
+          <span class="ea-field-label">Hızlı Filtre &amp; Fırsat</span>
+          <select id="eaAtlasQuickSelect" class="ea-select">
+            <option value="" ${!activeQuickVal ? 'selected' : ''}>Tümü (Özel Filtre Yok)</option>
+            <optgroup label="Fırsat &amp; Trend">
+              ${EA_OPPORTUNITY_FLAGS.map(
+                (fl) =>
+                  `<option value="flag:${escapeHtml(fl.key)}" ${activeQuickVal === `flag:${fl.key}` ? 'selected' : ''}>${escapeHtml(fl.label)}</option>`,
+              ).join('')}
+            </optgroup>
+            <optgroup label="Hazır Kısayollar">
+              ${EA_QUICK_PRESETS.map(
+                (pr) =>
+                  `<option value="preset:${escapeHtml(pr.id)}" ${activeQuickVal === `preset:${pr.id}` ? 'selected' : ''}>${escapeHtml(pr.label)}</option>`,
+              ).join('')}
+            </optgroup>
+          </select>
+        </label>
       </div>
 
       <div class="ea-atlas-actions-bar">

@@ -19678,6 +19678,7 @@ body {
   grid-column: span 6;
 }
 
+.ea-field-quick,
 .ea-field-range {
   grid-column: span 6;
 }
@@ -20422,6 +20423,7 @@ body {
     grid-column: span 6;
   }
 
+  .ea-field-quick,
   .ea-field-range {
     grid-column: span 12;
   }
@@ -20478,6 +20480,7 @@ body {
   .ea-field-uni,
   .ea-field-query,
   .ea-field-edu,
+  .ea-field-quick,
   .ea-field-range {
     grid-column: span 12;
   }

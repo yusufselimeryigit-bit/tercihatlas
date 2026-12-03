@@ -88,7 +88,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=86';
+} from './ea-yokatlas.js?v=87';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -9846,33 +9846,29 @@ function bindPreferencesEvents() {
     });
   });
 
-  document.querySelectorAll('[data-ea-preset]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      syncEaFiltersFromDom();
-      const preset = EA_QUICK_PRESETS.find((pr) => pr.id === btn.dataset.eaPreset);
-      if (!preset) return;
-      const wasActive = preset.isActive(ui.eaAtlasFilters);
-      ui.eaAtlasFilters = wasActive ? preset.clear(ui.eaAtlasFilters) : preset.apply(ui.eaAtlasFilters);
-      ui.eaAtlasFilters.visibleLimit = 30;
-      if (!wasActive) {
-        await runEaAtlasSearch({ scrollToResults: false });
-      } else {
-        playHapticTick('step');
-        renderAll();
-      }
-    });
-  });
+  document.getElementById('eaAtlasQuickSelect')?.addEventListener('change', (e) => {
+    syncEaFiltersFromDom();
+    const val = e.target.value || '';
+    ui.eaAtlasFilters.onlyQuotaUp = false;
+    ui.eaAtlasFilters.onlyRankDropped = false;
+    ui.eaAtlasFilters.onlyNew = false;
+    ui.eaAtlasFilters.onlyAccredited = false;
+    ui.eaAtlasFilters.minRank = '';
+    ui.eaAtlasFilters.maxRank = '';
+    ui.eaAtlasFilters.visibleLimit = 30;
 
-  document.querySelectorAll('[data-ea-flag]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      syncEaFiltersFromDom();
-      const key = btn.dataset.eaFlag;
-      if (!key || !(key in ui.eaAtlasFilters)) return;
-      ui.eaAtlasFilters[key] = !ui.eaAtlasFilters[key];
-      ui.eaAtlasFilters.visibleLimit = 30;
-      playHapticTick('step');
-      renderAll();
-    });
+    if (val.startsWith('flag:')) {
+      const key = val.slice(5);
+      if (key in ui.eaAtlasFilters) ui.eaAtlasFilters[key] = true;
+    } else if (val.startsWith('preset:')) {
+      const presetId = val.slice(7);
+      const preset = EA_QUICK_PRESETS.find((pr) => pr.id === presetId);
+      if (preset) {
+        ui.eaAtlasFilters = preset.apply(ui.eaAtlasFilters);
+      }
+    }
+    playHapticTick('step');
+    renderAll();
   });
 
   document.querySelectorAll('[data-ea-clear-filter]').forEach((btn) => {
