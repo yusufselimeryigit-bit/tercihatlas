@@ -19666,7 +19666,7 @@ body {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-secondary);
-  padding-left: 2px;
+  padding-left: 10px;
 }
 
 .ea-target-quick-btn {
@@ -19675,7 +19675,7 @@ body {
   color: var(--accent, #007aff);
   font-size: 11px;
   font-weight: 600;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   cursor: pointer;
   transition: transform 140ms ease, background-color 140ms ease;
@@ -19693,7 +19693,7 @@ body {
 
 .ea-input-wrap .sf-icon {
   position: absolute;
-  left: 11px;
+  left: 14px;
   color: var(--text-tertiary);
   pointer-events: none;
 }
@@ -19701,25 +19701,52 @@ body {
 .ea-input,
 .ea-select {
   width: 100%;
-  height: 38px;
-  border-radius: 12px;
-  border: 1px solid rgba(60, 60, 67, 0.12);
-  background: #f5f5f7;
+  height: 40px;
+  border-radius: 999px !important;
+  border: 1px solid rgba(60, 60, 67, 0.08);
+  background-color: #f2f2f7;
   color: var(--text-primary);
   font-size: 13.5px;
   font-weight: 500;
-  padding: 0 11px;
+  padding: 0 15px;
   outline: none;
   transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
+.ea-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 34px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 12px 12px;
+}
+
+.ea-input[type="number"]::-webkit-inner-spin-button,
+.ea-input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.ea-input[type="number"] {
+  -moz-appearance: textfield;
+}
+
 .ea-input-wrap .ea-input {
-  padding-left: 33px;
+  padding-left: 38px;
+}
+
+.ea-input:hover,
+.ea-select:hover {
+  background-color: #ebebf0;
 }
 
 .ea-input:focus,
 .ea-select:focus {
-  background: #ffffff;
+  background-color: #ffffff;
   border-color: var(--accent, #007aff);
   box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
 }
