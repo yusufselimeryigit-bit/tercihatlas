@@ -689,7 +689,7 @@ export function renderEaAtlasResultsHtml({
   const years = [2026, 2025, 2024, 2023];
 
   const renderLogoImg = (p) => {
-    const src = getLogoUrl ? getLogoUrl(p) : '';
+    const src = getLogoUrl ? getLogoUrl(p.universityId) : '';
     const initials = (p.university || 'Ü')
       .split(/\s+/)
       .slice(0, 2)
@@ -1001,7 +1001,7 @@ export function renderEaCompareModalHtml({
     `<tr class="${extraCls}"><th>${label}</th>${cellsHtml.map((c) => `<td>${c}</td>`).join('')}</tr>`;
 
   const renderLogo = (p) => {
-    const src = getLogoUrl ? getLogoUrl(p) : '';
+    const src = getLogoUrl ? getLogoUrl(p.universityId) : '';
     if (!src) return '';
     return `<img class="ea-cmp-logo" src="${escapeHtml(src)}" alt="" onerror="this.style.display='none';" />`;
   };

@@ -88,7 +88,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=87';
+} from './ea-yokatlas.js?v=88';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -1108,7 +1108,7 @@ function applyTopUniAmbientMesh() {
     return;
   }
   const top = state.programs[0];
-  const logoSrc = getLogoUrl(top);
+  const logoSrc = getLogoUrl(top.universityId);
   const key = `${top.universityId || top.code}:${logoSrc || ''}`;
   if (key === lastAmbientUniKey && rootEl.getAttribute('data-ambient-uni') === '1') return;
   lastAmbientUniKey = key;
@@ -4531,7 +4531,7 @@ function hydrateCardAmbientTints(container) {
   cards.forEach((card) => {
     const code = card.dataset.code;
     const prog = state.programs.find((item) => item.code === code);
-    const logoSrc = prog ? getLogoUrl(prog) : '';
+    const logoSrc = prog ? getLogoUrl(prog.universityId) : '';
     if (!logoSrc) return;
     extractLogoAmbientColor(logoSrc).then((col) => {
       if (!col || !card.isConnected) return;
@@ -7611,7 +7611,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   initSlidingSegmentedControls();
 
   // Feature #1: Dynamic University Logo Ambient Glow on Drawer Header (0ms cached)
-  const logoSrc = getLogoUrl(p);
+  const logoSrc = getLogoUrl(p.universityId);
   const currentCode = p.code;
   if (logoSrc) {
     extractLogoAmbientColor(logoSrc).then((col) => {
