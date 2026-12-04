@@ -90,14 +90,16 @@ import {
   getEaAtlasUniversities,
   filterEaAtlasPrograms,
   countActiveEaFilters,
+  countDetailedEaFilters,
   matchEaOptionSearch,
   formatMultiTriggerSummary,
   eaAtlasProgramToFullProgram,
+  renderEaMiniActiveChipsHtml,
   renderEaAtlasWidgetHtml,
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=98';
+} from './ea-yokatlas.js?v=99';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -459,6 +461,7 @@ const ui = {
   eaAtlasFilters: createDefaultEaAtlasFilters(),
   eaAtlasResults: [],
   eaCompareCodes: [],
+  eaFiltersPanelOpen: false,
   syncStatus: 'local',
   syncMessage: 'Yerel',
   lastSyncedAt: null,
@@ -4906,6 +4909,7 @@ function renderPreferencesView() {
         atlas: eaAtlas,
         filters: ui.eaAtlasFilters,
         matchCount: eaLiveMatches.length,
+        filtersOpen: ui.eaFiltersPanelOpen,
         actionsMenuHtml,
         heroLogoBtnHtml,
         escapeHtml,
@@ -9925,7 +9929,7 @@ function bindPreferencesEvents() {
       return {
         options: merged.map((u) => ({ value: u, label: u })),
         selected: f.universities || [],
-        placeholder: `Tümü (${merged.length})`,
+        placeholder: `Tüm Üniversiteler (${merged.length})`,
       };
     }
     if (fieldKey === 'cities') {
@@ -9992,8 +9996,48 @@ function bindPreferencesEvents() {
     if (footCnt) footCnt.textContent = selected.length ? `${selected.length} seçili` : 'Çoklu seçim';
   };
 
+  const syncDeptPillsUi = () => {
+    const selDepts = new Set(ui.eaAtlasFilters.depts || []);
+    const allActive = selDepts.size === 0;
+    document.querySelectorAll('[data-ea-dept-pill]').forEach((btn) => {
+      const id = btn.dataset.eaDeptPill;
+      const isOn = id === 'ALL' ? allActive : selDepts.has(id);
+      btn.classList.toggle('active', isOn);
+      btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    });
+  };
+
+  const syncDetailedFilterUi = () => {
+    const detailedCnt = countDetailedEaFilters(ui.eaAtlasFilters);
+    const toggleBtn = document.getElementById('eaFiltersToggleBtn');
+    const badgeEl = document.getElementById('eaFiltersBadge');
+    const panelEl = document.getElementById('eaAdvancedFiltersPanel');
+    const miniStrip = document.getElementById('eaMiniActiveStrip');
+
+    if (toggleBtn) {
+      toggleBtn.classList.toggle('is-open', ui.eaFiltersPanelOpen);
+      toggleBtn.classList.toggle('has-active', detailedCnt > 0);
+      toggleBtn.setAttribute('aria-expanded', ui.eaFiltersPanelOpen ? 'true' : 'false');
+    }
+    if (badgeEl) {
+      badgeEl.textContent = String(detailedCnt);
+      badgeEl.style.display = detailedCnt > 0 ? '' : 'none';
+    }
+    if (panelEl) {
+      panelEl.classList.toggle('open', ui.eaFiltersPanelOpen);
+      panelEl.setAttribute('aria-hidden', ui.eaFiltersPanelOpen ? 'false' : 'true');
+    }
+    if (miniStrip) {
+      const chipsHtml = renderEaMiniActiveChipsHtml(ui.eaAtlasFilters, escapeHtml);
+      miniStrip.innerHTML = chipsHtml;
+      miniStrip.style.display = !ui.eaFiltersPanelOpen && chipsHtml ? '' : 'none';
+    }
+  };
+
   const syncAllEaMultiSelectsUi = () => {
     document.querySelectorAll('.ea-ms[data-ea-ms]').forEach(syncEaMultiSelectUi);
+    syncDeptPillsUi();
+    syncDetailedFilterUi();
   };
 
   const rebuildEaUniversityOptionsInDom = () => {
@@ -10144,6 +10188,8 @@ function bindPreferencesEvents() {
     const qEl = document.getElementById('eaAtlasQuery');
     if (qEl) ui.eaAtlasFilters.q = qEl.value;
     closeAllEaMultiSelects();
+    ui.eaFiltersPanelOpen = false;
+    syncDetailedFilterUi();
     dismissMobileKeyboardIfFocused();
     const atlas = getCachedEaAtlas() || (await loadEaAtlas());
     ui.eaAtlasFilters.searched = true;
@@ -10170,6 +10216,70 @@ function bindPreferencesEvents() {
   document.getElementById('eaAtlasSearchForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     runEaAtlasSearch({ scrollToResults: true });
+  });
+
+  // One-tap multi-select department pills
+  document.querySelectorAll('[data-ea-dept-pill]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.eaDeptPill;
+      if (!id) return;
+      if (id === 'ALL') {
+        ui.eaAtlasFilters.depts = [];
+      } else {
+        const arr = ui.eaAtlasFilters.depts || [];
+        const idx = arr.indexOf(id);
+        if (idx !== -1) arr.splice(idx, 1);
+        else arr.push(id);
+        ui.eaAtlasFilters.depts = arr;
+      }
+      ui.eaAtlasFilters.visibleLimit = 30;
+      playHapticTick('step');
+      syncDeptPillsUi();
+      rebuildEaUniversityOptionsInDom();
+      updateEaLiveCount();
+      if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
+    });
+  });
+
+  // Detaylı Filtre panel toggle & close
+  document.getElementById('eaFiltersToggleBtn')?.addEventListener('click', () => {
+    ui.eaFiltersPanelOpen = !ui.eaFiltersPanelOpen;
+    if (!ui.eaFiltersPanelOpen) closeAllEaMultiSelects();
+    playHapticTick('step');
+    syncDetailedFilterUi();
+  });
+
+  document.getElementById('eaFiltersCloseBtn')?.addEventListener('click', () => {
+    ui.eaFiltersPanelOpen = false;
+    closeAllEaMultiSelects();
+    playHapticTick('step');
+    syncDetailedFilterUi();
+  });
+
+  // Removable mini chips for active detailed filters when panel is closed
+  document.getElementById('eaMiniActiveStrip')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-ea-mini-reset]')) {
+      resetEaFilters();
+      return;
+    }
+    const chip = e.target.closest('[data-ea-mini-clear]');
+    if (!chip) return;
+    const key = chip.dataset.eaMiniClear;
+    const val = chip.dataset.eaMiniVal || '';
+    if (key === 'rank') {
+      ui.eaAtlasFilters.minRank = '';
+      ui.eaAtlasFilters.maxRank = '';
+    } else if (Array.isArray(ui.eaAtlasFilters[key])) {
+      ui.eaAtlasFilters[key] = ui.eaAtlasFilters[key].filter((x) => x !== val);
+    } else if (key in ui.eaAtlasFilters) {
+      ui.eaAtlasFilters[key] = typeof ui.eaAtlasFilters[key] === 'boolean' ? false : '';
+    }
+    ui.eaAtlasFilters.visibleLimit = 30;
+    playHapticTick('step');
+    if (key === 'cities' || key === 'uniTypes') rebuildEaUniversityOptionsInDom();
+    syncAllEaMultiSelectsUi();
+    updateEaLiveCount();
+    if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
   });
 
   const eaQueryEl = document.getElementById('eaAtlasQuery');
