@@ -16987,8 +16987,8 @@ body {
 
 /* v64 — Clean Native Apple Detail Sheet (Balanced Flow, Uncluttered Header & Segmented Tabs) */
 .drawer {
-  width: min(920px, calc(100vw - 48px));
-  height: min(88dvh, 840px);
+  width: min(1240px, calc(100vw - 32px));
+  height: min(90dvh, 900px);
 }
 
 .drawer-header.drawer-header-clean {
@@ -17850,8 +17850,8 @@ body {
   }
 
   .drawer {
-    width: min(980px, calc(100vw - 64px));
-    height: min(88dvh, 880px);
+    width: min(1340px, calc(100vw - 40px));
+    height: min(90dvh, 920px);
   }
 
   .drawer-identity-text .drawer-title-text {
@@ -17867,6 +17867,10 @@ body {
   .topbar-inner,
   .main {
     max-width: 1480px;
+  }
+
+  .drawer {
+    width: min(1440px, calc(100vw - 64px));
   }
 }
 
