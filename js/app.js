@@ -97,7 +97,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=92';
+} from './ea-yokatlas.js?v=93';
 import {
   extractLogoAmbientColor,
   getDaysUntil,

@@ -20675,6 +20675,11 @@ body {
   color: #1b8034;
 }
 
+.ea-badge-uolp {
+  background: rgba(88, 86, 214, 0.12);
+  color: #4b49c6;
+}
+
 .ea-yok-row.is-comparing {
   background: rgba(0, 122, 255, 0.055);
 }

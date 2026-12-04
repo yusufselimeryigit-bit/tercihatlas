@@ -24,6 +24,7 @@ export const EA_ATLAS_DEPTS = [
 export const EA_UNI_TYPE_OPTIONS = [
   { value: 'DEVLET', label: 'Devlet' },
   { value: 'VAKIF', label: 'Vakıf' },
+  { value: 'UOLP', label: 'Çift Diploma (UOLP)', shortLabel: 'Çift Diploma' },
   { value: 'KKTC', label: 'KKTC' },
   { value: 'YURTDIŞI', label: 'Yurt Dışı' },
 ];
@@ -312,6 +313,7 @@ export async function loadEaAtlas() {
           const isNew = Boolean(h26 && !h25?.rank && !h24?.rank);
           const isRankDropped = p.rankTrendDelta !== null && p.rankTrendDelta !== undefined && p.rankTrendDelta < 0;
           const hasAccreditation = Boolean(p.accreditation);
+          const isUolp = /\buolp\b/i.test(p.department || '');
 
           const enriched = {
             ...p,
@@ -323,8 +325,9 @@ export async function loadEaAtlas() {
             _isNew: isNew,
             _isRankDropped: isRankDropped,
             _hasAccreditation: hasAccreditation,
+            _isUolp: isUolp,
             _search: foldTrText(
-              `${p.code} ${p.university} ${p.department} ${p.deptGroup} ${p.faculty} ${p.city} ${p.district} ${p.universityType} ${p.language} ${p.scholarship} ${p.educationType}`,
+              `${p.code} ${p.university} ${p.department} ${p.deptGroup} ${p.faculty} ${p.city} ${p.district} ${p.universityType} ${p.language} ${p.scholarship} ${p.educationType}${isUolp ? ' uolp cift diploma suny ortak' : ''}`,
             ),
           };
           byCode.set(enriched.code, enriched);
@@ -423,6 +426,13 @@ export function eaAtlasProgramToFullProgram(item, conditionsDict = {}) {
   };
 }
 
+function matchesUniTypes(p, typeSet) {
+  if (!typeSet) return true;
+  if (typeSet.has(p.universityType)) return true;
+  if (typeSet.has('UOLP') && (p._isUolp || /\buolp\b/i.test(p.department || ''))) return true;
+  return false;
+}
+
 export function getEaAtlasUniversities(atlas, { depts = [], cities = [], uniTypes = [] } = {}) {
   if (!atlas?.programs) return atlas?.universities || [];
   const deptSet = depts.length ? new Set(depts) : null;
@@ -432,7 +442,7 @@ export function getEaAtlasUniversities(atlas, { depts = [], cities = [], uniType
   for (const p of atlas.programs) {
     if (deptSet && !deptSet.has(p.deptGroup)) continue;
     if (citySet && !citySet.has(p.city)) continue;
-    if (typeSet && !typeSet.has(p.universityType)) continue;
+    if (!matchesUniTypes(p, typeSet)) continue;
     if (p.university) set.add(p.university);
   }
   return [...set].sort((a, b) => a.localeCompare(b, 'tr'));
@@ -472,7 +482,7 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
     if (deptSet && !deptSet.has(p.deptGroup)) continue;
     if (uniSet && !uniSet.has(p.university)) continue;
     if (citySet && !citySet.has(p.city)) continue;
-    if (typeSet && !typeSet.has(p.universityType)) continue;
+    if (!matchesUniTypes(p, typeSet)) continue;
     if (scholSet) {
       const normalizedSchol = p.scholarship === 'Ücretsiz' ? 'Ücretsiz (Devlet)' : p.scholarship;
       if (!scholSet.has(p.scholarship) && !scholSet.has(normalizedSchol)) continue;
@@ -553,6 +563,7 @@ function getHistByYear(p, year) {
 function getUniTypeMeta(uniType) {
   if (uniType === 'DEVLET') return { label: 'Devlet', cls: 'ea-badge-state' };
   if (uniType === 'VAKIF') return { label: 'Vakıf', cls: 'ea-badge-private' };
+  if (uniType === 'UOLP') return { label: 'Çift Diploma (UOLP)', cls: 'ea-badge-uolp' };
   if (uniType === 'KKTC') return { label: 'KKTC', cls: 'ea-badge-other' };
   return { label: 'Yurt Dışı', cls: 'ea-badge-other' };
 }
@@ -919,6 +930,7 @@ export function renderEaAtlasResultsHtml({
 
   const renderOppMicroBadges = (p) => {
     const out = [];
+    if (p._isUolp || /\buolp\b/i.test(p.department || '')) out.push(`<span class="ea-badge ea-badge-uolp">Çift Diploma</span>`);
     if (p._isNew) out.push(`<span class="ea-badge ea-badge-new">Yeni</span>`);
     if (p._quotaDelta > 0) out.push(`<span class="ea-badge ea-badge-qdelta tabular">+${p._quotaDelta} kont.</span>`);
     return out.join('');
