@@ -1066,10 +1066,15 @@ function openSplitView(leftCode = null, rightCode = null) {
   ui.splitRightCode = second;
 
   const renderSplit = () => {
+    const prevPanes = Array.from(host.querySelectorAll('.split-pane')).map((el) => el.scrollTop);
     host.innerHTML = renderSplitViewHtml(state.programs, ui.splitLeftCode, ui.splitRightCode, {
       myNets: state.myNets,
       compute2027Projection,
       compareWithMyNets,
+    });
+    const newPanes = host.querySelectorAll('.split-pane');
+    prevPanes.forEach((top, i) => {
+      if (top > 0 && newPanes[i]) newPanes[i].scrollTop = top;
     });
     host.querySelector('#closeSplitViewBtn')?.addEventListener('click', closeSplitView);
     host.querySelectorAll('[data-split-select]').forEach((sel) => {
@@ -1145,7 +1150,9 @@ function openWidgetStudio() {
   if (!overlay || !body) return;
 
   const renderStudio = () => {
-    body.innerHTML = renderWidgetStudioModalHtml(ui.widgetPrefs);
+    withPreservedModalScroll(body, () => {
+      body.innerHTML = renderWidgetStudioModalHtml(ui.widgetPrefs);
+    });
     body.querySelectorAll('[data-widget-toggle]').forEach((inp) => {
       inp.addEventListener('change', () => {
         const k = inp.dataset.widgetToggle;
@@ -1200,7 +1207,9 @@ function openWizardModal(presetMode = null) {
   wizardPreviewItems = null;
 
   const renderWizard = (busy = false) => {
-    body.innerHTML = renderWizardModalHtml(ui.wizardForm, wizardPreviewItems, busy);
+    withPreservedModalScroll(body, () => {
+      body.innerHTML = renderWizardModalHtml(ui.wizardForm, wizardPreviewItems, busy);
+    });
     initSlidingSegmentedControls();
 
     body.querySelectorAll('[data-wiz-preset]').forEach((btn) => {
@@ -1320,7 +1329,9 @@ function openTournamentModal() {
   ui.tournamentEngine = createTournamentEngine(state.programs);
 
   const renderTour = () => {
-    body.innerHTML = renderTournamentModalHtml(ui.tournamentEngine);
+    withPreservedModalScroll(body, () => {
+      body.innerHTML = renderTournamentModalHtml(ui.tournamentEngine);
+    });
     body.querySelectorAll('[data-tour-pick]').forEach((btn) => {
       btn.addEventListener('click', () => {
         playHapticTick('step');
@@ -1384,16 +1395,18 @@ function renderInterviewModal() {
   const body = document.getElementById('interviewModalBody');
   if (!body) return;
 
-  body.innerHTML = renderInterviewModalHtml({
-    programs: state.programs,
-    selectedCodes: interviewUi.selectedCodes,
-    answers: interviewUi.answers,
-    extraNote: interviewUi.extraNote,
-    step: interviewUi.step,
-    streaming: interviewUi.streaming,
-    rawReply: interviewUi.rawReply,
-    renderAiMarkdown,
-    applied: interviewUi.applied,
+  withPreservedModalScroll(body, () => {
+    body.innerHTML = renderInterviewModalHtml({
+      programs: state.programs,
+      selectedCodes: interviewUi.selectedCodes,
+      answers: interviewUi.answers,
+      extraNote: interviewUi.extraNote,
+      step: interviewUi.step,
+      streaming: interviewUi.streaming,
+      rawReply: interviewUi.rawReply,
+      renderAiMarkdown,
+      applied: interviewUi.applied,
+    });
   });
 
   body.querySelectorAll('[data-iv-prog]').forEach((btn) => {
@@ -4609,6 +4622,110 @@ function updateHeaderBadges() {
 }
 
 let lastRenderedViewKey = '';
+const scrollUnlockRafMap = new WeakMap();
+
+function cancelScrollUnlockRaf(el) {
+  if (!el) return;
+  const id = scrollUnlockRafMap.get(el);
+  if (id) {
+    cancelAnimationFrame(id);
+    scrollUnlockRafMap.delete(el);
+  }
+}
+
+function preserveWindowScrollAround(anchorEl, renderFn) {
+  const savedY = window.scrollY || document.documentElement.scrollTop || 0;
+  const savedX = window.scrollX || document.documentElement.scrollLeft || 0;
+  cancelScrollUnlockRaf(anchorEl);
+  if (anchorEl && savedY > 0) {
+    const h = anchorEl.offsetHeight;
+    if (h > 0) anchorEl.style.minHeight = `${h}px`;
+  }
+  renderFn();
+  if (savedY > 0 || savedX > 0) {
+    window.scrollTo({ top: savedY, left: savedX, behavior: 'instant' });
+  }
+  if (anchorEl) {
+    const rafId = requestAnimationFrame(() => {
+      scrollUnlockRafMap.delete(anchorEl);
+      anchorEl.style.minHeight = '';
+      if (savedY > 0 && Math.abs((window.scrollY || 0) - savedY) > 2) {
+        window.scrollTo({ top: savedY, left: savedX, behavior: 'instant' });
+      }
+    });
+    scrollUnlockRafMap.set(anchorEl, rafId);
+  }
+}
+
+function withPreservedModalScroll(bodyEl, renderFn) {
+  if (!bodyEl) {
+    renderFn();
+    return;
+  }
+  const overlay = bodyEl.closest('.modal-overlay');
+  const modal = bodyEl.closest('.modal');
+  const isAlreadyOpen = !overlay || overlay.classList.contains('open');
+
+  if (!isAlreadyOpen) {
+    cancelScrollUnlockRaf(bodyEl);
+    bodyEl.style.minHeight = '';
+    renderFn();
+    if (modal) modal.scrollTop = 0;
+    bodyEl.scrollTop = 0;
+    return;
+  }
+
+  const savedModalTop = modal ? modal.scrollTop : 0;
+  const savedBodyTop = bodyEl.scrollTop || 0;
+  cancelScrollUnlockRaf(bodyEl);
+  if (savedModalTop > 0 || savedBodyTop > 0) {
+    const h = bodyEl.offsetHeight;
+    if (h > 0) bodyEl.style.minHeight = `${h}px`;
+  }
+  renderFn();
+  if (modal && savedModalTop > 0) modal.scrollTop = savedModalTop;
+  if (savedBodyTop > 0) bodyEl.scrollTop = savedBodyTop;
+
+  const rafId = requestAnimationFrame(() => {
+    scrollUnlockRafMap.delete(bodyEl);
+    bodyEl.style.minHeight = '';
+    if (modal && savedModalTop > 0 && Math.abs(modal.scrollTop - savedModalTop) > 2) {
+      modal.scrollTop = savedModalTop;
+    }
+    if (savedBodyTop > 0 && Math.abs(bodyEl.scrollTop - savedBodyTop) > 2) {
+      bodyEl.scrollTop = savedBodyTop;
+    }
+  });
+  scrollUnlockRafMap.set(bodyEl, rafId);
+}
+
+function captureInnerScrollers(root) {
+  const selectors = [
+    '.md-list-pane',
+    '.md-detail-pane',
+    '.ea-results-table-wrap',
+    '.compare-matrix',
+    '.scenario-bar',
+  ];
+  const saved = [];
+  for (const sel of selectors) {
+    const el = root.querySelector(sel);
+    if (el && (el.scrollTop > 0 || el.scrollLeft > 0)) {
+      saved.push({ sel, top: el.scrollTop, left: el.scrollLeft });
+    }
+  }
+  return saved;
+}
+
+function restoreInnerScrollers(root, saved) {
+  if (!saved?.length) return;
+  for (const item of saved) {
+    const el = root.querySelector(item.sel);
+    if (!el) continue;
+    if (item.top > 0) el.scrollTop = item.top;
+    if (item.left > 0) el.scrollLeft = item.left;
+  }
+}
 
 function renderAll() {
   renderShareBanner();
@@ -4618,8 +4735,11 @@ function renderAll() {
   if (!root) return;
 
   const viewKey = `${ui.region}:${ui.tab}:${ui.region === 'ABROAD' ? ui.abroadTab : ui.tab === 'analysis' ? ui.analysisSubTab : ui.tab === 'compare' ? `${ui.compareMode}:${ui.compareSubTab}` : ''}`;
-  const viewChanged = lastRenderedViewKey && lastRenderedViewKey !== viewKey;
+  const isSameView = Boolean(lastRenderedViewKey && lastRenderedViewKey === viewKey);
+  const viewChanged = Boolean(lastRenderedViewKey && lastRenderedViewKey !== viewKey);
   lastRenderedViewKey = viewKey;
+
+  const savedInnerScrollers = isSameView ? captureInnerScrollers(root) : [];
 
   const finishRender = () => {
     closeRiskQuickPopover();
@@ -4652,33 +4772,46 @@ function renderAll() {
       !ui.selectMode &&
       !document.body.classList.contains('presentation-mode');
     renderAndBindScrubber(showScrubber ? getFilteredPrograms() : [], { visible: showScrubber });
+    if (isSameView) {
+      restoreInnerScrollers(root, savedInnerScrollers);
+    }
   };
 
-  if (ui.region === 'ABROAD') {
-    root.innerHTML = renderAbroadView(state.abroadPrograms, ui.abroadFilter, state.abroadTools, state.costSettings?.eurTry || 39, ui.abroadTab);
-    bindAbroadEvents();
-    finishRender();
-    return;
-  }
+  const renderBody = () => {
+    if (ui.region === 'ABROAD') {
+      root.innerHTML = renderAbroadView(state.abroadPrograms, ui.abroadFilter, state.abroadTools, state.costSettings?.eurTry || 39, ui.abroadTab);
+      bindAbroadEvents();
+      finishRender();
+      return;
+    }
 
-  if (ui.tab === 'compare') {
-    root.innerHTML = renderCompareView();
-    bindCompareEvents();
-    finishRender();
-    return;
-  }
+    if (ui.tab === 'compare') {
+      root.innerHTML = renderCompareView();
+      bindCompareEvents();
+      finishRender();
+      return;
+    }
 
-  if (ui.tab === 'analysis') {
-    root.innerHTML = renderAnalysisView();
-    bindAnalysisEvents();
-    bindInteractiveCharts(root);
-    finishRender();
-    return;
-  }
+    if (ui.tab === 'analysis') {
+      root.innerHTML = renderAnalysisView();
+      bindAnalysisEvents();
+      bindInteractiveCharts(root);
+      finishRender();
+      return;
+    }
 
-  root.innerHTML = renderPreferencesView();
-  bindPreferencesEvents();
-  finishRender();
+    root.innerHTML = renderPreferencesView();
+    bindPreferencesEvents();
+    finishRender();
+  };
+
+  if (isSameView) {
+    preserveWindowScrollAround(root, renderBody);
+  } else {
+    cancelScrollUnlockRaf(root);
+    root.style.minHeight = '';
+    renderBody();
+  }
 }
 
 function renderScenarioBar() {
@@ -6959,13 +7092,20 @@ function renderEaCompareModalBody() {
   const atlas = getCachedEaAtlas();
   if (!body || !atlas) return;
   const savedSet = new Set(state.programs.map((item) => item.code));
-  body.innerHTML = renderEaCompareModalHtml({
-    atlas,
-    compareCodes: ui.eaCompareCodes,
-    savedCodes: savedSet,
-    readOnlyShare: ui.readOnlyShare,
-    getLogoUrl,
-    escapeHtml,
+  const prevTableScrollLeft = body.querySelector('.ea-cmp-table-wrap')?.scrollLeft || 0;
+  withPreservedModalScroll(body, () => {
+    body.innerHTML = renderEaCompareModalHtml({
+      atlas,
+      compareCodes: ui.eaCompareCodes,
+      savedCodes: savedSet,
+      readOnlyShare: ui.readOnlyShare,
+      getLogoUrl,
+      escapeHtml,
+    });
+    if (prevTableScrollLeft > 0) {
+      const wrap = body.querySelector('.ea-cmp-table-wrap');
+      if (wrap) wrap.scrollLeft = prevTableScrollLeft;
+    }
   });
 
   body.querySelectorAll('[data-ea-compare-remove]').forEach((btn) => {
@@ -7070,7 +7210,7 @@ function openDrawer(code, { previewPool = null } = {}) {
   const { program: p, isPreview } = resolveDrawerProgramByCode(code);
   if (!isPreview) ui.previewProgram = null;
   ui.drawerNetYear = getProgramNetsWith2026(p)?.[0]?.year || null;
-  renderDrawer();
+  renderDrawer({ resetScroll: true });
   document.getElementById('drawerBackdrop').classList.add('open');
   const drawer = document.getElementById('detailDrawer');
   drawer.classList.add('open');
@@ -7106,10 +7246,13 @@ function stepDrawerProgram(delta) {
   renderDrawer({ animateSwap: true, slideDir: delta > 0 ? 'next' : 'prev' });
 }
 
-function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null } = {}) {
+function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null, resetScroll = false } = {}) {
   const container = document.getElementById('drawerContent');
   const { program: p, isPreview } = resolveDrawerProgramByCode(ui.drawerCode);
   if (!container || !p) return;
+
+  const prevDrawerBody = container.querySelector('.drawer-body');
+  const savedDrawerScrollTop = !resetScroll && !animateSwap && !animateTab && prevDrawerBody ? prevDrawerBody.scrollTop : 0;
 
   const pool = getDrawerPool();
   const curIdx = pool.findIndex((item) => item.code === p.code);
@@ -7645,6 +7788,30 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   bindDrawerEvents(p);
   bindInteractiveCharts(container);
   initSlidingSegmentedControls();
+
+  if (savedDrawerScrollTop > 0) {
+    const newBody = container.querySelector('.drawer-body');
+    if (newBody) {
+      newBody.scrollTop = savedDrawerScrollTop;
+      const syncDrawerScrollUi = () => {
+        const top = newBody.scrollTop;
+        const max = Math.max(1, newBody.scrollHeight - newBody.clientHeight);
+        const pct = Math.min(100, Math.max(0, (top / max) * 100));
+        const hdr = document.getElementById('drawerHeaderBar');
+        const prog = document.getElementById('drawerScrollProgress');
+        if (hdr) hdr.classList.toggle('body-scrolled', top > 84);
+        if (prog) prog.style.width = `${pct.toFixed(1)}%`;
+      };
+      syncDrawerScrollUi();
+      requestAnimationFrame(() => {
+        if (!newBody.isConnected) return;
+        if (Math.abs(newBody.scrollTop - savedDrawerScrollTop) > 2) {
+          newBody.scrollTop = savedDrawerScrollTop;
+        }
+        syncDrawerScrollUi();
+      });
+    }
+  }
 
   // Feature #1: Dynamic University Logo Ambient Glow on Drawer Header (0ms cached)
   const logoSrc = getLogoUrl(p.universityId);
@@ -8427,7 +8594,7 @@ function renderMyNetsModal() {
       <input id="${id}" class="input tabular" type="number" step="0.25" min="-10" max="${max}" ${valAttr(val)} placeholder="—" />
     </div>`;
 
-  body.innerHTML = `
+  const html = `
     <div class="sheet-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--accent-soft);">
       <div style="min-width:0;flex:1;">
         <strong style="font-size:13.5px;color:var(--accent);display:block;">YKS Puan & 2023–2026 Sıralama Hesaplama Robotu</strong>
@@ -8567,6 +8734,9 @@ function renderMyNetsModal() {
       </div>
     </form>
   `;
+  withPreservedModalScroll(body, () => {
+    body.innerHTML = html;
+  });
 
   document.getElementById('openYksCalcFromNetsBtn')?.addEventListener('click', () => {
     closeMyNetsModal();
@@ -8788,7 +8958,7 @@ function renderOsymModal() {
   const body = document.getElementById('osymModalBody');
   const progs = state.programs.slice(0, 24);
 
-  body.innerHTML = `
+  const html = `
     <div style="display:flex;flex-direction:column;gap:10px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <div>
@@ -8841,6 +9011,9 @@ function renderOsymModal() {
       </div>
     </div>
   `;
+  withPreservedModalScroll(body, () => {
+    body.innerHTML = html;
+  });
 
   document.getElementById('createShareLinkBtn')?.addEventListener('click', () => {
     const sc = getActiveScenario();
@@ -8931,7 +9104,7 @@ function renderSnapshotModal() {
   const sc = getActiveScenario();
   const defaultLbl = `${new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} — ${sc?.name || 'Liste'}`;
 
-  body.innerHTML = `
+  const html = `
     <div class="info-banner">
       Tercih haftasında sıralamanı değiştirirken eski versiyonları kaybetme. İstediğin an <strong>Anlık Görüntü</strong> al ve tek tıkla geri yükle.
     </div>
@@ -8981,6 +9154,9 @@ function renderSnapshotModal() {
         </div>`
       : `<div class="chart-empty">Henüz kayıtlı bir liste anlık görüntüsü yok. Yukarıdan ilk anlık görüntünü kaydedebilirsin.</div>`}
   `;
+  withPreservedModalScroll(body, () => {
+    body.innerHTML = html;
+  });
 
   document.getElementById('createSnapshotForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -9304,7 +9480,7 @@ function renderSyncModal() {
   const apiBase = getApiBase();
   const statusTone = ui.syncStatus === 'synced' ? 'green' : ui.syncStatus === 'error' ? 'rose' : 'amber';
 
-  body.innerHTML = `
+  const html = `
     <div class="info-banner">
       <strong>Firebase Realtime Database (tercihatlas-2027)</strong> aktif! Mac, iPad ve iPhone'dan uygulamayı açtığın anda tüm tercihlerin, senaryoların, PDF denemelerin, netlerin ve yurt dışı hedeflerin <strong>anında canlı</strong> eşitlenir — anahtar girmene gerek yok.
     </div>
@@ -9366,6 +9542,9 @@ function renderSyncModal() {
       </div>
     </div>
   `;
+  withPreservedModalScroll(body, () => {
+    body.innerHTML = html;
+  });
 
   document.getElementById('saveFbRoomBtn')?.addEventListener('click', () => {
     const raw = document.getElementById('fbRoomInput').value.trim();
@@ -9939,19 +10118,26 @@ function bindPreferencesEvents() {
       host.innerHTML = '';
       return;
     }
+    const prevTableScrollLeft = host.querySelector('.ea-results-table-wrap')?.scrollLeft || 0;
     ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
     const savedSet = new Set(state.programs.map((item) => item.code));
-    host.innerHTML = renderEaAtlasResultsHtml({
-      results: ui.eaAtlasResults,
-      filters: ui.eaAtlasFilters,
-      savedCodes: savedSet,
-      compareCodes: ui.eaCompareCodes,
-      readOnlyShare: ui.readOnlyShare,
-      getLogoUrl,
-      escapeHtml,
+    preserveWindowScrollAround(host, () => {
+      host.innerHTML = renderEaAtlasResultsHtml({
+        results: ui.eaAtlasResults,
+        filters: ui.eaAtlasFilters,
+        savedCodes: savedSet,
+        compareCodes: ui.eaCompareCodes,
+        readOnlyShare: ui.readOnlyShare,
+        getLogoUrl,
+        escapeHtml,
+      });
+      bindEaResultsEvents(host);
+      initSlidingSegmentedControls();
+      if (prevTableScrollLeft > 0) {
+        const tbl = host.querySelector('.ea-results-table-wrap');
+        if (tbl) tbl.scrollLeft = prevTableScrollLeft;
+      }
     });
-    bindEaResultsEvents(host);
-    initSlidingSegmentedControls();
   };
 
   const runEaAtlasSearch = async ({ scrollToResults = false } = {}) => {
@@ -11205,26 +11391,28 @@ function bindYksCalculatorEvents() {
     updateGroup(CALC_TYT_FIELDS, 'tyt');
     updateGroup(CALC_AYT_FIELDS, 'ayt');
 
-    host.innerHTML = renderYksResultsBlockHtml(res, {
-      selectedType: calc.selectedType || 'SAY',
-      selectedYear: calc.selectedYear || 2026,
+    preserveWindowScrollAround(host, () => {
+      host.innerHTML = renderYksResultsBlockHtml(res, {
+        selectedType: calc.selectedType || 'SAY',
+        selectedYear: calc.selectedYear || 2026,
+      });
+      const activeBranch = res.branches[calc.selectedType || 'SAY'] || res.branches.SAY;
+      const yrKey = calc.selectedYear || 2026;
+      const rankNum = activeBranch?.ranks?.[yrKey];
+      const rawNum = activeBranch?.rawByYear?.[yrKey] ?? activeBranch?.raw;
+      const placeNum = activeBranch?.placementByYear?.[yrKey] ?? activeBranch?.placement;
+      if (Number.isFinite(rankNum)) {
+        animateNumberRoll(document.getElementById('calcHeroRankVal'), 'calcHeroRank', rankNum, (v) => formatRank(Math.round(v)), { duration: 280 });
+      }
+      if (Number.isFinite(rawNum)) {
+        animateNumberRoll(document.getElementById('calcHeroRawVal'), 'calcHeroRaw', rawNum, (v) => v.toFixed(3).replace('.', ','), { duration: 260 });
+      }
+      if (Number.isFinite(placeNum)) {
+        animateNumberRoll(document.getElementById('calcHeroPlaceVal'), 'calcHeroPlace', placeNum, (v) => v.toFixed(3).replace('.', ','), { duration: 260 });
+      }
+      wireResultsButtons();
+      initSlidingSegmentedControls();
     });
-    const activeBranch = res.branches[calc.selectedType || 'SAY'] || res.branches.SAY;
-    const yrKey = calc.selectedYear || 2026;
-    const rankNum = activeBranch?.ranks?.[yrKey];
-    const rawNum = activeBranch?.rawByYear?.[yrKey] ?? activeBranch?.raw;
-    const placeNum = activeBranch?.placementByYear?.[yrKey] ?? activeBranch?.placement;
-    if (Number.isFinite(rankNum)) {
-      animateNumberRoll(document.getElementById('calcHeroRankVal'), 'calcHeroRank', rankNum, (v) => formatRank(Math.round(v)), { duration: 280 });
-    }
-    if (Number.isFinite(rawNum)) {
-      animateNumberRoll(document.getElementById('calcHeroRawVal'), 'calcHeroRaw', rawNum, (v) => v.toFixed(3).replace('.', ','), { duration: 260 });
-    }
-    if (Number.isFinite(placeNum)) {
-      animateNumberRoll(document.getElementById('calcHeroPlaceVal'), 'calcHeroPlace', placeNum, (v) => v.toFixed(3).replace('.', ','), { duration: 260 });
-    }
-    wireResultsButtons();
-    initSlidingSegmentedControls();
   };
 
   // Diploma note input (50–100)
