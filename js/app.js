@@ -97,7 +97,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=93';
+} from './ea-yokatlas.js?v=94';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -158,7 +158,7 @@ import {
   renderQuickLookHtml,
   renderCompareDockHtml,
   initScrollEdgeFades,
-} from './apple-signature.js?v=72';
+} from './apple-signature.js?v=94';
 import {
   computeActivityRings,
   createStandbyController,
@@ -169,7 +169,7 @@ import {
   initPullToRefresh,
   bindSwipeActions,
   closeActiveSwipe,
-} from './apple-os-suite.js?v=72';
+} from './apple-os-suite.js?v=94';
 import {
   DEFAULT_WIDGET_PREFS,
   loadWidgetPrefs,
@@ -184,7 +184,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=82';
+} from './apple-redesign.js?v=94';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -4985,7 +4985,7 @@ function renderCardsView(programs, cached = {}) {
         const riskMeta = RISK_META[p.risk] || RISK_META.hedef;
         const metaParts = [p.city, p.scoreType, p.language, p.scholarship].filter(Boolean);
         const netSummary = net0
-          ? `TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`}`
+          ? `TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`}${net0.obp != null ? ` · OBP ${formatNet(net0.obp)}` : ''}`
           : '';
 
         let netGapChip = '';
@@ -5337,7 +5337,8 @@ function renderCompareView() {
               ${gap.aytDiff !== null ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${gap.isDil ? 'YDT' : 'AYT'} ${formatSignedNet(gap.aytDiff)}</span>` : ''}
             </div>`
           : '';
-        return `<div class="tabular">TYT <strong>${formatNet(n.tytTotal)}</strong> · ${second}<div style="font-size:12px;color:var(--text-tertiary);margin-top:2px;">OBP ${formatScore(n.obp)} (${n.year})</div>${gapHtml}</div>`;
+        const dipTxt = n.obp != null ? ` · Dip. ${(n.obp / 5).toFixed(1).replace('.', ',')}` : '';
+        return `<div class="tabular">TYT <strong>${formatNet(n.tytTotal)}</strong> · ${second}<div style="font-size:12px;color:#b45309;font-weight:600;margin-top:3px;">Son Giren OBP ${formatScore(n.obp)}${dipTxt} <span style="color:var(--text-tertiary);font-weight:500;">(${n.year})</span></div>${gapHtml}</div>`;
       },
     },
     {
@@ -7227,8 +7228,11 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                   </div>
                 </div>`
               : ''}
-            <div style="font-size:12.5px;color:var(--text-secondary);padding:0 4px;">
-              Yerleşen Ortalama OBP: <strong class="tabular" style="color:var(--text)">${formatScore(activeNet.obp)}</strong>
+            <div class="drawer-obp-strip tabular">
+              <span>Son Giren OBP (${activeNet.year || p.latestYear}):</span>
+              <strong>${formatScore(activeNet.obp)}</strong>
+              ${activeNet.obp != null ? `<span style="color:var(--text-tertiary);">· Diploma ~${(activeNet.obp / 5).toFixed(1).replace('.', ',')}</span>` : ''}
+              ${gap?.obpDiff != null ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.obpDiff)} OBP</span>` : ''}
             </div>
             <div class="nets-grid">
               <div class="net-box">

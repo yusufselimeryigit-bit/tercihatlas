@@ -953,7 +953,7 @@ export function renderEaAtlasResultsHtml({
             <th class="ea-col-quota">Kont. / Yerl.</th>
             <th class="ea-col-rank">Başarı Sırası</th>
             <th class="ea-col-score">Taban Puan</th>
-            <th class="ea-col-nets">Son Yıl Net</th>
+            <th class="ea-col-nets">Net &amp; OBP</th>
             <th class="ea-col-act">İşlem</th>
           </tr>
         </thead>
@@ -995,11 +995,14 @@ export function renderEaAtlasResultsHtml({
                 )
                 .join('') || `<div class="ea-yr-line"><span>2026</span><strong>—</strong></div>`;
 
+              const obpVal = p._latestNet?.obp ?? null;
+              const obpDip = obpVal !== null ? (obpVal / 5).toFixed(1).replace('.', ',') : null;
               const netHtml = p._latestNet
                 ? `<div class="ea-net-pill-stack">
                     <div class="ea-net-pill"><span>TYT</span><strong class="tabular">${fmtNet(p._tytTotal)}</strong></div>
                     <div class="ea-net-pill is-ayt"><span>AYT</span><strong class="tabular">${fmtNet(p._aytTotal)}</strong></div>
-                    <div class="ea-net-yr">${p._latestNet.year} Ort.</div>
+                    ${obpVal !== null ? `<div class="ea-net-pill is-obp" title="Son giren OBP: ${fmtScore(obpVal)} (Diploma ~${obpDip})"><span>OBP</span><strong class="tabular">${fmtNet(obpVal)}</strong></div>` : ''}
+                    <div class="ea-net-yr">${p._latestNet.year} Son Giren</div>
                   </div>`
                 : `<span class="ea-net-empty">Veri yok</span>`;
 
@@ -1103,9 +1106,9 @@ export function renderEaAtlasResultsHtml({
                 <small class="tabular">Kont: ${p.quota ?? '—'}${p.placed !== null ? ` / ${p.placed}` : ''}</small>
               </div>
               <div class="ea-rc-metric">
-                <span>Ort. Net (${p._latestNet?.year || '—'})</span>
+                <span>Net &amp; OBP (${p._latestNet?.year || '—'})</span>
                 <strong class="tabular">${p._latestNet ? `${fmtNet(p._tytTotal)} / ${fmtNet(p._aytTotal)}` : '—'}</strong>
-                <small>TYT / AYT</small>
+                <small class="tabular">${p._latestNet?.obp != null ? `OBP ${fmtNet(p._latestNet.obp)} (${(p._latestNet.obp / 5).toFixed(1).replace('.', ',')})` : 'TYT / AYT'}</small>
               </div>
             </div>
 
@@ -1335,7 +1338,16 @@ export function renderEaCompareModalHtml({
           items.map((p) => `<strong class="tabular ea-cmp-net-ayt">${fmtNet(p._aytTotal)}</strong>`),
           'is-highlight-row',
         )}
-        ${renderRow('Yerleşen Ort. OBP', items.map((p) => `<span class="tabular">${fmtScore(p._latestNet?.obp)}</span>`))}
+        ${renderRow(
+          'Son Giren OBP',
+          items.map((p) => {
+            const obp = p._latestNet?.obp;
+            if (obp == null) return '—';
+            const dip = (obp / 5).toFixed(1).replace('.', ',');
+            return `<strong class="tabular ea-cmp-obp">${fmtScore(obp)}</strong> <small style="color:var(--text-tertiary);">(Dip. ${dip})</small>`;
+          }),
+          'is-highlight-row',
+        )}
 
         <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Akademik Kadro &amp; Koşullar</td></tr>
         ${renderRow(

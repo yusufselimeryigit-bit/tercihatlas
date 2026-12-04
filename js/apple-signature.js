@@ -121,7 +121,7 @@ export function renderQuickLookHtml(program, { proj, gap, trendHtml, isCompared,
         <div style="display:flex;flex-direction:column;gap:3px;">
           <span style="font-size:11px;font-weight:600;color:var(--text-tertiary);">4 Yıllık Taban Trendi</span>
           <div>${trendHtml || ''}</div>
-          ${net0 ? `<span class="tabular" style="font-size:11.5px;color:var(--text-secondary);">Ort: TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`} net</span>` : ''}
+          ${net0 ? `<span class="tabular" style="font-size:11.5px;color:var(--text-secondary);">Ort: TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`} net${net0.obp != null ? ` · OBP ${formatNet(net0.obp)}` : ''}</span>` : ''}
         </div>
         ${renderSparkline(p.history, { width: 126, height: 38 })}
       </div>

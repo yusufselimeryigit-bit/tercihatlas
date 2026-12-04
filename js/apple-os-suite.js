@@ -676,6 +676,7 @@ export function renderSplitViewHtml(programs, leftCode, rightCode, { myNets, com
               <div class="split-net-pills tabular">
                 <span class="pill">TYT <strong>${formatNet(net0.tytTotal)}</strong>${gap?.tytDiff !== null && gap?.tytDiff !== undefined ? ` <em class="${gap.tytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.tytDiff)}</em>` : ''}</span>
                 <span class="pill">${p.scoreType === 'DİL' ? 'YDT' : 'AYT'} <strong>${formatNet(p.scoreType === 'DİL' ? net0.ydt : net0.aytTotal)}</strong>${gap?.aytDiff !== null && gap?.aytDiff !== undefined ? ` <em class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.aytDiff)}</em>` : ''}</span>
+                ${net0.obp != null ? `<span class="pill" style="background:rgba(255,149,0,0.1);color:#b45309;">OBP <strong>${formatNet(net0.obp)}</strong></span>` : ''}
               </div>
               <div class="split-sub-nets tabular">
                 ${aytFields
