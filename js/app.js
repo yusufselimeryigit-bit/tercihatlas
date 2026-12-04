@@ -97,7 +97,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=95';
+} from './ea-yokatlas.js?v=98';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -9925,7 +9925,7 @@ function bindPreferencesEvents() {
       return {
         options: merged.map((u) => ({ value: u, label: u })),
         selected: f.universities || [],
-        placeholder: `Tüm Üniversiteler (${merged.length})`,
+        placeholder: `Tümü (${merged.length})`,
       };
     }
     if (fieldKey === 'cities') {

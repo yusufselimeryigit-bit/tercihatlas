@@ -591,6 +591,7 @@ function renderMultiSelectFieldHtml({
   searchable = false,
   searchPlaceholder = 'Ara...',
   grouped = false,
+  variant = 'segment',
   escapeHtml,
 }) {
   const selSet = new Set(selectedValues);
@@ -615,13 +616,27 @@ function renderMultiSelectFieldHtml({
         .join('')
     : options.map(renderOptRow).join('');
 
-  return `<div class="ea-field ${fieldClass}">
-    <span class="ea-field-label">${escapeHtml(label)}</span>
+  const isChip = variant === 'chip';
+  const wrapClass = isChip ? `ea-chip-field ${fieldClass}` : `ea-seg-cell ${fieldClass}`;
+  const btnClass = isChip
+    ? `ea-ms-btn ea-ms-chip-btn ${hasSelection ? 'has-val' : ''}`
+    : `ea-ms-btn ea-ms-seg-btn ${hasSelection ? 'has-val' : ''}`;
+
+  const btnInnerHtml = isChip
+    ? `<span class="ea-ms-btn-text">${escapeHtml(summary.text)}</span>
+       ${summary.badge ? `<span class="ea-ms-btn-badge tabular">${escapeHtml(summary.badge)}</span>` : ''}
+       <svg class="ea-ms-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`
+    : `<span class="ea-ms-seg-meta">
+         <span class="ea-ms-seg-kicker">${escapeHtml(label)}</span>
+         <span class="ea-ms-btn-text">${escapeHtml(summary.text)}</span>
+       </span>
+       ${summary.badge ? `<span class="ea-ms-btn-badge tabular">${escapeHtml(summary.badge)}</span>` : ''}
+       <svg class="ea-ms-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>`;
+
+  return `<div class="${wrapClass}">
     <div class="ea-ms" data-ea-ms="${escapeHtml(fieldKey)}" data-ms-placeholder="${escapeHtml(placeholder)}">
-      <button type="button" class="ea-ms-btn ${hasSelection ? 'has-val' : ''}" aria-haspopup="listbox" aria-expanded="false">
-        <span class="ea-ms-btn-text">${escapeHtml(summary.text)}</span>
-        ${summary.badge ? `<span class="ea-ms-btn-badge tabular">${escapeHtml(summary.badge)}</span>` : ''}
-        <svg class="ea-ms-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+      <button type="button" class="${btnClass}" aria-haspopup="listbox" aria-expanded="false">
+        ${btnInnerHtml}
       </button>
       <div class="ea-ms-panel" role="dialog" aria-label="${escapeHtml(label)} seçimi">
         ${searchable
@@ -705,34 +720,61 @@ export function renderEaAtlasWidgetHtml({
     },
   ];
 
-  return `<section class="apple-hero apple-hero-home ea-atlas-hero" aria-label="TercihAtlas EA Program Arama">
-    <div class="ea-atlas-head">
+  return `<section class="apple-hero apple-hero-home ea-atlas-hero ea-atlas-hero-v2" aria-label="TercihAtlas EA Program Arama">
+    <div class="ea-atlas-head ea-atlas-head-compact">
       <div class="ea-atlas-head-left">
         ${heroLogoBtnHtml}
         <div class="ea-atlas-title-wrap">
           <div class="ea-atlas-title-row">
             <h2 class="ea-atlas-title">TercihAtlas</h2>
-            <span class="ea-atlas-scope-pill tabular">9 EA Bölümü · ${deptCounts.all.toLocaleString('tr-TR')} Program · 2026</span>
+            <span class="ea-atlas-scope-pill tabular">${deptCounts.all.toLocaleString('tr-TR')} EA · 2026</span>
           </div>
-          <p class="ea-atlas-sub">İşletme, İktisat, SBUİ, YBS, Hukuk, Ekonomi, Uluslararası İlişkiler, Ulus. Tic. &amp; Finansman ve Psikoloji</p>
         </div>
       </div>
-      <div class="ea-atlas-head-right">
+      <div class="ea-atlas-head-right ea-atlas-head-actions">
+        <button type="button" class="ea-other-depts-pill" id="eaAtlasOpenGlobalSpotlightBtn" title="Tüm 12.239 YÖK Atlas bölümünde ara (⌘K)">
+          <span>Diğer Bölümler</span>
+          <kbd class="ea-kbd-hint">⌘K</kbd>
+        </button>
         ${actionsMenuHtml}
       </div>
     </div>
 
-    <form class="ea-atlas-form" id="eaAtlasSearchForm" autocomplete="off">
-      <div class="ea-atlas-filters-grid">
+    <form class="ea-atlas-form ea-atlas-form-v2" id="eaAtlasSearchForm" autocomplete="off">
+      <div class="ea-hero-searchbar">
+        <svg class="ea-hero-search-ico sf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+        <input
+          id="eaAtlasQuery"
+          type="search"
+          class="ea-hero-search-input"
+          value="${escapeHtml(filters.q || '')}"
+          placeholder="Üniversite, bölüm veya 9 haneli program kodu ara..."
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="search"
+        />
+        <span class="ea-inline-count tabular" title="Mevcut filtrelere uyan program sayısı">
+          <span class="ea-live-dot" aria-hidden="true"></span>
+          <strong id="eaAtlasLiveCount">${totalCount.toLocaleString('tr-TR')}</strong>
+        </span>
+        <button type="submit" class="btn btn-primary ea-search-submit-btn ea-hero-submit-btn" id="eaAtlasSubmitBtn">
+          <span>Ara</span>
+        </button>
+      </div>
+
+      <div class="ea-primary-bar" role="group" aria-label="Temel filtreler">
         ${renderMultiSelectFieldHtml({
           fieldKey: 'depts',
           label: 'Bölüm',
           fieldClass: 'ea-field-dept',
-          placeholder: `Tüm Bölümler (${deptCounts.all.toLocaleString('tr-TR')})`,
+          placeholder: `Tümü (9)`,
           options: deptOptions,
           selectedValues: filters.depts || [],
           searchable: true,
           searchPlaceholder: 'Bölüm ara (İşletme, YBS, Hukuk...)',
+          variant: 'segment',
           escapeHtml,
         })}
 
@@ -740,11 +782,12 @@ export function renderEaAtlasWidgetHtml({
           fieldKey: 'universities',
           label: 'Üniversite',
           fieldClass: 'ea-field-uni',
-          placeholder: `Tüm Üniversiteler (${uniOptions.length})`,
+          placeholder: `Tümü (${uniOptions.length})`,
           options: uniOptions,
           selectedValues: filters.universities || [],
           searchable: true,
           searchPlaceholder: 'Üniversite yaz (Boğaziçi, Koç, ODTÜ...)',
+          variant: 'segment',
           escapeHtml,
         })}
 
@@ -752,21 +795,25 @@ export function renderEaAtlasWidgetHtml({
           fieldKey: 'cities',
           label: 'Şehir',
           fieldClass: 'ea-field-city',
-          placeholder: `Tüm Şehirler (${cityOptions.length})`,
+          placeholder: `Tümü (${cityOptions.length})`,
           options: cityOptions,
           selectedValues: filters.cities || [],
           searchable: true,
           searchPlaceholder: 'Şehir adı yaz (İstanbul, Ankara...)',
+          variant: 'segment',
           escapeHtml,
         })}
+      </div>
 
+      <div class="ea-secondary-strip" role="group" aria-label="Ek filtreler">
         ${renderMultiSelectFieldHtml({
           fieldKey: 'uniTypes',
           label: 'Üniversite Türü',
           fieldClass: 'ea-field-unitype',
-          placeholder: 'Tümü',
+          placeholder: 'Üniversite Türü',
           options: EA_UNI_TYPE_OPTIONS,
           selectedValues: filters.uniTypes || [],
+          variant: 'chip',
           escapeHtml,
         })}
 
@@ -774,9 +821,10 @@ export function renderEaAtlasWidgetHtml({
           fieldKey: 'scholarships',
           label: 'Ücret / Burs',
           fieldClass: 'ea-field-schol',
-          placeholder: 'Tümü',
+          placeholder: 'Ücret / Burs',
           options: EA_SCHOLARSHIP_OPTIONS,
           selectedValues: filters.scholarships || [],
+          variant: 'chip',
           escapeHtml,
         })}
 
@@ -784,9 +832,10 @@ export function renderEaAtlasWidgetHtml({
           fieldKey: 'languages',
           label: 'Öğrenim Dili',
           fieldClass: 'ea-field-lang',
-          placeholder: 'Tümü',
+          placeholder: 'Öğrenim Dili',
           options: EA_LANGUAGE_OPTIONS,
           selectedValues: filters.languages || [],
+          variant: 'chip',
           escapeHtml,
         })}
 
@@ -794,57 +843,26 @@ export function renderEaAtlasWidgetHtml({
           fieldKey: 'educationTypes',
           label: 'Öğrenim Türü',
           fieldClass: 'ea-field-edu',
-          placeholder: 'Tümü',
+          placeholder: 'Öğrenim Türü',
           options: EA_EDU_TYPE_OPTIONS,
           selectedValues: filters.educationTypes || [],
+          variant: 'chip',
           escapeHtml,
         })}
-
-        <label class="ea-field ea-field-query">
-          <span class="ea-field-label">Hızlı Arama / Kod</span>
-          <div class="ea-input-wrap">
-            <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
-            <input
-              id="eaAtlasQuery"
-              type="search"
-              class="ea-input"
-              value="${escapeHtml(filters.q || '')}"
-              placeholder="Örn: Boğaziçi, Koç, ODTÜ, İTÜ veya 9 haneli kod..."
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="off"
-              spellcheck="false"
-              enterkeyhint="search"
-            />
-          </div>
-        </label>
 
         ${renderMultiSelectFieldHtml({
           fieldKey: 'quick',
-          label: 'Hızlı Filtre & Fırsat',
+          label: 'Fırsat & Kısayol',
           fieldClass: 'ea-field-quick',
-          placeholder: 'Tümü (Özel Filtre Yok)',
+          placeholder: 'Fırsat & Kısayol',
           options: quickGroupedOptions,
           selectedValues: quickSelected,
           grouped: true,
+          variant: 'chip',
           escapeHtml,
         })}
-      </div>
 
-      <div class="ea-atlas-actions-bar">
-        <div class="ea-atlas-actions-left">
-          <span class="ea-live-count-pill">
-            <span class="ea-live-dot" aria-hidden="true"></span>
-            <strong id="eaAtlasLiveCount" class="tabular">${totalCount.toLocaleString('tr-TR')}</strong> program
-          </span>
-          <button type="button" class="btn btn-ghost btn-sm" id="eaAtlasResetBtn" ${activeFilterCount ? '' : 'style="display:none;"'}>Sıfırla</button>
-          <button type="button" class="btn btn-ghost btn-sm ea-other-depts-btn" id="eaAtlasOpenGlobalSpotlightBtn" title="Tüm 12.239 YÖK Atlas bölümünde ara (⌘K)">Diğer Bölümler (⌘K)</button>
-        </div>
-
-        <button type="submit" class="btn btn-primary ea-search-submit-btn" id="eaAtlasSubmitBtn">
-          <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
-          <span>YÖK Atlas'ta Ara</span>
-        </button>
+        <button type="button" class="ea-reset-chip-btn" id="eaAtlasResetBtn" ${activeFilterCount ? '' : 'style="display:none;"'}>Sıfırla</button>
       </div>
     </form>
   </section>`;
