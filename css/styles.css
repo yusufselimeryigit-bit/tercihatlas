@@ -21436,46 +21436,71 @@ body {
   gap: 12px;
 }
 
-/* 1. One-Tap Multi-Select Department Pills */
-.ea-dept-pills-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
+/* 1. Draggable Liquid Glass Floating Department Island */
+.ea-dept-island-scroll {
+  width: 100%;
+  padding: 12px 4px;
+  margin: -10px -4px;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
-.ea-dept-pill {
+.ea-dept-island-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.segmented.ea-dept-liquid-island {
   display: inline-flex;
   align-items: center;
+  flex-wrap: nowrap;
+  min-width: 100%;
+  height: 44px;
+  padding: 4px;
+  gap: 0;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(242, 243, 248, 0.9) 0%,
+    rgba(232, 234, 240, 0.84) 100%
+  );
+  backdrop-filter: saturate(200%) blur(24px);
+  -webkit-backdrop-filter: saturate(200%) blur(24px);
+  box-shadow:
+    0 8px 22px -10px rgba(0, 0, 0, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.05),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.94),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.6),
+    0 0 0 1px rgba(0, 0, 0, 0.055);
+}
+
+.segmented.ea-dept-liquid-island .seg-btn {
+  flex: 1 0 auto;
   justify-content: center;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(60, 60, 67, 0.1);
-  background: #f5f5f8;
-  color: var(--text-primary);
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 9999px;
   font-size: 13px;
-  font-weight: 550;
-  cursor: pointer;
+  font-weight: 560;
+  color: rgba(28, 28, 30, 0.78);
   white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+  background: transparent;
 }
 
-.ea-dept-pill:hover {
-  background: #ebebf0;
-  border-color: rgba(60, 60, 67, 0.16);
+.segmented.ea-dept-liquid-island .seg-btn:hover {
+  color: var(--text-primary);
 }
 
-.ea-dept-pill:active {
-  transform: scale(0.97);
+.segmented.ea-dept-liquid-island .seg-btn.active {
+  color: var(--accent, #007aff);
+  font-weight: 650;
 }
 
-.ea-dept-pill.active {
-  background: var(--accent, #007aff);
-  border-color: var(--accent, #007aff);
-  color: #ffffff;
+.segmented.ea-dept-liquid-island .seg-btn.is-multi-on {
+  color: var(--accent, #007aff);
   font-weight: 600;
-  box-shadow: 0 3px 10px rgba(0, 122, 255, 0.24);
+  background: rgba(0, 122, 255, 0.1);
 }
 
 /* 2. Clean Search Bar + Detaylı Filtre + Ara */
@@ -21686,9 +21711,13 @@ body {
   min-width: 0;
 }
 
+.ea-adv-tri {
+  grid-column: span 4;
+}
+
 .ea-adv-uni,
 .ea-adv-city {
-  grid-column: span 6;
+  grid-column: span 4;
 }
 
 .ea-adv-qtr {
@@ -21758,6 +21787,7 @@ body {
 }
 
 @media (max-width: 1020px) {
+  .ea-adv-tri,
   .ea-adv-qtr {
     grid-column: span 6;
   }
@@ -21779,12 +21809,20 @@ body {
     display: none;
   }
 
-  .ea-dept-pills-bar {
-    gap: 6px;
+  .ea-dept-island-scroll {
+    padding: 10px 22px 10px 2px;
+    margin: -8px -2px;
   }
 
-  .ea-dept-pill {
-    height: 32px;
+  .segmented.ea-dept-liquid-island {
+    min-width: max-content;
+    height: 42px;
+    padding: 3.5px;
+  }
+
+  .segmented.ea-dept-liquid-island .seg-btn {
+    flex: 0 0 auto;
+    height: 35px;
     padding: 0 12px;
     font-size: 12.5px;
   }
@@ -21826,6 +21864,7 @@ body {
     border-radius: 16px;
   }
 
+  .ea-adv-tri,
   .ea-adv-uni,
   .ea-adv-city,
   .ea-adv-wide {

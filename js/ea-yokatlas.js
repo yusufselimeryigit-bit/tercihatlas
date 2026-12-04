@@ -17,8 +17,8 @@ export const EA_ATLAS_DEPTS = [
   { id: 'Psikoloji', label: 'Psikoloji', pillLabel: 'Psikoloji' },
   { id: 'Siyaset Bilimi ve Uluslararası İlişkiler', label: 'Siyaset Bilimi ve Uluslararası İlişkiler', pillLabel: 'SBUİ' },
   { id: 'Ekonomi', label: 'Ekonomi', pillLabel: 'Ekonomi' },
-  { id: 'Uluslararası İlişkiler', label: 'Uluslararası İlişkiler', pillLabel: 'Uluslararası İlişkiler' },
-  { id: 'Uluslararası Ticaret ve Finansman', label: 'Uluslararası Ticaret ve Finansman', pillLabel: 'Ulus. Ticaret & Fin.' },
+  { id: 'Uluslararası İlişkiler', label: 'Uluslararası İlişkiler', pillLabel: 'Ulus. İlişkiler' },
+  { id: 'Uluslararası Ticaret ve Finansman', label: 'Uluslararası Ticaret ve Finansman', pillLabel: 'Ulus. Tic. & Fin.' },
 ];
 
 export const EA_UNI_TYPE_OPTIONS = [
@@ -726,9 +726,16 @@ export function renderEaAtlasWidgetHtml({
   const activeFilterCount = countActiveEaFilters(filters);
   const detailedCount = countDetailedEaFilters(filters);
   const totalCount = ready ? matchCount : deptCounts.all;
-  const selectedDepts = new Set(filters.depts || []);
+  const deptList = Array.isArray(filters.depts) ? filters.depts : [];
+  const selectedDepts = new Set(deptList);
   const allDeptsActive = selectedDepts.size === 0;
+  const primaryDept = deptList[0] || null;
 
+  const deptOptions = EA_ATLAS_DEPTS.map((d) => ({
+    value: d.id,
+    label: d.label,
+    count: deptCounts[d.id] ?? 0,
+  }));
   const uniOptions = uniMerged.map((u) => ({ value: u, label: u }));
   const cityOptions = cities.map((c) => ({ value: c, label: c }));
 
@@ -773,16 +780,15 @@ export function renderEaAtlasWidgetHtml({
     </div>
 
     <form class="ea-atlas-form ea-atlas-form-v3" id="eaAtlasSearchForm" autocomplete="off">
-      <div class="ea-dept-pills-bar" role="group" aria-label="Bölüm seçimi (çoklu seçilebilir)">
-        <button type="button" class="ea-dept-pill ${allDeptsActive ? 'active' : ''}" data-ea-dept-pill="ALL" aria-pressed="${allDeptsActive ? 'true' : 'false'}">
-          <span>Tümü</span>
-        </button>
-        ${EA_ATLAS_DEPTS.map((d) => {
-          const isOn = selectedDepts.has(d.id);
-          return `<button type="button" class="ea-dept-pill ${isOn ? 'active' : ''}" data-ea-dept-pill="${escapeHtml(d.id)}" title="${escapeHtml(d.label)} (${deptCounts[d.id] ?? 0} program)" aria-pressed="${isOn ? 'true' : 'false'}">
-            <span>${escapeHtml(d.pillLabel || d.label)}</span>
-          </button>`;
-        }).join('')}
+      <div class="analysis-tabs-scroll ea-dept-island-scroll">
+        <div class="segmented ea-dept-liquid-island" id="eaDeptIsland" role="tablist" aria-label="Bölüm seçimi">
+          <button type="button" class="seg-btn ${allDeptsActive ? 'active' : ''}" data-ea-dept-pill="ALL" role="tab" aria-selected="${allDeptsActive ? 'true' : 'false'}">Tümü</button>
+          ${EA_ATLAS_DEPTS.map((d) => {
+            const isPrimary = !allDeptsActive && primaryDept === d.id;
+            const isMultiExtra = !allDeptsActive && !isPrimary && selectedDepts.has(d.id);
+            return `<button type="button" class="seg-btn ${isPrimary ? 'active' : ''} ${isMultiExtra ? 'is-multi-on' : ''}" data-ea-dept-pill="${escapeHtml(d.id)}" title="${escapeHtml(d.label)} (${deptCounts[d.id] ?? 0} program)" role="tab" aria-selected="${selectedDepts.has(d.id) ? 'true' : 'false'}">${escapeHtml(d.pillLabel || d.label)}</button>`;
+          }).join('')}
+        </div>
       </div>
 
       <div class="ea-search-row-v3">
@@ -832,9 +838,21 @@ export function renderEaAtlasWidgetHtml({
       <div class="ea-adv-panel ${filtersOpen ? 'open' : ''}" id="eaAdvancedFiltersPanel" aria-hidden="${filtersOpen ? 'false' : 'true'}">
         <div class="ea-adv-grid">
           ${renderMultiSelectFieldHtml({
+            fieldKey: 'depts',
+            label: 'Bölüm (Çoklu Seçim)',
+            fieldClass: 'ea-adv-tri',
+            placeholder: `Tüm Bölümler (9)`,
+            options: deptOptions,
+            selectedValues: filters.depts || [],
+            searchable: true,
+            searchPlaceholder: 'Bölüm ara (İşletme, YBS, Hukuk...)',
+            escapeHtml,
+          })}
+
+          ${renderMultiSelectFieldHtml({
             fieldKey: 'universities',
             label: 'Üniversite',
-            fieldClass: 'ea-adv-uni',
+            fieldClass: 'ea-adv-tri',
             placeholder: `Tüm Üniversiteler (${uniOptions.length})`,
             options: uniOptions,
             selectedValues: filters.universities || [],
@@ -846,7 +864,7 @@ export function renderEaAtlasWidgetHtml({
           ${renderMultiSelectFieldHtml({
             fieldKey: 'cities',
             label: 'Şehir',
-            fieldClass: 'ea-adv-city',
+            fieldClass: 'ea-adv-tri ea-adv-city',
             placeholder: `Tüm Şehirler (${cityOptions.length})`,
             options: cityOptions,
             selectedValues: filters.cities || [],

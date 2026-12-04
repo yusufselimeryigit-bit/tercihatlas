@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=99';
+} from './ea-yokatlas.js?v=100';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -9997,14 +9997,22 @@ function bindPreferencesEvents() {
   };
 
   const syncDeptPillsUi = () => {
-    const selDepts = new Set(ui.eaAtlasFilters.depts || []);
+    const deptList = Array.isArray(ui.eaAtlasFilters.depts) ? ui.eaAtlasFilters.depts : [];
+    const selDepts = new Set(deptList);
     const allActive = selDepts.size === 0;
+    const primaryDept = deptList[0] || null;
     document.querySelectorAll('[data-ea-dept-pill]').forEach((btn) => {
       const id = btn.dataset.eaDeptPill;
-      const isOn = id === 'ALL' ? allActive : selDepts.has(id);
-      btn.classList.toggle('active', isOn);
-      btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      const isPrimary = id === 'ALL' ? allActive : !allActive && primaryDept === id;
+      const isMultiExtra = id !== 'ALL' && !isPrimary && selDepts.has(id);
+      btn.classList.toggle('active', isPrimary);
+      btn.classList.toggle('is-multi-on', isMultiExtra);
+      btn.setAttribute('aria-selected', id === 'ALL' ? String(allActive) : String(selDepts.has(id)));
     });
+    const island = document.getElementById('eaDeptIsland');
+    if (island && island.offsetWidth > 0) {
+      enhanceLiquidGlassSegmented(island, 'eaDeptIsland');
+    }
   };
 
   const syncDetailedFilterUi = () => {
@@ -10218,23 +10226,14 @@ function bindPreferencesEvents() {
     runEaAtlasSearch({ scrollToResults: true });
   });
 
-  // One-tap multi-select department pills
+  // Draggable Liquid Glass department island (Tümü | İşletme | İktisat | ...)
   document.querySelectorAll('[data-ea-dept-pill]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.eaDeptPill;
       if (!id) return;
-      if (id === 'ALL') {
-        ui.eaAtlasFilters.depts = [];
-      } else {
-        const arr = ui.eaAtlasFilters.depts || [];
-        const idx = arr.indexOf(id);
-        if (idx !== -1) arr.splice(idx, 1);
-        else arr.push(id);
-        ui.eaAtlasFilters.depts = arr;
-      }
+      ui.eaAtlasFilters.depts = id === 'ALL' ? [] : [id];
       ui.eaAtlasFilters.visibleLimit = 30;
-      playHapticTick('step');
-      syncDeptPillsUi();
+      syncAllEaMultiSelectsUi();
       rebuildEaUniversityOptionsInDom();
       updateEaLiveCount();
       if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
