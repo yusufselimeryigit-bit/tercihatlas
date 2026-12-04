@@ -225,7 +225,7 @@ export function getCachedEaAtlas() {
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=89')
+    atlasPromise = fetch('./data/yokatlas-ea3.json?v=95')
       .then((res) => {
         if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
         return res.json();
@@ -271,6 +271,7 @@ export async function loadEaAtlas() {
             nets: Array.isArray(rawP.nets)
               ? rawP.nets.map((n) => ({
                   year: n.year,
+                  estimated: Boolean(n.estimated),
                   puanTuru: n.puanTuru || 'EA',
                   tabanPuan: n.tabanPuan ?? null,
                   obp: n.obp ?? null,
@@ -997,12 +998,13 @@ export function renderEaAtlasResultsHtml({
 
               const obpVal = p._latestNet?.obp ?? null;
               const obpDip = obpVal !== null ? (obpVal / 5).toFixed(1).replace('.', ',') : null;
+              const isEst26 = Boolean(p._latestNet?.estimated);
               const netHtml = p._latestNet
                 ? `<div class="ea-net-pill-stack">
                     <div class="ea-net-pill"><span>TYT</span><strong class="tabular">${fmtNet(p._tytTotal)}</strong></div>
                     <div class="ea-net-pill is-ayt"><span>AYT</span><strong class="tabular">${fmtNet(p._aytTotal)}</strong></div>
-                    ${obpVal !== null ? `<div class="ea-net-pill is-obp" title="Son giren OBP: ${fmtScore(obpVal)} (Diploma ~${obpDip})"><span>OBP</span><strong class="tabular">${fmtNet(obpVal)}</strong></div>` : ''}
-                    <div class="ea-net-yr">${p._latestNet.year} Son Giren</div>
+                    ${obpVal !== null ? `<div class="ea-net-pill is-obp" title="${isEst26 ? 'Standart 85 Diploma (425 OBP) bazlı 2026 tahmini' : `Son giren OBP: ${fmtScore(obpVal)} (Diploma ~${obpDip})`}"><span>OBP</span><strong class="tabular">${fmtNet(obpVal)}</strong></div>` : ''}
+                    <div class="ea-net-yr ${isEst26 ? 'is-est' : ''}" title="${isEst26 ? '2025 gerçek verisi + 2026 sıralaması ve 85 OBP baz alınarak tahmin edildi' : ''}">${isEst26 ? '2026 Tahmin' : `${p._latestNet.year} Gerçek`}</div>
                   </div>`
                 : `<span class="ea-net-empty">Veri yok</span>`;
 
@@ -1106,9 +1108,9 @@ export function renderEaAtlasResultsHtml({
                 <small class="tabular">Kont: ${p.quota ?? '—'}${p.placed !== null ? ` / ${p.placed}` : ''}</small>
               </div>
               <div class="ea-rc-metric">
-                <span>Net &amp; OBP (${p._latestNet?.year || '—'})</span>
+                <span>${p._latestNet?.estimated ? '2026 Tahmin' : `Net &amp; OBP (${p._latestNet?.year || '—'})`}</span>
                 <strong class="tabular">${p._latestNet ? `${fmtNet(p._tytTotal)} / ${fmtNet(p._aytTotal)}` : '—'}</strong>
-                <small class="tabular">${p._latestNet?.obp != null ? `OBP ${fmtNet(p._latestNet.obp)} (${(p._latestNet.obp / 5).toFixed(1).replace('.', ',')})` : 'TYT / AYT'}</small>
+                <small class="tabular">${p._latestNet?.obp != null ? `OBP ${fmtNet(p._latestNet.obp)} (${(p._latestNet.obp / 5).toFixed(0)})` : 'TYT / AYT'}</small>
               </div>
             </div>
 
@@ -1317,7 +1319,7 @@ export function renderEaCompareModalHtml({
           }),
         )}
 
-        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Son Yıl Ortalama TYT Netleri</td></tr>
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">2026 Tahmini TYT Netleri (OBP 85 Standart)</td></tr>
         ${renderRow('TYT Türkçe (40)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.turkce)}</span>`))}
         ${renderRow('TYT Sosyal (20)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.sosyal)}</span>`))}
         ${renderRow('TYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.matematik)}</span>`))}
@@ -1328,7 +1330,7 @@ export function renderEaCompareModalHtml({
           'is-highlight-row',
         )}
 
-        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Son Yıl Ortalama AYT (EA) Netleri</td></tr>
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">2026 Tahmini AYT (EA) Netleri &amp; OBP</td></tr>
         ${renderRow('AYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.matematik)}</span>`))}
         ${renderRow('AYT Edebiyat (24)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.edebiyat)}</span>`))}
         ${renderRow('AYT Tarih-1 (10)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.tarih1)}</span>`))}
@@ -1339,12 +1341,13 @@ export function renderEaCompareModalHtml({
           'is-highlight-row',
         )}
         ${renderRow(
-          'Son Giren OBP',
+          'Baz OBP / Diploma',
           items.map((p) => {
             const obp = p._latestNet?.obp;
             if (obp == null) return '—';
             const dip = (obp / 5).toFixed(1).replace('.', ',');
-            return `<strong class="tabular ea-cmp-obp">${fmtScore(obp)}</strong> <small style="color:var(--text-tertiary);">(Dip. ${dip})</small>`;
+            const estTag = p._latestNet?.estimated ? ' <span class="ea-badge ea-badge-est">2026 Tahmin</span>' : '';
+            return `<strong class="tabular ea-cmp-obp">${fmtScore(obp)}</strong> <small style="color:var(--text-tertiary);">(Dip. ${dip})</small>${estTag}`;
           }),
           'is-highlight-row',
         )}

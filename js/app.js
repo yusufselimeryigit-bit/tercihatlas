@@ -97,7 +97,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=94';
+} from './ea-yokatlas.js?v=95';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -4977,15 +4977,16 @@ function renderCardsView(programs, cached = {}) {
   return `<section class="cards-grid ${ui.jiggleMode ? 'jiggle-mode' : ''}" id="programList">
     ${programs
       .map((p) => {
-        const net0 = p.nets?.[0];
-        const gap = compareWithMyNets(p, state.myNets);
+        const netsWith26 = getProgramNetsWith2026(p);
+        const net0 = netsWith26?.[0];
+        const gap = compareWithMyNets({ ...p, nets: netsWith26 }, state.myNets);
         const proj = compute2027Projection(p);
         const isCompared = state.compareCodes.includes(p.code);
         const isReachable = isProgramCurrentlyReachable(p, est);
         const riskMeta = RISK_META[p.risk] || RISK_META.hedef;
         const metaParts = [p.city, p.scoreType, p.language, p.scholarship].filter(Boolean);
         const netSummary = net0
-          ? `TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`}${net0.obp != null ? ` · OBP ${formatNet(net0.obp)}` : ''}`
+          ? `${net0.estimated ? '2026T · ' : ''}TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`}${net0.obp != null ? ` · OBP ${formatNet(net0.obp)}` : ''}`
           : '';
 
         let netGapChip = '';
@@ -5327,9 +5328,10 @@ function renderCompareView() {
     {
       label: 'Ort. Net & Senin Farkın',
       render: (p) => {
-        const n = p.nets?.[0];
+        const netsWith26 = getProgramNetsWith2026(p);
+        const n = netsWith26[0];
         if (!n) return '—';
-        const gap = compareWithMyNets(p, state.myNets);
+        const gap = compareWithMyNets({ ...p, nets: netsWith26 }, state.myNets);
         const second = p.scoreType === 'DİL' ? `YDT <strong>${formatNet(n.ydt)}</strong>` : `AYT <strong>${formatNet(n.aytTotal)}</strong>`;
         const gapHtml = gap
           ? `<div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap;">
@@ -5338,7 +5340,7 @@ function renderCompareView() {
             </div>`
           : '';
         const dipTxt = n.obp != null ? ` · Dip. ${(n.obp / 5).toFixed(1).replace('.', ',')}` : '';
-        return `<div class="tabular">TYT <strong>${formatNet(n.tytTotal)}</strong> · ${second}<div style="font-size:12px;color:#b45309;font-weight:600;margin-top:3px;">Son Giren OBP ${formatScore(n.obp)}${dipTxt} <span style="color:var(--text-tertiary);font-weight:500;">(${n.year})</span></div>${gapHtml}</div>`;
+        return `<div class="tabular">TYT <strong>${formatNet(n.tytTotal)}</strong> · ${second}<div style="font-size:12px;color:#b45309;font-weight:600;margin-top:3px;">${n.estimated ? '2026 Tahmin · ' : 'Son Giren '}OBP ${formatScore(n.obp)}${dipTxt} <span style="color:var(--text-tertiary);font-weight:500;">(${n.year})</span></div>${gapHtml}</div>`;
       },
     },
     {
@@ -7017,6 +7019,15 @@ function closeEaCompareModal() {
   }
 }
 
+function getProgramNetsWith2026(p) {
+  const existing = Array.isArray(p?.nets) ? p.nets : [];
+  if (existing.some((n) => n.year === 2026)) return existing;
+  const atlasHit = getCachedEaAtlas()?.byCode?.get(p?.code);
+  const est26 = atlasHit?.nets?.find((n) => n.year === 2026);
+  if (est26) return [est26, ...existing];
+  return existing;
+}
+
 function getDrawerPool() {
   if (Array.isArray(ui.previewPool) && ui.previewPool.length) {
     return ui.previewPool;
@@ -7058,7 +7069,7 @@ function openDrawer(code, { previewPool = null } = {}) {
   ui.previewPool = Array.isArray(previewPool) && previewPool.length ? previewPool : [];
   const { program: p, isPreview } = resolveDrawerProgramByCode(code);
   if (!isPreview) ui.previewProgram = null;
-  ui.drawerNetYear = p?.nets?.[0]?.year || null;
+  ui.drawerNetYear = getProgramNetsWith2026(p)?.[0]?.year || null;
   renderDrawer();
   document.getElementById('drawerBackdrop').classList.add('open');
   const drawer = document.getElementById('detailDrawer');
@@ -7091,7 +7102,7 @@ function stepDrawerProgram(delta) {
   const { program: resolved, isPreview } = resolveDrawerProgramByCode(next.code);
   if (!isPreview) ui.previewProgram = null;
   if (isPreview && ui.drawerTab === 'notes') ui.drawerTab = 'overview';
-  ui.drawerNetYear = resolved?.nets?.[0]?.year || null;
+  ui.drawerNetYear = getProgramNetsWith2026(resolved)?.[0]?.year || null;
   renderDrawer({ animateSwap: true, slideDir: delta > 0 ? 'next' : 'prev' });
 }
 
@@ -7105,11 +7116,12 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 
   document.getElementById('detailDrawer')?.setAttribute('data-risk', p.risk || 'hedef');
 
-  const activeNet = p.nets?.find((n) => n.year === ui.drawerNetYear) || p.nets?.[0] || null;
+  const drawerNets = getProgramNetsWith2026(p);
+  const activeNet = drawerNets.find((n) => n.year === ui.drawerNetYear) || drawerNets[0] || null;
   const aytFields = getAytFieldsForScoreType(p.scoreType);
   const staff = p.academicStaff || {};
   const proj = compute2027Projection(p);
-  const gap = compareWithMyNets(p, state.myNets);
+  const gap = compareWithMyNets({ ...p, nets: activeNet ? [activeNet] : drawerNets }, state.myNets);
   const drawerTab = ['overview', 'notes', 'research'].includes(ui.drawerTab) ? ui.drawerTab : 'overview';
   const metaPills = [
     p.city ? `${p.city}${p.district ? ` / ${p.district}` : ''}` : null,
@@ -7206,11 +7218,11 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           <span>Son Yerleşen Ortalama Netleri</span>
           <div style="display:flex;align-items:center;gap:6px;">
             <button class="mini-action active" id="drawerEditMyNetsBtn" style="height:26px;font-size:11.5px;">Netlerim / PDF</button>
-            ${p.nets && p.nets.length > 1
+            ${drawerNets.length > 1
               ? `<div class="segmented" role="tablist" aria-label="Detay net yılı">
-                  ${p.nets
+                  ${drawerNets
                     .map(
-                      (n) => `<button class="seg-btn seg-btn-sm ${activeNet?.year === n.year ? 'active' : ''}" data-net-year="${n.year}">${n.year}</button>`,
+                      (n) => `<button class="seg-btn seg-btn-sm ${activeNet?.year === n.year ? 'active' : ''}" data-net-year="${n.year}">${n.estimated ? `${n.year} Tahmin` : n.year}</button>`,
                     )
                     .join('')}
                 </div>`
@@ -7220,7 +7232,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         ${activeNet
           ? `${gap
               ? `<div class="net-gap-banner tabular">
-                  <span><strong>Hedefe Mesafen (${gap.refYear} ortalamasına göre):</strong></span>
+                  <span><strong>Hedefe Mesafen (${activeNet.estimated ? `${activeNet.year} tahminine` : `${gap.refYear} ortalamasına`} göre):</strong></span>
                   <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     ${gap.tytDiff !== null ? `<span class="${gap.tytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">TYT ${formatSignedNet(gap.tytDiff)} net</span>` : ''}
                     ${gap.aytDiff !== null ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${gap.isDil ? 'YDT' : 'AYT'} ${formatSignedNet(gap.aytDiff)} net</span>` : ''}
@@ -7228,11 +7240,12 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                   </div>
                 </div>`
               : ''}
-            <div class="drawer-obp-strip tabular">
-              <span>Son Giren OBP (${activeNet.year || p.latestYear}):</span>
-              <strong>${formatScore(activeNet.obp)}</strong>
+            <div class="drawer-obp-strip tabular ${activeNet.estimated ? 'is-est' : ''}">
+              <span>${activeNet.estimated ? '2026 Tahmini (Standart 85 Diploma):' : `Son Giren OBP (${activeNet.year || p.latestYear}):`}</span>
+              <strong>OBP ${formatScore(activeNet.obp)}</strong>
               ${activeNet.obp != null ? `<span style="color:var(--text-tertiary);">· Diploma ~${(activeNet.obp / 5).toFixed(1).replace('.', ',')}</span>` : ''}
               ${gap?.obpDiff != null ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.obpDiff)} OBP</span>` : ''}
+              ${activeNet.estimated ? `<span class="drawer-est-note">2025 gerçek verisi + 2026 sıralamasına göre hesaplandı</span>` : ''}
             </div>
             <div class="nets-grid">
               <div class="net-box">

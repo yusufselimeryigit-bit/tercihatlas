@@ -20239,6 +20239,22 @@ body {
   font-weight: 700;
 }
 
+.ea-net-yr.is-est {
+  color: #0066d6;
+  font-weight: 600;
+}
+
+.ea-badge-est {
+  background: rgba(0, 122, 255, 0.11);
+  color: #0066d6;
+}
+
+.drawer-est-note {
+  width: 100%;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
 .ea-net-yr {
   font-size: 10.5px;
   color: var(--text-tertiary);
