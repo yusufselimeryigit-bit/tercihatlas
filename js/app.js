@@ -77,18 +77,27 @@ import {
   searchProgramsInCatalog,
 } from './catalog.js?v=40';
 import {
+  EA_ATLAS_DEPTS,
+  EA_UNI_TYPE_OPTIONS,
+  EA_SCHOLARSHIP_OPTIONS,
+  EA_LANGUAGE_OPTIONS,
+  EA_EDU_TYPE_OPTIONS,
   EA_QUICK_PRESETS,
+  EA_OPPORTUNITY_FLAGS,
   loadEaAtlas,
   getCachedEaAtlas,
   createDefaultEaAtlasFilters,
   getEaAtlasUniversities,
   filterEaAtlasPrograms,
+  countActiveEaFilters,
+  matchEaOptionSearch,
+  formatMultiTriggerSummary,
   eaAtlasProgramToFullProgram,
   renderEaAtlasWidgetHtml,
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=89';
+} from './ea-yokatlas.js?v=92';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -4764,11 +4773,10 @@ function renderPreferencesView() {
         atlas: eaAtlas,
         filters: ui.eaAtlasFilters,
         matchCount: eaLiveMatches.length,
-        targetRank: state.targetRank,
         actionsMenuHtml,
         heroLogoBtnHtml,
         escapeHtml,
-      })}${renderEaAtlasResultsHtml({
+      })}<div id="eaAtlasResultsHost">${renderEaAtlasResultsHtml({
         results: ui.eaAtlasFilters.searched ? eaLiveMatches : [],
         filters: ui.eaAtlasFilters,
         savedCodes: savedCodesSet,
@@ -4776,7 +4784,7 @@ function renderPreferencesView() {
         readOnlyShare: ui.readOnlyShare,
         getLogoUrl,
         escapeHtml,
-      })}`
+      })}</div>`
     : '';
 
   const diffBannerHtml = ui.refreshDiff
@@ -9693,65 +9701,267 @@ function bindPreferencesEvents() {
     if (!openPrintableReport(state)) showToast('Tarayıcı açılır pencereyi engelledi.', 'error');
   });
 
-  // Mini YÖK Atlas (9 EA Bölümü)
-  const syncEaFiltersFromDom = () => {
-    const deptEl = document.getElementById('eaAtlasDept');
-    const uniEl = document.getElementById('eaAtlasUniversity');
-    const qEl = document.getElementById('eaAtlasQuery');
-    const cityEl = document.getElementById('eaAtlasCity');
-    const uniTypeEl = document.getElementById('eaAtlasUniType');
-    const scholEl = document.getElementById('eaAtlasScholarship');
-    const langEl = document.getElementById('eaAtlasLanguage');
-    const eduEl = document.getElementById('eaAtlasEduType');
-    if (deptEl) ui.eaAtlasFilters.dept = deptEl.value || 'all';
-    if (uniEl) ui.eaAtlasFilters.university = uniEl.value;
-    if (qEl) ui.eaAtlasFilters.q = qEl.value;
-    if (cityEl) ui.eaAtlasFilters.city = cityEl.value;
-    if (uniTypeEl) ui.eaAtlasFilters.uniType = uniTypeEl.value;
-    if (scholEl) ui.eaAtlasFilters.scholarship = scholEl.value;
-    if (langEl) ui.eaAtlasFilters.language = langEl.value;
-    if (eduEl) ui.eaAtlasFilters.educationType = eduEl.value;
+  // Mini YÖK Atlas (9 EA Bölümü — YÖK Atlas tarzı aranabilir çoklu seçim)
+  const closeAllEaMultiSelects = (exceptEl = null) => {
+    document.querySelectorAll('.ea-ms.open').forEach((ms) => {
+      if (ms === exceptEl) return;
+      ms.classList.remove('open');
+      ms.querySelector('.ea-ms-btn')?.setAttribute('aria-expanded', 'false');
+    });
   };
 
-  const refreshEaUniversitySelect = () => {
+  const getEaFieldOptionsAndSelected = (fieldKey) => {
     const atlas = getCachedEaAtlas();
-    const uniEl = document.getElementById('eaAtlasUniversity');
-    if (!atlas || !uniEl) return;
-    const unis = getEaAtlasUniversities(atlas, {
-      dept: ui.eaAtlasFilters.dept || 'all',
-      city: ui.eaAtlasFilters.city || '',
-      uniType: ui.eaAtlasFilters.uniType || '',
-    });
-    if (ui.eaAtlasFilters.university && !unis.includes(ui.eaAtlasFilters.university)) {
-      ui.eaAtlasFilters.university = '';
+    const f = ui.eaAtlasFilters;
+    if (fieldKey === 'depts') {
+      return {
+        options: EA_ATLAS_DEPTS.map((d) => ({ value: d.id, label: d.label })),
+        selected: f.depts || [],
+      };
     }
-    uniEl.innerHTML = `<option value="">Tüm Üniversiteler (${unis.length})</option>${unis
-      .map((u) => `<option value="${escapeHtml(u)}" ${ui.eaAtlasFilters.university === u ? 'selected' : ''}>${escapeHtml(u)}</option>`)
-      .join('')}`;
+    if (fieldKey === 'universities') {
+      const unis = getEaAtlasUniversities(atlas, {
+        depts: f.depts || [],
+        cities: f.cities || [],
+        uniTypes: f.uniTypes || [],
+      });
+      const merged = [...new Set([...(f.universities || []), ...unis])].sort((a, b) => a.localeCompare(b, 'tr'));
+      return {
+        options: merged.map((u) => ({ value: u, label: u })),
+        selected: f.universities || [],
+        placeholder: `Tüm Üniversiteler (${merged.length})`,
+      };
+    }
+    if (fieldKey === 'cities') {
+      return {
+        options: (atlas?.cities || []).map((c) => ({ value: c, label: c })),
+        selected: f.cities || [],
+      };
+    }
+    if (fieldKey === 'uniTypes') return { options: EA_UNI_TYPE_OPTIONS, selected: f.uniTypes || [] };
+    if (fieldKey === 'scholarships') return { options: EA_SCHOLARSHIP_OPTIONS, selected: f.scholarships || [] };
+    if (fieldKey === 'languages') return { options: EA_LANGUAGE_OPTIONS, selected: f.languages || [] };
+    if (fieldKey === 'educationTypes') return { options: EA_EDU_TYPE_OPTIONS, selected: f.educationTypes || [] };
+    if (fieldKey === 'quick') {
+      const sel = [];
+      for (const fl of EA_OPPORTUNITY_FLAGS) if (f[fl.key]) sel.push(`flag:${fl.key}`);
+      for (const pr of EA_QUICK_PRESETS) if (pr.isActive(f)) sel.push(`preset:${pr.id}`);
+      const opts = [
+        ...EA_OPPORTUNITY_FLAGS.map((fl) => ({ value: `flag:${fl.key}`, label: fl.label })),
+        ...EA_QUICK_PRESETS.map((pr) => ({ value: `preset:${pr.id}`, label: pr.label })),
+      ];
+      return { options: opts, selected: sel };
+    }
+    return { options: [], selected: [] };
+  };
+
+  const syncEaMultiSelectUi = (msEl) => {
+    if (!msEl) return;
+    const fieldKey = msEl.dataset.eaMs;
+    const { options, selected, placeholder: dynPlaceholder } = getEaFieldOptionsAndSelected(fieldKey);
+    const placeholder = dynPlaceholder || msEl.dataset.msPlaceholder || 'Tümü';
+    if (dynPlaceholder) msEl.dataset.msPlaceholder = dynPlaceholder;
+    const selSet = new Set(selected);
+    const summary = formatMultiTriggerSummary(selected, options, placeholder);
+
+    const btn = msEl.querySelector('.ea-ms-btn');
+    if (btn) {
+      btn.classList.toggle('has-val', selected.length > 0);
+      const txt = btn.querySelector('.ea-ms-btn-text');
+      if (txt) txt.textContent = summary.text;
+      let badgeEl = btn.querySelector('.ea-ms-btn-badge');
+      if (summary.badge) {
+        if (!badgeEl) {
+          badgeEl = document.createElement('span');
+          badgeEl.className = 'ea-ms-btn-badge tabular';
+          btn.insertBefore(badgeEl, btn.querySelector('.ea-ms-chev'));
+        }
+        badgeEl.textContent = summary.badge;
+      } else if (badgeEl) {
+        badgeEl.remove();
+      }
+    }
+
+    msEl.querySelectorAll('[data-ms-opt]').forEach((optBtn) => {
+      const checked = selSet.has(optBtn.dataset.msOpt);
+      optBtn.classList.toggle('selected', checked);
+      optBtn.setAttribute('aria-selected', checked ? 'true' : 'false');
+      const chk = optBtn.querySelector('.ea-ms-check');
+      if (chk) chk.textContent = checked ? '✓' : '';
+    });
+
+    const clearBtn = msEl.querySelector('[data-ms-clear]');
+    if (clearBtn) clearBtn.style.visibility = selected.length ? 'visible' : 'hidden';
+    const footCnt = msEl.querySelector('.ea-ms-foot-cnt');
+    if (footCnt) footCnt.textContent = selected.length ? `${selected.length} seçili` : 'Çoklu seçim';
+  };
+
+  const syncAllEaMultiSelectsUi = () => {
+    document.querySelectorAll('.ea-ms[data-ea-ms]').forEach(syncEaMultiSelectUi);
+  };
+
+  const rebuildEaUniversityOptionsInDom = () => {
+    const uniMs = document.querySelector('.ea-ms[data-ea-ms="universities"]');
+    if (!uniMs) return;
+    const { options, selected } = getEaFieldOptionsAndSelected('universities');
+    const selSet = new Set(selected);
+    const listEl = uniMs.querySelector('.ea-ms-list');
+    if (!listEl) return;
+    const searchVal = uniMs.querySelector('.ea-ms-search-input')?.value || '';
+    listEl.innerHTML = `${options
+      .map((opt) => {
+        const checked = selSet.has(opt.value);
+        const hidden = searchVal && !matchEaOptionSearch(opt.label, searchVal);
+        return `<button type="button" class="ea-ms-opt ${checked ? 'selected' : ''}" data-ms-opt="${escapeHtml(opt.value)}" data-ms-search-label="${escapeHtml(opt.label)}" role="option" aria-selected="${checked ? 'true' : 'false'}" ${hidden ? 'style="display:none;"' : ''}>
+          <span class="ea-ms-check" aria-hidden="true">${checked ? '✓' : ''}</span>
+          <span class="ea-ms-opt-lbl">${escapeHtml(opt.label)}</span>
+        </button>`;
+      })
+      .join('')}<div class="ea-ms-empty" style="display:none;">Eşleşen seçenek yok</div>`;
+    syncEaMultiSelectUi(uniMs);
   };
 
   const updateEaLiveCount = () => {
     const atlas = getCachedEaAtlas();
     const countEl = document.getElementById('eaAtlasLiveCount');
-    if (!atlas || !countEl) return;
-    const hits = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
-    countEl.textContent = hits.length.toLocaleString('tr-TR');
+    if (atlas && countEl) {
+      const hits = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
+      countEl.textContent = hits.length.toLocaleString('tr-TR');
+    }
+    const resetBtn = document.getElementById('eaAtlasResetBtn');
+    if (resetBtn) {
+      resetBtn.style.display = countActiveEaFilters(ui.eaAtlasFilters) > 0 ? '' : 'none';
+    }
+  };
+
+  const bindEaResultsEvents = (scopeEl) => {
+    if (!scopeEl) return;
+    scopeEl.querySelector('#eaAtlasResetFromEmptyBtn')?.addEventListener('click', resetEaFilters);
+    scopeEl.querySelector('#eaAtlasSortSelect')?.addEventListener('change', (e) => {
+      ui.eaAtlasFilters.sort = e.target.value;
+      playHapticTick('step');
+      refreshEaResultsInPlace();
+    });
+    scopeEl.querySelectorAll('[data-ea-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.eaView;
+        if (!mode) return;
+        ui.eaAtlasFilters.viewMode = mode;
+        playHapticTick('step');
+        refreshEaResultsInPlace();
+      });
+    });
+    scopeEl.querySelectorAll('[data-ea-clear-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.eaClearFilter;
+        const val = btn.dataset.eaClearVal || '';
+        if (key === 'rank') {
+          ui.eaAtlasFilters.minRank = '';
+          ui.eaAtlasFilters.maxRank = '';
+        } else if (Array.isArray(ui.eaAtlasFilters[key])) {
+          ui.eaAtlasFilters[key] = ui.eaAtlasFilters[key].filter((x) => x !== val);
+        } else if (key in ui.eaAtlasFilters) {
+          ui.eaAtlasFilters[key] = typeof ui.eaAtlasFilters[key] === 'boolean' ? false : '';
+        }
+        ui.eaAtlasFilters.visibleLimit = 30;
+        playHapticTick('step');
+        renderAll();
+      });
+    });
+    scopeEl.querySelector('#eaAtlasCloseResultsBtn')?.addEventListener('click', () => {
+      ui.eaAtlasFilters.searched = false;
+      playHapticTick('step');
+      renderAll();
+    });
+    scopeEl.querySelector('#eaAtlasLoadMoreBtn')?.addEventListener('click', () => {
+      ui.eaAtlasFilters.visibleLimit = (Number(ui.eaAtlasFilters.visibleLimit) || 30) + 30;
+      playHapticTick('step');
+      refreshEaResultsInPlace();
+    });
+    scopeEl.querySelectorAll('[data-ea-stop-row]').forEach((el) => {
+      el.addEventListener('click', (e) => e.stopPropagation());
+    });
+    scopeEl.querySelectorAll('[data-ea-compare-code]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleEaCompareCode(btn.dataset.eaCompareCode);
+        refreshEaResultsInPlace();
+      });
+    });
+    scopeEl.querySelectorAll('[data-ea-open-detail]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-ea-add-code], [data-ea-compare-code]')) return;
+        const code = el.dataset.eaOpenDetail;
+        if (!code) return;
+        closeAllEaMultiSelects();
+        playHapticTick('step');
+        openDrawer(code, { previewPool: ui.eaAtlasResults });
+      });
+    });
+    scopeEl.querySelectorAll('[data-ea-add-code]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const code = btn.dataset.eaAddCode;
+        const atlas = getCachedEaAtlas();
+        const hit = atlas?.byCode?.get(code);
+        if (!hit) return;
+        const full = eaAtlasProgramToFullProgram(hit, atlas.conditions);
+        addProgramToState(full);
+        playHapticTick('commit');
+        renderAll();
+        showToast(`${full.university} — ${full.department} tercih listene eklendi.`, 'success');
+      });
+    });
+  };
+
+  const refreshEaResultsInPlace = () => {
+    const host = document.getElementById('eaAtlasResultsHost');
+    const atlas = getCachedEaAtlas();
+    if (!host || !atlas) return;
+    if (!ui.eaAtlasFilters.searched) {
+      host.innerHTML = '';
+      return;
+    }
+    ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
+    const savedSet = new Set(state.programs.map((item) => item.code));
+    host.innerHTML = renderEaAtlasResultsHtml({
+      results: ui.eaAtlasResults,
+      filters: ui.eaAtlasFilters,
+      savedCodes: savedSet,
+      compareCodes: ui.eaCompareCodes,
+      readOnlyShare: ui.readOnlyShare,
+      getLogoUrl,
+      escapeHtml,
+    });
+    bindEaResultsEvents(host);
+    initSlidingSegmentedControls();
   };
 
   const runEaAtlasSearch = async ({ scrollToResults = false } = {}) => {
-    syncEaFiltersFromDom();
+    const qEl = document.getElementById('eaAtlasQuery');
+    if (qEl) ui.eaAtlasFilters.q = qEl.value;
+    closeAllEaMultiSelects();
     dismissMobileKeyboardIfFocused();
     const atlas = getCachedEaAtlas() || (await loadEaAtlas());
     ui.eaAtlasFilters.searched = true;
     ui.eaAtlasFilters.visibleLimit = 30;
     ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
     playHapticTick('commit');
-    renderAll();
+    refreshEaResultsInPlace();
+    updateEaLiveCount();
     if (scrollToResults) {
       requestAnimationFrame(() => {
         document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
+  };
+
+  const resetEaFilters = () => {
+    const keepSearched = ui.eaAtlasFilters.searched;
+    ui.eaAtlasFilters = createDefaultEaAtlasFilters();
+    ui.eaAtlasFilters.searched = keepSearched;
+    playHapticTick('step');
+    renderAll();
   };
 
   document.getElementById('eaAtlasSearchForm')?.addEventListener('submit', (e) => {
@@ -9761,151 +9971,132 @@ function bindPreferencesEvents() {
 
   const eaQueryEl = document.getElementById('eaAtlasQuery');
   eaQueryEl?.addEventListener('input', () => {
-    syncEaFiltersFromDom();
+    ui.eaAtlasFilters.q = eaQueryEl.value;
     updateEaLiveCount();
   });
   eaQueryEl?.addEventListener('search', () => {
-    syncEaFiltersFromDom();
+    ui.eaAtlasFilters.q = eaQueryEl.value;
     updateEaLiveCount();
     if (isMobileTouchDevice()) eaQueryEl.blur();
   });
 
-  ['eaAtlasDept', 'eaAtlasUniversity', 'eaAtlasCity', 'eaAtlasUniType', 'eaAtlasScholarship', 'eaAtlasLanguage', 'eaAtlasEduType'].forEach((id) => {
-    document.getElementById(id)?.addEventListener('change', () => {
-      syncEaFiltersFromDom();
-      ui.eaAtlasFilters.visibleLimit = 30;
-      if (id === 'eaAtlasDept' || id === 'eaAtlasCity' || id === 'eaAtlasUniType') {
-        refreshEaUniversitySelect();
+  // Bind all searchable multi-select popovers (.ea-ms)
+  document.querySelectorAll('.ea-ms[data-ea-ms]').forEach((msEl) => {
+    const fieldKey = msEl.dataset.eaMs;
+    const btn = msEl.querySelector('.ea-ms-btn');
+    const panel = msEl.querySelector('.ea-ms-panel');
+    const searchInp = msEl.querySelector('.ea-ms-search-input');
+
+    panel?.addEventListener('click', (e) => e.stopPropagation());
+
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !msEl.classList.contains('open');
+      closeAllEaMultiSelects(willOpen ? msEl : null);
+      msEl.classList.toggle('open', willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen) {
+        playHapticTick('step');
+        if (searchInp && !isMobileTouchDevice()) {
+          requestAnimationFrame(() => searchInp.focus());
+        }
       }
+    });
+
+    searchInp?.addEventListener('input', () => {
+      const q = searchInp.value;
+      let visibleCount = 0;
+      msEl.querySelectorAll('[data-ms-opt]').forEach((optBtn) => {
+        const lbl = optBtn.dataset.msSearchLabel || optBtn.textContent || '';
+        const show = matchEaOptionSearch(lbl, q);
+        optBtn.style.display = show ? '' : 'none';
+        if (show) visibleCount++;
+      });
+      const emptyEl = msEl.querySelector('.ea-ms-empty');
+      if (emptyEl) emptyEl.style.display = visibleCount === 0 ? 'block' : 'none';
+    });
+
+    msEl.querySelector('.ea-ms-list')?.addEventListener('click', (e) => {
+      const optBtn = e.target.closest('[data-ms-opt]');
+      if (!optBtn) return;
+      const val = optBtn.dataset.msOpt;
+      if (!val) return;
+
+      if (fieldKey === 'quick') {
+        if (val.startsWith('flag:')) {
+          const flagKey = val.slice(5);
+          if (flagKey in ui.eaAtlasFilters) {
+            ui.eaAtlasFilters[flagKey] = !ui.eaAtlasFilters[flagKey];
+          }
+        } else if (val.startsWith('preset:')) {
+          const preset = EA_QUICK_PRESETS.find((pr) => pr.id === val.slice(7));
+          if (preset) {
+            ui.eaAtlasFilters = preset.isActive(ui.eaAtlasFilters)
+              ? preset.clear(ui.eaAtlasFilters)
+              : preset.apply(ui.eaAtlasFilters);
+            rebuildEaUniversityOptionsInDom();
+          }
+        }
+        syncAllEaMultiSelectsUi();
+      } else if (Array.isArray(ui.eaAtlasFilters[fieldKey])) {
+        const arr = ui.eaAtlasFilters[fieldKey];
+        const idx = arr.indexOf(val);
+        if (idx !== -1) arr.splice(idx, 1);
+        else arr.push(val);
+        if (fieldKey === 'depts' || fieldKey === 'cities' || fieldKey === 'uniTypes') {
+          rebuildEaUniversityOptionsInDom();
+        }
+        syncAllEaMultiSelectsUi();
+      }
+
+      ui.eaAtlasFilters.visibleLimit = 30;
       playHapticTick('step');
       updateEaLiveCount();
-      if (ui.eaAtlasFilters.searched) renderAll();
+      if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
+    });
+
+    msEl.querySelector('[data-ms-clear]')?.addEventListener('click', () => {
+      if (fieldKey === 'quick') {
+        for (const pr of EA_QUICK_PRESETS) {
+          if (pr.isActive(ui.eaAtlasFilters)) ui.eaAtlasFilters = pr.clear(ui.eaAtlasFilters);
+        }
+        ui.eaAtlasFilters.onlyQuotaUp = false;
+        ui.eaAtlasFilters.onlyRankDropped = false;
+        ui.eaAtlasFilters.onlyNew = false;
+        ui.eaAtlasFilters.onlyAccredited = false;
+        ui.eaAtlasFilters.minRank = '';
+        ui.eaAtlasFilters.maxRank = '';
+        rebuildEaUniversityOptionsInDom();
+      } else if (Array.isArray(ui.eaAtlasFilters[fieldKey])) {
+        ui.eaAtlasFilters[fieldKey] = [];
+        if (fieldKey === 'depts' || fieldKey === 'cities' || fieldKey === 'uniTypes') {
+          rebuildEaUniversityOptionsInDom();
+        }
+      }
+      if (searchInp) {
+        searchInp.value = '';
+        searchInp.dispatchEvent(new Event('input'));
+      }
+      ui.eaAtlasFilters.visibleLimit = 30;
+      playHapticTick('step');
+      syncAllEaMultiSelectsUi();
+      updateEaLiveCount();
+      if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
+    });
+
+    msEl.querySelector('[data-ms-done]')?.addEventListener('click', () => {
+      closeAllEaMultiSelects();
+      playHapticTick('step');
     });
   });
 
-  const resetEaFilters = () => {
-    const keepSearched = ui.eaAtlasFilters.searched;
-    ui.eaAtlasFilters = createDefaultEaAtlasFilters();
-    ui.eaAtlasFilters.searched = keepSearched;
-    playHapticTick('step');
-    renderAll();
-  };
   document.getElementById('eaAtlasResetBtn')?.addEventListener('click', resetEaFilters);
-  document.getElementById('eaAtlasResetFromEmptyBtn')?.addEventListener('click', resetEaFilters);
-
   document.getElementById('eaAtlasOpenGlobalSpotlightBtn')?.addEventListener('click', () => {
+    closeAllEaMultiSelects();
     openAddModal('');
   });
 
-  document.getElementById('eaAtlasSortSelect')?.addEventListener('change', (e) => {
-    ui.eaAtlasFilters.sort = e.target.value;
-    playHapticTick('step');
-    renderAll();
-  });
-
-  document.querySelectorAll('[data-ea-view]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.eaView;
-      if (!mode) return;
-      ui.eaAtlasFilters.viewMode = mode;
-      playHapticTick('step');
-      renderAll();
-    });
-  });
-
-  document.getElementById('eaAtlasQuickSelect')?.addEventListener('change', (e) => {
-    syncEaFiltersFromDom();
-    const val = e.target.value || '';
-    const prevPreset = EA_QUICK_PRESETS.find((pr) => pr.isActive(ui.eaAtlasFilters));
-    if (prevPreset) {
-      ui.eaAtlasFilters = prevPreset.clear(ui.eaAtlasFilters);
-    }
-    ui.eaAtlasFilters.onlyQuotaUp = false;
-    ui.eaAtlasFilters.onlyRankDropped = false;
-    ui.eaAtlasFilters.onlyNew = false;
-    ui.eaAtlasFilters.onlyAccredited = false;
-    ui.eaAtlasFilters.minRank = '';
-    ui.eaAtlasFilters.maxRank = '';
-    ui.eaAtlasFilters.visibleLimit = 30;
-
-    if (val.startsWith('flag:')) {
-      const key = val.slice(5);
-      if (key in ui.eaAtlasFilters) ui.eaAtlasFilters[key] = true;
-    } else if (val.startsWith('preset:')) {
-      const presetId = val.slice(7);
-      const preset = EA_QUICK_PRESETS.find((pr) => pr.id === presetId);
-      if (preset) {
-        ui.eaAtlasFilters = preset.apply(ui.eaAtlasFilters);
-      }
-    }
-    playHapticTick('step');
-    renderAll();
-  });
-
-  document.querySelectorAll('[data-ea-clear-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.dataset.eaClearFilter;
-      if (key === 'dept') ui.eaAtlasFilters.dept = 'all';
-      else if (key === 'rank') {
-        ui.eaAtlasFilters.minRank = '';
-        ui.eaAtlasFilters.maxRank = '';
-      } else if (key in ui.eaAtlasFilters) {
-        ui.eaAtlasFilters[key] = typeof ui.eaAtlasFilters[key] === 'boolean' ? false : '';
-      }
-      ui.eaAtlasFilters.visibleLimit = 30;
-      playHapticTick('step');
-      renderAll();
-    });
-  });
-
-  document.getElementById('eaAtlasCloseResultsBtn')?.addEventListener('click', () => {
-    ui.eaAtlasFilters.searched = false;
-    playHapticTick('step');
-    renderAll();
-  });
-
-  document.getElementById('eaAtlasLoadMoreBtn')?.addEventListener('click', () => {
-    ui.eaAtlasFilters.visibleLimit = (Number(ui.eaAtlasFilters.visibleLimit) || 30) + 30;
-    playHapticTick('step');
-    renderAll();
-  });
-
-  document.querySelectorAll('[data-ea-stop-row]').forEach((el) => {
-    el.addEventListener('click', (e) => e.stopPropagation());
-  });
-
-  document.querySelectorAll('[data-ea-compare-code]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      toggleEaCompareCode(btn.dataset.eaCompareCode);
-      renderAll();
-    });
-  });
-
-  document.querySelectorAll('[data-ea-open-detail]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      if (e.target.closest('[data-ea-add-code], [data-ea-compare-code]')) return;
-      const code = el.dataset.eaOpenDetail;
-      if (!code) return;
-      playHapticTick('step');
-      openDrawer(code, { previewPool: ui.eaAtlasResults });
-    });
-  });
-
-  document.querySelectorAll('[data-ea-add-code]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const code = btn.dataset.eaAddCode;
-      const atlas = getCachedEaAtlas();
-      const hit = atlas?.byCode?.get(code);
-      if (!hit) return;
-      const full = eaAtlasProgramToFullProgram(hit, atlas.conditions);
-      addProgramToState(full);
-      playHapticTick('commit');
-      renderAll();
-      showToast(`${full.university} — ${full.department} tercih listene eklendi.`, 'success');
-    });
-  });
+  bindEaResultsEvents(document.getElementById('eaAtlasResultsHost'));
 
   document.getElementById('clearFiltersBtn')?.addEventListener('click', () => {
     ui.search = '';
@@ -11638,6 +11829,10 @@ async function init() {
     closeBkPopover();
     closeAppearancePopover();
     document.getElementById('prefActionsDropdown')?.classList.remove('open');
+    document.querySelectorAll('.ea-ms.open').forEach((ms) => {
+      ms.classList.remove('open');
+      ms.querySelector('.ea-ms-btn')?.setAttribute('aria-expanded', 'false');
+    });
     if (ui.filterPopoverOpen) {
       ui.filterPopoverOpen = false;
       document.getElementById('filterPopover')?.classList.remove('open');
@@ -11701,6 +11896,10 @@ async function init() {
       closeBkPopover();
       closeAppearancePopover();
       document.getElementById('prefActionsDropdown')?.classList.remove('open');
+      document.querySelectorAll('.ea-ms.open').forEach((ms) => {
+        ms.classList.remove('open');
+        ms.querySelector('.ea-ms-btn')?.setAttribute('aria-expanded', 'false');
+      });
       closeDrawer();
       closeAddModal();
       closeMyNetsModal();

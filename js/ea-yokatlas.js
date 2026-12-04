@@ -2,54 +2,110 @@
  * TercihAtlas — Built-In EA YÖK Atlas Engine
  * Complete 9-department live YÖK Atlas dataset (./data/yokatlas-ea3.json):
  * 1,733 programs across İşletme, İktisat, SBUİ, YBS, Hukuk, Ekonomi, Uluslararası İlişkiler,
- * Uluslararası Ticaret ve Finansman, and Psikoloji — with 4-year histories, TYT/AYT nets,
- * academic staff, ÖSYM Bk. conditions, quick presets, trend/opportunity filters & instant compare.
+ * Uluslararası Ticaret ve Finansman, and Psikoloji — with searchable multi-select filters,
+ * 4-year histories, TYT/AYT nets, academic staff, ÖSYM Bk. conditions & instant compare.
  */
 
 let atlasPromise = null;
 let atlasCache = null;
 
 export const EA_ATLAS_DEPTS = [
-  { id: 'all', label: 'Tümü' },
   { id: 'İşletme', label: 'İşletme' },
   { id: 'İktisat', label: 'İktisat' },
-  { id: 'Siyaset Bilimi ve Uluslararası İlişkiler', label: 'Siyaset Bil. & Uİ' },
-  { id: 'Yönetim Bilişim Sistemleri', label: 'YBS' },
+  { id: 'Siyaset Bilimi ve Uluslararası İlişkiler', label: 'Siyaset Bilimi ve Uluslararası İlişkiler' },
+  { id: 'Yönetim Bilişim Sistemleri', label: 'Yönetim Bilişim Sistemleri' },
   { id: 'Hukuk', label: 'Hukuk' },
   { id: 'Ekonomi', label: 'Ekonomi' },
   { id: 'Uluslararası İlişkiler', label: 'Uluslararası İlişkiler' },
-  { id: 'Uluslararası Ticaret ve Finansman', label: 'Ulus. Tic. & Fin.' },
+  { id: 'Uluslararası Ticaret ve Finansman', label: 'Uluslararası Ticaret ve Finansman' },
   { id: 'Psikoloji', label: 'Psikoloji' },
 ];
+
+export const EA_UNI_TYPE_OPTIONS = [
+  { value: 'DEVLET', label: 'Devlet' },
+  { value: 'VAKIF', label: 'Vakıf' },
+  { value: 'KKTC', label: 'KKTC' },
+  { value: 'YURTDIŞI', label: 'Yurt Dışı' },
+];
+
+export const EA_SCHOLARSHIP_OPTIONS = [
+  { value: 'Ücretsiz (Devlet)', label: 'Ücretsiz (Devlet)' },
+  { value: 'Burslu', label: 'Burslu (%100)' },
+  { value: '%50 İndirimli', label: '%50 İndirimli' },
+  { value: '%25 İndirimli', label: '%25 İndirimli' },
+  { value: 'Ücretli', label: 'Ücretli' },
+];
+
+export const EA_LANGUAGE_OPTIONS = [
+  { value: 'Türkçe', label: 'Türkçe' },
+  { value: 'İngilizce', label: 'İngilizce (%100)' },
+  { value: 'İngilizce (%30)', label: 'İngilizce (%30)' },
+  { value: 'Almanca', label: 'Almanca' },
+  { value: 'Almanca (%30)', label: 'Almanca (%30)' },
+  { value: 'Fransızca', label: 'Fransızca' },
+];
+
+export const EA_EDU_TYPE_OPTIONS = [
+  { value: 'Örgün Öğretim', label: 'Örgün Öğretim' },
+  { value: 'Açık Öğretim', label: 'Açık Öğretim' },
+  { value: 'Uzaktan Öğretim', label: 'Uzaktan Öğretim' },
+];
+
+const addUnique = (arr, val) => (arr.includes(val) ? arr : [...arr, val]);
+const removeVal = (arr, val) => arr.filter((x) => x !== val);
 
 export const EA_QUICK_PRESETS = [
   {
     id: 'ist-devlet',
     label: 'İstanbul Devlet',
-    isActive: (f) => f.city === 'İSTANBUL' && f.uniType === 'DEVLET',
-    apply: (f) => ({ ...f, city: 'İSTANBUL', uniType: 'DEVLET', university: '' }),
-    clear: (f) => ({ ...f, city: '', uniType: '', university: '' }),
+    isActive: (f) => (f.cities || []).includes('İSTANBUL') && (f.uniTypes || []).includes('DEVLET'),
+    apply: (f) => ({
+      ...f,
+      cities: addUnique(f.cities || [], 'İSTANBUL'),
+      uniTypes: addUnique(f.uniTypes || [], 'DEVLET'),
+    }),
+    clear: (f) => ({
+      ...f,
+      cities: removeVal(f.cities || [], 'İSTANBUL'),
+      uniTypes: removeVal(f.uniTypes || [], 'DEVLET'),
+    }),
   },
   {
     id: 'ank-devlet',
     label: 'Ankara Devlet',
-    isActive: (f) => f.city === 'ANKARA' && f.uniType === 'DEVLET',
-    apply: (f) => ({ ...f, city: 'ANKARA', uniType: 'DEVLET', university: '' }),
-    clear: (f) => ({ ...f, city: '', uniType: '', university: '' }),
+    isActive: (f) => (f.cities || []).includes('ANKARA') && (f.uniTypes || []).includes('DEVLET'),
+    apply: (f) => ({
+      ...f,
+      cities: addUnique(f.cities || [], 'ANKARA'),
+      uniTypes: addUnique(f.uniTypes || [], 'DEVLET'),
+    }),
+    clear: (f) => ({
+      ...f,
+      cities: removeVal(f.cities || [], 'ANKARA'),
+      uniTypes: removeVal(f.uniTypes || [], 'DEVLET'),
+    }),
   },
   {
     id: 'ing-100',
     label: '%100 İngilizce',
-    isActive: (f) => f.language === 'İngilizce',
-    apply: (f) => ({ ...f, language: 'İngilizce' }),
-    clear: (f) => ({ ...f, language: '' }),
+    isActive: (f) => (f.languages || []).includes('İngilizce'),
+    apply: (f) => ({ ...f, languages: addUnique(f.languages || [], 'İngilizce') }),
+    clear: (f) => ({ ...f, languages: removeVal(f.languages || [], 'İngilizce') }),
   },
   {
     id: 'burslu-vakif',
     label: 'Burslu Vakıf',
-    isActive: (f) => f.uniType === 'VAKIF' && f.scholarship === 'Burslu',
-    apply: (f) => ({ ...f, uniType: 'VAKIF', scholarship: 'Burslu', university: '' }),
-    clear: (f) => ({ ...f, uniType: '', scholarship: '', university: '' }),
+    isActive: (f) => (f.uniTypes || []).includes('VAKIF') && (f.scholarships || []).includes('Burslu'),
+    apply: (f) => ({
+      ...f,
+      uniTypes: addUnique(f.uniTypes || [], 'VAKIF'),
+      scholarships: addUnique(f.scholarships || [], 'Burslu'),
+    }),
+    clear: (f) => ({
+      ...f,
+      uniTypes: removeVal(f.uniTypes || [], 'VAKIF'),
+      scholarships: removeVal(f.scholarships || [], 'Burslu'),
+    }),
   },
   {
     id: 'ilk-25k',
@@ -61,10 +117,10 @@ export const EA_QUICK_PRESETS = [
 ];
 
 export const EA_OPPORTUNITY_FLAGS = [
-  { key: 'onlyQuotaUp', label: 'Kontenjanı Artan' },
-  { key: 'onlyRankDropped', label: 'Sırası Düşen (Fırsat)' },
-  { key: 'onlyNew', label: 'Yeni Açılan' },
-  { key: 'onlyAccredited', label: 'Akredite' },
+  { key: 'onlyQuotaUp', label: 'Kontenjanı Artanlar' },
+  { key: 'onlyRankDropped', label: 'Sırası Düşenler (Fırsat)' },
+  { key: 'onlyNew', label: 'Yeni Açılanlar' },
+  { key: 'onlyAccredited', label: 'Akreditasyonlu Bölümler' },
 ];
 
 const PRIORITY_CITIES = ['İSTANBUL', 'ANKARA', 'İZMİR', 'BURSA', 'ANTALYA', 'ESKİŞEHİR', 'KOCAELİ', 'ADANA', 'KONYA'];
@@ -125,16 +181,29 @@ export function foldTrText(str) {
     .trim();
 }
 
+export function matchEaOptionSearch(label, rawQuery) {
+  const qTokens = foldTrText(rawQuery).split(' ').filter(Boolean);
+  if (!qTokens.length) return true;
+  const hay = foldTrText(label);
+  const terms = [];
+  for (const tok of qTokens) {
+    const aliased = UNI_ALIASES[tok];
+    if (aliased) terms.push(...aliased.split(' '));
+    else terms.push(tok);
+  }
+  return terms.every((t) => hay.includes(t));
+}
+
 export function createDefaultEaAtlasFilters() {
   return {
-    dept: 'all',
-    university: '',
+    depts: [],
+    universities: [],
+    cities: [],
+    uniTypes: [],
+    scholarships: [],
+    languages: [],
+    educationTypes: [],
     q: '',
-    city: '',
-    uniType: '',
-    scholarship: '',
-    language: '',
-    educationType: '',
     minRank: '',
     maxRank: '',
     onlyQuotaUp: false,
@@ -354,13 +423,16 @@ export function eaAtlasProgramToFullProgram(item, conditionsDict = {}) {
   };
 }
 
-export function getEaAtlasUniversities(atlas, { dept = 'all', city = '', uniType = '' } = {}) {
+export function getEaAtlasUniversities(atlas, { depts = [], cities = [], uniTypes = [] } = {}) {
   if (!atlas?.programs) return atlas?.universities || [];
+  const deptSet = depts.length ? new Set(depts) : null;
+  const citySet = cities.length ? new Set(cities) : null;
+  const typeSet = uniTypes.length ? new Set(uniTypes) : null;
   const set = new Set();
   for (const p of atlas.programs) {
-    if (dept && dept !== 'all' && p.deptGroup !== dept) continue;
-    if (city && p.city !== city) continue;
-    if (uniType && p.universityType !== uniType) continue;
+    if (deptSet && !deptSet.has(p.deptGroup)) continue;
+    if (citySet && !citySet.has(p.city)) continue;
+    if (typeSet && !typeSet.has(p.universityType)) continue;
     if (p.university) set.add(p.university);
   }
   return [...set].sort((a, b) => a.localeCompare(b, 'tr'));
@@ -368,13 +440,22 @@ export function getEaAtlasUniversities(atlas, { dept = 'all', city = '', uniType
 
 export function filterEaAtlasPrograms(atlas, filters = {}) {
   if (!atlas?.programs) return [];
-  const dept = filters.dept || 'all';
-  const university = filters.university || '';
-  const city = filters.city || '';
-  const uniType = filters.uniType || '';
-  const scholarship = filters.scholarship || '';
-  const language = filters.language || '';
-  const educationType = filters.educationType || '';
+  const depts = Array.isArray(filters.depts) ? filters.depts : [];
+  const universities = Array.isArray(filters.universities) ? filters.universities : [];
+  const cities = Array.isArray(filters.cities) ? filters.cities : [];
+  const uniTypes = Array.isArray(filters.uniTypes) ? filters.uniTypes : [];
+  const scholarships = Array.isArray(filters.scholarships) ? filters.scholarships : [];
+  const languages = Array.isArray(filters.languages) ? filters.languages : [];
+  const educationTypes = Array.isArray(filters.educationTypes) ? filters.educationTypes : [];
+
+  const deptSet = depts.length ? new Set(depts) : null;
+  const uniSet = universities.length ? new Set(universities) : null;
+  const citySet = cities.length ? new Set(cities) : null;
+  const typeSet = uniTypes.length ? new Set(uniTypes) : null;
+  const scholSet = scholarships.length ? new Set(scholarships) : null;
+  const langSet = languages.length ? new Set(languages) : null;
+  const eduSet = educationTypes.length ? new Set(educationTypes) : null;
+
   const minR = Number(filters.minRank) > 0 ? Number(filters.minRank) : null;
   const maxR = Number(filters.maxRank) > 0 ? Number(filters.maxRank) : null;
 
@@ -388,19 +469,16 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
 
   const out = [];
   for (const p of atlas.programs) {
-    if (dept !== 'all' && p.deptGroup !== dept) continue;
-    if (university && p.university !== university) continue;
-    if (city && p.city !== city) continue;
-    if (uniType && p.universityType !== uniType) continue;
-    if (scholarship) {
-      if (scholarship === 'Ücretsiz (Devlet)') {
-        if (p.scholarship !== 'Ücretsiz (Devlet)' && p.scholarship !== 'Ücretsiz') continue;
-      } else if (p.scholarship !== scholarship) {
-        continue;
-      }
+    if (deptSet && !deptSet.has(p.deptGroup)) continue;
+    if (uniSet && !uniSet.has(p.university)) continue;
+    if (citySet && !citySet.has(p.city)) continue;
+    if (typeSet && !typeSet.has(p.universityType)) continue;
+    if (scholSet) {
+      const normalizedSchol = p.scholarship === 'Ücretsiz' ? 'Ücretsiz (Devlet)' : p.scholarship;
+      if (!scholSet.has(p.scholarship) && !scholSet.has(normalizedSchol)) continue;
     }
-    if (language && p.language !== language) continue;
-    if (educationType && p.educationType !== educationType) continue;
+    if (langSet && !langSet.has(p.language)) continue;
+    if (eduSet && !eduSet.has(p.educationType)) continue;
     if (minR !== null && (p.latestRank === null || p.latestRank < minR)) continue;
     if (maxR !== null && (p.latestRank === null || p.latestRank > maxR)) continue;
     if (filters.onlyQuotaUp && !(p._quotaDelta > 0)) continue;
@@ -413,21 +491,13 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
 
   const sort = filters.sort || 'rank-asc';
   out.sort((a, b) => {
-    if (sort === 'rank-desc') {
-      return (b.latestRank ?? -1) - (a.latestRank ?? -1);
-    }
-    if (sort === 'score-desc') {
-      return (b.latestScore ?? -1) - (a.latestScore ?? -1);
-    }
-    if (sort === 'quota-desc') {
-      return (b.quota ?? -1) - (a.quota ?? -1);
-    }
+    if (sort === 'rank-desc') return (b.latestRank ?? -1) - (a.latestRank ?? -1);
+    if (sort === 'score-desc') return (b.latestScore ?? -1) - (a.latestScore ?? -1);
+    if (sort === 'quota-desc') return (b.quota ?? -1) - (a.quota ?? -1);
     if (sort === 'quota-delta-desc') {
       return (b._quotaDelta ?? -999) - (a._quotaDelta ?? -999) || (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
     }
-    if (sort === 'net-desc') {
-      return (b._totalNet ?? -1) - (a._totalNet ?? -1);
-    }
+    if (sort === 'net-desc') return (b._totalNet ?? -1) - (a._totalNet ?? -1);
     if (sort === 'uni-asc') {
       return a.university.localeCompare(b.university, 'tr') || (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
     }
@@ -439,14 +509,14 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
 
 export function countActiveEaFilters(filters = {}) {
   let n = 0;
-  if (filters.dept && filters.dept !== 'all') n++;
-  if (filters.university) n++;
+  n += (filters.depts || []).length;
+  n += (filters.universities || []).length;
+  n += (filters.cities || []).length;
+  n += (filters.uniTypes || []).length;
+  n += (filters.scholarships || []).length;
+  n += (filters.languages || []).length;
+  n += (filters.educationTypes || []).length;
   if (String(filters.q || '').trim()) n++;
-  if (filters.city) n++;
-  if (filters.uniType) n++;
-  if (filters.scholarship) n++;
-  if (filters.language) n++;
-  if (filters.educationType) n++;
   if (Number(filters.minRank) > 0) n++;
   if (Number(filters.maxRank) > 0) n++;
   if (filters.onlyQuotaUp) n++;
@@ -487,11 +557,85 @@ function getUniTypeMeta(uniType) {
   return { label: 'Yurt Dışı', cls: 'ea-badge-other' };
 }
 
+export function formatMultiTriggerSummary(selectedValues, options, placeholder) {
+  if (!selectedValues || !selectedValues.length) {
+    return { text: placeholder, badge: '' };
+  }
+  const labelMap = new Map(options.map((o) => [o.value, o.shortLabel || o.label]));
+  const firstLabel = labelMap.get(selectedValues[0]) || selectedValues[0];
+  if (selectedValues.length === 1) {
+    return { text: firstLabel, badge: '' };
+  }
+  return { text: firstLabel, badge: `+${selectedValues.length - 1}` };
+}
+
+function renderMultiSelectFieldHtml({
+  fieldKey,
+  label,
+  fieldClass,
+  placeholder,
+  options,
+  selectedValues = [],
+  searchable = false,
+  searchPlaceholder = 'Ara...',
+  grouped = false,
+  escapeHtml,
+}) {
+  const selSet = new Set(selectedValues);
+  const flatOptions = grouped ? options.flatMap((g) => g.items) : options;
+  const summary = formatMultiTriggerSummary(selectedValues, flatOptions, placeholder);
+  const hasSelection = selectedValues.length > 0;
+
+  const renderOptRow = (opt) => {
+    const checked = selSet.has(opt.value);
+    return `<button type="button" class="ea-ms-opt ${checked ? 'selected' : ''}" data-ms-opt="${escapeHtml(opt.value)}" data-ms-search-label="${escapeHtml(opt.label)}" role="option" aria-selected="${checked ? 'true' : 'false'}">
+      <span class="ea-ms-check" aria-hidden="true">${checked ? '✓' : ''}</span>
+      <span class="ea-ms-opt-lbl">${escapeHtml(opt.label)}</span>
+      ${opt.count !== undefined ? `<span class="ea-ms-opt-cnt tabular">${opt.count}</span>` : ''}
+    </button>`;
+  };
+
+  const listHtml = grouped
+    ? options
+        .map(
+          (g) => `<div class="ea-ms-group-lbl">${escapeHtml(g.group)}</div>${g.items.map(renderOptRow).join('')}`,
+        )
+        .join('')
+    : options.map(renderOptRow).join('');
+
+  return `<div class="ea-field ${fieldClass}">
+    <span class="ea-field-label">${escapeHtml(label)}</span>
+    <div class="ea-ms" data-ea-ms="${escapeHtml(fieldKey)}" data-ms-placeholder="${escapeHtml(placeholder)}">
+      <button type="button" class="ea-ms-btn ${hasSelection ? 'has-val' : ''}" aria-haspopup="listbox" aria-expanded="false">
+        <span class="ea-ms-btn-text">${escapeHtml(summary.text)}</span>
+        ${summary.badge ? `<span class="ea-ms-btn-badge tabular">${escapeHtml(summary.badge)}</span>` : ''}
+        <svg class="ea-ms-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+      </button>
+      <div class="ea-ms-panel" role="dialog" aria-label="${escapeHtml(label)} seçimi">
+        ${searchable
+          ? `<div class="ea-ms-search-wrap">
+              <svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+              <input type="search" class="ea-ms-search-input" placeholder="${escapeHtml(searchPlaceholder)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+            </div>`
+          : ''}
+        <div class="ea-ms-list" role="listbox" aria-multiselectable="true">
+          ${listHtml}
+          <div class="ea-ms-empty" style="display:none;">Eşleşen seçenek yok</div>
+        </div>
+        <div class="ea-ms-foot">
+          <button type="button" class="ea-ms-clear-btn" data-ms-clear ${hasSelection ? '' : 'style="visibility:hidden;"'}>Temizle</button>
+          <span class="ea-ms-foot-cnt tabular">${hasSelection ? `${selectedValues.length} seçili` : 'Çoklu seçim'}</span>
+          <button type="button" class="ea-ms-done-btn" data-ms-done>Tamam</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
 export function renderEaAtlasWidgetHtml({
   atlas,
   filters,
   matchCount,
-  targetRank,
   actionsMenuHtml = '',
   heroLogoBtnHtml = '',
   escapeHtml,
@@ -511,21 +655,43 @@ export function renderEaAtlasWidgetHtml({
   };
   const cities = atlas?.cities || PRIORITY_CITIES;
   const universities = getEaAtlasUniversities(atlas, {
-    dept: filters.dept || 'all',
-    city: filters.city || '',
-    uniType: filters.uniType || '',
+    depts: filters.depts || [],
+    cities: filters.cities || [],
+    uniTypes: filters.uniTypes || [],
   });
+  // Ensure already-selected universities always remain visible so user can uncheck them
+  const uniMerged = [...new Set([...(filters.universities || []), ...universities])].sort((a, b) =>
+    a.localeCompare(b, 'tr'),
+  );
+
   const activeFilterCount = countActiveEaFilters(filters);
   const totalCount = ready ? matchCount : deptCounts.all;
-  let activeQuickVal = '';
-  if (filters.onlyQuotaUp) activeQuickVal = 'flag:onlyQuotaUp';
-  else if (filters.onlyRankDropped) activeQuickVal = 'flag:onlyRankDropped';
-  else if (filters.onlyNew) activeQuickVal = 'flag:onlyNew';
-  else if (filters.onlyAccredited) activeQuickVal = 'flag:onlyAccredited';
-  else {
-    const matchedPreset = EA_QUICK_PRESETS.find((pr) => pr.isActive(filters));
-    if (matchedPreset) activeQuickVal = `preset:${matchedPreset.id}`;
+
+  const deptOptions = EA_ATLAS_DEPTS.map((d) => ({
+    value: d.id,
+    label: d.label,
+    count: deptCounts[d.id] ?? 0,
+  }));
+  const uniOptions = uniMerged.map((u) => ({ value: u, label: u }));
+  const cityOptions = cities.map((c) => ({ value: c, label: c }));
+
+  const quickSelected = [];
+  for (const fl of EA_OPPORTUNITY_FLAGS) {
+    if (filters[fl.key]) quickSelected.push(`flag:${fl.key}`);
   }
+  for (const pr of EA_QUICK_PRESETS) {
+    if (pr.isActive(filters)) quickSelected.push(`preset:${pr.id}`);
+  }
+  const quickGroupedOptions = [
+    {
+      group: 'Fırsat & Trend',
+      items: EA_OPPORTUNITY_FLAGS.map((fl) => ({ value: `flag:${fl.key}`, label: fl.label })),
+    },
+    {
+      group: 'Hazır Kısayollar',
+      items: EA_QUICK_PRESETS.map((pr) => ({ value: `preset:${pr.id}`, label: pr.label })),
+    },
+  ];
 
   return `<section class="apple-hero apple-hero-home ea-atlas-hero" aria-label="TercihAtlas EA Program Arama">
     <div class="ea-atlas-head">
@@ -546,84 +712,81 @@ export function renderEaAtlasWidgetHtml({
 
     <form class="ea-atlas-form" id="eaAtlasSearchForm" autocomplete="off">
       <div class="ea-atlas-filters-grid">
-        <label class="ea-field ea-field-dept">
-          <span class="ea-field-label">Bölüm</span>
-          <select id="eaAtlasDept" class="ea-select">
-            <option value="all" ${(filters.dept || 'all') === 'all' ? 'selected' : ''}>Tüm Bölümler (${deptCounts.all.toLocaleString('tr-TR')})</option>
-            ${EA_ATLAS_DEPTS.filter((d) => d.id !== 'all')
-              .map((d) => {
-                const cnt = deptCounts[d.id] ?? 0;
-                return `<option value="${escapeHtml(d.id)}" ${filters.dept === d.id ? 'selected' : ''}>${escapeHtml(d.id)} (${cnt})</option>`;
-              })
-              .join('')}
-          </select>
-        </label>
+        ${renderMultiSelectFieldHtml({
+          fieldKey: 'depts',
+          label: 'Bölüm',
+          fieldClass: 'ea-field-dept',
+          placeholder: `Tüm Bölümler (${deptCounts.all.toLocaleString('tr-TR')})`,
+          options: deptOptions,
+          selectedValues: filters.depts || [],
+          searchable: true,
+          searchPlaceholder: 'Bölüm ara (İşletme, YBS, Hukuk...)',
+          escapeHtml,
+        })}
 
-        <label class="ea-field ea-field-uni">
-          <span class="ea-field-label">Üniversite</span>
-          <select id="eaAtlasUniversity" class="ea-select">
-            <option value="">Tüm Üniversiteler (${universities.length})</option>
-            ${universities
-              .map((u) => `<option value="${escapeHtml(u)}" ${filters.university === u ? 'selected' : ''}>${escapeHtml(u)}</option>`)
-              .join('')}
-          </select>
-        </label>
+        ${renderMultiSelectFieldHtml({
+          fieldKey: 'universities',
+          label: 'Üniversite',
+          fieldClass: 'ea-field-uni',
+          placeholder: `Tüm Üniversiteler (${uniOptions.length})`,
+          options: uniOptions,
+          selectedValues: filters.universities || [],
+          searchable: true,
+          searchPlaceholder: 'Üniversite yaz (Boğaziçi, Koç, ODTÜ...)',
+          escapeHtml,
+        })}
 
-        <label class="ea-field ea-field-city">
-          <span class="ea-field-label">Şehir</span>
-          <select id="eaAtlasCity" class="ea-select">
-            <option value="">Tüm Şehirler (${cities.length})</option>
-            ${cities
-              .map((c) => `<option value="${escapeHtml(c)}" ${filters.city === c ? 'selected' : ''}>${escapeHtml(c)}</option>`)
-              .join('')}
-          </select>
-        </label>
+        ${renderMultiSelectFieldHtml({
+          fieldKey: 'cities',
+          label: 'Şehir',
+          fieldClass: 'ea-field-city',
+          placeholder: `Tüm Şehirler (${cityOptions.length})`,
+          options: cityOptions,
+          selectedValues: filters.cities || [],
+          searchable: true,
+          searchPlaceholder: 'Şehir adı yaz (İstanbul, Ankara...)',
+          escapeHtml,
+        })}
 
-        <label class="ea-field ea-field-unitype">
-          <span class="ea-field-label">Üniversite Türü</span>
-          <select id="eaAtlasUniType" class="ea-select">
-            <option value="">Tümü</option>
-            <option value="DEVLET" ${filters.uniType === 'DEVLET' ? 'selected' : ''}>Devlet</option>
-            <option value="VAKIF" ${filters.uniType === 'VAKIF' ? 'selected' : ''}>Vakıf</option>
-            <option value="KKTC" ${filters.uniType === 'KKTC' ? 'selected' : ''}>KKTC</option>
-            <option value="YURTDIŞI" ${filters.uniType === 'YURTDIŞI' ? 'selected' : ''}>Yurt Dışı</option>
-          </select>
-        </label>
+        ${renderMultiSelectFieldHtml({
+          fieldKey: 'uniTypes',
+          label: 'Üniversite Türü',
+          fieldClass: 'ea-field-unitype',
+          placeholder: 'Tümü',
+          options: EA_UNI_TYPE_OPTIONS,
+          selectedValues: filters.uniTypes || [],
+          escapeHtml,
+        })}
 
-        <label class="ea-field ea-field-schol">
-          <span class="ea-field-label">Ücret / Burs</span>
-          <select id="eaAtlasScholarship" class="ea-select">
-            <option value="">Tümü</option>
-            <option value="Ücretsiz (Devlet)" ${filters.scholarship === 'Ücretsiz (Devlet)' ? 'selected' : ''}>Ücretsiz (Devlet)</option>
-            <option value="Burslu" ${filters.scholarship === 'Burslu' ? 'selected' : ''}>Burslu (%100)</option>
-            <option value="%50 İndirimli" ${filters.scholarship === '%50 İndirimli' ? 'selected' : ''}>%50 İndirimli</option>
-            <option value="%25 İndirimli" ${filters.scholarship === '%25 İndirimli' ? 'selected' : ''}>%25 İndirimli</option>
-            <option value="Ücretli" ${filters.scholarship === 'Ücretli' ? 'selected' : ''}>Ücretli</option>
-          </select>
-        </label>
+        ${renderMultiSelectFieldHtml({
+          fieldKey: 'scholarships',
+          label: 'Ücret / Burs',
+          fieldClass: 'ea-field-schol',
+          placeholder: 'Tümü',
+          options: EA_SCHOLARSHIP_OPTIONS,
+          selectedValues: filters.scholarships || [],
+          escapeHtml,
+        })}
 
-        <label class="ea-field ea-field-lang">
-          <span class="ea-field-label">Öğrenim Dili</span>
-          <select id="eaAtlasLanguage" class="ea-select">
-            <option value="">Tümü</option>
-            <option value="Türkçe" ${filters.language === 'Türkçe' ? 'selected' : ''}>Türkçe</option>
-            <option value="İngilizce" ${filters.language === 'İngilizce' ? 'selected' : ''}>İngilizce (%100)</option>
-            <option value="İngilizce (%30)" ${filters.language === 'İngilizce (%30)' ? 'selected' : ''}>İngilizce (%30)</option>
-            <option value="Almanca" ${filters.language === 'Almanca' ? 'selected' : ''}>Almanca</option>
-            <option value="Almanca (%30)" ${filters.language === 'Almanca (%30)' ? 'selected' : ''}>Almanca (%30)</option>
-            <option value="Fransızca" ${filters.language === 'Fransızca' ? 'selected' : ''}>Fransızca</option>
-          </select>
-        </label>
+        ${renderMultiSelectFieldHtml({
+          fieldKey: 'languages',
+          label: 'Öğrenim Dili',
+          fieldClass: 'ea-field-lang',
+          placeholder: 'Tümü',
+          options: EA_LANGUAGE_OPTIONS,
+          selectedValues: filters.languages || [],
+          escapeHtml,
+        })}
 
-        <label class="ea-field ea-field-edu">
-          <span class="ea-field-label">Öğrenim Türü</span>
-          <select id="eaAtlasEduType" class="ea-select">
-            <option value="">Tümü</option>
-            <option value="Örgün Öğretim" ${filters.educationType === 'Örgün Öğretim' ? 'selected' : ''}>Örgün Öğretim</option>
-            <option value="Açık Öğretim" ${filters.educationType === 'Açık Öğretim' ? 'selected' : ''}>Açık Öğretim</option>
-            <option value="Uzaktan Öğretim" ${filters.educationType === 'Uzaktan Öğretim' ? 'selected' : ''}>Uzaktan Öğretim</option>
-          </select>
-        </label>
+        ${renderMultiSelectFieldHtml({
+          fieldKey: 'educationTypes',
+          label: 'Öğrenim Türü',
+          fieldClass: 'ea-field-edu',
+          placeholder: 'Tümü',
+          options: EA_EDU_TYPE_OPTIONS,
+          selectedValues: filters.educationTypes || [],
+          escapeHtml,
+        })}
 
         <label class="ea-field ea-field-query">
           <span class="ea-field-label">Hızlı Arama / Kod</span>
@@ -644,24 +807,16 @@ export function renderEaAtlasWidgetHtml({
           </div>
         </label>
 
-        <label class="ea-field ea-field-quick">
-          <span class="ea-field-label">Hızlı Filtre &amp; Fırsat</span>
-          <select id="eaAtlasQuickSelect" class="ea-select">
-            <option value="" ${!activeQuickVal ? 'selected' : ''}>Tümü (Özel Filtre Yok)</option>
-            <optgroup label="Fırsat &amp; Trend">
-              ${EA_OPPORTUNITY_FLAGS.map(
-                (fl) =>
-                  `<option value="flag:${escapeHtml(fl.key)}" ${activeQuickVal === `flag:${fl.key}` ? 'selected' : ''}>${escapeHtml(fl.label)}</option>`,
-              ).join('')}
-            </optgroup>
-            <optgroup label="Hazır Kısayollar">
-              ${EA_QUICK_PRESETS.map(
-                (pr) =>
-                  `<option value="preset:${escapeHtml(pr.id)}" ${activeQuickVal === `preset:${pr.id}` ? 'selected' : ''}>${escapeHtml(pr.label)}</option>`,
-              ).join('')}
-            </optgroup>
-          </select>
-        </label>
+        ${renderMultiSelectFieldHtml({
+          fieldKey: 'quick',
+          label: 'Hızlı Filtre & Fırsat',
+          fieldClass: 'ea-field-quick',
+          placeholder: 'Tümü (Özel Filtre Yok)',
+          options: quickGroupedOptions,
+          selectedValues: quickSelected,
+          grouped: true,
+          escapeHtml,
+        })}
       </div>
 
       <div class="ea-atlas-actions-bar">
@@ -670,9 +825,7 @@ export function renderEaAtlasWidgetHtml({
             <span class="ea-live-dot" aria-hidden="true"></span>
             <strong id="eaAtlasLiveCount" class="tabular">${totalCount.toLocaleString('tr-TR')}</strong> program
           </span>
-          ${activeFilterCount
-            ? `<button type="button" class="btn btn-ghost btn-sm" id="eaAtlasResetBtn">Sıfırla</button>`
-            : ''}
+          <button type="button" class="btn btn-ghost btn-sm" id="eaAtlasResetBtn" ${activeFilterCount ? '' : 'style="display:none;"'}>Sıfırla</button>
           <button type="button" class="btn btn-ghost btn-sm ea-other-depts-btn" id="eaAtlasOpenGlobalSpotlightBtn" title="Tüm 12.239 YÖK Atlas bölümünde ara (⌘K)">Diğer Bölümler (⌘K)</button>
         </div>
 
@@ -687,28 +840,28 @@ export function renderEaAtlasWidgetHtml({
 
 function renderActiveChipsHtml(filters, escapeHtml) {
   const chips = [];
-  if (filters.dept && filters.dept !== 'all') chips.push({ key: 'dept', label: filters.dept });
-  if (filters.university) chips.push({ key: 'university', label: filters.university });
-  if (String(filters.q || '').trim()) chips.push({ key: 'q', label: `"${filters.q.trim()}"` });
-  if (filters.city) chips.push({ key: 'city', label: filters.city });
-  if (filters.uniType) chips.push({ key: 'uniType', label: getUniTypeMeta(filters.uniType).label });
-  if (filters.scholarship) chips.push({ key: 'scholarship', label: filters.scholarship });
-  if (filters.language) chips.push({ key: 'language', label: filters.language });
-  if (filters.educationType) chips.push({ key: 'educationType', label: filters.educationType });
+  for (const d of filters.depts || []) chips.push({ key: 'depts', val: d, label: d });
+  for (const u of filters.universities || []) chips.push({ key: 'universities', val: u, label: u });
+  for (const c of filters.cities || []) chips.push({ key: 'cities', val: c, label: c });
+  for (const t of filters.uniTypes || []) chips.push({ key: 'uniTypes', val: t, label: getUniTypeMeta(t).label });
+  for (const s of filters.scholarships || []) chips.push({ key: 'scholarships', val: s, label: s });
+  for (const l of filters.languages || []) chips.push({ key: 'languages', val: l, label: l });
+  for (const e of filters.educationTypes || []) chips.push({ key: 'educationTypes', val: e, label: e });
+  if (String(filters.q || '').trim()) chips.push({ key: 'q', val: '', label: `"${filters.q.trim()}"` });
   if (Number(filters.minRank) > 0 || Number(filters.maxRank) > 0) {
     const a = Number(filters.minRank) > 0 ? `#${fmtRank(filters.minRank)}` : '#1';
     const b = Number(filters.maxRank) > 0 ? `#${fmtRank(filters.maxRank)}` : '∞';
-    chips.push({ key: 'rank', label: `Sıra: ${a} – ${b}` });
+    chips.push({ key: 'rank', val: '', label: `Sıra: ${a} – ${b}` });
   }
-  if (filters.onlyQuotaUp) chips.push({ key: 'onlyQuotaUp', label: 'Kontenjanı Artan' });
-  if (filters.onlyRankDropped) chips.push({ key: 'onlyRankDropped', label: 'Sırası Düşen' });
-  if (filters.onlyNew) chips.push({ key: 'onlyNew', label: 'Yeni Açılan' });
-  if (filters.onlyAccredited) chips.push({ key: 'onlyAccredited', label: 'Akredite' });
+  if (filters.onlyQuotaUp) chips.push({ key: 'onlyQuotaUp', val: '', label: 'Kontenjanı Artan' });
+  if (filters.onlyRankDropped) chips.push({ key: 'onlyRankDropped', val: '', label: 'Sırası Düşen' });
+  if (filters.onlyNew) chips.push({ key: 'onlyNew', val: '', label: 'Yeni Açılan' });
+  if (filters.onlyAccredited) chips.push({ key: 'onlyAccredited', val: '', label: 'Akredite' });
   if (!chips.length) return '';
   return `<div class="ea-active-chips">
     ${chips
       .map(
-        (c) => `<button type="button" class="ea-filter-chip" data-ea-clear-filter="${escapeHtml(c.key)}">
+        (c) => `<button type="button" class="ea-filter-chip" data-ea-clear-filter="${escapeHtml(c.key)}" data-ea-clear-val="${escapeHtml(c.val)}">
           <span>${escapeHtml(c.label)}</span>
           <span class="ea-chip-x" aria-hidden="true">×</span>
         </button>`,
@@ -775,7 +928,7 @@ export function renderEaAtlasResultsHtml({
   if (!total) {
     bodyHtml = `<div class="ea-empty-results">
       <div class="ea-empty-title">Seçtiğin filtrelere uyan program bulunamadı.</div>
-      <p class="ea-empty-sub">Şehir, dil, burs veya sıralama aralığını biraz genişleterek tekrar deneyebilirsin.</p>
+      <p class="ea-empty-sub">Şehir, dil, burs veya bölüm seçimlerini biraz genişleterek tekrar deneyebilirsin.</p>
       <button type="button" class="btn btn-soft btn-sm" id="eaAtlasResetFromEmptyBtn">Filtreleri Temizle</button>
     </div>`;
   } else if (effectiveView === 'table') {

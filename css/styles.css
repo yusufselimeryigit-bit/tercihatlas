@@ -20994,3 +20994,332 @@ body {
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   v92 — Apple HIG Searchable Multi-Select Pill Dropdowns (.ea-ms)
+   ========================================================================== */
+.apple-hero.apple-hero-home.ea-atlas-hero {
+  overflow: visible !important;
+  position: relative;
+  z-index: 12;
+}
+
+.ea-ms {
+  position: relative;
+  width: 100%;
+}
+
+.ea-ms.open {
+  z-index: 68;
+}
+
+.ea-ms-btn {
+  width: 100%;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(60, 60, 67, 0.08);
+  background: #f2f2f7;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ea-ms-btn:hover {
+  background: #ebebf0;
+}
+
+.ea-ms.open .ea-ms-btn {
+  background: #ffffff;
+  border-color: var(--accent, #007aff);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
+}
+
+.ea-ms-btn.has-val {
+  background: rgba(0, 122, 255, 0.085);
+  border-color: rgba(0, 122, 255, 0.24);
+}
+
+.ea-ms-btn.has-val .ea-ms-btn-text {
+  color: var(--accent, #007aff);
+  font-weight: 600;
+}
+
+.ea-ms-btn-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ea-ms-btn-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent, #007aff);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ea-ms-chev {
+  color: #6e6e73;
+  flex-shrink: 0;
+  transition: transform 160ms ease;
+}
+
+.ea-ms.open .ea-ms-chev {
+  color: var(--accent, #007aff);
+}
+
+.ea-ms-panel {
+  display: none;
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  min-width: 100%;
+  width: max(100%, 250px);
+  max-width: min(360px, calc(100vw - 28px));
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: saturate(200%) blur(24px);
+  -webkit-backdrop-filter: saturate(200%) blur(24px);
+  border-radius: 18px;
+  border: 0.5px solid rgba(60, 60, 67, 0.14);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  flex-direction: column;
+  z-index: 70;
+}
+
+.ea-field-city .ea-ms-panel,
+.ea-field-edu .ea-ms-panel,
+.ea-field-quick .ea-ms-panel {
+  left: auto;
+  right: 0;
+}
+
+.ea-ms.open .ea-ms-panel {
+  display: flex;
+  animation: drawerSwapFade 160ms var(--spring);
+}
+
+.ea-ms-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 10px 10px 8px;
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.1);
+}
+
+.ea-ms-search-wrap .sf-icon {
+  position: absolute;
+  left: 21px;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.ea-ms-search-input {
+  width: 100%;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(60, 60, 67, 0.1);
+  background: #f2f2f7;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0 12px 0 32px;
+  outline: none;
+}
+
+.ea-ms-search-input:focus {
+  background: #ffffff;
+  border-color: var(--accent, #007aff);
+  box-shadow: 0 0 0 2.5px rgba(0, 122, 255, 0.14);
+}
+
+.ea-ms-list {
+  max-height: 248px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ea-ms-group-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-tertiary);
+  padding: 8px 9px 4px;
+}
+
+.ea-ms-opt {
+  width: 100%;
+  min-height: 35px;
+  padding: 6px 9px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.ea-ms-opt:hover {
+  background: #f2f2f7;
+}
+
+.ea-ms-opt.selected {
+  background: rgba(0, 122, 255, 0.085);
+  color: var(--accent, #007aff);
+  font-weight: 600;
+}
+
+.ea-ms-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(60, 60, 67, 0.28);
+  background: #ffffff;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.ea-ms-opt.selected .ea-ms-check {
+  background: var(--accent, #007aff);
+  border-color: var(--accent, #007aff);
+}
+
+.ea-ms-opt-lbl {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.ea-ms-opt-cnt {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(60, 60, 67, 0.07);
+  flex-shrink: 0;
+}
+
+.ea-ms-opt.selected .ea-ms-opt-cnt {
+  background: rgba(0, 122, 255, 0.14);
+  color: var(--accent, #007aff);
+}
+
+.ea-ms-empty {
+  padding: 18px 10px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+}
+
+.ea-ms-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.1);
+  background: #fafafc;
+}
+
+.ea-ms-clear-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ea-ms-clear-btn:hover {
+  background: rgba(60, 60, 67, 0.08);
+  color: var(--text-primary);
+}
+
+.ea-ms-foot-cnt {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.ea-ms-done-btn {
+  border: none;
+  border-radius: 999px;
+  background: var(--accent, #007aff);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 14px;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .ea-ms-btn {
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .ea-ms-search-input {
+    height: 38px;
+    font-size: 16px !important; /* Prevent iOS Safari zoom */
+  }
+
+  .ea-ms-panel {
+    width: max(100%, 230px);
+    max-width: calc(100vw - 32px);
+  }
+
+  .ea-field-city .ea-ms-panel,
+  .ea-field-schol .ea-ms-panel {
+    left: 0;
+    right: auto;
+  }
+
+  .ea-field-unitype .ea-ms-panel,
+  .ea-field-lang .ea-ms-panel,
+  .ea-field-edu .ea-ms-panel,
+  .ea-field-quick .ea-ms-panel {
+    left: auto;
+    right: 0;
+  }
+
+  .ea-ms-opt {
+    min-height: 40px;
+    font-size: 14px;
+  }
+}
