@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "TercihAtlas — ESŞ Otomatik Net Doldurucu",
+  "version": "1.0.0",
+  "description": "TercihAtlas üzerinden 'ESŞ'de Kontrol Et' ile açılan Ertan Sinan Şahin YKS Puan Hesaplama sayfasındaki Diploma, Kırık OBP ve tüm TYT/AYT Doğru-Yanlış kutularını otomatik doldurur.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://ertansinansahin.com/yks-tyt-ayt-puan-hesaplama-ve-siralama-hesaplama*",
+        "https://www.ertansinansahin.com/yks-tyt-ayt-puan-hesaplama-ve-siralama-hesaplama*",
+        "https://ertansinansahin.com.tr/yks-tyt-ayt-puan-hesaplama-ve-siralama-hesaplama*",
+        "https://www.ertansinansahin.com.tr/yks-tyt-ayt-puan-hesaplama-ve-siralama-hesaplama*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
