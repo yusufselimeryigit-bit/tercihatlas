@@ -11,7 +11,7 @@ import {
   evaluateEaProgramReach,
   estimateReal4YearBudget,
   deriveProgramOutcomeInsights,
-} from './apple-intelligence-v101.js?v=103';
+} from './apple-intelligence-v101.js?v=104';
 import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=102';
 
 let atlasPromise = null;
@@ -234,7 +234,7 @@ export function getCachedEaAtlas() {
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=103')
+    atlasPromise = fetch('./data/yokatlas-ea3.json?v=104')
       .then((res) => {
         if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
         return res.json();

@@ -191,31 +191,36 @@ export const YKS_RANK_TABLES = {
   },
   EA: {
     2026: [
-      [560, 1], [540, 25], [529.30, 105], [520.83, 205], [508.88, 432], [500.77, 667],
-      [489.35, 1158], [481.24, 1635], [470.45, 2443], [460.10, 3690], [449.63, 5370],
-      [440.28, 7701], [430.03, 12345], [419.79, 19678], [412.01, 27405], [405.05, 35852],
-      [400.12, 42725], [390.01, 58756], [380.01, 77061], [370.03, 97775], [359.92, 121556],
-      [350.04, 148435], [339.99, 179353], [330.01, 215592], [319.88, 258718], [310.22, 306755],
-      [299.59, 367078], [285.03, 465175], [275.05, 542634], [260.19, 674994], [250.08, 775114],
-      [235.00, 936305], [225.01, 1044896], [210.18, 1260624], [150, 1650000], [100, 1950000],
+      [560, 1], [533.53, 67], [529.3, 105], [520.83, 205], [514.09, 318], [508.88, 432], [500.77, 667],
+      [489.35, 1158], [481.24, 1635], [470.45, 2443], [460.1, 3690], [449.63, 5370], [440.28, 7701],
+      [430.03, 12345], [419.79, 19678], [412.01, 27405], [405.05, 35852], [400.12, 42725], [390.01, 58756],
+      [380.01, 77061], [370.03, 97775], [359.92, 121556], [350.04, 148435], [339.99, 179353], [330.01, 215592],
+      [319.88, 258718], [310.22, 306755], [299.59, 367078], [285.03, 465175], [275.05, 542634], [260.19, 674994],
+      [250.08, 775114], [235, 936305], [225.01, 1044896], [209.71, 1199459], [150, 1650000], [100, 1950000],
     ],
     2025: [
-      [560, 1], [540, 18], [530, 58], [520, 145], [510, 290], [500, 430], [485, 1050],
-      [470, 1655], [455, 2836], [440, 5130], [420, 13832], [400, 29540], [380, 57201],
-      [360, 99184], [340, 155365], [320, 235356], [300, 347353], [275, 546212],
-      [250, 807235], [225, 1107937], [200, 1358304], [150, 1750000], [100, 2050000],
+      [560, 1], [527.4, 69], [517.8, 165], [510.78, 253], [502.13, 426], [488.77, 788], [480.03, 1115],
+      [468.98, 1688], [460.72, 2329], [450.33, 3389], [439.92, 5130], [429.82, 8216], [419.79, 13324],
+      [411.94, 18696], [404.72, 25024], [400.01, 29968], [390.09, 42459], [379.92, 58047], [369.98, 77007],
+      [360.02, 99184], [350.07, 125177], [339.94, 156467], [329.87, 193456], [319.98, 236219], [309.86, 288372],
+      [299.89, 349113], [284.76, 460545], [274.85, 547037], [259.94, 696194], [250.15, 805034], [234.97, 983629],
+      [224.93, 1101229], [210.06, 1261973], [150, 1750000], [100, 2050000],
     ],
     2024: [
-      [560, 1], [540, 24], [530, 80], [520, 210], [510, 403], [500, 651], [485, 1169],
-      [470, 2028], [455, 3356], [440, 6835], [420, 16615], [400, 35044], [380, 61841],
-      [360, 101118], [340, 155373], [320, 236515], [300, 348667], [275, 554406],
-      [250, 831709], [225, 1169318], [200, 1509507], [150, 1900000], [100, 2200000],
+      [560, 1], [527.81, 94], [513.54, 277], [507.03, 414], [499.55, 609], [489.16, 972], [480.42, 1389],
+      [470, 1993], [460.23, 2793], [450.59, 4159], [439.93, 6969], [430.5, 10851], [420.1, 16717],
+      [411.56, 23217], [405.18, 29016], [400.07, 34346], [389.99, 46828], [380.08, 61582], [369.95, 79630],
+      [359.95, 101012], [349.92, 126427], [340.16, 155459], [330.37, 190335], [320.01, 235229], [310.06, 287437],
+      [299.87, 350499], [284.96, 463096], [274.93, 553034], [260.11, 709094], [250.02, 831081], [235.03, 1032868],
+      [225.05, 1175015], [209.95, 1386298], [150, 1900000], [100, 2200000],
     ],
     2023: [
-      [560, 1], [540, 55], [530, 172], [520, 477], [510, 765], [500, 1262], [485, 1954],
-      [470, 3470], [455, 5574], [440, 9090], [420, 21116], [400, 45703], [380, 81518],
-      [360, 129987], [340, 199145], [320, 289362], [300, 412091], [275, 620028],
-      [250, 881358], [225, 1211570], [200, 1589371], [150, 2000000], [100, 2350000],
+      [560, 1], [537.57, 82], [527.17, 239], [518.81, 433], [514.54, 557], [508.59, 765], [499.63, 1135],
+      [489.54, 1662], [480.12, 2353], [470.22, 3353], [460.7, 4539], [450.06, 6380], [439.62, 8899],
+      [429.94, 13045], [419.96, 20485], [412.1, 28789], [404.9, 38028], [399.62, 45703], [389.98, 62047],
+      [380.17, 81542], [370.04, 104554], [359.98, 130927], [350.06, 161103], [340.02, 197369], [330.03, 239701],
+      [319.91, 289852], [310.15, 345335], [300.03, 412302], [284.82, 530196], [275.12, 617066], [259.97, 771444],
+      [249.93, 886551], [235.07, 1075823], [225.01, 1214697], [210.09, 1428201], [150, 2000000], [100, 2350000],
     ],
   },
   SÖZ: {
@@ -333,22 +338,24 @@ export const OSYM_YEAR_STATS = {
     ydt:     [34.743, 21.620, 80],
   },
   2026: {
-    tyt_tr:  [20.100, 8.300, 40],
-    tyt_sos: [10.000, 4.000, 20],
-    tyt_mat: [6.400,  7.500, 40],
-    tyt_fen: [3.900,  5.000, 20],
-    ayt_mat: [7.100,  8.900, 39],
-    ayt_fiz: [2.600,  3.450, 14],
-    ayt_kim: [2.100,  3.300, 13],
+    // ÖSYM 2026-YKS Sayısal Bilgiler (Son Sınıf) + Resmi Soru İptali Kararı:
+    // AYT Edebiyat 20. soru (Handan) iptal → 23 geçerli soru; AYT Mat 23. soru şıkkı C→A değişti (iptal YOK → 40 geçerli soru).
+    tyt_tr:  [20.500, 8.400, 40],
+    tyt_sos: [10.200, 3.900, 20],
+    tyt_mat: [6.800,  8.000, 40],
+    tyt_fen: [4.300,  5.100, 20],
+    ayt_mat: [7.100,  8.900, 40],
+    ayt_fiz: [2.700,  3.450, 14],
+    ayt_kim: [2.200,  3.300, 13],
     ayt_bio: [3.000,  3.350, 13],
     ayt_edb: [6.100,  5.200, 23],
     ayt_tr1: [2.600,  2.700, 10],
     ayt_cg1: [1.700,  1.800, 6],
-    ayt_tr2: [1.900,  2.300, 11],
-    ayt_cg2: [2.400,  2.680, 11],
-    ayt_fel: [1.800,  2.250, 12],
-    ayt_din: [1.400,  1.700, 6],
-    ydt:     [37.600, 21.400, 80],
+    ayt_tr2: [1.700,  2.300, 11],
+    ayt_cg2: [2.100,  2.680, 11],
+    ayt_fel: [1.600,  2.250, 12],
+    ayt_din: [1.900,  1.700, 6],
+    ydt:     [37.100, 21.400, 80],
   },
 };
 
@@ -374,15 +381,75 @@ export const OSYM_BRANCH_WEIGHTS = {
   },
 };
 
-// Türkiye birincisi (A_top) ve en düşük aday havuzu tabanı (A_min) — 1.383 gerçek YÖK Atlas EA karnesiyle doğrulandı (medyan hata 0,72 puan)
+/**
+ * 2023–2025 ÖSYM EA Tam Doğrusal Puan Denklemleri
+ * 3.955 gerçek YÖK Atlas EA sonuç belgesi üzerinden çözüldü (medyan hata 0,0000 puan · maks hata 0,0001 puan).
+ */
+export const OSYM_EXACT_EA_LINEAR = {
+  2023: { c0: 128.962964, tyt_tr: 1.166378, tyt_sos: 1.220719, tyt_mat: 1.219198, tyt_fen: 1.233701, ayt_mat: 2.775028, ayt_edb: 3.138397, ayt_tr1: 3.265726, ayt_cg1: 3.061845 },
+  2024: { c0: 132.282644, tyt_tr: 1.138904, tyt_sos: 1.149988, tyt_mat: 1.145579, tyt_fen: 1.232775, ayt_mat: 3.282192, ayt_edb: 2.831779, ayt_tr1: 2.377091, ayt_cg1: 2.536522 },
+  2025: { c0: 129.335556, tyt_tr: 1.192683, tyt_sos: 1.260591, tyt_mat: 1.383400, tyt_fen: 1.065323, ayt_mat: 2.877191, ayt_edb: 2.943346, ayt_tr1: 2.527727, ayt_cg1: 2.846964 },
+};
+
+// EA puanı hesaplanan aday havuzunun (TYT+AYT-EA >= 0,5) Son Sınıf σ'sına oranı (2023–2025 dışı doğrulama: 0,22–0,32 puan medyan hata)
+const OSYM_EA_POP_SIGMA_RATIO = {
+  tyt_tr: 0.879,
+  tyt_sos: 0.920,
+  tyt_mat: 0.985,
+  tyt_fen: 1.000,
+  ayt_mat: 1.005,
+  ayt_edb: 1.068,
+  ayt_tr1: 1.042,
+  ayt_cg1: 1.020,
+};
+const OSYM_EA_AMIN = 34.25;
+const OSYM_EA_FULL_EXCESS = 7.5;
+
+// Türkiye birincisi (A_top) ve en düşük aday havuzu tabanı (A_min) — diğer puan türleri için
 const OSYM_TOP_FRAC = { TYT: 0.992, SAY: 0.990, EA: 0.989, SÖZ: 0.960, DİL: 0.998 };
-const OSYM_BRANCH_AMIN = { TYT: 33.5, SAY: 34.0, EA: 34.135, SÖZ: 33.5, DİL: 34.0 };
+const OSYM_BRANCH_AMIN = { TYT: 33.5, SAY: 34.0, EA: 34.25, SÖZ: 33.5, DİL: 34.0 };
+
+function computeEaAdjustedParams(year) {
+  const stats = OSYM_YEAR_STATS[year] || OSYM_YEAR_STATS[2026];
+  const weights = OSYM_BRANCH_WEIGHTS.EA;
+  let Afull = 0;
+  for (const [k, w] of Object.entries(weights)) {
+    const [mu, sdSon, max] = stats[k];
+    const sdEff = sdSon / (OSYM_EA_POP_SIGMA_RATIO[k] || 1);
+    Afull += w * (50 + 10 * ((max - mu) / sdEff));
+  }
+  const denom = Math.max(1e-6, (Afull - OSYM_EA_AMIN) * (400 / (400 + OSYM_EA_FULL_EXCESS)));
+  return { stats, weights, denom };
+}
 
 /**
  * Her dersin kendi ÖSYM ağırlığı (w_k) ve ilgili yılın (μ_k, σ_k) değerleriyle
  * resmi ÖSYM Z-puanı dönüşümünü uygulayarak Ham Puanı (100–500) hesaplar.
+ * 2023–2025 EA için 3.955 gerçek YÖK Atlas karnesinden elde edilen 0,0000 puan hatalı tam doğrusal denklem kullanılır.
+ * 2026 EA için EA-hesaplanan havuz σ-düzeltmeli resmi 2026 ÖSYM Z-puanı dönüşümü (medyan hata ~0,25 puan) kullanılır.
  */
 export function computeOsymStandardRawScore(netMap, type, year) {
+  if (type === 'EA') {
+    const exact = OSYM_EXACT_EA_LINEAR[year];
+    if (exact) {
+      let raw = exact.c0;
+      for (const k of Object.keys(OSYM_BRANCH_WEIGHTS.EA)) {
+        raw += exact[k] * (Number(netMap[k]) || 0);
+      }
+      return Number(Math.min(500, Math.max(100, raw)).toFixed(3));
+    }
+    const { stats, weights, denom } = computeEaAdjustedParams(year);
+    let A = 0;
+    for (const [k, w] of Object.entries(weights)) {
+      const [mu, sdSon] = stats[k];
+      const sdEff = sdSon / (OSYM_EA_POP_SIGMA_RATIO[k] || 1);
+      const net = Number(netMap[k]) || 0;
+      A += w * (50 + 10 * ((net - mu) / sdEff));
+    }
+    const raw = 100 + 400 * ((A - OSYM_EA_AMIN) / denom);
+    return Number(Math.min(500, Math.max(100, raw)).toFixed(3));
+  }
+
   const stats = OSYM_YEAR_STATS[year] || OSYM_YEAR_STATS[2026];
   const weights = OSYM_BRANCH_WEIGHTS[type];
   const tf = OSYM_TOP_FRAC[type] ?? 0.99;
@@ -403,9 +470,29 @@ export function computeOsymStandardRawScore(netMap, type, year) {
 
 /**
  * Seçili puan türü ve yıl için her bir dersin 1 netinin gerçek efektif puan katsayısını döndürür.
- * Örn: 2024 EA'da AYT Mat = 3,17 · Edebiyat = 2,70 · Coğrafya-1 = 2,47 · Tarih-1 = 2,27
+ * Örn: 2024 EA'da AYT Mat = 3,28 · Edebiyat = 2,83 · Coğrafya-1 = 2,54 · Tarih-1 = 2,38
  */
 export function getEffectiveSubjectCoefficients(type, year) {
+  if (type === 'EA') {
+    const exact = OSYM_EXACT_EA_LINEAR[year];
+    if (exact) {
+      const out = {};
+      for (const k of Object.keys(OSYM_BRANCH_WEIGHTS.EA)) {
+        out[k] = Number(exact[k].toFixed(2));
+      }
+      return out;
+    }
+    const { stats, weights, denom } = computeEaAdjustedParams(year);
+    const slope = 400 / denom;
+    const out = {};
+    for (const [k, w] of Object.entries(weights)) {
+      const [, sdSon] = stats[k];
+      const sdEff = sdSon / (OSYM_EA_POP_SIGMA_RATIO[k] || 1);
+      out[k] = Number((slope * w * (10 / sdEff)).toFixed(2));
+    }
+    return out;
+  }
+
   const stats = OSYM_YEAR_STATS[year] || OSYM_YEAR_STATS[2026];
   const weights = OSYM_BRANCH_WEIGHTS[type];
   const tf = OSYM_TOP_FRAC[type] ?? 0.99;

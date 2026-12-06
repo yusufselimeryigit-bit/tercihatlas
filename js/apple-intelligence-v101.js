@@ -14,7 +14,7 @@ import {
   interpolateRankLinear,
   OSYM_YEAR_STATS,
   YKS_RANK_TABLES,
-} from './yks-calculator.js?v=103';
+} from './yks-calculator.js?v=104';
 import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=102';
 
 const BASE_OBP_2026 = 425; // 85.0 diploma * 5
@@ -25,6 +25,12 @@ const EA_AYT_CAPS = { matematik: 40, edebiyat: 24, tarih1: 10, cografya1: 6 };
 
 const roundQ = (v) => Math.round(v * 4) / 4;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+// 4 yanlış 1 doğru kuralında D + Y <= maxQ olduğundan (maxQ - 1, maxQ) aralığındaki netler (örn. 10 soruda 9,75) imkansızdır.
+const snapValidNet = (v, maxQ) => {
+  const q = clamp(roundQ(v), 0, maxQ);
+  if (q > maxQ - 1 && q < maxQ) return q >= maxQ - 0.375 ? maxQ : maxQ - 1;
+  return q;
+};
 
 const fmtNetTr = (v) => {
   if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
@@ -133,8 +139,8 @@ export function solve2026EaNetsForScore(baseNetEntry, targetPlacementScore, { di
       const b = clamp(Number(baseMap[k]) || 0, 0, maxQ);
       const eff = 1 - Math.exp(-t * EA_SOLVER_REL_WEIGHTS[k]);
       out[k] = increasing
-        ? clamp(roundQ(b + Math.max(0, maxQ - b) * eff), 0, maxQ)
-        : clamp(roundQ(b * (1 - eff)), 0, maxQ);
+        ? snapValidNet(b + Math.max(0, maxQ - b) * eff, maxQ)
+        : snapValidNet(b * (1 - eff), maxQ);
     }
     return out;
   };
@@ -150,15 +156,17 @@ export function solve2026EaNetsForScore(baseNetEntry, targetPlacementScore, { di
 
   let best = evalAt((lo + hi) / 2);
   const fineKeys = ['tyt_tr', 'tyt_mat', 'tyt_sos', 'ayt_mat', 'ayt_edb', 'ayt_tr1', 'ayt_cg1'];
-  for (let step = 0; step < 10; step += 1) {
+  for (let step = 0; step < 12; step += 1) {
     const err = targetRaw - computeOsymStandardRawScore(best, 'EA', 2026);
-    if (Math.abs(err) <= 0.16) break;
+    if (Math.abs(err) <= 0.14) break;
     const dir = err > 0 ? 0.25 : -0.25;
     let picked = null;
     let bestErr = Math.abs(err);
     for (const k of fineKeys) {
-      const nxt = best[k] + dir;
-      if (nxt < 0 || nxt > stats26[k][2]) continue;
+      const maxQ = stats26[k][2];
+      let nxt = best[k] + dir;
+      if (nxt > maxQ - 1 && nxt < maxQ) nxt = dir > 0 ? maxQ : maxQ - 1;
+      if (nxt < 0 || nxt > maxQ) continue;
       const cand = { ...best, [k]: nxt };
       const e2 = Math.abs(targetRaw - computeOsymStandardRawScore(cand, 'EA', 2026));
       if (e2 < bestErr) {
@@ -245,11 +253,11 @@ export function evaluateEaProgramReach(program, { estimatedEaRank = null, myNets
   }
 
   const tytNeed =
-    userTotals?.tytTotal !== null && refNet?.tytTotal != null
+    userTotals?.tytTotal != null && refNet?.tytTotal != null
       ? Math.round((refNet.tytTotal - userTotals.tytTotal) * 10) / 10
       : null;
   const aytNeed =
-    userTotals?.aytTotal !== null && refNet?.aytTotal != null
+    userTotals?.aytTotal != null && refNet?.aytTotal != null
       ? Math.round((refNet.aytTotal - userTotals.aytTotal) * 10) / 10
       : null;
 

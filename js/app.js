@@ -61,7 +61,7 @@ import {
   auditPreferenceOrder,
   SUBJECT_BOOST_PRESETS,
   simulateSubjectNetBoost,
-} from './analytics.js?v=103';
+} from './analytics.js?v=104';
 import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=91';
 import { parseExamPdfFile } from './pdf-parser.js?v=40';
 import {
@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=103';
+} from './ea-yokatlas.js?v=104';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -109,7 +109,7 @@ import {
   estimateReal4YearBudget,
   renderProgramOutcomeCardHtml,
   parseNaturalSpotlightCommands,
-} from './apple-intelligence-v101.js?v=103';
+} from './apple-intelligence-v101.js?v=104';
 import { getCompactTuitionBadge, renderTuitionAndUolpDetailHtml } from './uolp-tuition-guide.js?v=102';
 import {
   extractLogoAmbientColor,
@@ -128,7 +128,7 @@ import {
   buildCalcInputFromMyNets,
   renderYksCalculatorPanel,
   renderYksResultsBlockHtml,
-} from './yks-calculator.js?v=103';
+} from './yks-calculator.js?v=104';
 import {
   translateBkCondition,
   deriveProgramBkTags,
@@ -10485,17 +10485,21 @@ function bindPreferencesEvents() {
     ui.eaFiltersPanelOpen = false;
     syncDetailedFilterUi();
     dismissMobileKeyboardIfFocused();
-    const atlas = getCachedEaAtlas() || (await loadEaAtlas());
-    ui.eaAtlasFilters.searched = true;
-    ui.eaAtlasFilters.visibleLimit = 30;
-    ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: getEstimatedEaRankNow() });
-    playHapticTick('commit');
-    refreshEaResultsInPlace();
-    updateEaLiveCount();
-    if (scrollToResults) {
-      requestAnimationFrame(() => {
-        document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+    try {
+      const atlas = getCachedEaAtlas() || (await loadEaAtlas());
+      ui.eaAtlasFilters.searched = true;
+      ui.eaAtlasFilters.visibleLimit = 30;
+      ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: getEstimatedEaRankNow() });
+      playHapticTick('commit');
+      refreshEaResultsInPlace();
+      updateEaLiveCount();
+      if (scrollToResults) {
+        requestAnimationFrame(() => {
+          document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+    } catch (err) {
+      showToast(err?.message || 'YÖK Atlas verisi yüklenemedi, lütfen sayfayı yenileyin.', 'error');
     }
   };
 
@@ -10568,13 +10572,22 @@ function bindPreferencesEvents() {
   });
 
   const eaQueryEl = document.getElementById('eaAtlasQuery');
+  let eaQueryDebounce = null;
   eaQueryEl?.addEventListener('input', () => {
     ui.eaAtlasFilters.q = eaQueryEl.value;
     updateEaLiveCount();
+    if (ui.eaAtlasFilters.searched) {
+      clearTimeout(eaQueryDebounce);
+      eaQueryDebounce = setTimeout(() => {
+        ui.eaAtlasFilters.visibleLimit = 30;
+        refreshEaResultsInPlace();
+      }, 110);
+    }
   });
   eaQueryEl?.addEventListener('search', () => {
     ui.eaAtlasFilters.q = eaQueryEl.value;
     updateEaLiveCount();
+    runEaAtlasSearch({ scrollToResults: false });
     if (isMobileTouchDevice()) eaQueryEl.blur();
   });
 
@@ -10587,9 +10600,18 @@ function bindPreferencesEvents() {
 
     panel?.addEventListener('click', (e) => e.stopPropagation());
 
-    btn?.addEventListener('click', (e) => {
+    btn?.addEventListener('click', async (e) => {
       e.stopPropagation();
       const willOpen = !msEl.classList.contains('open');
+      if (willOpen && !getCachedEaAtlas()) {
+        try {
+          await loadEaAtlas();
+          rebuildEaUniversityOptionsInDom();
+          syncAllEaMultiSelectsUi();
+        } catch {
+          // keep fallback options
+        }
+      }
       closeAllEaMultiSelects(willOpen ? msEl : null);
       msEl.classList.toggle('open', willOpen);
       btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');

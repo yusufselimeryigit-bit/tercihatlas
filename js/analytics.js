@@ -15,7 +15,7 @@ import {
   computeOsymStandardRawScore,
   interpolateRankLinear,
   YKS_RANK_TABLES,
-} from './yks-calculator.js?v=103';
+} from './yks-calculator.js?v=104';
 
 /**
  * Computes a realistic 2027 rank projection range & quota change warning
