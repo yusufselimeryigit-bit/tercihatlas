@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=101';
+} from './ea-yokatlas.js?v=102';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -109,7 +109,8 @@ import {
   estimateReal4YearBudget,
   renderProgramOutcomeCardHtml,
   parseNaturalSpotlightCommands,
-} from './apple-intelligence-v101.js?v=101';
+} from './apple-intelligence-v101.js?v=102';
+import { getCompactTuitionBadge, renderTuitionAndUolpDetailHtml } from './uolp-tuition-guide.js?v=102';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -5133,6 +5134,8 @@ function renderCardsView(programs, cached = {}) {
         const isCompared = state.compareCodes.includes(p.code);
         const isReachable = isProgramCurrentlyReachable(p, est);
         const riskMeta = RISK_META[p.risk] || RISK_META.hedef;
+        const pFeeHydrated = hydrateProgramTuition(p);
+        const cardFeeBadge = getCompactTuitionBadge(pFeeHydrated);
         const metaParts = [p.city, p.scoreType, p.language, p.scholarship].filter(Boolean);
         const netSummary = net0
           ? `${net0.estimated ? '2026T · ' : ''}TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`}${net0.obp != null ? ` · OBP ${formatNet(net0.obp)}` : ''}`
@@ -5158,7 +5161,7 @@ function renderCardsView(programs, cached = {}) {
               <div class="card-titles">
                 <div class="card-dept">${escapeHtml(p.department)}</div>
                 <div class="card-uni">${escapeHtml(p.university)}</div>
-                <div class="card-meta-line">${escapeHtml(metaParts.join(' · '))}</div>
+                <div class="card-meta-line">${escapeHtml(metaParts.join(' · '))}${cardFeeBadge ? ` <span class="ea-tuition-badge is-${cardFeeBadge.kind} tabular" title="${escapeHtml(cardFeeBadge.title)}">${escapeHtml(cardFeeBadge.text)}</span>` : ''}</div>
               </div>
             </div>
             <div class="card-top-right">
@@ -7231,6 +7234,14 @@ function getEstimatedEaRankNow() {
   return Number.isFinite(r) && r > 0 ? r : null;
 }
 
+function hydrateProgramTuition(p) {
+  if (!p) return p;
+  if (Number(p.tuition) > 0) return p;
+  const hit = getCachedEaAtlas()?.byCode?.get(p.code);
+  if (hit && Number(hit.tuition) > 0) p.tuition = hit.tuition;
+  return p;
+}
+
 function getProgramNetsWith2026(p) {
   const existing = Array.isArray(p?.nets) ? p.nets : [];
   if (existing.some((n) => n.year === 2026)) return existing;
@@ -7320,7 +7331,8 @@ function stepDrawerProgram(delta) {
 
 function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null, resetScroll = false } = {}) {
   const container = document.getElementById('drawerContent');
-  const { program: p, isPreview } = resolveDrawerProgramByCode(ui.drawerCode);
+  const { program: rawP, isPreview } = resolveDrawerProgramByCode(ui.drawerCode);
+  const p = hydrateProgramTuition(rawP);
   if (!container || !p) return;
 
   const prevDrawerBody = container.querySelector('.drawer-body');
@@ -7400,6 +7412,8 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           <strong>${p.quota ?? '—'} <span style="font-size:15px;font-weight:500;color:var(--text-tertiary)">/ ${p.placed ?? '—'}</span></strong>
         </div>
       </section>
+
+      ${renderTuitionAndUolpDetailHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml })}
 
       <section class="drawer-section">
         <div class="section-heading">

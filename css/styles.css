@@ -22457,3 +22457,323 @@ body {
     width: 86px;
   }
 }
+
+/* ==========================================================================
+   v102 — UOLP (Çift Diploma) & Vakıf Tuition Badges, Fee Cards & Year Roadmap
+   ========================================================================== */
+.ea-tuition-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.ea-tuition-badge.is-paid {
+  background: rgba(255, 149, 0, 0.13);
+  color: #b45309;
+}
+
+.ea-tuition-badge.is-free {
+  background: rgba(52, 199, 89, 0.13);
+  color: #1c7f35;
+}
+
+.ea-tuition-badge.is-uolp {
+  background: rgba(88, 86, 214, 0.12);
+  color: #4f46e5;
+}
+
+/* UOLP Detail Section inside #detailDrawer */
+.uolp-fee-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.uolp-fee-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: var(--surface, #ffffff);
+  border: 0.5px solid rgba(60, 60, 67, 0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.uolp-fee-card.is-tr {
+  background: linear-gradient(180deg, rgba(255, 149, 0, 0.05) 0%, #ffffff 100%);
+  border-color: rgba(255, 149, 0, 0.22);
+}
+
+.uolp-fee-card.is-abroad {
+  background: linear-gradient(180deg, rgba(88, 86, 214, 0.06) 0%, #ffffff 100%);
+  border-color: rgba(88, 86, 214, 0.22);
+}
+
+.uolp-fee-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.uolp-fee-big {
+  font-size: 18.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.uolp-fee-card.is-tr .uolp-fee-big {
+  color: #b45309;
+}
+
+.uolp-fee-card.is-abroad .uolp-fee-big {
+  color: #4f46e5;
+}
+
+.uolp-fee-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.uolp-fee-living {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(60, 60, 67, 0.05);
+}
+
+.uolp-fee-living strong {
+  color: var(--text-primary);
+}
+
+.uolp-fee-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.1);
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
+.uolp-fee-foot strong {
+  color: var(--text-primary);
+}
+
+/* Year-by-Year Study Roadmap Timeline */
+.uolp-roadmap-box {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface, #ffffff);
+  border: 0.5px solid rgba(60, 60, 67, 0.1);
+}
+
+.uolp-roadmap-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 11px;
+}
+
+.uolp-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+}
+
+.uolp-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  position: relative;
+}
+
+.uolp-step-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin-top: 5px;
+  flex-shrink: 0;
+  background: #ff9500;
+  box-shadow: 0 0 0 3px rgba(255, 149, 0, 0.18);
+}
+
+.uolp-step.is-abroad .uolp-step-dot {
+  background: #5856d6;
+  box-shadow: 0 0 0 3px rgba(88, 86, 214, 0.18);
+}
+
+.uolp-step-body {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 8px;
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.08);
+}
+
+.uolp-step:last-child .uolp-step-body {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.uolp-step-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.uolp-step-period {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.uolp-where-pill {
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 149, 0, 0.12);
+  color: #b45309;
+}
+
+.uolp-where-pill.is-abroad {
+  background: rgba(88, 86, 214, 0.12);
+  color: #4f46e5;
+}
+
+.uolp-lang-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: var(--text-secondary);
+}
+
+.uolp-step-fee {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.uolp-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.uolp-fact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--surface, #ffffff);
+  border: 0.5px solid rgba(60, 60, 67, 0.09);
+}
+
+.uolp-fact-item span {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.uolp-fact-item strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.uolp-source-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(60, 60, 67, 0.045);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* Vakıf & KKTC Tuition Card inside #detailDrawer */
+.vakif-fee-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vakif-fee-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: var(--surface, #ffffff);
+  border: 0.5px solid rgba(60, 60, 67, 0.1);
+}
+
+.vakif-fee-tile.is-primary {
+  background: linear-gradient(180deg, rgba(255, 149, 0, 0.065) 0%, #ffffff 100%);
+  border-color: rgba(255, 149, 0, 0.24);
+}
+
+.vakif-fee-tile span {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.vakif-fee-tile strong {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.vakif-fee-tile.is-primary strong {
+  color: #b45309;
+}
+
+.vakif-fee-tile small {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.vakif-note-strip {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(0, 122, 255, 0.06);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .uolp-fee-pair,
+  .uolp-facts-grid,
+  .vakif-fee-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -11,7 +11,8 @@ import {
   evaluateEaProgramReach,
   estimateReal4YearBudget,
   deriveProgramOutcomeInsights,
-} from './apple-intelligence-v101.js?v=101';
+} from './apple-intelligence-v101.js?v=102';
+import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=102';
 
 let atlasPromise = null;
 let atlasCache = null;
@@ -233,7 +234,7 @@ export function getCachedEaAtlas() {
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=95')
+    atlasPromise = fetch('./data/yokatlas-ea3.json?v=102')
       .then((res) => {
         if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
         return res.json();
@@ -1125,6 +1126,10 @@ export function renderEaAtlasResultsHtml({
                 : `<span class="ea-net-empty">Veri yok</span>`;
 
               const reachBadgeHtml = renderReachBadge(p);
+              const feeBadge = getCompactTuitionBadge(p);
+              const feeBadgeHtml = feeBadge
+                ? `<span class="ea-tuition-badge is-${feeBadge.kind} tabular" title="${escapeHtml(feeBadge.title)}">${escapeHtml(feeBadge.text)}</span>`
+                : '';
 
               return `<tr class="ea-yok-row ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
                 <td class="ea-col-idx tabular">${idx + 1}</td>
@@ -1145,7 +1150,7 @@ export function renderEaAtlasResultsHtml({
                         <span>${escapeHtml(p.city)}${p.district ? ` / ${escapeHtml(p.district)}` : ''}</span>
                         <span>· ${escapeHtml(p.language)}</span>
                         ${p.scholarship ? `<span>· ${escapeHtml(p.scholarship)}</span>` : ''}
-                        ${p.tuition ? `<span class="tabular ea-tuition-tag">· ${fmtMoney(p.tuition)}</span>` : ''}
+                        ${feeBadgeHtml}
                         ${condCount ? `<span class="ea-cond-tag">· ${condCount} koşul</span>` : ''}
                       </div>
                     </div>
@@ -1195,6 +1200,10 @@ export function renderEaAtlasResultsHtml({
 
           const cardNet = getDisplayNet(p);
           const cardReachHtml = renderReachBadge(p);
+          const cardFee = getCompactTuitionBadge(p);
+          const cardFeeHtml = cardFee
+            ? `<span class="ea-tuition-badge is-${cardFee.kind} tabular" title="${escapeHtml(cardFee.title)}">${escapeHtml(cardFee.text)}</span>`
+            : '';
 
           return `<article class="ea-result-card ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
             <div class="ea-rc-head">
@@ -1210,10 +1219,10 @@ export function renderEaAtlasResultsHtml({
                   ${p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : ''}
                   ${renderOppMicroBadges(p)}
                   ${cardReachHtml}
+                  ${cardFeeHtml}
                   <span class="ea-meta-pill">${escapeHtml(p.city)}</span>
                   <span class="ea-meta-pill">${escapeHtml(p.language)}</span>
                   ${p.scholarship ? `<span class="ea-meta-pill">${escapeHtml(p.scholarship)}</span>` : ''}
-                  ${p.tuition ? `<span class="ea-meta-pill tabular">${fmtMoney(p.tuition)}</span>` : ''}
                   <span class="ea-code-tag mono">${escapeHtml(p.code)}</span>
                 </div>
               </div>
@@ -1426,7 +1435,14 @@ export function renderEaCompareModalHtml({
       <tbody>
         <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Genel Bilgiler</td></tr>
         ${renderRow('Öğrenim Dili', items.map((p) => escapeHtml(p.language || 'Türkçe')))}
-        ${renderRow('Ücret / Burs', items.map((p) => `${escapeHtml(p.scholarship || '—')}${p.tuition ? `<div class="ea-tuition-tag tabular">${fmtMoney(p.tuition)}</div>` : ''}`))}
+        ${renderRow('Ücret / Burs', items.map((p) => {
+          const uolp = getUolpGuideForProgram(p);
+          if (uolp) {
+            return `<div class="tabular"><strong>TR:</strong> ${uolp.trTuitionAnnual > 0 ? `${fmtMoney(uolp.trTuitionAnnual)}/yıl` : '0 ₺'}<div class="ea-tuition-tag">${uolp.flag} <strong>${escapeHtml(uolp.partnerName)}:</strong> ${escapeHtml(uolp.abroadFeeLabel)}</div><div style="font-size:11px;color:var(--text-tertiary);margin-top:2px;">${String(uolp.trYears).replace('.', ',')} yıl TR · ${String(uolp.abroadYears).replace('.', ',')} yıl ${escapeHtml(uolp.country)}</div></div>`;
+          }
+          const fee = getCompactTuitionBadge(p);
+          return `${escapeHtml(p.scholarship || '—')}${fee ? `<div class="ea-tuition-tag tabular">${escapeHtml(fee.text)}</div>` : ''}`;
+        }))}
         ${renderRow('Öğrenim Türü', items.map((p) => escapeHtml(p.educationType || 'Örgün Öğretim')))}
         ${renderRow('Akreditasyon', items.map((p) => (p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : '—')))}
 

@@ -9,6 +9,7 @@
  */
 
 import { getEffectiveSubjectCoefficients, interpolateRankLinear, YKS_RANK_TABLES } from './yks-calculator.js?v=40';
+import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=102';
 
 const BASE_OBP_2026 = 425; // 85.0 diploma * 5
 const BASE_OBP_PLACEMENT_PTS = BASE_OBP_2026 * 0.12; // 51.00 pts
@@ -583,35 +584,59 @@ const DEPT_OUTCOME_SYNERGY = {
 export function estimateReal4YearBudget(program, eurTry = 39) {
   if (!program) return null;
   const lang = foldTr(program.language || '');
-  const dept = foldTr(program.department || '');
   const cityKey = foldTr(program.city || '');
-  const isUolp = Boolean(program._isUolp) || /\buolp\b|çift diploma|suny/i.test(program.department || '');
+  const uolp = getUolpGuideForProgram(program);
+  const isUolp = Boolean(uolp) || Boolean(program._isUolp) || /\buolp\b|çift diploma|suny/i.test(program.department || '');
   const hasPrep = isUolp || /ingilizce|almanca|fransizca|rusca|arapca/.test(lang);
   const studyYears = hasPrep ? 5 : 4;
+  const monthlyLiving = CITY_MONTHLY_LIVING_TRY[cityKey] || 13500;
+
+  if (uolp) {
+    const eur = Number(eurTry) || 39;
+    const usd = Math.round(eur * 0.93);
+    const cad = Math.round(eur * 0.67);
+    const fxRate = uolp.abroadCurrency === 'EUR' ? eur : uolp.abroadCurrency === 'CAD' ? cad : usd;
+
+    const trTuitionTotal = Math.round((uolp.trTuitionAnnual || 0) * (uolp.trYears || 2));
+    const abroadTuitionTotal = Math.round((uolp.abroadTuitionAnnual || 0) * (uolp.abroadYears || 2) * fxRate);
+    const tuitionTotal = trTuitionTotal + abroadTuitionTotal;
+
+    const trLivingTotal = Math.round(monthlyLiving * 9 * (uolp.trYears || 2));
+    const abroadLivingTotal = Math.round((uolp.abroadLivingAnnual || 0) * (uolp.abroadYears || 2) * fxRate);
+    const livingTotal = trLivingTotal + abroadLivingTotal;
+    const grandTotal = tuitionTotal + livingTotal;
+
+    return {
+      studyYears: 4,
+      hasPrep,
+      isUolp: true,
+      annualTuition: uolp.trTuitionAnnual || 0,
+      tuitionTotal,
+      monthlyLiving,
+      livingTotal,
+      grandTotal,
+      summaryShort: `4 yıl (TR + ${uolp.country}) · ~${fmtMoneyTr(grandTotal)}`,
+      tuitionNote: `${uolp.shortBadge} (Hazırlık hariç 4 yıllık okul + yaşam tahmini)`,
+    };
+  }
 
   const annualTuition = Number(program.tuition) > 0 ? Number(program.tuition) : 0;
-  // For UOLP (e.g. İTÜ/ODTÜ SUNY), 2 years are spent in US/partner university (~$20k/yr baseline estimate if tuition isn't listed)
-  const usdTry = Math.round((Number(eurTry) || 39) * 0.93);
-  const uolpAbroadTuitionTotal = isUolp ? 2 * 18000 * usdTry : 0;
-  const tuitionTotal = annualTuition * studyYears + uolpAbroadTuitionTotal;
-
-  const monthlyLiving = CITY_MONTHLY_LIVING_TRY[cityKey] || 13500;
+  const tuitionTotal = annualTuition * studyYears;
   const livingTotal = monthlyLiving * 9 * studyYears;
   const grandTotal = tuitionTotal + livingTotal;
 
   return {
     studyYears,
     hasPrep,
-    isUolp,
+    isUolp: false,
     annualTuition,
     tuitionTotal,
     monthlyLiving,
     livingTotal,
     grandTotal,
     summaryShort: `${studyYears} yıl · ~${fmtMoneyTr(grandTotal)}`,
-    tuitionNote: isUolp
-      ? `2 yıl TR + 2 yıl yurt dışı partner ücreti dahil tahmin`
-      : annualTuition > 0
+    tuitionNote:
+      annualTuition > 0
         ? `Yıllık ${fmtMoneyTr(annualTuition)} × ${studyYears} yıl (cari fiyatla)`
         : `Devlet / %100 Burslu (0 ₺ okul ücreti)`,
   };
