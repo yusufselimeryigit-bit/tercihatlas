@@ -61,7 +61,7 @@ import {
   auditPreferenceOrder,
   SUBJECT_BOOST_PRESETS,
   simulateSubjectNetBoost,
-} from './analytics.js?v=40';
+} from './analytics.js?v=103';
 import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=91';
 import { parseExamPdfFile } from './pdf-parser.js?v=40';
 import {
@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=102';
+} from './ea-yokatlas.js?v=103';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -109,7 +109,7 @@ import {
   estimateReal4YearBudget,
   renderProgramOutcomeCardHtml,
   parseNaturalSpotlightCommands,
-} from './apple-intelligence-v101.js?v=102';
+} from './apple-intelligence-v101.js?v=103';
 import { getCompactTuitionBadge, renderTuitionAndUolpDetailHtml } from './uolp-tuition-guide.js?v=102';
 import {
   extractLogoAmbientColor,
@@ -128,7 +128,7 @@ import {
   buildCalcInputFromMyNets,
   renderYksCalculatorPanel,
   renderYksResultsBlockHtml,
-} from './yks-calculator.js?v=40';
+} from './yks-calculator.js?v=103';
 import {
   translateBkCondition,
   deriveProgramBkTags,
@@ -7492,16 +7492,17 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
               ${activeNet.estimated
                 ? `<div class="drawer-obp-controls">
                     <button type="button" class="drawer-obp-chip ${!personalObpCfg.isCustom ? 'active' : ''}" id="drawerObpStandardBtn">Standart 85</button>
-                    <label class="drawer-obp-slider-wrap" title="Kendi diploma notunu ayarla — 2026 netleri anında güncellenir">
+                    <label class="drawer-obp-slider-wrap" title="Kendi diploma notunu kaydır veya doğrudan yaz (ör. 83,5)">
                       <span>Diploma</span>
                       <input type="range" id="drawerObpSlider" min="50" max="100" step="0.5" value="${personalObpCfg.diploma}" />
-                      <strong class="tabular" id="drawerObpSliderVal">${String(Number(personalObpCfg.diploma).toFixed(1)).replace('.', ',')}</strong>
+                      <input type="number" class="drawer-obp-num tabular" id="drawerObpNumInput" min="50" max="100" step="0.1" value="${Number(personalObpCfg.diploma).toFixed(1)}" aria-label="Diploma notu" />
                     </label>
                     <button type="button" class="drawer-obp-chip ${personalObpCfg.brokenObp ? 'is-warn active' : ''}" id="drawerObpBrokenBtn">Kırık OBP</button>
+                    <button type="button" class="drawer-obp-chip drawer-ess-btn" id="drawerCopyForEssBtn" title="Bu netleri kopyala ve Ertan Sinan Şahin 2026 puan hesaplayıcıda kontrol et">ESŞ'de Kontrol Et ↗</button>
                   </div>
-                  <span class="drawer-est-note">${activeNet.personalized
-                    ? `OBP farkın (${activeNet.obpDeltaPts >= 0 ? '+' : ''}${String(activeNet.obpDeltaPts).replace('.', ',')} puan) 2026 net hedeflerine canlı yansıtıldı (${activeNet.netDeltaTotal >= 0 ? '+' : ''}${String(activeNet.netDeltaTotal).replace('.', ',')} toplam net).`
-                    : '2025 gerçek verisi + 2026 sıralamasına göre hesaplandı · Kendi diploma notunla canlı özelleştir.'}</span>`
+                  <span class="drawer-est-note tabular">${Number.isFinite(activeNet.verifiedPlacementScore)
+                    ? `✓ 2026 ÖSYM Doğrulaması: <strong>${formatScore(activeNet.verifiedPlacementScore)}</strong> puan (~<strong>${formatRank(activeNet.verifiedRank)}</strong> EA) · Hedef: ${formatScore(activeNet.targetScore || p.latestScore)} (${formatRank(p.latestRank)})`
+                    : '2026 resmi ÖSYM katsayılarıyla tersine çözüldü · Kendi diploma notunla canlı özelleştir.'}</span>`
                 : ''}
             </div>
             <div class="nets-grid">
@@ -8088,19 +8089,48 @@ function bindDrawerEvents(p) {
   });
 
   const obpSlider = document.getElementById('drawerObpSlider');
+  const obpNum = document.getElementById('drawerObpNumInput');
   obpSlider?.addEventListener('input', () => {
     const val = Number(obpSlider.value);
-    const lbl = document.getElementById('drawerObpSliderVal');
-    if (lbl && Number.isFinite(val)) lbl.textContent = val.toFixed(1).replace('.', ',');
+    if (obpNum && Number.isFinite(val)) obpNum.value = val.toFixed(1);
   });
   obpSlider?.addEventListener('change', () => {
     const val = Number(obpSlider.value);
     if (!Number.isFinite(val)) return;
     ui.personalObpMode = 'custom';
-    ui.personalObpDiploma = val;
+    ui.personalObpDiploma = Math.max(50, Math.min(100, val));
     playHapticTick('step');
     renderDrawer();
     if (ui.eaAtlasFilters.searched) renderAll();
+  });
+  obpNum?.addEventListener('change', () => {
+    const raw = Number(String(obpNum.value || '').replace(',', '.'));
+    if (!Number.isFinite(raw)) return;
+    const clamped = Math.max(50, Math.min(100, Math.round(raw * 10) / 10));
+    ui.personalObpMode = 'custom';
+    ui.personalObpDiploma = clamped;
+    playHapticTick('step');
+    renderDrawer();
+    if (ui.eaAtlasFilters.searched) renderAll();
+  });
+
+  document.getElementById('drawerCopyForEssBtn')?.addEventListener('click', () => {
+    const nets = getProgramNetsWith2026(p);
+    const raw26 = nets.find((n) => n.year === 2026 && n.estimated) || nets[0];
+    if (!raw26) return;
+    const cfg = getActivePersonalObpConfig();
+    const eff = raw26.estimated ? adjustNetForPersonalObp(raw26, cfg) : raw26;
+    const t = eff.tyt || {};
+    const a = eff.ayt || {};
+    const txt = [
+      `${p.university} — ${p.department} (2026 Hedef: ${formatScore(p.latestScore)} puan · #${formatRank(p.latestRank)})`,
+      `Diploma: ${Number(cfg.diploma).toFixed(1).replace('.', ',')} (OBP ${formatScore(eff.obp)}${cfg.brokenObp ? ' · Kırık' : ''})`,
+      `TYT (${formatNet(eff.tytTotal)}): Türkçe ${formatNet(t.turkce)} · Sosyal ${formatNet(t.sosyal)} · Mat ${formatNet(t.matematik)} · Fen ${formatNet(t.fen)}`,
+      `AYT EA (${formatNet(eff.aytTotal)}): Mat ${formatNet(a.matematik)} · Edebiyat ${formatNet(a.edebiyat)} · Tarih-1 ${formatNet(a.tarih1)} · Coğ-1 ${formatNet(a.cografya1)}`,
+    ].join('\n');
+    navigator.clipboard?.writeText(txt).catch(() => {});
+    showToast('2026 netleri panoya kopyalandı — ESŞ hesaplayıcı açılıyor.', 'success');
+    window.open('https://ertansinansahin.com/yks-tyt-ayt-puan-hesaplama-ve-siralama-hesaplama/', '_blank', 'noopener');
   });
 
   document.getElementById('drawerObpBrokenBtn')?.addEventListener('click', () => {

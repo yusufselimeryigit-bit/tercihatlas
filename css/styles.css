@@ -21982,6 +21982,35 @@ body {
   font-weight: 700;
 }
 
+.drawer-obp-num {
+  width: 52px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 7px;
+  border: 1px solid rgba(0, 122, 255, 0.24);
+  background: rgba(0, 122, 255, 0.06);
+  color: var(--accent, #007aff);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.drawer-obp-num:focus {
+  background: #ffffff;
+  border-color: var(--accent, #007aff);
+}
+
+.drawer-ess-btn {
+  color: var(--accent, #007aff);
+  border-color: rgba(0, 122, 255, 0.25);
+  background: rgba(0, 122, 255, 0.06);
+}
+
+.drawer-ess-btn:hover {
+  background: rgba(0, 122, 255, 0.13);
+}
+
 /* 2. "Şu An Nereye Giriyorum?" Reachability Pills & Toggle */
 .ea-reach-pill {
   display: inline-flex;

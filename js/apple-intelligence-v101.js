@@ -8,7 +8,13 @@
  * 6. Natural-Language Spotlight (⌘K) Command Parser
  */
 
-import { getEffectiveSubjectCoefficients, interpolateRankLinear, YKS_RANK_TABLES } from './yks-calculator.js?v=40';
+import {
+  computeOsymStandardRawScore,
+  getEffectiveSubjectCoefficients,
+  interpolateRankLinear,
+  OSYM_YEAR_STATS,
+  YKS_RANK_TABLES,
+} from './yks-calculator.js?v=103';
 import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=102';
 
 const BASE_OBP_2026 = 425; // 85.0 diploma * 5
@@ -59,86 +65,154 @@ function foldTr(s) {
 }
 
 // ============================================================================
-// 1. Personal OBP Live 2026 Net Adjustment
+// 1. Exact Inverse Official 2026 ÖSYM EA Net Solver (Personal OBP + Kırık OBP)
 // ============================================================================
-export function adjustNetForPersonalObp(netEntry, { diploma = 85, brokenObp = false } = {}) {
-  if (!netEntry || !netEntry.estimated) return netEntry;
+const EA_SOLVER_REL_WEIGHTS = {
+  tyt_tr: 0.85,
+  tyt_sos: 0.75,
+  tyt_mat: 1.15,
+  tyt_fen: 0.65,
+  ayt_mat: 1.35,
+  ayt_edb: 1.05,
+  ayt_tr1: 0.85,
+  ayt_cg1: 0.85,
+};
+
+function netEntryToEaMap(netEntry) {
+  const t = netEntry?.tyt || {};
+  const a = netEntry?.ayt || {};
+  return {
+    tyt_tr: Number.isFinite(Number(t.turkce)) ? Number(t.turkce) : 25,
+    tyt_sos: Number.isFinite(Number(t.sosyal)) ? Number(t.sosyal) : 12,
+    tyt_mat: Number.isFinite(Number(t.matematik)) ? Number(t.matematik) : 16,
+    tyt_fen: Number.isFinite(Number(t.fen)) ? Number(t.fen) : 4,
+    ayt_mat: Number.isFinite(Number(a.matematik)) ? Number(a.matematik) : 16,
+    ayt_edb: Number.isFinite(Number(a.edebiyat)) ? Number(a.edebiyat) : 14,
+    ayt_tr1: Number.isFinite(Number(a.tarih1)) ? Number(a.tarih1) : 5,
+    ayt_cg1: Number.isFinite(Number(a.cografya1)) ? Number(a.cografya1) : 3,
+  };
+}
+
+export function solve2026EaNetsForScore(baseNetEntry, targetPlacementScore, { diploma = 85, brokenObp = false } = {}) {
   const dip = clamp(Number(diploma) || 85, 50, 100);
   const userObp = Math.round(dip * 5 * 10) / 10;
   const userPlacementPts = userObp * (brokenObp ? 0.06 : 0.12);
   const deltaPlacementPts = userPlacementPts - BASE_OBP_PLACEMENT_PTS;
 
-  // If practically identical to standard 85 (unbroken), return with standard flag
-  if (!brokenObp && Math.abs(dip - 85) < 0.05) {
+  const stats26 = OSYM_YEAR_STATS[2026];
+  const baseMap = netEntryToEaMap(baseNetEntry);
+  const keys = Object.keys(EA_SOLVER_REL_WEIGHTS);
+
+  const tgtScore = Number(targetPlacementScore);
+  if (!Number.isFinite(tgtScore) || tgtScore < 150) {
+    const raw = computeOsymStandardRawScore(baseMap, 'EA', 2026);
+    const place = Math.round((raw + userPlacementPts) * 100) / 100;
+    const rank = interpolateRankLinear(place, YKS_RANK_TABLES.EA[2026]);
     return {
-      ...netEntry,
-      personalized: false,
-      diploma: 85,
-      brokenObp: false,
-      obpDeltaPts: 0,
+      ...baseNetEntry,
+      obp: userObp,
+      diploma: dip,
+      brokenObp: Boolean(brokenObp),
+      personalized: Boolean(brokenObp) || Math.abs(dip - 85) >= 0.05,
+      obpDeltaPts: Math.round(deltaPlacementPts * 100) / 100,
       netDeltaTotal: 0,
+      verifiedRawScore: raw,
+      verifiedPlacementScore: place,
+      verifiedRank: rank,
     };
   }
 
-  // Positive deltaPlacementPts -> user has higher OBP -> needs FEWER exam nets
-  // Negative deltaPlacementPts -> user has lower/broken OBP -> needs MORE exam nets
-  const examPtsNeededDelta = -deltaPlacementPts;
+  const targetRaw = clamp(tgtScore - userPlacementPts, 105, 498);
+  const baseRaw = computeOsymStandardRawScore(baseMap, 'EA', 2026);
+  const increasing = targetRaw >= baseRaw;
 
-  // Distribute 38% to TYT (avg ~1.36 pts/net) and 62% to AYT EA (avg ~3.02 pts/net)
-  const tytNetDeltaTotal = (examPtsNeededDelta * 0.38) / 1.36;
-  const aytNetDeltaTotal = (examPtsNeededDelta * 0.62) / 3.02;
-
-  const baseTyt = netEntry.tyt || {};
-  const baseAyt = netEntry.ayt || {};
-
-  // Proportional weights by subject question volume & typical EA variance
-  const tytWeights = { turkce: 0.30, matematik: 0.36, sosyal: 0.16, fen: 0.18 };
-  const aytWeights = { matematik: 0.50, edebiyat: 0.28, tarih1: 0.13, cografya1: 0.09 };
-
-  const newTyt = {};
-  let tytSum = 0;
-  for (const [k, cap] of Object.entries(EA_TYT_CAPS)) {
-    const baseVal = Number(baseTyt[k]);
-    if (!Number.isFinite(baseVal)) {
-      newTyt[k] = baseTyt[k] ?? null;
-      continue;
+  const evalAt = (t) => {
+    const out = {};
+    for (const k of keys) {
+      const maxQ = stats26[k][2];
+      const b = clamp(Number(baseMap[k]) || 0, 0, maxQ);
+      const eff = 1 - Math.exp(-t * EA_SOLVER_REL_WEIGHTS[k]);
+      out[k] = increasing
+        ? clamp(roundQ(b + Math.max(0, maxQ - b) * eff), 0, maxQ)
+        : clamp(roundQ(b * (1 - eff)), 0, maxQ);
     }
-    const next = clamp(roundQ(baseVal + tytNetDeltaTotal * tytWeights[k]), 0, cap);
-    newTyt[k] = next;
-    tytSum += next;
+    return out;
+  };
+
+  let lo = 0;
+  let hi = 7;
+  for (let iter = 0; iter < 30; iter += 1) {
+    const mid = (lo + hi) / 2;
+    const r = computeOsymStandardRawScore(evalAt(mid), 'EA', 2026);
+    if (increasing ? r < targetRaw : r > targetRaw) lo = mid;
+    else hi = mid;
   }
 
-  const newAyt = {};
-  let aytSum = 0;
-  for (const [k, cap] of Object.entries(EA_AYT_CAPS)) {
-    const baseVal = Number(baseAyt[k]);
-    if (!Number.isFinite(baseVal)) {
-      newAyt[k] = baseAyt[k] ?? null;
-      continue;
+  let best = evalAt((lo + hi) / 2);
+  const fineKeys = ['tyt_tr', 'tyt_mat', 'tyt_sos', 'ayt_mat', 'ayt_edb', 'ayt_tr1', 'ayt_cg1'];
+  for (let step = 0; step < 10; step += 1) {
+    const err = targetRaw - computeOsymStandardRawScore(best, 'EA', 2026);
+    if (Math.abs(err) <= 0.16) break;
+    const dir = err > 0 ? 0.25 : -0.25;
+    let picked = null;
+    let bestErr = Math.abs(err);
+    for (const k of fineKeys) {
+      const nxt = best[k] + dir;
+      if (nxt < 0 || nxt > stats26[k][2]) continue;
+      const cand = { ...best, [k]: nxt };
+      const e2 = Math.abs(targetRaw - computeOsymStandardRawScore(cand, 'EA', 2026));
+      if (e2 < bestErr) {
+        bestErr = e2;
+        picked = cand;
+      }
     }
-    const next = clamp(roundQ(baseVal + aytNetDeltaTotal * aytWeights[k]), 0, cap);
-    newAyt[k] = next;
-    aytSum += next;
+    if (!picked) break;
+    best = picked;
   }
 
-  const tytTotal = Math.round(tytSum * 10) / 10;
-  const aytTotal = Math.round(aytSum * 10) / 10;
-  const prevTotal = (Number(netEntry.tytTotal) || 0) + (Number(netEntry.aytTotal) || 0);
-  const netDeltaTotal = Math.round((tytTotal + aytTotal - prevTotal) * 10) / 10;
+  const finalRaw = computeOsymStandardRawScore(best, 'EA', 2026);
+  const finalPlacement = Math.round((finalRaw + userPlacementPts) * 100) / 100;
+  const finalRank = interpolateRankLinear(finalPlacement, YKS_RANK_TABLES.EA[2026]);
+
+  const newTyt = {
+    turkce: best.tyt_tr,
+    sosyal: best.tyt_sos,
+    matematik: best.tyt_mat,
+    fen: best.tyt_fen,
+  };
+  const newAyt = {
+    matematik: best.ayt_mat,
+    edebiyat: best.ayt_edb,
+    tarih1: best.ayt_tr1,
+    cografya1: best.ayt_cg1,
+  };
+  const tytTotal = Math.round((newTyt.turkce + newTyt.sosyal + newTyt.matematik + newTyt.fen) * 100) / 100;
+  const aytTotal = Math.round((newAyt.matematik + newAyt.edebiyat + newAyt.tarih1 + newAyt.cografya1) * 100) / 100;
+  const prevTotal = (Number(baseNetEntry?.tytTotal) || 0) + (Number(baseNetEntry?.aytTotal) || 0);
+  const netDeltaTotal = Math.round((tytTotal + aytTotal - prevTotal) * 100) / 100;
 
   return {
-    ...netEntry,
+    ...baseNetEntry,
     obp: userObp,
     diploma: dip,
     brokenObp: Boolean(brokenObp),
-    personalized: true,
+    personalized: Boolean(brokenObp) || Math.abs(dip - 85) >= 0.05,
     obpDeltaPts: Math.round(deltaPlacementPts * 100) / 100,
     netDeltaTotal,
     tyt: newTyt,
     tytTotal,
     ayt: newAyt,
     aytTotal,
+    verifiedRawScore: finalRaw,
+    verifiedPlacementScore: finalPlacement,
+    verifiedRank: finalRank,
+    targetScore: tgtScore,
   };
+}
+
+export function adjustNetForPersonalObp(netEntry, { diploma = 85, brokenObp = false } = {}) {
+  if (!netEntry || !netEntry.estimated) return netEntry;
+  return solve2026EaNetsForScore(netEntry, netEntry.tabanPuan, { diploma, brokenObp });
 }
 
 // ============================================================================
