@@ -6,6 +6,13 @@
  * 4-year histories, TYT/AYT nets, academic staff, ÖSYM Bk. conditions & instant compare.
  */
 
+import {
+  adjustNetForPersonalObp,
+  evaluateEaProgramReach,
+  estimateReal4YearBudget,
+  deriveProgramOutcomeInsights,
+} from './apple-intelligence-v101.js?v=101';
+
 let atlasPromise = null;
 let atlasCache = null;
 
@@ -211,6 +218,7 @@ export function createDefaultEaAtlasFilters() {
     onlyRankDropped: false,
     onlyNew: false,
     onlyAccredited: false,
+    onlyReachable: false,
     sort: 'rank-asc',
     viewMode: 'auto', // 'auto' | 'table' | 'cards'
     visibleLimit: 30,
@@ -449,7 +457,7 @@ export function getEaAtlasUniversities(atlas, { depts = [], cities = [], uniType
   return [...set].sort((a, b) => a.localeCompare(b, 'tr'));
 }
 
-export function filterEaAtlasPrograms(atlas, filters = {}) {
+export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = null } = {}) {
   if (!atlas?.programs) return [];
   const depts = Array.isArray(filters.depts) ? filters.depts : [];
   const universities = Array.isArray(filters.universities) ? filters.universities : [];
@@ -496,6 +504,9 @@ export function filterEaAtlasPrograms(atlas, filters = {}) {
     if (filters.onlyRankDropped && !p._isRankDropped) continue;
     if (filters.onlyNew && !p._isNew) continue;
     if (filters.onlyAccredited && !p._hasAccreditation) continue;
+    if (filters.onlyReachable && Number.isFinite(Number(estimatedEaRank)) && Number(estimatedEaRank) > 0) {
+      if (p.latestRank === null || p.latestRank < Number(estimatedEaRank) * 0.97) continue;
+    }
     if (terms.length && !terms.every((t) => p._search.includes(t))) continue;
     out.push(p);
   }
@@ -534,6 +545,7 @@ export function countActiveEaFilters(filters = {}) {
   if (filters.onlyRankDropped) n++;
   if (filters.onlyNew) n++;
   if (filters.onlyAccredited) n++;
+  if (filters.onlyReachable) n++;
   return n;
 }
 
@@ -595,6 +607,7 @@ export function countDetailedEaFilters(filters) {
   if (filters.onlyRankDropped) c += 1;
   if (filters.onlyNew) c += 1;
   if (filters.onlyAccredited) c += 1;
+  if (filters.onlyReachable) c += 1;
   return c;
 }
 
@@ -612,6 +625,7 @@ export function renderEaMiniActiveChipsHtml(filters, escapeHtml) {
     const b = Number(filters.maxRank) > 0 ? `#${fmtRank(filters.maxRank)}` : '∞';
     chips.push({ key: 'rank', val: '', label: `Sıra: ${a} – ${b}` });
   }
+  if (filters.onlyReachable) chips.push({ key: 'onlyReachable', val: '', label: '✓ Şu An Girebildiklerim' });
   if (filters.onlyQuotaUp) chips.push({ key: 'onlyQuotaUp', val: '', label: 'Kontenjanı Artan' });
   if (filters.onlyRankDropped) chips.push({ key: 'onlyRankDropped', val: '', label: 'Sırası Düşen' });
   if (filters.onlyNew) chips.push({ key: 'onlyNew', val: '', label: 'Yeni Açılan' });
@@ -949,6 +963,7 @@ function renderActiveChipsHtml(filters, escapeHtml) {
     const b = Number(filters.maxRank) > 0 ? `#${fmtRank(filters.maxRank)}` : '∞';
     chips.push({ key: 'rank', val: '', label: `Sıra: ${a} – ${b}` });
   }
+  if (filters.onlyReachable) chips.push({ key: 'onlyReachable', val: '', label: '✓ Şu An Girebildiklerim' });
   if (filters.onlyQuotaUp) chips.push({ key: 'onlyQuotaUp', val: '', label: 'Kontenjanı Artan' });
   if (filters.onlyRankDropped) chips.push({ key: 'onlyRankDropped', val: '', label: 'Sırası Düşen' });
   if (filters.onlyNew) chips.push({ key: 'onlyNew', val: '', label: 'Yeni Açılan' });
@@ -972,6 +987,9 @@ export function renderEaAtlasResultsHtml({
   savedCodes,
   compareCodes = [],
   readOnlyShare = false,
+  estimatedEaRank = null,
+  myNets = null,
+  personalObp = null,
   getLogoUrl,
   escapeHtml,
 }) {
@@ -992,6 +1010,19 @@ export function renderEaAtlasResultsHtml({
           : 'table';
 
   const years = [2026, 2025, 2024, 2023];
+  const hasPersonalObp = Boolean(
+    personalObp && (personalObp.brokenObp || Math.abs((Number(personalObp.diploma) || 85) - 85) >= 0.05),
+  );
+  const getDisplayNet = (p) => {
+    const base = p._latestNet;
+    if (!base) return null;
+    return base.estimated && hasPersonalObp ? adjustNetForPersonalObp(base, personalObp) : base;
+  };
+  const renderReachBadge = (p) => {
+    const reach = evaluateEaProgramReach(p, { estimatedEaRank, myNets, personalObp });
+    if (!reach) return '';
+    return `<span class="ea-reach-pill is-${reach.status} tabular" title="${escapeHtml(reach.title)}">${escapeHtml(reach.badge)}</span>`;
+  };
 
   const renderLogoImg = (p) => {
     const src = getLogoUrl ? getLogoUrl(p.universityId) : '';
@@ -1080,17 +1111,20 @@ export function renderEaAtlasResultsHtml({
                 )
                 .join('') || `<div class="ea-yr-line"><span>2026</span><strong>—</strong></div>`;
 
-              const obpVal = p._latestNet?.obp ?? null;
+              const dispNet = getDisplayNet(p);
+              const obpVal = dispNet?.obp ?? null;
               const obpDip = obpVal !== null ? (obpVal / 5).toFixed(1).replace('.', ',') : null;
-              const isEst26 = Boolean(p._latestNet?.estimated);
-              const netHtml = p._latestNet
+              const isEst26 = Boolean(dispNet?.estimated);
+              const netHtml = dispNet
                 ? `<div class="ea-net-pill-stack">
-                    <div class="ea-net-pill"><span>TYT</span><strong class="tabular">${fmtNet(p._tytTotal)}</strong></div>
-                    <div class="ea-net-pill is-ayt"><span>AYT</span><strong class="tabular">${fmtNet(p._aytTotal)}</strong></div>
-                    ${obpVal !== null ? `<div class="ea-net-pill is-obp" title="${isEst26 ? 'Standart 85 Diploma (425 OBP) bazlı 2026 tahmini' : `Son giren OBP: ${fmtScore(obpVal)} (Diploma ~${obpDip})`}"><span>OBP</span><strong class="tabular">${fmtNet(obpVal)}</strong></div>` : ''}
-                    <div class="ea-net-yr ${isEst26 ? 'is-est' : ''}" title="${isEst26 ? '2025 gerçek verisi + 2026 sıralaması ve 85 OBP baz alınarak tahmin edildi' : ''}">${isEst26 ? '2026 Tahmin' : `${p._latestNet.year} Gerçek`}</div>
+                    <div class="ea-net-pill"><span>TYT</span><strong class="tabular">${fmtNet(dispNet.tytTotal ?? p._tytTotal)}</strong></div>
+                    <div class="ea-net-pill is-ayt"><span>AYT</span><strong class="tabular">${fmtNet(dispNet.aytTotal ?? p._aytTotal)}</strong></div>
+                    ${obpVal !== null ? `<div class="ea-net-pill is-obp" title="${isEst26 ? (dispNet.personalized ? `Kişisel OBP (${obpDip}${dispNet.brokenObp ? ' · Kırık' : ''}) bazlı canlı 2026 tahmini` : 'Standart 85 Diploma (425 OBP) bazlı 2026 tahmini') : `Son giren OBP: ${fmtScore(obpVal)} (Diploma ~${obpDip})`}"><span>OBP</span><strong class="tabular">${fmtNet(obpVal)}</strong></div>` : ''}
+                    <div class="ea-net-yr ${isEst26 ? 'is-est' : ''}" title="${isEst26 ? '2025 gerçek verisi + 2026 sıralamasına göre hesaplandı' : ''}">${isEst26 ? (dispNet.personalized ? `2026 · Dip.${obpDip}` : '2026 Tahmin') : `${dispNet.year} Gerçek`}</div>
                   </div>`
                 : `<span class="ea-net-empty">Veri yok</span>`;
+
+              const reachBadgeHtml = renderReachBadge(p);
 
               return `<tr class="ea-yok-row ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
                 <td class="ea-col-idx tabular">${idx + 1}</td>
@@ -1103,6 +1137,7 @@ export function renderEaAtlasResultsHtml({
                         <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
                         ${p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : ''}
                         ${renderOppMicroBadges(p)}
+                        ${reachBadgeHtml}
                       </div>
                       <div class="ea-dept-name">${escapeHtml(p.department)}</div>
                       <div class="ea-meta-line">
@@ -1158,6 +1193,9 @@ export function renderEaAtlasResultsHtml({
             .filter(Boolean)
             .join('');
 
+          const cardNet = getDisplayNet(p);
+          const cardReachHtml = renderReachBadge(p);
+
           return `<article class="ea-result-card ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
             <div class="ea-rc-head">
               <div class="ea-uni-logo-box">${renderLogoImg(p)}</div>
@@ -1171,6 +1209,7 @@ export function renderEaAtlasResultsHtml({
                   <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
                   ${p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : ''}
                   ${renderOppMicroBadges(p)}
+                  ${cardReachHtml}
                   <span class="ea-meta-pill">${escapeHtml(p.city)}</span>
                   <span class="ea-meta-pill">${escapeHtml(p.language)}</span>
                   ${p.scholarship ? `<span class="ea-meta-pill">${escapeHtml(p.scholarship)}</span>` : ''}
@@ -1192,9 +1231,9 @@ export function renderEaAtlasResultsHtml({
                 <small class="tabular">Kont: ${p.quota ?? '—'}${p.placed !== null ? ` / ${p.placed}` : ''}</small>
               </div>
               <div class="ea-rc-metric">
-                <span>${p._latestNet?.estimated ? '2026 Tahmin' : `Net &amp; OBP (${p._latestNet?.year || '—'})`}</span>
-                <strong class="tabular">${p._latestNet ? `${fmtNet(p._tytTotal)} / ${fmtNet(p._aytTotal)}` : '—'}</strong>
-                <small class="tabular">${p._latestNet?.obp != null ? `OBP ${fmtNet(p._latestNet.obp)} (${(p._latestNet.obp / 5).toFixed(0)})` : 'TYT / AYT'}</small>
+                <span>${cardNet?.estimated ? (cardNet.personalized ? `2026 · Dip.${(cardNet.obp / 5).toFixed(0)}` : '2026 Tahmin') : `Net &amp; OBP (${cardNet?.year || '—'})`}</span>
+                <strong class="tabular">${cardNet ? `${fmtNet(cardNet.tytTotal ?? p._tytTotal)} / ${fmtNet(cardNet.aytTotal ?? p._aytTotal)}` : '—'}</strong>
+                <small class="tabular">${cardNet?.obp != null ? `OBP ${fmtNet(cardNet.obp)} (${(cardNet.obp / 5).toFixed(0)})` : 'TYT / AYT'}</small>
               </div>
             </div>
 
@@ -1237,6 +1276,11 @@ export function renderEaAtlasResultsHtml({
       </div>
 
       <div class="ea-results-controls">
+        ${Number.isFinite(Number(estimatedEaRank)) && Number(estimatedEaRank) > 0
+          ? `<button type="button" class="ea-reachable-toggle-btn ${filters.onlyReachable ? 'active' : ''}" id="eaToggleReachableBtn" title="Kayıtlı netlerinle (~${fmtRank(estimatedEaRank)} EA) şu an girebildiğin bölümleri göster">
+              <span>✓ Şu An Girebildiklerim</span>
+            </button>`
+          : ''}
         <select id="eaAtlasSortSelect" class="select toolbar-select ea-sort-select" aria-label="Sonuç sıralaması">
           <option value="rank-asc" ${filters.sort === 'rank-asc' ? 'selected' : ''}>2026 Sıra (En İyi →)</option>
           <option value="rank-desc" ${filters.sort === 'rank-desc' ? 'selected' : ''}>2026 Sıra (Sondan ↑)</option>
@@ -1294,6 +1338,8 @@ export function renderEaCompareModalHtml({
   compareCodes = [],
   savedCodes = new Set(),
   readOnlyShare = false,
+  personalObp = null,
+  eurTry = 39,
   getLogoUrl,
   escapeHtml,
 }) {
@@ -1302,6 +1348,20 @@ export function renderEaCompareModalHtml({
   if (items.length < 2) {
     return `<div style="padding:28px;text-align:center;color:var(--text-secondary);">Karşılaştırmak için en az 2 program seçmelisin.</div>`;
   }
+
+  const hasPersonalObp = Boolean(
+    personalObp && (personalObp.brokenObp || Math.abs((Number(personalObp.diploma) || 85) - 85) >= 0.05),
+  );
+  const netByCode = new Map(
+    items.map((p) => {
+      const base = p._latestNet;
+      const eff = base?.estimated && hasPersonalObp ? adjustNetForPersonalObp(base, personalObp) : base;
+      return [p.code, eff];
+    }),
+  );
+  const obpHeaderLabel = hasPersonalObp
+    ? `Kişisel OBP (${String(Number(personalObp.diploma).toFixed(1)).replace('.', ',')}${personalObp.brokenObp ? ' · Kırık' : ''})`
+    : 'OBP 85 Standart';
 
   const validRanks = items.map((p) => p.latestRank).filter((r) => typeof r === 'number');
   const bestRank = validRanks.length ? Math.min(...validRanks) : null;
@@ -1403,40 +1463,58 @@ export function renderEaCompareModalHtml({
           }),
         )}
 
-        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">2026 Tahmini TYT Netleri (OBP 85 Standart)</td></tr>
-        ${renderRow('TYT Türkçe (40)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.turkce)}</span>`))}
-        ${renderRow('TYT Sosyal (20)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.sosyal)}</span>`))}
-        ${renderRow('TYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.matematik)}</span>`))}
-        ${renderRow('TYT Fen (20)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.tyt?.fen)}</span>`))}
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">2026 Tahmini TYT Netleri (${obpHeaderLabel})</td></tr>
+        ${renderRow('TYT Türkçe (40)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.tyt?.turkce)}</span>`))}
+        ${renderRow('TYT Sosyal (20)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.tyt?.sosyal)}</span>`))}
+        ${renderRow('TYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.tyt?.matematik)}</span>`))}
+        ${renderRow('TYT Fen (20)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.tyt?.fen)}</span>`))}
         ${renderRow(
           'Toplam TYT Net',
-          items.map((p) => `<strong class="tabular ea-cmp-net-accent">${fmtNet(p._tytTotal)}</strong>`),
+          items.map((p) => `<strong class="tabular ea-cmp-net-accent">${fmtNet(netByCode.get(p.code)?.tytTotal ?? p._tytTotal)}</strong>`),
           'is-highlight-row',
         )}
 
         <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">2026 Tahmini AYT (EA) Netleri &amp; OBP</td></tr>
-        ${renderRow('AYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.matematik)}</span>`))}
-        ${renderRow('AYT Edebiyat (24)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.edebiyat)}</span>`))}
-        ${renderRow('AYT Tarih-1 (10)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.tarih1)}</span>`))}
-        ${renderRow('AYT Coğrafya-1 (6)', items.map((p) => `<span class="tabular">${fmtNet(p._latestNet?.ayt?.cografya1)}</span>`))}
+        ${renderRow('AYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.matematik)}</span>`))}
+        ${renderRow('AYT Edebiyat (24)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.edebiyat)}</span>`))}
+        ${renderRow('AYT Tarih-1 (10)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.tarih1)}</span>`))}
+        ${renderRow('AYT Coğrafya-1 (6)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.cografya1)}</span>`))}
         ${renderRow(
           'Toplam AYT Net',
-          items.map((p) => `<strong class="tabular ea-cmp-net-ayt">${fmtNet(p._aytTotal)}</strong>`),
+          items.map((p) => `<strong class="tabular ea-cmp-net-ayt">${fmtNet(netByCode.get(p.code)?.aytTotal ?? p._aytTotal)}</strong>`),
           'is-highlight-row',
         )}
         ${renderRow(
           'Baz OBP / Diploma',
           items.map((p) => {
-            const obp = p._latestNet?.obp;
+            const n = netByCode.get(p.code);
+            const obp = n?.obp;
             if (obp == null) return '—';
             const dip = (obp / 5).toFixed(1).replace('.', ',');
-            const estTag = p._latestNet?.estimated ? ' <span class="ea-badge ea-badge-est">2026 Tahmin</span>' : '';
+            const estTag = n?.estimated ? ' <span class="ea-badge ea-badge-est">2026 Tahmin</span>' : '';
             return `<strong class="tabular ea-cmp-obp">${fmtScore(obp)}</strong> <small style="color:var(--text-tertiary);">(Dip. ${dip})</small>${estTag}`;
           }),
           'is-highlight-row',
         )}
 
-        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Akademik Kadro &amp; Koşullar</td></tr>
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">4+1 Yıllık Bütçe, Mezuniyet &amp; Akademik Kadro</td></tr>
+        ${renderRow(
+          '4+1 Yıllık Tahmini Bütçe',
+          items.map((p) => {
+            const b = estimateReal4YearBudget(p, eurTry);
+            if (!b) return '—';
+            return `<strong class="tabular">${escapeHtml(b.summaryShort)}</strong><div style="font-size:11px;color:var(--text-tertiary);margin-top:2px;">${escapeHtml(b.tuitionNote)}</div>`;
+          }),
+          'is-highlight-row',
+        )}
+        ${renderRow(
+          'Uluslararası Akreditasyon',
+          items.map((p) => {
+            const info = deriveProgramOutcomeInsights(p, eurTry);
+            if (!info?.badges?.length) return '—';
+            return info.badges.map((b) => `<span class="ea-badge ea-badge-acc">${escapeHtml(b)}</span>`).join(' ');
+          }),
+        )}
         ${renderRow(
           'Prof / Doç / Dr / Ar.Gör',
           items.map(

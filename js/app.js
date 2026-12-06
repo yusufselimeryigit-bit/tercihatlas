@@ -99,7 +99,17 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=100';
+} from './ea-yokatlas.js?v=101';
+import {
+  adjustNetForPersonalObp,
+  computeSubjectRoiCompass,
+  renderSubjectRoiCompassHtml,
+  computeListInsuranceReport,
+  renderListInsuranceCardHtml,
+  estimateReal4YearBudget,
+  renderProgramOutcomeCardHtml,
+  parseNaturalSpotlightCommands,
+} from './apple-intelligence-v101.js?v=101';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -462,6 +472,10 @@ const ui = {
   eaAtlasResults: [],
   eaCompareCodes: [],
   eaFiltersPanelOpen: false,
+  personalObpMode: 'auto', // 'auto' | 'standard' | 'custom'
+  personalObpDiploma: null,
+  personalObpBroken: false,
+  listInsuranceExpanded: false,
   syncStatus: 'local',
   syncMessage: 'Yerel',
   lastSyncedAt: null,
@@ -4899,7 +4913,9 @@ function renderPreferencesView() {
 
   const eaAtlas = getCachedEaAtlas();
   const savedCodesSet = new Set(state.programs.map((item) => item.code));
-  const eaLiveMatches = eaAtlas ? filterEaAtlasPrograms(eaAtlas, ui.eaAtlasFilters) : [];
+  const estEaRank = getEstimatedEaRankNow();
+  const personalObpCfg = getActivePersonalObpConfig();
+  const eaLiveMatches = eaAtlas ? filterEaAtlasPrograms(eaAtlas, ui.eaAtlasFilters, { estimatedEaRank: estEaRank }) : [];
   if (ui.eaAtlasFilters.searched) {
     ui.eaAtlasResults = eaLiveMatches;
   }
@@ -4919,6 +4935,9 @@ function renderPreferencesView() {
         savedCodes: savedCodesSet,
         compareCodes: ui.eaCompareCodes,
         readOnlyShare: ui.readOnlyShare,
+        estimatedEaRank: estEaRank,
+        myNets: state.myNets,
+        personalObp: personalObpCfg,
         getLogoUrl,
         escapeHtml,
       })}</div>`
@@ -4983,19 +5002,12 @@ function renderPreferencesView() {
   const newCount = state.programs.filter((p) => isNewProgram(p)).length;
   const quotaUpCount = state.programs.filter((p) => getQuotaChangeInfo(p).increased).length;
 
-  const deadBannerHtml =
-    prefAudit?.deadPreferences?.length && !ui.readOnlyShare
-      ? `<div class="dead-pref-banner">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-            <span class="dead-pref-icon">${SF.warn}</span>
-            <div style="min-width:0;">
-              <strong style="font-size:13.5px;color:var(--rose);display:block;">${prefAudit.deadPreferences.length} adet "Ölü Tercih" tespit edildi</strong>
-              <span style="font-size:12px;color:var(--text-secondary);">Taban sıralaması daha geride olan bir bölüm, daha öndeki bir bölümün üstünde yer alıyor. ÖSYM sırayla yerleştirir.</span>
-            </div>
-          </div>
-          <button class="btn btn-primary btn-sm" id="smartSortDeadBtn" type="button">${SF.sparkles} Sıralamaya Göre Akıllı Diz</button>
-        </div>`
-      : '';
+  const insuranceReport = computeListInsuranceReport(state.programs, state.targetRank, auditPreferenceOrder);
+  const deadBannerHtml = renderListInsuranceCardHtml(insuranceReport, {
+    expanded: ui.listInsuranceExpanded,
+    readOnlyShare: ui.readOnlyShare,
+    escapeHtml,
+  });
 
   const advFilterCount = countActiveAdvancedFilters(ui);
   const toolbarHtml = `<section class="toolbar">
@@ -5491,6 +5503,14 @@ function renderCompareView() {
     {
       label: 'Akreditasyon',
       render: (p) => (p.accreditation ? `<span class="pill pill-accent">${escapeHtml(p.accreditation)}</span>` : '<span style="color:var(--text-tertiary)">—</span>'),
+    },
+    {
+      label: '4+1 Yıllık Tahmini Bütçe',
+      render: (p) => {
+        const b = estimateReal4YearBudget(p, state.costSettings?.eurTry || 39);
+        if (!b) return '<span style="color:var(--text-tertiary)">—</span>';
+        return `<div class="tabular"><strong>${escapeHtml(b.summaryShort)}</strong><div style="font-size:11.5px;color:var(--text-tertiary);margin-top:2px;">${escapeHtml(b.tuitionNote)}</div></div>`;
+      },
     },
     {
       label: 'Puanın & Artı / Eksi',
@@ -6841,7 +6861,23 @@ function renderAnalysisView() {
   }
 
   if (ui.analysisSubTab === 'progression') {
-    return `${headerHtml}<section class="analysis-grid">${renderProgressionPanel()}</section>`;
+    const estRanks = estimateYksRankFromNets(state.myNets);
+    const primaryTarget = state.programs[0] || null;
+    const primaryNet = primaryTarget
+      ? adjustNetForPersonalObp(getProgramNetsWith2026(primaryTarget)[0], getActivePersonalObpConfig())
+      : null;
+    const roiCompass = primaryTarget
+      ? computeSubjectRoiCompass({
+          myNets: state.myNets,
+          targetProgram: primaryTarget,
+          targetNet: primaryNet,
+          estimatedRanks: estRanks,
+        })
+      : null;
+    const roiHtml = roiCompass
+      ? `<div class="panel" style="grid-column:1 / -1;padding:16px 18px;">${renderSubjectRoiCompassHtml(roiCompass, escapeHtml)}</div>`
+      : '';
+    return `${headerHtml}<section class="analysis-grid">${roiHtml}${renderProgressionPanel()}</section>`;
   }
 
   if (ui.analysisSubTab === 'topics') {
@@ -7103,6 +7139,8 @@ function renderEaCompareModalBody() {
       compareCodes: ui.eaCompareCodes,
       savedCodes: savedSet,
       readOnlyShare: ui.readOnlyShare,
+      personalObp: getActivePersonalObpConfig(),
+      eurTry: state.costSettings?.eurTry || 39,
       getLogoUrl,
       escapeHtml,
     });
@@ -7161,6 +7199,36 @@ function closeEaCompareModal() {
     ov.classList.remove('open');
     ov.setAttribute('aria-hidden', 'true');
   }
+}
+
+function getActivePersonalObpConfig() {
+  if (ui.personalObpMode === 'standard') {
+    return { diploma: 85, brokenObp: false, isCustom: false };
+  }
+  if (ui.personalObpMode === 'custom' && Number.isFinite(Number(ui.personalObpDiploma))) {
+    return {
+      diploma: Math.max(50, Math.min(100, Number(ui.personalObpDiploma))),
+      brokenObp: Boolean(ui.personalObpBroken),
+      isCustom: true,
+    };
+  }
+  const myObp = Number(state.myNets?.obp);
+  if (Number.isFinite(myObp) && myObp >= 250 && myObp <= 500) {
+    const dip = Math.round((myObp / 5) * 10) / 10;
+    const broken = Boolean(ui.personalObpBroken || state.yksCalculator?.brokenObp);
+    return { diploma: dip, brokenObp: broken, isCustom: broken || Math.abs(dip - 85) >= 0.05 };
+  }
+  const calcDip = Number(state.yksCalculator?.diploma);
+  if (Number.isFinite(calcDip) && calcDip >= 50 && calcDip <= 100 && (state.yksCalculator?.brokenObp || Math.abs(calcDip - 85) >= 0.05)) {
+    return { diploma: calcDip, brokenObp: Boolean(state.yksCalculator?.brokenObp), isCustom: true };
+  }
+  return { diploma: 85, brokenObp: false, isCustom: false };
+}
+
+function getEstimatedEaRankNow() {
+  const est = estimateYksRankFromNets(state.myNets);
+  const r = Number(est?.EA?.rank);
+  return Number.isFinite(r) && r > 0 ? r : null;
 }
 
 function getProgramNetsWith2026(p) {
@@ -7264,11 +7332,23 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   document.getElementById('detailDrawer')?.setAttribute('data-risk', p.risk || 'hedef');
 
   const drawerNets = getProgramNetsWith2026(p);
-  const activeNet = drawerNets.find((n) => n.year === ui.drawerNetYear) || drawerNets[0] || null;
+  const rawActiveNet = drawerNets.find((n) => n.year === ui.drawerNetYear) || drawerNets[0] || null;
+  const personalObpCfg = getActivePersonalObpConfig();
+  const activeNet = rawActiveNet?.estimated ? adjustNetForPersonalObp(rawActiveNet, personalObpCfg) : rawActiveNet;
   const aytFields = getAytFieldsForScoreType(p.scoreType);
   const staff = p.academicStaff || {};
   const proj = compute2027Projection(p);
   const gap = compareWithMyNets({ ...p, nets: activeNet ? [activeNet] : drawerNets }, state.myNets);
+  const estRanksNow = estimateYksRankFromNets(state.myNets);
+  const drawerRoiCompass =
+    activeNet && gap && ((gap.tytDiff !== null && gap.tytDiff < 0) || (gap.aytDiff !== null && gap.aytDiff < 0))
+      ? computeSubjectRoiCompass({
+          myNets: state.myNets,
+          targetProgram: p,
+          targetNet: activeNet,
+          estimatedRanks: estRanksNow,
+        })
+      : null;
   const drawerTab = ['overview', 'notes', 'research'].includes(ui.drawerTab) ? ui.drawerTab : 'overview';
   const metaPills = [
     p.city ? `${p.city}${p.district ? ` / ${p.district}` : ''}` : null,
@@ -7388,11 +7468,27 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                 </div>`
               : ''}
             <div class="drawer-obp-strip tabular ${activeNet.estimated ? 'is-est' : ''}">
-              <span>${activeNet.estimated ? '2026 Tahmini (Standart 85 Diploma):' : `Son Giren OBP (${activeNet.year || p.latestYear}):`}</span>
-              <strong>OBP ${formatScore(activeNet.obp)}</strong>
-              ${activeNet.obp != null ? `<span style="color:var(--text-tertiary);">· Diploma ~${(activeNet.obp / 5).toFixed(1).replace('.', ',')}</span>` : ''}
-              ${gap?.obpDiff != null ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.obpDiff)} OBP</span>` : ''}
-              ${activeNet.estimated ? `<span class="drawer-est-note">2025 gerçek verisi + 2026 sıralamasına göre hesaplandı</span>` : ''}
+              <div class="drawer-obp-main">
+                <span>${activeNet.estimated ? (activeNet.personalized ? '2026 Tahmini (Kişisel OBP):' : '2026 Tahmini (Standart 85 Diploma):') : `Son Giren OBP (${activeNet.year || p.latestYear}):`}</span>
+                <strong>OBP ${formatScore(activeNet.obp)}</strong>
+                ${activeNet.obp != null ? `<span style="color:var(--text-tertiary);">· Diploma ${String((activeNet.obp / 5).toFixed(1)).replace('.', ',')}</span>` : ''}
+                ${activeNet.brokenObp ? `<span class="ea-badge" style="background:rgba(255,59,48,0.12);color:#d92d20;">Kırık OBP</span>` : ''}
+                ${gap?.obpDiff != null && !activeNet.personalized ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.obpDiff)} OBP</span>` : ''}
+              </div>
+              ${activeNet.estimated
+                ? `<div class="drawer-obp-controls">
+                    <button type="button" class="drawer-obp-chip ${!personalObpCfg.isCustom ? 'active' : ''}" id="drawerObpStandardBtn">Standart 85</button>
+                    <label class="drawer-obp-slider-wrap" title="Kendi diploma notunu ayarla — 2026 netleri anında güncellenir">
+                      <span>Diploma</span>
+                      <input type="range" id="drawerObpSlider" min="50" max="100" step="0.5" value="${personalObpCfg.diploma}" />
+                      <strong class="tabular" id="drawerObpSliderVal">${String(Number(personalObpCfg.diploma).toFixed(1)).replace('.', ',')}</strong>
+                    </label>
+                    <button type="button" class="drawer-obp-chip ${personalObpCfg.brokenObp ? 'is-warn active' : ''}" id="drawerObpBrokenBtn">Kırık OBP</button>
+                  </div>
+                  <span class="drawer-est-note">${activeNet.personalized
+                    ? `OBP farkın (${activeNet.obpDeltaPts >= 0 ? '+' : ''}${String(activeNet.obpDeltaPts).replace('.', ',')} puan) 2026 net hedeflerine canlı yansıtıldı (${activeNet.netDeltaTotal >= 0 ? '+' : ''}${String(activeNet.netDeltaTotal).replace('.', ',')} toplam net).`
+                    : '2025 gerçek verisi + 2026 sıralamasına göre hesaplandı · Kendi diploma notunla canlı özelleştir.'}</span>`
+                : ''}
             </div>
             <div class="nets-grid">
               <div class="net-box">
@@ -7409,7 +7505,8 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                   : `<div class="net-box-head"><span>AYT (${escapeHtml(p.scoreType)})</span><span class="tabular" style="color:var(--green)">${formatNet(activeNet.aytTotal)} / 80</span></div>
                      ${renderNetBars(aytFields, activeNet.ayt, gap?.aytDiffs, 'var(--green-bright)')}`}
               </div>
-            </div>`
+            </div>
+            ${drawerRoiCompass ? renderSubjectRoiCompassHtml(drawerRoiCompass, escapeHtml) : ''}`
           : `<div class="chart-empty">Bu program için YÖK Atlas net ortalaması henüz yayınlanmamış.</div>`}
       </section>
 
@@ -7427,6 +7524,8 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         ${p.accreditationDesc ? `<div style="font-size:12px;color:var(--text-secondary);padding:0 4px;">Akreditasyon: ${escapeHtml(p.accreditationDesc)}</div>` : ''}
         ${p.minRankRequirement ? `<div style="font-size:12px;color:var(--amber);font-weight:500;padding:0 4px;">Baraj: ${escapeHtml(p.minRankRequirement)}</div>` : ''}
       </section>
+
+      ${renderProgramOutcomeCardHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml })}
 
       ${(() => {
         const bkList = deriveProgramBkTags(p);
@@ -7964,6 +8063,42 @@ function bindDrawerEvents(p) {
     });
   });
 
+  // Live Personal OBP 2026 Controls inside Detail Drawer
+  document.getElementById('drawerObpStandardBtn')?.addEventListener('click', () => {
+    ui.personalObpMode = 'standard';
+    ui.personalObpDiploma = 85;
+    ui.personalObpBroken = false;
+    playHapticTick('step');
+    renderDrawer();
+    if (ui.eaAtlasFilters.searched) renderAll();
+  });
+
+  const obpSlider = document.getElementById('drawerObpSlider');
+  obpSlider?.addEventListener('input', () => {
+    const val = Number(obpSlider.value);
+    const lbl = document.getElementById('drawerObpSliderVal');
+    if (lbl && Number.isFinite(val)) lbl.textContent = val.toFixed(1).replace('.', ',');
+  });
+  obpSlider?.addEventListener('change', () => {
+    const val = Number(obpSlider.value);
+    if (!Number.isFinite(val)) return;
+    ui.personalObpMode = 'custom';
+    ui.personalObpDiploma = val;
+    playHapticTick('step');
+    renderDrawer();
+    if (ui.eaAtlasFilters.searched) renderAll();
+  });
+
+  document.getElementById('drawerObpBrokenBtn')?.addEventListener('click', () => {
+    const cur = getActivePersonalObpConfig();
+    ui.personalObpMode = 'custom';
+    ui.personalObpDiploma = cur.diploma;
+    ui.personalObpBroken = !cur.brokenObp;
+    playHapticTick('step');
+    renderDrawer();
+    if (ui.eaAtlasFilters.searched) renderAll();
+  });
+
   document.querySelectorAll('[data-set-risk]').forEach((btn) => {
     btn.addEventListener('click', () => {
       p.risk = btn.dataset.setRisk;
@@ -8250,13 +8385,36 @@ function renderSpotlightLocalHits(rawQuery) {
           .slice(0, 3)
       : [];
 
-  if (!cmdHits.length && !trHits.length && !abHits.length) {
+  const naturalCmds = parseNaturalSpotlightCommands(rawQuery, getCachedEaAtlas());
+
+  if (!naturalCmds.length && !cmdHits.length && !trHits.length && !abHits.length) {
     host.innerHTML = '';
     return;
   }
 
   host.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:6px;">
+      ${naturalCmds.length
+        ? `<div>
+            <div class="spotlight-group-label">Doğal Dil Komutları (${naturalCmds.length})</div>
+            <div class="search-results-list" style="max-height:190px;">
+              ${naturalCmds
+                .map(
+                  (nc, idx) => `<div class="search-result-row spot-cmd-row" style="cursor:pointer;" data-spot-natural="${idx}">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                      <span class="sf-badge sf-badge-blue">${SF.sparkles}</span>
+                      <div style="min-width:0;">
+                        <div style="font-weight:650;font-size:13.5px;">${escapeHtml(nc.title)}</div>
+                        <div style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml(nc.desc)}</div>
+                      </div>
+                    </div>
+                    <span class="pill pill-accent">${escapeHtml(nc.badge)}</span>
+                  </div>`,
+                )
+                .join('')}
+            </div>
+          </div>`
+        : ''}
       ${cmdHits.length
         ? `<div>
             <div class="spotlight-group-label">${q.length >= 2 ? `Akıllı Komutlar (${cmdHits.length})` : 'Hızlı Komutlar (⌘K)'}</div>
@@ -8319,6 +8477,78 @@ function renderSpotlightLocalHits(rawQuery) {
         : ''}
     </div>
   `;
+
+  host.querySelectorAll('[data-spot-natural]').forEach((row) => {
+    row.addEventListener('click', async () => {
+      const nc = naturalCmds[Number(row.dataset.spotNatural)];
+      if (!nc) return;
+      closeAddModal();
+      playHapticTick('commit');
+
+      if (nc.type === 'set-obp') {
+        ui.personalObpMode = 'custom';
+        ui.personalObpDiploma = nc.diploma;
+        ui.personalObpBroken = Boolean(nc.brokenObp);
+        state.myNets = { ...(state.myNets || DEFAULT_MY_NETS), obp: nc.obp };
+        saveState();
+        renderAll();
+        if (ui.drawerCode) renderDrawer();
+        showToast(`OBP ${nc.obp} (Diploma ${String(nc.diploma).replace('.', ',')}) tüm 2026 tahminlerine uygulandı.`, 'success');
+        return;
+      }
+
+      if (nc.type === 'list-health') {
+        ui.region = 'TR';
+        ui.tab = 'preferences';
+        ui.listInsuranceExpanded = true;
+        renderAll();
+        requestAnimationFrame(() => {
+          document.getElementById('listInsuranceCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        return;
+      }
+
+      if (nc.type === 'ea-compare' && Array.isArray(nc.codes) && nc.codes.length >= 2) {
+        ui.region = 'TR';
+        ui.tab = 'preferences';
+        ui.eaCompareCodes = nc.codes.slice(0, 4);
+        renderAll();
+        openEaCompareModal();
+        return;
+      }
+
+      if (nc.type === 'ea-reachable') {
+        const atlas = getCachedEaAtlas() || (await loadEaAtlas());
+        const estEa = getEstimatedEaRankNow();
+        if (!estEa) {
+          openMyNetsModal();
+          showToast('Önce Netlerim / PDF kısmından mevcut netlerini gir.', 'info');
+          return;
+        }
+        ui.region = 'TR';
+        ui.tab = 'preferences';
+        ui.eaAtlasFilters = { ...createDefaultEaAtlasFilters(), onlyReachable: true, searched: true };
+        ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: estEa });
+        renderAll();
+        requestAnimationFrame(() => {
+          document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        return;
+      }
+
+      if (nc.type === 'ea-filter' && nc.filterPatch) {
+        const atlas = getCachedEaAtlas() || (await loadEaAtlas());
+        ui.region = 'TR';
+        ui.tab = 'preferences';
+        ui.eaAtlasFilters = { ...createDefaultEaAtlasFilters(), ...nc.filterPatch, searched: true };
+        ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: getEstimatedEaRankNow() });
+        renderAll();
+        requestAnimationFrame(() => {
+          document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+    });
+  });
 
   host.querySelectorAll('[data-spot-cmd]').forEach((row) => {
     row.addEventListener('click', () => executeSpotlightCommand(row.dataset.spotCmd));
@@ -10073,7 +10303,7 @@ function bindPreferencesEvents() {
     const atlas = getCachedEaAtlas();
     const countEl = document.getElementById('eaAtlasLiveCount');
     if (atlas && countEl) {
-      const hits = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
+      const hits = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: getEstimatedEaRankNow() });
       countEl.textContent = hits.length.toLocaleString('tr-TR');
     }
     const resetBtn = document.getElementById('eaAtlasResetBtn');
@@ -10085,6 +10315,14 @@ function bindPreferencesEvents() {
   const bindEaResultsEvents = (scopeEl) => {
     if (!scopeEl) return;
     scopeEl.querySelector('#eaAtlasResetFromEmptyBtn')?.addEventListener('click', resetEaFilters);
+    scopeEl.querySelector('#eaToggleReachableBtn')?.addEventListener('click', () => {
+      ui.eaAtlasFilters.onlyReachable = !ui.eaAtlasFilters.onlyReachable;
+      ui.eaAtlasFilters.visibleLimit = 30;
+      playHapticTick('step');
+      syncAllEaMultiSelectsUi();
+      updateEaLiveCount();
+      refreshEaResultsInPlace();
+    });
     scopeEl.querySelector('#eaAtlasSortSelect')?.addEventListener('change', (e) => {
       ui.eaAtlasFilters.sort = e.target.value;
       playHapticTick('step');
@@ -10171,7 +10409,8 @@ function bindPreferencesEvents() {
       return;
     }
     const prevTableScrollLeft = host.querySelector('.ea-results-table-wrap')?.scrollLeft || 0;
-    ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
+    const estEaRank = getEstimatedEaRankNow();
+    ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: estEaRank });
     const savedSet = new Set(state.programs.map((item) => item.code));
     preserveWindowScrollAround(host, () => {
       host.innerHTML = renderEaAtlasResultsHtml({
@@ -10180,6 +10419,9 @@ function bindPreferencesEvents() {
         savedCodes: savedSet,
         compareCodes: ui.eaCompareCodes,
         readOnlyShare: ui.readOnlyShare,
+        estimatedEaRank: estEaRank,
+        myNets: state.myNets,
+        personalObp: getActivePersonalObpConfig(),
         getLogoUrl,
         escapeHtml,
       });
@@ -10202,7 +10444,7 @@ function bindPreferencesEvents() {
     const atlas = getCachedEaAtlas() || (await loadEaAtlas());
     ui.eaAtlasFilters.searched = true;
     ui.eaAtlasFilters.visibleLimit = 30;
-    ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters);
+    ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: getEstimatedEaRankNow() });
     playHapticTick('commit');
     refreshEaResultsInPlace();
     updateEaLiveCount();
@@ -10423,6 +10665,12 @@ function bindPreferencesEvents() {
     ui.filterLanguage = 'all';
     ui.filterMaxRank = null;
     ui.filterPopoverOpen = false;
+    renderAll();
+  });
+
+  document.getElementById('toggleListInsuranceBtn')?.addEventListener('click', () => {
+    ui.listInsuranceExpanded = !ui.listInsuranceExpanded;
+    playHapticTick('step');
     renderAll();
   });
 

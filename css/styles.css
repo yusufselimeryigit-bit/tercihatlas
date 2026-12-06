@@ -21890,3 +21890,570 @@ body {
     max-width: none;
   }
 }
+
+/* ==========================================================================
+   v101 — Apple Intelligence & Engineering Suite:
+   1. Live Personal OBP 2026 Controls in Detail Drawer
+   2. "Şu An Nereye Giriyorum?" Reachability Pills & Toggle
+   3. Subject ROI Compass (Net Kaldıracı)
+   4. Preference List Insurance Health Ring Card (0–100)
+   5. Graduation, Accreditation & 4+1 Year Budget Outcome Card
+   6. Scroll Rendering Performance (content-visibility)
+   ========================================================================== */
+
+/* 1. Live Personal OBP Strip inside Detail Drawer */
+.drawer-obp-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: 14px;
+}
+
+.drawer-obp-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.drawer-obp-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.drawer-obp-chip {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(60, 60, 67, 0.14);
+  background: #ffffff;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.drawer-obp-chip:hover {
+  background: #f2f2f7;
+  color: var(--text-primary);
+}
+
+.drawer-obp-chip.active {
+  background: rgba(0, 122, 255, 0.1);
+  border-color: rgba(0, 122, 255, 0.3);
+  color: var(--accent, #007aff);
+}
+
+.drawer-obp-chip.is-warn.active {
+  background: rgba(255, 59, 48, 0.11);
+  border-color: rgba(255, 59, 48, 0.32);
+  color: #d92d20;
+}
+
+.drawer-obp-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(60, 60, 67, 0.12);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.drawer-obp-slider-wrap input[type="range"] {
+  width: 112px;
+  accent-color: var(--accent, #007aff);
+  cursor: pointer;
+}
+
+.drawer-obp-slider-wrap strong {
+  min-width: 34px;
+  text-align: right;
+  color: var(--accent, #007aff);
+  font-weight: 700;
+}
+
+/* 2. "Şu An Nereye Giriyorum?" Reachability Pills & Toggle */
+.ea-reach-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.ea-reach-pill.is-in {
+  background: rgba(52, 199, 89, 0.14);
+  color: #1c7f35;
+}
+
+.ea-reach-pill.is-close {
+  background: rgba(255, 149, 0, 0.13);
+  color: #b45309;
+}
+
+.ea-reach-pill.is-stretch {
+  background: rgba(60, 60, 67, 0.08);
+  color: var(--text-secondary);
+}
+
+.ea-reachable-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 199, 89, 0.3);
+  background: rgba(52, 199, 89, 0.08);
+  color: #1c7f35;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.ea-reachable-toggle-btn:hover {
+  background: rgba(52, 199, 89, 0.15);
+}
+
+.ea-reachable-toggle-btn.active {
+  background: #34c759;
+  border-color: #34c759;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(52, 199, 89, 0.28);
+}
+
+/* 3. Subject ROI Compass (Apple Health Trends Card) */
+.roi-compass-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(0, 122, 255, 0.055) 0%, rgba(255, 255, 255, 0.96) 100%);
+  border: 0.5px solid rgba(0, 122, 255, 0.18);
+}
+
+.roi-compass-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.roi-compass-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.roi-compass-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent, #007aff);
+}
+
+.roi-compass-headline {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.roi-compass-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.roi-compass-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--accent, #007aff);
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.roi-compass-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.roi-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.roi-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.roi-subj {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.roi-idx {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--accent, #007aff);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.roi-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.roi-gap-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: rgba(255, 149, 0, 0.12);
+  color: #b45309;
+}
+
+.roi-gap-tag.is-ok {
+  background: rgba(52, 199, 89, 0.12);
+  color: #1c7f35;
+}
+
+.roi-gain {
+  font-size: 12px;
+  color: var(--accent, #007aff);
+  font-weight: 700;
+}
+
+.roi-bar-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(60, 60, 67, 0.08);
+  overflow: hidden;
+}
+
+.roi-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #007aff 0%, #5ac8fa 100%);
+}
+
+/* 4. Preference List Insurance Health Card (0–100) */
+.list-insurance-card {
+  background: var(--surface, #ffffff);
+  border-radius: 18px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border: 0.5px solid rgba(60, 60, 67, 0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.035);
+}
+
+.list-insurance-card.tone-rose {
+  border-color: rgba(255, 59, 48, 0.24);
+  background: linear-gradient(180deg, rgba(255, 59, 48, 0.03) 0%, #ffffff 100%);
+}
+
+.list-insurance-card.tone-amber {
+  border-color: rgba(255, 149, 0, 0.24);
+}
+
+.ins-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ins-toggle-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ins-ring {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: conic-gradient(var(--ring-col, #34c759) var(--ring-pct, 90%), rgba(60, 60, 67, 0.1) 0);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.ins-ring::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.ins-ring span {
+  position: relative;
+  z-index: 1;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.ins-title-block {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ins-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ins-title-line strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ins-pills-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ins-pill {
+  font-size: 11px;
+  font-weight: 650;
+  padding: 1.5px 8px;
+  border-radius: 999px;
+}
+
+.ins-pill.is-green {
+  background: rgba(52, 199, 89, 0.13);
+  color: #1c7f35;
+}
+
+.ins-pill.is-amber {
+  background: rgba(255, 149, 0, 0.13);
+  color: #b45309;
+}
+
+.ins-pill.is-rose {
+  background: rgba(255, 59, 48, 0.12);
+  color: #d92d20;
+}
+
+.ins-pill.is-blue {
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--accent, #007aff);
+}
+
+.ins-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ins-chev {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  transition: transform 180ms ease;
+}
+
+.list-insurance-card.is-expanded .ins-chev {
+  transform: rotate(180deg);
+}
+
+.ins-fix-btn {
+  flex-shrink: 0;
+  border-radius: 999px !important;
+}
+
+.ins-details {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--separator, rgba(60, 60, 67, 0.12));
+}
+
+.ins-issue-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ins-issue-row strong {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.ins-issue-row.is-rose {
+  background: rgba(255, 59, 48, 0.07);
+}
+.ins-issue-row.is-rose strong {
+  color: #d92d20;
+}
+
+.ins-issue-row.is-amber {
+  background: rgba(255, 149, 0, 0.08);
+}
+.ins-issue-row.is-amber strong {
+  color: #b45309;
+}
+
+.ins-issue-row.is-blue {
+  background: rgba(0, 122, 255, 0.07);
+}
+.ins-issue-row.is-blue strong {
+  color: var(--accent, #007aff);
+}
+
+.ins-issue-row.is-green {
+  background: rgba(52, 199, 89, 0.08);
+}
+.ins-issue-row.is-green strong {
+  color: #1c7f35;
+}
+
+/* 5. Graduation, Accreditation & 4+1 Year Budget Outcome Card */
+.outcome-badge-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.outcome-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.outcome-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: var(--surface, #ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+}
+
+.outcome-tile-wide {
+  grid-column: 1 / -1;
+  background: linear-gradient(180deg, #ffffff 0%, #fafafc 100%);
+}
+
+.outcome-kicker {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-tertiary);
+}
+
+.outcome-val {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.outcome-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.outcome-budget-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.outcome-budget-split {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #f2f2f7;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.outcome-budget-split strong {
+  color: var(--text-primary);
+}
+
+/* 6. Scroll Rendering Performance Hygiene */
+.ea-result-card,
+.prog-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+
+@media (max-width: 760px) {
+  .outcome-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .drawer-obp-slider-wrap input[type="range"] {
+    width: 86px;
+  }
+}
