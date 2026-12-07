@@ -111,6 +111,7 @@ import {
   parseNaturalSpotlightCommands,
 } from './apple-intelligence-v101.js?v=104';
 import { getCompactTuitionBadge, renderTuitionAndUolpDetailHtml } from './uolp-tuition-guide.js?v=102';
+import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=107';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -474,6 +475,8 @@ const ui = {
   personalObpMode: 'auto', // 'auto' | 'standard' | 'custom'
   personalObpDiploma: null,
   personalObpBroken: false,
+  campusLivingMode: 'dorm', // 'family' | 'dorm' | 'private'
+  campusLivingPrep: null, // null = auto (5 for English, 4 for TR), true = 5, false = 4
   listInsuranceExpanded: false,
   syncStatus: 'local',
   syncMessage: 'Yerel',
@@ -5491,6 +5494,13 @@ function renderCompareView() {
       render: (p) => (p.accreditation ? `<span class="pill pill-accent">${escapeHtml(p.accreditation)}</span>` : '<span style="color:var(--text-tertiary)">—</span>'),
     },
     {
+      label: 'Kampüs & Resmi Yurtlar',
+      render: (p) => {
+        const d = getCompactDormSummary(p);
+        return `<div class="tabular"><strong>${escapeHtml(d.dormLine)}</strong><div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">📍 ${escapeHtml(d.campus)}</div><div style="font-size:11px;color:var(--text-tertiary);margin-top:1px;">${escapeHtml(d.tier)}</div></div>`;
+      },
+    },
+    {
       label: '4+1 Yıllık Tahmini Bütçe',
       render: (p) => {
         const b = estimateReal4YearBudget(p, state.costSettings?.eurTry || 39);
@@ -7398,6 +7408,13 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 
       ${renderTuitionAndUolpDetailHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml })}
 
+      ${renderCampusAndLivingCardHtml(p, {
+        mode: ui.campusLivingMode || 'dorm',
+        includePrep: ui.campusLivingPrep,
+        eurTry: state.costSettings?.eurTry || 39,
+        escapeHtml,
+      })}
+
       <section class="drawer-section">
         <div class="section-heading">
           <span>4 Yıllık Taban Trendi</span>
@@ -8242,6 +8259,45 @@ function bindDrawerEvents(p) {
       renderDrawer();
     });
   });
+
+  const bindCampusLivingEvents = () => {
+    const card = document.getElementById('campusLivingCard');
+    if (!card) return;
+    const swapInPlace = () => {
+      const html = renderCampusAndLivingCardHtml(p, {
+        mode: ui.campusLivingMode || 'dorm',
+        includePrep: ui.campusLivingPrep,
+        eurTry: state.costSettings?.eurTry || 39,
+        escapeHtml,
+      });
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html.trim();
+      const nextEl = tmp.firstElementChild;
+      if (nextEl && card.parentNode) {
+        card.replaceWith(nextEl);
+        bindCampusLivingEvents();
+        initSlidingSegmentedControls();
+      }
+    };
+    card.querySelectorAll('[data-cl-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.clMode;
+        if (!m || m === ui.campusLivingMode) return;
+        ui.campusLivingMode = m;
+        playHapticTick('step');
+        swapInPlace();
+      });
+    });
+    card.querySelectorAll('[data-cl-prep]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextPrep = btn.dataset.clPrep === '1';
+        ui.campusLivingPrep = nextPrep;
+        playHapticTick('step');
+        swapInPlace();
+      });
+    });
+  };
+  bindCampusLivingEvents();
 
   document.querySelectorAll('[data-set-star]').forEach((btn) => {
     btn.addEventListener('click', () => {

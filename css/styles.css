@@ -22719,3 +22719,296 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   v107 — Campus Location, Official University Dormitory Tariffs & Living Cost
+   ========================================================================== */
+.cl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cl-loc-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.cl-loc-pill.cl-tone-green {
+  background: rgba(52, 199, 89, 0.13);
+  color: #16794a;
+}
+
+.cl-loc-pill.cl-tone-blue {
+  background: rgba(0, 122, 255, 0.11);
+  color: #005ecb;
+}
+
+.cl-loc-pill.cl-tone-amber {
+  background: rgba(255, 159, 10, 0.15);
+  color: #b25e00;
+}
+
+.cl-campus-box,
+.cl-dorm-box,
+.cl-calc-box {
+  background: #ffffff;
+  border: 0.5px solid rgba(60, 60, 67, 0.11);
+  border-radius: 16px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cl-campus-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cl-campus-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cl-ext-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent, #007aff);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.08);
+  transition: background-color 140ms ease;
+}
+
+.cl-ext-link:hover {
+  background: rgba(0, 122, 255, 0.15);
+}
+
+.cl-campus-commute {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.cl-quick-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 6px;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.08);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cl-quick-meta strong {
+  color: var(--text-primary);
+}
+
+.cl-dorm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.cl-dorm-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  background: rgba(60, 60, 67, 0.08);
+  color: var(--text-secondary);
+}
+
+.cl-dorm-badge.is-own {
+  background: rgba(0, 122, 255, 0.11);
+  color: var(--accent, #007aff);
+}
+
+.cl-rooms-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.cl-room-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #f6f6fa;
+  border: 0.5px solid rgba(60, 60, 67, 0.07);
+}
+
+.cl-room-type {
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.cl-room-price {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.cl-dorm-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  padding-top: 6px;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.08);
+}
+
+.cl-dorm-notes strong {
+  color: var(--text-primary);
+}
+
+.cl-calc-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cl-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cl-bk-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #f6f6fa;
+}
+
+.cl-bk-tile span {
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.cl-bk-tile strong {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.cl-bk-tile.is-total {
+  background: rgba(0, 122, 255, 0.08);
+  border: 0.5px solid rgba(0, 122, 255, 0.22);
+}
+
+.cl-bk-tile.is-total strong {
+  color: var(--accent, #007aff);
+}
+
+.cl-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(0, 122, 255, 0.07), rgba(52, 199, 89, 0.07));
+  border: 0.5px solid rgba(0, 122, 255, 0.16);
+  flex-wrap: wrap;
+}
+
+.cl-sum-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cl-sum-col span {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 550;
+}
+
+.cl-sum-col strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.cl-sum-col.is-grand strong {
+  font-size: 17px;
+  color: var(--accent, #007aff);
+}
+
+.cl-sum-plus,
+.cl-sum-eq {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-tertiary);
+}
+
+.cl-insight {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(52, 199, 89, 0.09);
+  color: #165e3b;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .cl-rooms-list {
+    grid-template-columns: 1fr;
+  }
+
+  .cl-breakdown-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cl-sum-plus,
+  .cl-sum-eq {
+    display: none;
+  }
+
+  .cl-summary-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .cl-sum-col.is-grand {
+    grid-column: span 2;
+    padding-top: 8px;
+    border-top: 0.5px solid rgba(0, 122, 255, 0.18);
+  }
+}
