@@ -162,16 +162,14 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=82';
+} from './v35-features.js?v=106';
 import {
-  isFocusModeEnabled,
-  setFocusModeEnabled,
   pushUndoSnapshot,
   popUndoSnapshot,
   renderQuickLookHtml,
   renderCompareDockHtml,
   initScrollEdgeFades,
-} from './apple-signature.js?v=94';
+} from './apple-signature.js?v=106';
 import {
   computeActivityRings,
   createStandbyController,
@@ -811,14 +809,6 @@ function syncLiveActivityUI() {
   const on = isLiveActivityEnabled();
   document.querySelectorAll('#liveActivitySegmented [data-live-pick]').forEach((btn) => {
     btn.classList.toggle('active', (btn.dataset.livePick === 'on') === on);
-  });
-}
-
-function syncFocusModeUI() {
-  const on = isFocusModeEnabled();
-  document.body.classList.toggle('focus-mode', on);
-  document.querySelectorAll('#focusModeSegmented [data-focus-pick]').forEach((btn) => {
-    btn.classList.toggle('active', (btn.dataset.focusPick === 'on') === on);
   });
 }
 
@@ -3104,12 +3094,6 @@ function executeSpotlightCommand(cmdId) {
       showToast(next ? 'Canlı hedef şeridi açıldı.' : 'Canlı hedef şeridi gizlendi.');
       break;
     }
-    case 'toggle-focus': {
-      const next = setFocusModeEnabled(!isFocusModeEnabled());
-      syncFocusModeUI();
-      showToast(next ? 'Odak Modu açıldı — sakin inceleme.' : 'Odak Modu kapatıldı.');
-      break;
-    }
     case 'standby':
       openStandbyMode();
       break;
@@ -3155,7 +3139,6 @@ function toggleAppearancePopover(e) {
   if (willOpen) {
     syncHapticsUI();
     syncLiveActivityUI();
-    syncFocusModeUI();
     pop.classList.add('open');
     pop.setAttribute('aria-hidden', 'false');
     initSlidingSegmentedControls();
@@ -12369,23 +12352,13 @@ async function init() {
     });
   });
 
-  syncFocusModeUI();
-  document.querySelectorAll('#focusModeSegmented [data-focus-pick]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = btn.dataset.focusPick === 'on';
-      setFocusModeEnabled(next);
-      syncFocusModeUI();
-      initSlidingSegmentedControls();
-      showToast(next ? 'Odak Modu açıldı.' : 'Odak Modu kapatıldı.', 'info');
-    });
-  });
-
-  document.getElementById('exitFocusModeBtn')?.addEventListener('click', () => {
-    setFocusModeEnabled(false);
-    syncFocusModeUI();
-    initSlidingSegmentedControls();
-    showToast('Odak Modu kapatıldı.', 'info');
-  });
+  // Clean up legacy Focus Mode state if previously enabled
+  document.body.classList.remove('focus-mode');
+  try {
+    localStorage.removeItem('tercihatlas_focus_mode_v1');
+  } catch {
+    /* ignore */
+  }
 
   document.getElementById('quickLookOverlay')?.addEventListener('click', (e) => {
     if (e.target.id === 'quickLookOverlay') closeQuickLook();

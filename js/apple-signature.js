@@ -3,37 +3,12 @@
  * 1. iOS Quick Look / Peek & Pop Glass Preview
  * 2. Dynamic Scroll Edge Fades (Smart Left/Right Optical Masks)
  * 3. Floating iPadOS Compare Dock (Mini Ceramic Avatar Tray)
- * 4. Apple Focus Mode Persistence Helpers
- * 5. Undo Stack Manager for Dynamic Island ⌘Z
+ * 4. Undo Stack Manager for Dynamic Island ⌘Z
  */
 
 import { escapeHtml, formatRank, formatNet, RISK_META, getUniInitials } from './utils.js?v=40';
 import { getLogoUrl } from './api.js?v=40';
 import { renderSparkline } from './charts.js?v=72';
-
-// ============================================================================
-// Feature 6: Apple Focus Mode Persistence
-// ============================================================================
-const FOCUS_MODE_KEY = 'tercihatlas_focus_mode_v1';
-
-export function isFocusModeEnabled() {
-  try {
-    return localStorage.getItem(FOCUS_MODE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function setFocusModeEnabled(enabled) {
-  const on = Boolean(enabled);
-  document.body.classList.toggle('focus-mode', on);
-  try {
-    localStorage.setItem(FOCUS_MODE_KEY, on ? '1' : '0');
-  } catch {
-    /* ignore */
-  }
-  return on;
-}
 
 // ============================================================================
 // Feature 3: Undo Stack Manager (for Dynamic Island Undo + ⌘Z)

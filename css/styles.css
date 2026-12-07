@@ -8888,7 +8888,6 @@ body.drawer-depth-dragging .main {
    3. Dynamic Island Live Undo (5s Countdown Ring + ⌘Z)
    4. Floating iPadOS Compare Dock (Mini Ceramic Avatar Tray)
    5. Smart Horizontal Scroll Edge Fades + Magnetic Scroll Snap
-   6. Apple Focus Mode (Odak Modu)
    ========================================================================== */
 
 /* 2. iOS Collapsing Large Title (zero width jump / mobile-safe) */
@@ -9366,88 +9365,6 @@ body.drawer-depth-dragging .main {
   mask-image: linear-gradient(to right, transparent 0%, #000 24px, #000 calc(100% - 24px), transparent 100%);
 }
 
-/* 6. Apple Focus Mode (Odak Modu) */
-body.focus-mode .scenario-bar,
-body.focus-mode .live-activity-wrap,
-body.focus-mode .kpi-strip,
-body.focus-mode .dead-pref-banner,
-body.focus-mode .toolbar .filter-pills,
-body.focus-mode .countdown-pill-btn,
-body.focus-mode .audit-warn-pill {
-  display: none !important;
-}
-
-body.focus-mode .main {
-  max-width: 980px;
-}
-
-body.focus-mode::before {
-  background: radial-gradient(
-    72% 48% at 50% 0%,
-    color-mix(in srgb, var(--accent) 11%, transparent) 0%,
-    transparent 74%
-  );
-}
-
-.focus-exit-pill {
-  position: fixed;
-  top: 72px;
-  right: 20px;
-  z-index: 84;
-  display: none;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 13px;
-  border-radius: 9999px;
-  background: var(--glass-strong);
-  backdrop-filter: saturate(200%) blur(22px);
-  -webkit-backdrop-filter: saturate(200%) blur(22px);
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.14),
-    inset 0 1px 1px rgba(255, 255, 255, 0.82),
-    0 0 0 0.75px var(--separator);
-  font-size: 12px;
-  font-weight: 580;
-  color: var(--text);
-  cursor: pointer;
-  transition: transform 200ms var(--spring);
-}
-
-.focus-exit-pill:hover {
-  transform: translateY(-1px);
-}
-
-.focus-exit-pill:active {
-  transform: scale(0.96);
-}
-
-.focus-exit-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-body.focus-mode .focus-exit-pill {
-  display: inline-flex;
-}
-
-body.presentation-mode .focus-exit-pill {
-  display: none !important;
-}
-
-@media (max-width: 760px) {
-  .focus-exit-pill {
-    top: calc(56px + env(safe-area-inset-top, 0px));
-    right: 12px;
-    height: 30px;
-    padding: 0 11px;
-    font-size: 11.5px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .brand-main-label,
   .brand-collapsed-label,
@@ -9468,7 +9385,6 @@ body.presentation-mode .focus-exit-pill {
    6. iPadOS Split View Draggable Glass Divider Modal
    ========================================================================== */
 
-body.focus-mode .fitness-rings-card,
 body.presentation-mode .fitness-rings-card {
   display: none !important;
 }
@@ -10659,9 +10575,7 @@ body.presentation-mode .fitness-rings-card {
    8. iOS Dashboard Widget Studio & Native Toggle Switches
    ========================================================================== */
 
-/* Focus & Presentation Modes hide cockpit + AI doctor cleanly */
-body.focus-mode .bento-cockpit,
-body.focus-mode .ai-doctor-card,
+/* Presentation Mode hides cockpit + AI doctor cleanly */
 body.presentation-mode .bento-cockpit,
 body.presentation-mode .ai-doctor-card {
   display: none !important;
@@ -12307,7 +12221,6 @@ textarea:focus-visible,
 [data-theme="dark"] .filter-popover,
 [data-theme="dark"] .stage-shell,
 [data-theme="dark"] .split-modal-shell,
-[data-theme="dark"] .focus-exit-pill,
 [data-theme="dark"] .pull-refresh-pill {
   box-shadow:
     0 28px 68px rgba(0, 0, 0, 0.78),

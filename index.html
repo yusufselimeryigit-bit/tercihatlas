@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=82" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=82" />
   <link rel="manifest" href="manifest.json?v=82" />
-  <link rel="stylesheet" href="css/styles.css?v=103" />
+  <link rel="stylesheet" href="css/styles.css?v=106" />
 </head>
 <body>
   <!-- Floating Centered Navigation Island Only (v61) -->
@@ -226,13 +226,6 @@
         <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-live-pick="off">Kapalı</button>
       </div>
     </div>
-    <div class="ap-section">
-      <div class="ap-label">Odak Modu (Focus)</div>
-      <div class="segmented" style="width:100%;" id="focusModeSegmented" aria-label="Odak modu">
-        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-focus-pick="off">Kapalı</button>
-        <button type="button" class="seg-btn seg-btn-sm" style="flex:1;" data-focus-pick="on">Açık</button>
-      </div>
-    </div>
     <div class="ap-section" style="padding-top:6px;border-top:0.5px solid var(--separator-subtle);display:flex;flex-direction:column;gap:6px;">
       <button class="btn btn-sm" type="button" id="openMyNetsBtn" style="width:100%;justify-content:flex-start;">
         <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16"/><path d="M7 15V9"/><path d="M12 15V5"/><path d="M17 15v-3"/></svg>
@@ -245,13 +238,6 @@
       <button class="btn btn-soft btn-sm" type="button" id="openWidgetStudioPopoverBtn" style="width:100%;">Ana Ekran Widget'larını Özelleştir</button>
     </div>
   </div>
-
-  <!-- Floating Focus Mode Exit Pill -->
-  <button class="focus-exit-pill" id="exitFocusModeBtn" type="button" aria-label="Odak modundan çık">
-    <span class="focus-exit-dot" aria-hidden="true"></span>
-    <span>Odak Modu</span>
-    <strong style="color:var(--accent);">Çık</strong>
-  </button>
 
   <!-- Floating Presentation / Reader Mode Exit Pill -->
   <button type="button" class="presentation-exit-pill" id="exitPresentationBtn" aria-label="Sunum modundan çık">
@@ -431,6 +417,6 @@
   <!-- Floating Pill Toasts -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script type="module" src="js/app.js?v=105"></script>
+  <script type="module" src="js/app.js?v=106"></script>
 </body>
 </html>
