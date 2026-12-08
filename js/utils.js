@@ -49,7 +49,7 @@ export function formatRank(rank) {
 }
 
 export function formatScore(score) {
-  if (score === null || score === undefined || !Number.isFinite(Number(score))) return '—';
+  if (score === null || score === undefined || !Number.isFinite(Number(score)) || Number(score) <= 0) return '—';
   return Number(score).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 

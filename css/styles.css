@@ -21800,6 +21800,7 @@ body {
     right: 0 !important;
     width: 100%;
     max-width: none;
+    max-height: min(320px, 50dvh);
   }
 }
 

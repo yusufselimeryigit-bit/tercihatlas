@@ -64,8 +64,8 @@ export function computeLiveActivityData(state, { estimateYksRankFromNets, compar
       if (!myRank || !p.latestRank) continue;
       if (myRank > p.latestRank * 1.03) {
         const gap = compareWithMyNets?.(p, state.myNets);
-        const aytNeed = gap?.aytDiff !== null && gap?.aytDiff < 0 ? Math.abs(gap.aytDiff) : null;
-        const tytNeed = gap?.tytDiff !== null && gap?.tytDiff < 0 ? Math.abs(gap.tytDiff) : null;
+        const aytNeed = gap?.aytDiff != null && gap.aytDiff < 0 ? Math.abs(gap.aytDiff) : null;
+        const tytNeed = gap?.tytDiff != null && gap.tytDiff < 0 ? Math.abs(gap.tytDiff) : null;
         const rankRatio = myRank / Math.max(1, p.latestRank);
         if (rankRatio < bestScore) {
           bestScore = rankRatio;

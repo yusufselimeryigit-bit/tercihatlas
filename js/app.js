@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=104';
+} from './ea-yokatlas.js?v=109';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -163,7 +163,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=106';
+} from './v35-features.js?v=109';
 import {
   pushUndoSnapshot,
   popUndoSnapshot,
@@ -8146,7 +8146,7 @@ function bindDrawerEvents(p) {
     overlay.className = 'modal-overlay open';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.innerHTML = `<div class="modal-card" style="max-width:560px;padding:22px 24px;border-radius:22px;">
+    overlay.innerHTML = `<div class="modal" style="max-width:560px;padding:22px 24px;border-radius:22px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
         <div>
           <h3 style="margin:0;font-size:17px;font-weight:700;">⚡ ESŞ Otomatik Net Doldurma Kurulumu</h3>

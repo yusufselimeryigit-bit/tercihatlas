@@ -234,7 +234,7 @@ export function getCachedEaAtlas() {
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=104')
+    atlasPromise = fetch('./data/yokatlas-ea3.json?v=109')
       .then((res) => {
         if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
         return res.json();
@@ -556,7 +556,7 @@ function fmtRank(val) {
 }
 
 function fmtScore(val) {
-  if (val === null || val === undefined || !Number.isFinite(Number(val))) return '—';
+  if (val === null || val === undefined || !Number.isFinite(Number(val)) || Number(val) <= 0) return '—';
   return Number(val).toFixed(2).replace('.', ',');
 }
 
