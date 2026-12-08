@@ -7746,7 +7746,6 @@ html, body {
   position: relative;
   z-index: 3;
   transition: color 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: auto;
 }
 
 .segmented.lg-draggable-seg.is-dragging .seg-btn {
@@ -23011,4 +23010,32 @@ body {
     padding-top: 8px;
     border-top: 0.5px solid rgba(0, 122, 255, 0.18);
   }
+}
+
+
+/* ==========================================================================
+   v108 — Closed Popover/Overlay Ghost-Click Shield
+   Ensures closed popovers (e.g. #appearancePopover over #eaFiltersToggleBtn)
+   and their child controls can never intercept pointer events while hidden.
+   ========================================================================== */
+.appearance-popover:not(.open),
+.filter-popover:not(.open),
+.actions-dropdown:not(.open),
+.context-menu:not(.open),
+.bk-popover:not(.open),
+.drawer:not(.open),
+.modal-overlay:not(.open),
+.backdrop:not(.open) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.appearance-popover:not(.open) *,
+.filter-popover:not(.open) *,
+.actions-dropdown:not(.open) *,
+.context-menu:not(.open) *,
+.bk-popover:not(.open) *,
+.drawer:not(.open) *,
+.modal-overlay:not(.open) * {
+  pointer-events: none !important;
 }
