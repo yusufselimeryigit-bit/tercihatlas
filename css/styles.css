@@ -23540,105 +23540,12 @@ body {
 
 
 /* ============================================================================
- * v112 — Apple Fitness Net Pin, Compare Only-Diffs, Spotlight 1,733 EA & Print
+ * v112/v113 — Smooth Net Bars, Compare Only-Diffs, Spotlight 1,733 EA & Print
  * ============================================================================ */
 
-/* #1. Net Bars: Smooth Transitions + User Net Marker Pin ("Sen") */
-.net-row .bar-track {
-  position: relative;
-  overflow: visible;
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.08);
-}
-
+/* Smooth net bar width transitions when switching OBP / years */
 .net-row .bar-track .bar-fill {
-  height: 100%;
-  border-radius: 999px;
   transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
-  position: relative;
-  z-index: 1;
-}
-
-.net-row .bar-diff-band {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 999px;
-  z-index: 2;
-  pointer-events: none;
-  transition: left 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.net-row .bar-diff-band.is-ahead {
-  background: rgba(52, 199, 89, 0.34);
-}
-
-.net-row .bar-diff-band.is-behind {
-  background: rgba(255, 59, 48, 0.24);
-}
-
-.net-row .bar-user-pin {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 999px;
-  z-index: 4;
-  background: #1d1d1f;
-  box-shadow: 0 0 0 1.5px #ffffff, 0 1px 4px rgba(0, 0, 0, 0.22);
-  transition: left 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.net-row .bar-user-pin.is-ahead {
-  background: #16a34a;
-}
-
-.net-row .bar-user-pin.is-behind {
-  background: #e11d48;
-}
-
-.net-row .bar-user-pin::after {
-  content: '';
-  position: absolute;
-  top: -2.5px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: inherit;
-  box-shadow: 0 0 0 1.5px #ffffff;
-}
-
-.net-pin-legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 560;
-  color: var(--text-tertiary);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.045);
-}
-
-.net-pin-legend .npl-bar {
-  display: inline-block;
-  width: 12px;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--accent);
-}
-
-.net-pin-legend .npl-pin {
-  display: inline-block;
-  width: 3px;
-  height: 11px;
-  border-radius: 999px;
-  background: #1d1d1f;
-  margin-left: 5px;
 }
 
 /* #3. Compare View: "Yalnızca Farklar" Apple Switch + Best-Value Emerald Cell */

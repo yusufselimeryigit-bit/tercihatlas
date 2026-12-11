@@ -7448,32 +7448,16 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         const val = valuesObj?.[f.key];
         const pct = val !== null && val !== undefined ? Math.min(100, Math.max(0, (val / f.max) * 100)) : 0;
         const diff = diffMap?.[f.key];
-        const hasDiff = diff !== undefined && diff !== null && val !== null && val !== undefined;
-        const userVal = hasDiff ? Math.min(f.max, Math.max(0, Number((val + diff).toFixed(2)))) : null;
-        const userPct = userVal !== null ? Math.min(100, Math.max(0, (userVal / f.max) * 100)) : null;
         const diffPill =
           diff !== undefined && diff !== null
             ? `<span class="${diff >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular" style="margin-left:5px;">${formatSignedNet(diff)}</span>`
             : '';
-        let pinOverlayHtml = '';
-        if (userPct !== null) {
-          const bandLeft = Math.min(pct, userPct);
-          const bandWidth = Math.abs(userPct - pct);
-          const ahead = diff >= 0;
-          pinOverlayHtml = `
-            ${bandWidth >= 0.4 ? `<div class="bar-diff-band ${ahead ? 'is-ahead' : 'is-behind'}" style="left:${bandLeft.toFixed(1)}%;width:${bandWidth.toFixed(1)}%;"></div>` : ''}
-            <div class="bar-user-pin ${ahead ? 'is-ahead' : 'is-behind'}" style="left:${userPct.toFixed(1)}%;" title="Senin netin: ${formatNet(userVal)} / ${f.max} (${formatSignedNet(diff)})" aria-label="Senin netin ${formatNet(userVal)}"></div>
-          `;
-        }
         return `<div class="net-row">
           <div class="net-row-top">
             <span>${f.label}</span>
             <span class="tabular"><strong>${formatNet(val)}</strong> / ${f.max}${diffPill}</span>
           </div>
-          <div class="bar-track ${userPct !== null ? 'has-user-pin' : ''}">
-            <div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${fillColor};"></div>
-            ${pinOverlayHtml}
-          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${fillColor};"></div></div>
         </div>`;
       })
       .join('');
@@ -7587,10 +7571,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
             ${activeNet
               ? `${gap
                   ? `<div class="net-gap-banner tabular">
-                      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                        <span><strong>Hedefe Mesafen (${activeNet.estimated ? `${activeNet.year} tahminine` : `${gap.refYear} ortalamasına`} göre):</strong></span>
-                        <span class="net-pin-legend"><i class="npl-bar"></i>Hedef<i class="npl-pin"></i>Sen</span>
-                      </div>
+                      <span><strong>Hedefe Mesafen (${activeNet.estimated ? `${activeNet.year} tahminine` : `${gap.refYear} ortalamasına`} göre):</strong></span>
                       <div style="display:flex;gap:6px;flex-wrap:wrap;">
                         ${gap.tytDiff !== null ? `<span class="${gap.tytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">TYT ${formatSignedNet(gap.tytDiff)} net</span>` : ''}
                         ${gap.aytDiff !== null ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${gap.isDil ? 'YDT' : 'AYT'} ${formatSignedNet(gap.aytDiff)} net</span>` : ''}
