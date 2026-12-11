@@ -24968,3 +24968,115 @@ body {
   font-weight: 560;
   color: var(--accent);
 }
+
+
+/* ============================================================================
+ * v116 — Smart Scroll-Hide Drawer Header (iPad / Desktop / Mobile)
+ * Hides the full header smoothly on scroll-down, reveals on scroll-up with 0 reflow
+ * ============================================================================ */
+#drawerContent {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+#drawerContent #drawerHeaderBar.drawer-header-clean {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 14;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  will-change: transform, opacity;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 210ms ease,
+    background 220ms ease,
+    box-shadow 220ms ease;
+}
+
+#drawerContent #drawerHeaderBar.drawer-header-clean.body-scrolled {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: saturate(200%) blur(26px) !important;
+  -webkit-backdrop-filter: saturate(200%) blur(26px) !important;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08), 0 0.5px 0 rgba(15, 23, 42, 0.09);
+}
+
+#drawerContent #drawerHeaderBar.drawer-header-clean.is-header-hidden {
+  transform: translate3d(0, calc(-100% - 12px), 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#drawerContent .drawer-body.drawer-body-clean {
+  padding-top: calc(var(--drawer-hdr-h, 210px) + 18px) !important;
+}
+
+.drawer-float-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 16;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0.5px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+  opacity: 0;
+  transform: scale(0.84) translateY(-6px);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background 150ms ease;
+}
+
+.drawer-float-close.visible {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+}
+
+.drawer-float-close:hover {
+  background: #ffffff;
+}
+
+@media (max-width: 760px) {
+  #drawerContent .drawer-body.drawer-body-clean {
+    padding-top: calc(var(--drawer-hdr-h, 196px) + 14px) !important;
+  }
+
+  .drawer-float-close {
+    top: 10px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media print {
+  #drawerContent {
+    overflow: visible !important;
+  }
+
+  #drawerContent #drawerHeaderBar.drawer-header-clean,
+  #drawerContent #drawerHeaderBar.drawer-header-clean.is-header-hidden {
+    position: static !important;
+    transform: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  #drawerContent .drawer-body.drawer-body-clean {
+    padding-top: 10pt !important;
+  }
+
+  .drawer-float-close {
+    display: none !important;
+  }
+}

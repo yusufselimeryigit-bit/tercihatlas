@@ -7553,6 +7553,8 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 
   const prevDrawerBody = container.querySelector('.drawer-body');
   const savedDrawerScrollTop = !resetScroll && !animateSwap && !animateTab && prevDrawerBody ? prevDrawerBody.scrollTop : 0;
+  const wasHeaderHidden =
+    savedDrawerScrollTop > 80 && Boolean(document.getElementById('drawerHeaderBar')?.classList.contains('is-header-hidden'));
 
   const pool = getDrawerPool();
   const curIdx = pool.findIndex((item) => item.code === p.code);
@@ -8171,7 +8173,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   `;
 
   container.innerHTML = `
-    <div class="drawer-header drawer-header-clean has-brand-glow" id="drawerHeaderBar" style="--drawer-brand-rgb:${drawerBrandRgb};">
+    <div class="drawer-header drawer-header-clean has-brand-glow ${wasHeaderHidden ? 'is-header-hidden' : ''}" id="drawerHeaderBar" style="--drawer-brand-rgb:${drawerBrandRgb};">
       <div class="drawer-topbar">
         <div class="drawer-topbar-left">
           ${pool.length > 1 && curIdx !== -1
@@ -8241,6 +8243,14 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
       <div class="drawer-scroll-progress" id="drawerScrollProgress"></div>
     </div>
 
+    <button
+      type="button"
+      class="drawer-float-close ${wasHeaderHidden ? 'visible' : ''}"
+      id="drawerFloatCloseBtn"
+      aria-label="Kapat"
+      title="Kapat"
+    >${SF.close}</button>
+
     <div class="drawer-body drawer-body-clean">
       <div class="drawer-flow ${animateTab ? 'drawer-tab-enter' : ''}">
         ${drawerTab === 'overview' ? overviewTabHtml : drawerTab === 'notes' ? notesTabHtml : researchTabHtml}
@@ -8264,9 +8274,29 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   bindInteractiveCharts(container);
   initSlidingSegmentedControls();
 
+  // Keep --drawer-hdr-h synced to exact header height so floating auto-hide header has zero reflow
+  const hdrForMeasure = document.getElementById('drawerHeaderBar');
+  const syncDrawerHeaderHeight = () => {
+    if (!hdrForMeasure || !container.isConnected) return;
+    const h = Math.round(hdrForMeasure.getBoundingClientRect().height);
+    if (h > 40) container.style.setProperty('--drawer-hdr-h', `${h}px`);
+  };
+  syncDrawerHeaderHeight();
+  requestAnimationFrame(syncDrawerHeaderHeight);
+  if (container._hdrRO) {
+    try { container._hdrRO.disconnect(); } catch {}
+    container._hdrRO = null;
+  }
+  if (hdrForMeasure && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(syncDrawerHeaderHeight);
+    ro.observe(hdrForMeasure);
+    container._hdrRO = ro;
+  }
+
   if (savedDrawerScrollTop > 0) {
     const newBody = container.querySelector('.drawer-body');
     if (newBody) {
+      newBody._ignoreScrollSyncUntil = performance.now() + 180;
       newBody.scrollTop = savedDrawerScrollTop;
       const syncDrawerScrollUi = () => {
         const top = newBody.scrollTop;
@@ -8274,8 +8304,9 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         const pct = Math.min(100, Math.max(0, (top / max) * 100));
         const hdr = document.getElementById('drawerHeaderBar');
         const prog = document.getElementById('drawerScrollProgress');
-        if (hdr) hdr.classList.toggle('body-scrolled', top > 84);
+        if (hdr) hdr.classList.toggle('body-scrolled', top > 20);
         if (prog) prog.style.width = `${pct.toFixed(1)}%`;
+        newBody._lastScrollTop = top;
       };
       syncDrawerScrollUi();
       requestAnimationFrame(() => {
@@ -8477,20 +8508,73 @@ function bindDrawerEvents(p) {
   });
   const drawerBody = document.querySelector('#drawerContent .drawer-body');
   const drawerHeader = document.getElementById('drawerHeaderBar');
+  const floatCloseBtn = document.getElementById('drawerFloatCloseBtn');
   const progressBar = document.getElementById('drawerScrollProgress');
-  drawerBody?.addEventListener(
-    'scroll',
-    () => {
-      const top = drawerBody.scrollTop;
-      const max = Math.max(1, drawerBody.scrollHeight - drawerBody.clientHeight);
-      const pct = Math.min(100, Math.max(0, (top / max) * 100));
-      if (drawerHeader) drawerHeader.classList.toggle('body-scrolled', top > 84);
-      if (progressBar) progressBar.style.width = `${pct.toFixed(1)}%`;
-    },
-    { passive: true },
-  );
+  if (drawerBody) {
+    drawerBody._lastScrollTop = Math.max(0, drawerBody.scrollTop);
+    let accumDown = 0;
+    let accumUp = 0;
+    let isHidden = Boolean(drawerHeader?.classList.contains('is-header-hidden'));
+
+    const setHeaderHidden = (hidden) => {
+      if (isHidden === hidden) return;
+      isHidden = hidden;
+      drawerHeader?.classList.toggle('is-header-hidden', hidden);
+      floatCloseBtn?.classList.toggle('visible', hidden);
+    };
+
+    drawerBody.addEventListener(
+      'scroll',
+      () => {
+        const rawTop = drawerBody.scrollTop;
+        const max = Math.max(1, drawerBody.scrollHeight - drawerBody.clientHeight);
+        const top = Math.min(max, Math.max(0, rawTop));
+        const pct = Math.min(100, Math.max(0, (top / max) * 100));
+
+        if (drawerHeader) drawerHeader.classList.toggle('body-scrolled', top > 20);
+        if (progressBar) progressBar.style.width = `${pct.toFixed(1)}%`;
+
+        if (drawerBody._ignoreScrollSyncUntil && performance.now() < drawerBody._ignoreScrollSyncUntil) {
+          drawerBody._lastScrollTop = top;
+          return;
+        }
+
+        const prev = Number.isFinite(drawerBody._lastScrollTop) ? drawerBody._lastScrollTop : top;
+        const delta = top - prev;
+        drawerBody._lastScrollTop = top;
+
+        // Always show header near the very top
+        if (top <= 36) {
+          accumDown = 0;
+          accumUp = 0;
+          setHeaderHidden(false);
+          return;
+        }
+
+        if (delta > 0.5) {
+          accumDown += delta;
+          accumUp = 0;
+          if (!isHidden && top > 76 && accumDown >= 24) {
+            setHeaderHidden(true);
+            accumDown = 0;
+          }
+        } else if (delta < -0.5) {
+          // Ignore bottom overscroll bounce on iOS/iPadOS
+          if (rawTop > max - 12) return;
+          accumUp += -delta;
+          accumDown = 0;
+          if (isHidden && accumUp >= 18) {
+            setHeaderHidden(false);
+            accumUp = 0;
+          }
+        }
+      },
+      { passive: true },
+    );
+  }
 
   document.getElementById('closeDrawerBtn')?.addEventListener('click', closeDrawer);
+  floatCloseBtn?.addEventListener('click', closeDrawer);
   document.getElementById('drawerAddFromPreviewBtn')?.addEventListener('click', () => {
     const atlas = getCachedEaAtlas();
     const hit = atlas?.byCode?.get(p.code);
