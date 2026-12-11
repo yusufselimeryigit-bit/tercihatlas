@@ -8243,13 +8243,32 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
       <div class="drawer-scroll-progress" id="drawerScrollProgress"></div>
     </div>
 
-    <button
-      type="button"
-      class="drawer-float-close ${wasHeaderHidden ? 'visible' : ''}"
-      id="drawerFloatCloseBtn"
-      aria-label="Kapat"
-      title="Kapat"
-    >${SF.close}</button>
+    <div
+      class="drawer-slim-bar ${wasHeaderHidden ? 'visible' : ''}"
+      id="drawerSlimBar"
+      aria-hidden="${wasHeaderHidden ? 'false' : 'true'}"
+    >
+      <button type="button" class="drawer-slim-main" id="drawerSlimExpandBtn" title="Üst başlığı tekrar göster">
+        <span class="drawer-slim-avatar">${renderAvatar(p)}</span>
+        <span class="drawer-slim-title">
+          <strong>${escapeHtml(p.university)}</strong>
+          <span class="drawer-slim-sep" aria-hidden="true">·</span>
+          <span>${escapeHtml(p.department)}</span>
+        </span>
+      </button>
+      <div class="drawer-slim-right tabular">
+        ${p.latestRank ? `<span class="drawer-slim-rank">#${formatRank(p.latestRank)}</span>` : ''}
+        ${p.latestScore ? `<span class="drawer-slim-score">${formatScore(p.latestScore)}</span>` : ''}
+        <button
+          type="button"
+          class="drawer-slim-close"
+          id="drawerFloatCloseBtn"
+          aria-label="Kapat"
+          title="Kapat"
+        >${SF.close}</button>
+      </div>
+      <div class="drawer-slim-progress" id="drawerSlimProgress"></div>
+    </div>
 
     <div class="drawer-body drawer-body-clean">
       <div class="drawer-flow ${animateTab ? 'drawer-tab-enter' : ''}">
@@ -8304,8 +8323,10 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         const pct = Math.min(100, Math.max(0, (top / max) * 100));
         const hdr = document.getElementById('drawerHeaderBar');
         const prog = document.getElementById('drawerScrollProgress');
+        const slimProg = document.getElementById('drawerSlimProgress');
         if (hdr) hdr.classList.toggle('body-scrolled', top > 20);
         if (prog) prog.style.width = `${pct.toFixed(1)}%`;
+        if (slimProg) slimProg.style.width = `${pct.toFixed(1)}%`;
         newBody._lastScrollTop = top;
       };
       syncDrawerScrollUi();
@@ -8508,8 +8529,11 @@ function bindDrawerEvents(p) {
   });
   const drawerBody = document.querySelector('#drawerContent .drawer-body');
   const drawerHeader = document.getElementById('drawerHeaderBar');
+  const slimBar = document.getElementById('drawerSlimBar');
+  const slimExpandBtn = document.getElementById('drawerSlimExpandBtn');
   const floatCloseBtn = document.getElementById('drawerFloatCloseBtn');
   const progressBar = document.getElementById('drawerScrollProgress');
+  const slimProgressBar = document.getElementById('drawerSlimProgress');
   if (drawerBody) {
     drawerBody._lastScrollTop = Math.max(0, drawerBody.scrollTop);
     let accumDown = 0;
@@ -8520,8 +8544,16 @@ function bindDrawerEvents(p) {
       if (isHidden === hidden) return;
       isHidden = hidden;
       drawerHeader?.classList.toggle('is-header-hidden', hidden);
-      floatCloseBtn?.classList.toggle('visible', hidden);
+      slimBar?.classList.toggle('visible', hidden);
+      slimBar?.setAttribute('aria-hidden', hidden ? 'false' : 'true');
     };
+
+    slimExpandBtn?.addEventListener('click', () => {
+      accumDown = 0;
+      accumUp = 0;
+      setHeaderHidden(false);
+      playHapticTick('step');
+    });
 
     drawerBody.addEventListener(
       'scroll',
@@ -8533,6 +8565,7 @@ function bindDrawerEvents(p) {
 
         if (drawerHeader) drawerHeader.classList.toggle('body-scrolled', top > 20);
         if (progressBar) progressBar.style.width = `${pct.toFixed(1)}%`;
+        if (slimProgressBar) slimProgressBar.style.width = `${pct.toFixed(1)}%`;
 
         if (drawerBody._ignoreScrollSyncUntil && performance.now() < drawerBody._ignoreScrollSyncUntil) {
           drawerBody._lastScrollTop = top;
@@ -8543,7 +8576,7 @@ function bindDrawerEvents(p) {
         const delta = top - prev;
         drawerBody._lastScrollTop = top;
 
-        // Always show header near the very top
+        // Always show full header near the very top
         if (top <= 36) {
           accumDown = 0;
           accumUp = 0;
