@@ -23537,3 +23537,439 @@ body {
     display: none;
   }
 }
+
+
+/* ============================================================================
+ * v112 — Apple Fitness Net Pin, Compare Only-Diffs, Spotlight 1,733 EA & Print
+ * ============================================================================ */
+
+/* #1. Net Bars: Smooth Transitions + User Net Marker Pin ("Sen") */
+.net-row .bar-track {
+  position: relative;
+  overflow: visible;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.net-row .bar-track .bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  z-index: 1;
+}
+
+.net-row .bar-diff-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  z-index: 2;
+  pointer-events: none;
+  transition: left 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.net-row .bar-diff-band.is-ahead {
+  background: rgba(52, 199, 89, 0.34);
+}
+
+.net-row .bar-diff-band.is-behind {
+  background: rgba(255, 59, 48, 0.24);
+}
+
+.net-row .bar-user-pin {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 999px;
+  z-index: 4;
+  background: #1d1d1f;
+  box-shadow: 0 0 0 1.5px #ffffff, 0 1px 4px rgba(0, 0, 0, 0.22);
+  transition: left 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.net-row .bar-user-pin.is-ahead {
+  background: #16a34a;
+}
+
+.net-row .bar-user-pin.is-behind {
+  background: #e11d48;
+}
+
+.net-row .bar-user-pin::after {
+  content: '';
+  position: absolute;
+  top: -2.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: inherit;
+  box-shadow: 0 0 0 1.5px #ffffff;
+}
+
+.net-pin-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 560;
+  color: var(--text-tertiary);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.045);
+}
+
+.net-pin-legend .npl-bar {
+  display: inline-block;
+  width: 12px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.net-pin-legend .npl-pin {
+  display: inline-block;
+  width: 3px;
+  height: 11px;
+  border-radius: 999px;
+  background: #1d1d1f;
+  margin-left: 5px;
+}
+
+/* #3. Compare View: "Yalnızca Farklar" Apple Switch + Best-Value Emerald Cell */
+.cmp-subbar-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cmp-diff-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 7px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 580;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.cmp-diff-toggle:hover {
+  border-color: rgba(0, 122, 255, 0.28);
+  color: var(--text);
+}
+
+.cmp-diff-toggle.is-on {
+  background: rgba(0, 122, 255, 0.09);
+  border-color: rgba(0, 122, 255, 0.34);
+  color: var(--accent);
+}
+
+.cmp-diff-switch {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.28);
+  transition: background 200ms ease;
+  flex-shrink: 0;
+}
+
+.cmp-diff-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cmp-diff-toggle.is-on .cmp-diff-switch {
+  background: var(--accent);
+}
+
+.cmp-diff-toggle.is-on .cmp-diff-switch::after {
+  transform: translateX(12px);
+}
+
+.cmp-diff-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--text-tertiary);
+}
+
+.cmp-diff-toggle.is-on .cmp-diff-count {
+  background: rgba(0, 122, 255, 0.14);
+  color: var(--accent);
+}
+
+.compare-table td.compare-cell-best {
+  background: rgba(52, 199, 89, 0.075);
+  box-shadow: inset 2.5px 0 0 rgba(22, 163, 74, 0.55);
+}
+
+.cmp-val-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cmp-best-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  background: rgba(52, 199, 89, 0.16);
+  color: #15803d;
+}
+
+/* #4. Spotlight 1,733 EA Live Teleport Rows */
+.spotlight-group-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spot-atlas-all-btn {
+  border: none;
+  background: rgba(0, 122, 255, 0.09);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 620;
+  padding: 2px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.spot-atlas-all-btn:hover {
+  background: rgba(0, 122, 255, 0.16);
+}
+
+.spot-ea-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.spot-fee-chip {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.055);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.spot-fee-chip.is-uolp {
+  background: rgba(0, 122, 255, 0.11);
+  color: var(--accent);
+}
+
+.spot-ea-add-btn {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(0, 122, 255, 0.3);
+  background: rgba(0, 122, 255, 0.08);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 620;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.spot-ea-add-btn:hover {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.spot-ea-add-btn.is-saved {
+  background: rgba(52, 199, 89, 0.14);
+  border-color: rgba(22, 163, 74, 0.32);
+  color: #15803d;
+}
+
+@media (max-width: 640px) {
+  .spot-fee-chip {
+    display: none;
+  }
+}
+
+/* #5. Apple Editorial PDF / Print Stylesheet (⌘P) */
+@page {
+  size: A4 portrait;
+  margin: 13mm 11mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 11pt !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  /* Editorial Print Header Stamp */
+  body::before {
+    content: attr(data-print-stamp);
+    display: block;
+    font-family: var(--font-display, -apple-system, BlinkMacSystemFont, sans-serif);
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #6e6e73;
+    padding-bottom: 6pt;
+    margin-bottom: 10pt;
+    border-bottom: 0.5pt solid #d2d2d7;
+  }
+
+  /* Hide interactive chrome, docks, modals, floating pills */
+  .lg-bar-desktop,
+  .lg-bar-mobile,
+  .topbar,
+  #toastContainer,
+  #compareDock,
+  #drawerBackdrop,
+  .modal-overlay,
+  .copilot-fab,
+  .ea-search-bar,
+  .ea-quick-discover-strip,
+  .ea-adv-panel,
+  .ea-dept-island-wrap,
+  .subtab-bar-wrap,
+  .compare-scroll-hint,
+  .drawer-topbar,
+  .drawer-tabs-wrap,
+  .drawer-scroll-progress,
+  .drawer-obp-controls,
+  .campus-mode-seg,
+  .btn,
+  .mini-action,
+  button.drawer-close-circle {
+    display: none !important;
+  }
+
+  /* When printing an open Detail Drawer, promote it to clean full-width editorial report */
+  body.printing-drawer .app-shell,
+  body.printing-drawer main,
+  body.printing-drawer #appMain,
+  body.printing-drawer header {
+    display: none !important;
+  }
+
+  body.printing-drawer #detailDrawer.open {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  body.printing-drawer #detailDrawer .drawer-header {
+    position: static !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    padding: 0 0 10pt 0 !important;
+    border-bottom: 1pt solid #d2d2d7 !important;
+  }
+
+  body.printing-drawer #detailDrawer .drawer-body {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 10pt 0 0 0 !important;
+  }
+
+  body.printing-drawer .drawer-bento-grid {
+    display: block !important;
+  }
+
+  body.printing-drawer .drawer-bento-col {
+    display: block !important;
+  }
+
+  .drawer-section,
+  .detail-hero-metrics,
+  .detail-metric-tile,
+  .program-card,
+  .apple-list-row,
+  .campus-living-card,
+  .uolp-guide-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    box-shadow: none !important;
+    border: 0.5pt solid #d2d2d7 !important;
+    margin-bottom: 10pt !important;
+  }
+
+  .compare-grid-wrap {
+    overflow: visible !important;
+    border: 0.5pt solid #d2d2d7 !important;
+    box-shadow: none !important;
+  }
+
+  .compare-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 9pt !important;
+  }
+
+  .compare-table thead {
+    display: table-header-group;
+  }
+
+  .compare-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .compare-table .compare-row-label,
+  .compare-table thead th {
+    position: static !important;
+  }
+}

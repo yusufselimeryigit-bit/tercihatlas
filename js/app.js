@@ -466,6 +466,7 @@ const ui = {
   drawerTab: 'overview',
   drawerChartMode: 'rank',
   drawerNetYear: null,
+  compareOnlyDiff: false,
   previewProgram: null,
   previewPool: [],
   eaAtlasFilters: createDefaultEaAtlasFilters(),
@@ -5401,6 +5402,7 @@ function renderCompareView() {
         : ''}
       ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="btn btn-soft btn-sm" id="cmpOpenInterviewBtn" type="button">AI Tercih Mülakatı</button>` : ''}
       ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="btn btn-sm" id="cmpOpenSplitViewBtn" type="button">Split View</button>` : ''}
+      ${ui.compareMode === 'programs' && selected.length ? `<button class="btn btn-sm btn-icon" id="cmpPrintBtn" type="button" title="Karşılaştırma karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>` : ''}
       ${ui.compareMode === 'programs' && selected.length ? `<button class="btn btn-sm" id="cmpClearBtn">Temizle</button>` : ''}
     </div>
   </div>`;
@@ -5425,28 +5427,59 @@ function renderCompareView() {
     </div>`;
   }
 
-  const bestRank = Math.min(...selected.map((p) => p.latestRank || 9e9));
-  const bestScore = Math.max(...selected.map((p) => p.latestScore || 0));
+  const validRanks = selected.map((p) => p.latestRank).filter((r) => Number.isFinite(r) && r > 0);
+  const validScores = selected.map((p) => p.latestScore).filter((s) => Number.isFinite(s) && s > 0);
+  const bestRank = validRanks.length ? Math.min(...validRanks) : null;
+  const bestScore = validScores.length ? Math.max(...validScores) : null;
+  const staffTotals = new Map(
+    selected.map((p) => {
+      const s = p.academicStaff || {};
+      return [p.code, (s.prof || 0) + (s.doc || 0) + (s.drOgr || 0) + (s.arGor || 0)];
+    }),
+  );
+  const maxStaff = Math.max(0, ...staffTotals.values());
+  const budgetTotals = new Map(
+    selected.map((p) => {
+      const b = estimateReal4YearBudget(p, state.costSettings?.eurTry || 39);
+      return [p.code, b && Number.isFinite(b.totalTry) && b.totalTry > 0 ? b.totalTry : null];
+    }),
+  );
+  const validBudgets = [...budgetTotals.values()].filter((v) => v !== null);
+  const bestBudget = validBudgets.length ? Math.min(...validBudgets) : null;
+  const hasMulti = selected.length >= 2;
+  const bestBadge = (label = 'En İyi') => `<span class="cmp-best-pill">${label}</span>`;
 
   const rows = [
-    { label: 'Şehir & Dil', render: (p) => `${escapeHtml(p.city)} · ${escapeHtml(p.language)}` },
+    {
+      label: 'Şehir & Dil',
+      keyFn: (p) => `${p.city || ''}|${p.language || ''}`,
+      render: (p) => `${escapeHtml(p.city)} · ${escapeHtml(p.language)}`,
+    },
     {
       label: 'Tür & Burs',
+      keyFn: (p) => `${p.universityType || ''}|${p.scholarship || ''}|${p.tuition || 0}`,
       render: (p) =>
         `${escapeHtml(p.universityType)} · ${escapeHtml(p.scholarship)}${p.tuition ? `<div class="tabular" style="font-size:12px;color:var(--text-tertiary);margin-top:2px;">${formatCurrency(p.tuition)}</div>` : ''}`,
     },
     {
       label: 'Kategori',
+      keyFn: (p) => `${p.risk || 'hedef'}|${p.scoreType || ''}`,
       render: (p) =>
         `<span class="pill pill-risk-${escapeHtml(p.risk || 'hedef')}">${escapeHtml(RISK_META[p.risk]?.label || 'Hedef')}</span> <span class="pill">${escapeHtml(p.scoreType)}</span>`,
     },
     {
       label: 'Son Taban Sıralama',
+      keyFn: (p) => String(p.latestRank ?? ''),
+      isBest: (p) => hasMulti && bestRank !== null && p.latestRank === bestRank,
       render: (p) =>
-        `<span class="tabular ${p.latestRank === bestRank ? 'compare-best' : ''}" style="font-family:var(--font-display);font-size:17px;font-weight:700;">${formatRank(p.latestRank)}</span>`,
+        `<div class="cmp-val-row"><span class="tabular ${hasMulti && p.latestRank === bestRank ? 'compare-best' : ''}" style="font-family:var(--font-display);font-size:17px;font-weight:700;">${formatRank(p.latestRank)}</span>${hasMulti && bestRank !== null && p.latestRank === bestRank ? bestBadge('En İyi') : ''}</div>`,
     },
     {
       label: '2027 Tahmini Bandı',
+      keyFn: (p) => {
+        const proj = compute2027Projection(p);
+        return proj ? `${proj.low}-${proj.high}` : '';
+      },
       render: (p) => {
         const proj = compute2027Projection(p);
         return proj
@@ -5456,15 +5489,27 @@ function renderCompareView() {
     },
     {
       label: 'Son Taban Puan',
-      render: (p) => `<span class="tabular ${p.latestScore === bestScore ? 'compare-best' : ''}">${formatScore(p.latestScore)}</span>`,
+      keyFn: (p) => String(p.latestScore ?? ''),
+      isBest: (p) => hasMulti && bestScore !== null && p.latestScore === bestScore,
+      render: (p) =>
+        `<div class="cmp-val-row"><span class="tabular ${hasMulti && p.latestScore === bestScore ? 'compare-best' : ''}">${formatScore(p.latestScore)}</span>${hasMulti && bestScore !== null && p.latestScore === bestScore ? bestBadge('En Yüksek') : ''}</div>`,
     },
     {
       label: '4 Yıllık Trend',
+      keyFn: (p) => (p.history || []).map((h) => `${h.year}:${h.rank ?? ''}`).join(','),
       render: (p) => `<div style="display:flex;flex-direction:column;gap:5px;">${renderSparkline(p.history, { width: 120, height: 32 })}${renderTrendBadge(p)}</div>`,
     },
-    { label: 'Kontenjan / Yerleşen', render: (p) => `<span class="tabular">${p.quota ?? '—'} / ${p.placed ?? '—'}</span>` },
+    {
+      label: 'Kontenjan / Yerleşen',
+      keyFn: (p) => `${p.quota ?? ''}/${p.placed ?? ''}`,
+      render: (p) => `<span class="tabular">${p.quota ?? '—'} / ${p.placed ?? '—'}</span>`,
+    },
     {
       label: 'Ort. Net & Senin Farkın',
+      keyFn: (p) => {
+        const n = getProgramNetsWith2026(p)[0];
+        return n ? `${n.tytTotal ?? ''}|${n.aytTotal ?? n.ydt ?? ''}|${n.obp ?? ''}` : '';
+      },
       render: (p) => {
         const netsWith26 = getProgramNetsWith2026(p);
         const n = netsWith26[0];
@@ -5483,18 +5528,26 @@ function renderCompareView() {
     },
     {
       label: 'Akademik Kadro',
+      keyFn: (p) => String(staffTotals.get(p.code) || 0),
+      isBest: (p) => hasMulti && maxStaff > 0 && staffTotals.get(p.code) === maxStaff,
       render: (p) => {
         const s = p.academicStaff || {};
-        const tot = (s.prof || 0) + (s.doc || 0) + (s.drOgr || 0) + (s.arGor || 0);
-        return `<div class="tabular"><strong>${tot}</strong> akademisyen<div style="font-size:12px;color:var(--text-tertiary);">${s.prof || 0} Prof · ${s.doc || 0} Doç · ${s.drOgr || 0} Dr.</div></div>`;
+        const tot = staffTotals.get(p.code) || 0;
+        const win = hasMulti && maxStaff > 0 && tot === maxStaff;
+        return `<div class="tabular"><div class="cmp-val-row"><strong>${tot}</strong> akademisyen${win ? bestBadge('En Güçlü') : ''}</div><div style="font-size:12px;color:var(--text-tertiary);">${s.prof || 0} Prof · ${s.doc || 0} Doç · ${s.drOgr || 0} Dr.</div></div>`;
       },
     },
     {
       label: 'Akreditasyon',
+      keyFn: (p) => p.accreditation || '',
       render: (p) => (p.accreditation ? `<span class="pill pill-accent">${escapeHtml(p.accreditation)}</span>` : '<span style="color:var(--text-tertiary)">—</span>'),
     },
     {
       label: 'Kampüs & Resmi Yurtlar',
+      keyFn: (p) => {
+        const d = getCompactDormSummary(p);
+        return `${d.campus}|${d.dormLine}`;
+      },
       render: (p) => {
         const d = getCompactDormSummary(p);
         return `<div class="tabular"><strong>${escapeHtml(d.dormLine)}</strong><div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">📍 ${escapeHtml(d.campus)}</div><div style="font-size:11px;color:var(--text-tertiary);margin-top:1px;">${escapeHtml(d.tier)}</div></div>`;
@@ -5502,14 +5555,18 @@ function renderCompareView() {
     },
     {
       label: '4+1 Yıllık Tahmini Bütçe',
+      keyFn: (p) => String(budgetTotals.get(p.code) ?? ''),
+      isBest: (p) => hasMulti && bestBudget !== null && budgetTotals.get(p.code) === bestBudget,
       render: (p) => {
         const b = estimateReal4YearBudget(p, state.costSettings?.eurTry || 39);
         if (!b) return '<span style="color:var(--text-tertiary)">—</span>';
-        return `<div class="tabular"><strong>${escapeHtml(b.summaryShort)}</strong><div style="font-size:11.5px;color:var(--text-tertiary);margin-top:2px;">${escapeHtml(b.tuitionNote)}</div></div>`;
+        const win = hasMulti && bestBudget !== null && budgetTotals.get(p.code) === bestBudget;
+        return `<div class="tabular"><div class="cmp-val-row"><strong>${escapeHtml(b.summaryShort)}</strong>${win ? bestBadge('En Ekonomik') : ''}</div><div style="font-size:11.5px;color:var(--text-tertiary);margin-top:2px;">${escapeHtml(b.tuitionNote)}</div></div>`;
       },
     },
     {
       label: 'Puanın & Artı / Eksi',
+      keyFn: (p) => `${p.rating || 0}|${(p.pros || []).join(',')}|${(p.cons || []).join(',')}`,
       render: (p) => {
         const stars = p.rating ? renderStarsInline(p.rating) : '<span style="color:var(--text-tertiary);font-size:12.5px;">Puanlanmadı</span>';
         const pros = (p.pros || []).map((x) => `<div style="color:var(--green);font-size:12.5px;">+ ${escapeHtml(x)}</div>`).join('');
@@ -5519,13 +5576,28 @@ function renderCompareView() {
     },
   ];
 
+  const rowsWithDiffMeta = rows.map((r) => {
+    const keys = selected.map((p) => r.keyFn(p));
+    const allSame = hasMulti && new Set(keys).size <= 1;
+    return { ...r, allSame };
+  });
+  const sameRowCount = rowsWithDiffMeta.filter((r) => r.allSame).length;
+  const visibleRows = ui.compareOnlyDiff && hasMulti ? rowsWithDiffMeta.filter((r) => !r.allSame) : rowsWithDiffMeta;
+
   const cmpSub = ['table', 'radar', 'matrix'].includes(ui.compareSubTab) ? ui.compareSubTab : 'table';
-  const subBarHtml = `<div class="subtab-bar-wrap">
+  const subBarHtml = `<div class="subtab-bar-wrap cmp-subbar-flex">
     <div class="segmented subtab-segmented" role="tablist" aria-label="Karşılaştırma alt sekmeleri">
       <button type="button" class="seg-btn ${cmpSub === 'table' ? 'active' : ''}" data-cmp-sub="table">Özet Tablo</button>
       <button type="button" class="seg-btn ${cmpSub === 'radar' ? 'active' : ''}" data-cmp-sub="radar">Radar Grafik</button>
       <button type="button" class="seg-btn ${cmpSub === 'matrix' ? 'active' : ''}" data-cmp-sub="matrix">Karar Matrisi</button>
     </div>
+    ${cmpSub === 'table' && hasMulti
+      ? `<button type="button" class="cmp-diff-toggle ${ui.compareOnlyDiff ? 'is-on' : ''}" id="cmpOnlyDiffToggle" aria-pressed="${ui.compareOnlyDiff ? 'true' : 'false'}" title="Ortak satırları gizle, yalnızca fark yaratan kriterleri göster">
+          <span class="cmp-diff-switch" aria-hidden="true"></span>
+          <span>Yalnızca Farklar</span>
+          ${sameRowCount > 0 ? `<span class="cmp-diff-count tabular">${ui.compareOnlyDiff ? `${sameRowCount} aynı gizlendi` : `${sameRowCount} ortak`}</span>` : ''}
+        </button>`
+      : ''}
   </div>`;
 
   const tableHtml = `
@@ -5554,14 +5626,21 @@ function renderCompareView() {
         </tr>
       </thead>
       <tbody>
-        ${rows
-          .map(
-            (r) => `<tr>
-              <td class="compare-row-label">${r.label}</td>
-              ${selected.map((p) => `<td>${r.render(p)}</td>`).join('')}
-            </tr>`,
-          )
-          .join('')}
+        ${visibleRows.length
+          ? visibleRows
+              .map(
+                (r) => `<tr class="${r.allSame ? 'compare-row-same' : ''}">
+                  <td class="compare-row-label">${r.label}</td>
+                  ${selected
+                    .map((p) => {
+                      const win = typeof r.isBest === 'function' && r.isBest(p);
+                      return `<td class="${win ? 'compare-cell-best' : ''}">${r.render(p)}</td>`;
+                    })
+                    .join('')}
+                </tr>`,
+              )
+              .join('')
+          : `<tr><td colspan="${selected.length + 1}" style="text-align:center;padding:28px;color:var(--text-secondary);">Seçilen bölümlerin tüm kriterleri birebir aynı.</td></tr>`}
       </tbody>
     </table>
   </div>`;
@@ -7369,16 +7448,32 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         const val = valuesObj?.[f.key];
         const pct = val !== null && val !== undefined ? Math.min(100, Math.max(0, (val / f.max) * 100)) : 0;
         const diff = diffMap?.[f.key];
+        const hasDiff = diff !== undefined && diff !== null && val !== null && val !== undefined;
+        const userVal = hasDiff ? Math.min(f.max, Math.max(0, Number((val + diff).toFixed(2)))) : null;
+        const userPct = userVal !== null ? Math.min(100, Math.max(0, (userVal / f.max) * 100)) : null;
         const diffPill =
           diff !== undefined && diff !== null
             ? `<span class="${diff >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular" style="margin-left:5px;">${formatSignedNet(diff)}</span>`
             : '';
+        let pinOverlayHtml = '';
+        if (userPct !== null) {
+          const bandLeft = Math.min(pct, userPct);
+          const bandWidth = Math.abs(userPct - pct);
+          const ahead = diff >= 0;
+          pinOverlayHtml = `
+            ${bandWidth >= 0.4 ? `<div class="bar-diff-band ${ahead ? 'is-ahead' : 'is-behind'}" style="left:${bandLeft.toFixed(1)}%;width:${bandWidth.toFixed(1)}%;"></div>` : ''}
+            <div class="bar-user-pin ${ahead ? 'is-ahead' : 'is-behind'}" style="left:${userPct.toFixed(1)}%;" title="Senin netin: ${formatNet(userVal)} / ${f.max} (${formatSignedNet(diff)})" aria-label="Senin netin ${formatNet(userVal)}"></div>
+          `;
+        }
         return `<div class="net-row">
           <div class="net-row-top">
             <span>${f.label}</span>
             <span class="tabular"><strong>${formatNet(val)}</strong> / ${f.max}${diffPill}</span>
           </div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${fillColor};"></div></div>
+          <div class="bar-track ${userPct !== null ? 'has-user-pin' : ''}">
+            <div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${fillColor};"></div>
+            ${pinOverlayHtml}
+          </div>
         </div>`;
       })
       .join('');
@@ -7492,7 +7587,10 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
             ${activeNet
               ? `${gap
                   ? `<div class="net-gap-banner tabular">
-                      <span><strong>Hedefe Mesafen (${activeNet.estimated ? `${activeNet.year} tahminine` : `${gap.refYear} ortalamasına`} göre):</strong></span>
+                      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <span><strong>Hedefe Mesafen (${activeNet.estimated ? `${activeNet.year} tahminine` : `${gap.refYear} ortalamasına`} göre):</strong></span>
+                        <span class="net-pin-legend"><i class="npl-bar"></i>Hedef<i class="npl-pin"></i>Sen</span>
+                      </div>
                       <div style="display:flex;gap:6px;flex-wrap:wrap;">
                         ${gap.tytDiff !== null ? `<span class="${gap.tytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">TYT ${formatSignedNet(gap.tytDiff)} net</span>` : ''}
                         ${gap.aytDiff !== null ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${gap.isDil ? 'YDT' : 'AYT'} ${formatSignedNet(gap.aytDiff)} net</span>` : ''}
@@ -7882,13 +7980,15 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           ${isPreview
             ? `${!ui.readOnlyShare ? `<button class="btn btn-primary btn-sm" id="drawerAddFromPreviewBtn" type="button">${SF.plus} Listeme Ekle</button>` : ''}
                <button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>
-               <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>`
+               <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
+               <button class="btn btn-sm btn-icon" id="drawerPrintBtn" type="button" title="Bölüm karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>`
             : `<button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>
                <button class="btn btn-sm ${state.compareCodes.includes(p.code) ? 'btn-soft' : ''}" id="drawerCompareBtn">
                  ${state.compareCodes.includes(p.code) ? `${SF.check} Kıyasla` : `${SF.plus} Kıyasla`}
                </button>
                <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
                ${state.programs.length >= 2 ? `<button class="btn btn-sm" id="drawerSplitViewBtn" type="button" title="iPadOS Split View ile yan yana incele">Split View</button>` : ''}
+               <button class="btn btn-sm btn-icon" id="drawerPrintBtn" type="button" title="Bölüm karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>
                ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon" id="drawerRefreshBtn" title="YÖK Atlas verisini güncelle" aria-label="Güncelle">${SF.refresh}</button>` : ''}
                ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon btn-danger" id="drawerDeleteBtn" title="Listeden çıkar" aria-label="Listeden çıkar">${SF.trash}</button>` : ''}`}
           <button class="drawer-close-circle" id="closeDrawerBtn" type="button" aria-label="Kapat">${SF.close}</button>
@@ -8037,9 +8137,28 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   }
 }
 
+function syncEditorialPrintState() {
+  const drawerOpen = Boolean(document.getElementById('detailDrawer')?.classList.contains('open'));
+  const dateStr = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const profileLabel = activeProfile?.name ? `${activeProfile.name} · ` : '';
+  document.body.dataset.printStamp = `TercihAtlas · YKS 2027 · ${profileLabel}${dateStr}`;
+  document.body.classList.toggle('printing-drawer', drawerOpen);
+}
+window.addEventListener('beforeprint', syncEditorialPrintState);
+window.addEventListener('afterprint', () => document.body.classList.remove('printing-drawer'));
+
+function triggerEditorialPrint() {
+  syncEditorialPrintState();
+  window.print();
+}
+
 function bindDrawerEvents(p) {
   document.getElementById('drawerPrevBtn')?.addEventListener('click', () => stepDrawerProgram(-1));
   document.getElementById('drawerNextBtn')?.addEventListener('click', () => stepDrawerProgram(1));
+  document.getElementById('drawerPrintBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    triggerEditorialPrint();
+  });
   const drawerBody = document.querySelector('#drawerContent .drawer-body');
   const drawerHeader = document.getElementById('drawerHeaderBar');
   const progressBar = document.getElementById('drawerScrollProgress');
@@ -8586,6 +8705,15 @@ function openAddModal(prefillText = '') {
   }
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
+  if (!getCachedEaAtlas()) {
+    loadEaAtlas()
+      .then(() => {
+        if (overlay.classList.contains('open')) {
+          renderSpotlightLocalHits(document.getElementById('programCodeInput')?.value || '');
+        }
+      })
+      .catch(() => {});
+  }
   if (prefillText) handleSpotlightAction();
 }
 
@@ -8630,9 +8758,34 @@ function renderSpotlightLocalHits(rawQuery) {
           .slice(0, 3)
       : [];
 
-  const naturalCmds = parseNaturalSpotlightCommands(rawQuery, getCachedEaAtlas());
+  const atlas = getCachedEaAtlas();
+  const savedCodesSet = new Set(state.programs.map((p) => p.code));
+  const trHitCodes = new Set(trHits.map((p) => p.code));
+  let eaAtlasHits = [];
+  let eaAtlasTotal = 0;
+  if (q.length >= 2 && atlas?.programs?.length) {
+    const matched = atlas.programs.filter((p) => {
+      if (trHitCodes.has(p.code)) return false;
+      return matchEaOptionSearch(
+        p._search || `${p.code} ${p.university} ${p.department} ${p.city} ${p.scholarship} ${p.language}`,
+        rawQuery,
+      );
+    });
+    eaAtlasTotal = matched.length;
+    matched.sort((a, b) => {
+      const aExact = a.code === q ? 0 : 1;
+      const bExact = b.code === q ? 0 : 1;
+      if (aExact !== bExact) return aExact - bExact;
+      const ar = a.latestRank && a.latestRank > 0 ? a.latestRank : 9e9;
+      const br = b.latestRank && b.latestRank > 0 ? b.latestRank : 9e9;
+      return ar - br;
+    });
+    eaAtlasHits = matched.slice(0, 8);
+  }
 
-  if (!naturalCmds.length && !cmdHits.length && !trHits.length && !abHits.length) {
+  const naturalCmds = parseNaturalSpotlightCommands(rawQuery, atlas);
+
+  if (!naturalCmds.length && !cmdHits.length && !trHits.length && !eaAtlasHits.length && !abHits.length) {
     host.innerHTML = '';
     return;
   }
@@ -8698,6 +8851,41 @@ function renderSpotlightLocalHits(rawQuery) {
                     <span class="pill pill-accent tabular">${formatRank(p.latestRank)}</span>
                   </div>`,
                 )
+                .join('')}
+            </div>
+          </div>`
+        : ''}
+      ${eaAtlasHits.length
+        ? `<div>
+            <div class="spotlight-group-label spotlight-group-head-row">
+              <span>YÖK Atlas · 1.733 EA Programı (${eaAtlasTotal.toLocaleString('tr-TR')})</span>
+              ${eaAtlasTotal > eaAtlasHits.length ? `<button type="button" class="spot-atlas-all-btn" id="spotEaOpenAllBtn">Tümünü Atlas'ta Aç ↗</button>` : ''}
+            </div>
+            <div class="search-results-list" style="max-height:260px;">
+              ${eaAtlasHits
+                .map((p) => {
+                  const isSaved = savedCodesSet.has(p.code);
+                  const fee = getCompactTuitionBadge(p);
+                  const feeHtml = fee
+                    ? `<span class="spot-fee-chip ${fee.tone === 'uolp' ? 'is-uolp' : ''}">${escapeHtml(fee.text)}</span>`
+                    : '';
+                  return `<div class="search-result-row spot-ea-row" style="cursor:pointer;" data-spot-ea-open="${escapeHtml(p.code)}">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                      ${renderAvatar(p)}
+                      <div style="min-width:0;">
+                        <div style="font-weight:650;font-size:13.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.department)}</div>
+                        <div style="font-size:11.6px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.university)} · ${escapeHtml(p.city)} · ${escapeHtml(p.language)}${p.scholarship ? ` · ${escapeHtml(p.scholarship)}` : ''}</div>
+                      </div>
+                    </div>
+                    <div class="spot-ea-actions">
+                      ${feeHtml}
+                      <span class="pill pill-accent tabular">${formatRank(p.latestRank)}</span>
+                      ${!ui.readOnlyShare
+                        ? `<button type="button" class="spot-ea-add-btn ${isSaved ? 'is-saved' : ''}" data-spot-ea-add="${escapeHtml(p.code)}" title="${isSaved ? 'Listende kayıtlı' : 'Tercih listene ekle'}">${isSaved ? '✓' : '+ Ekle'}</button>`
+                        : ''}
+                    </div>
+                  </div>`;
+                })
                 .join('')}
             </div>
           </div>`
@@ -8807,6 +8995,50 @@ function renderSpotlightLocalHits(rawQuery) {
       ui.tab = 'preferences';
       renderAll();
       openDrawer(code);
+    });
+  });
+
+  host.querySelectorAll('[data-spot-ea-add]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const code = btn.dataset.spotEaAdd;
+      if (!code || !atlas) return;
+      if (state.programs.some((p) => p.code === code)) {
+        showToast('Bu bölüm zaten tercih listende.', 'info');
+        return;
+      }
+      const hit = atlas.byCode?.get(code);
+      if (!hit) return;
+      const full = eaAtlasProgramToFullProgram(hit, atlas.conditions);
+      addProgramToState(full);
+      playHapticTick('commit');
+      btn.classList.add('is-saved');
+      btn.textContent = '✓';
+      btn.title = 'Listende kayıtlı';
+    });
+  });
+
+  host.querySelectorAll('[data-spot-ea-open]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const code = row.dataset.spotEaOpen;
+      if (!code) return;
+      closeAddModal();
+      playHapticTick('step');
+      openDrawer(code, { previewPool: eaAtlasHits.map((x) => x.code) });
+    });
+  });
+
+  host.querySelector('#spotEaOpenAllBtn')?.addEventListener('click', () => {
+    closeAddModal();
+    ui.region = 'TR';
+    ui.tab = 'preferences';
+    ui.eaAtlasFilters = createDefaultEaAtlasFilters();
+    ui.eaAtlasFilters.q = String(rawQuery || '').trim();
+    ui.eaAtlasFilters.searched = true;
+    playHapticTick('commit');
+    renderAll();
+    requestAnimationFrame(() => {
+      document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
 
@@ -11320,6 +11552,17 @@ function bindCompareEvents() {
       ui.compareSubTab = btn.dataset.cmpSub || 'table';
       renderAll();
     });
+  });
+
+  document.getElementById('cmpOnlyDiffToggle')?.addEventListener('click', () => {
+    ui.compareOnlyDiff = !ui.compareOnlyDiff;
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.getElementById('cmpPrintBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    triggerEditorialPrint();
   });
 
   document.getElementById('cmpCreateSecondScenarioBtn')?.addEventListener('click', () => {
