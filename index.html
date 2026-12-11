@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=82" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=82" />
   <link rel="manifest" href="manifest.json?v=82" />
-  <link rel="stylesheet" href="css/styles.css?v=113" />
+  <link rel="stylesheet" href="css/styles.css?v=114" />
 </head>
 <body>
   <!-- Floating Centered Navigation Island Only (v61) -->
@@ -67,60 +67,79 @@
   </aside>
 
   <!-- macOS Spotlight: Instant Local Notes/Programs + Live YÖK Atlas Search (⌘K) -->
+  <!-- Spotlight Universal Search & Program Add Modal (v114 macOS Sequoia Redesign) -->
   <div class="modal-overlay spotlight-overlay" id="addModalOverlay" aria-hidden="true">
-    <div class="modal" style="width:min(660px, 100%);" role="dialog" aria-modal="true" aria-labelledby="addModalLabel">
+    <div class="modal spotlight-modal-v2" role="dialog" aria-modal="true" aria-labelledby="addModalLabel">
       <span id="addModalLabel" class="sr-only">Spotlight Arama ve Program Ekle</span>
-      <div class="spotlight-bar">
-        <svg class="sf-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="spotlight-bar spotlight-bar-v2">
+        <svg class="sf-icon spotlight-mag-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/>
         </svg>
         <textarea
           id="programCodeInput"
-          class="spotlight-input"
+          class="spotlight-input spotlight-input-v2"
           rows="1"
           autocomplete="off"
           autocorrect="off"
           autocapitalize="off"
           spellcheck="false"
           enterkeyhint="search"
-          placeholder="Notlarında/listende ara, YÖK Atlas ara (İTÜ Bilgisayar) veya kod yapıştır..."
+          placeholder="Üniversite, bölüm, program kodu veya komut ara..."
         ></textarea>
-        <button type="button" class="btn btn-primary btn-sm" id="fetchProgramBtn">YÖK Atlas</button>
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeAddModalBtn" aria-label="Kapat">
-          <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
+        <div class="spotlight-bar-actions">
+          <button type="button" class="spot-filter-pill" id="spotFilterToggleBtn" aria-expanded="false" aria-controls="spotAdvDrawer" title="YÖK Atlas canlı arama filtreleri">
+            <svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            <span>Filtre</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm spot-submit-btn" id="fetchProgramBtn">YÖK Atlas</button>
+          <button type="button" class="drawer-close-circle spot-close-btn" id="closeAddModalBtn" aria-label="Kapat">
+            <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
       </div>
-      <div class="spotlight-body">
-        <div class="spotlight-filters">
-          <select id="spotPuanTuru" class="select toolbar-select" style="height:30px;font-size:12px;">
-            <option value="">Tüm Puan Türleri</option>
-            <option value="SAY">SAY</option>
-            <option value="EA">EA</option>
-            <option value="SÖZ">SÖZ</option>
-            <option value="DİL">DİL</option>
-          </select>
-          <select id="spotUniTuru" class="select toolbar-select" style="height:30px;font-size:12px;">
-            <option value="">Devlet + Vakıf</option>
-            <option value="DEVLET">Sadece Devlet</option>
-            <option value="VAKIF">Sadece Vakıf</option>
-          </select>
-          <input id="spotMaxRank" class="input tabular" type="number" min="1" step="1000" placeholder="Max sıralama (ör. 30000)" style="width:170px;height:30px;padding:0 11px;border-radius:999px;font-size:12px;" />
-          <label class="spot-check-pill"><input type="checkbox" id="spotOnlyNew" /> <span>Yeni Açılanlar</span></label>
-          <label class="spot-check-pill"><input type="checkbox" id="spotQuotaUp" /> <span>Kontenjanı Artanlar</span></label>
-          <div style="display:flex;gap:5px;margin-left:auto;flex-wrap:wrap;">
-            <button class="quick-chip" type="button" data-sample-query="İTÜ Bilgisayar">İTÜ Bilgisayar</button>
-            <button class="quick-chip" type="button" data-sample-query="Ankara Devlet Tıp">Ankara Tıp</button>
-            <button class="quick-chip" type="button" data-sample-query="İstanbul EA Ekonomi">İstanbul Ekonomi</button>
+
+      <div class="spotlight-adv-drawer" id="spotAdvDrawer" aria-hidden="true">
+        <div class="spotlight-adv-inner">
+          <div class="spotlight-filters spotlight-filters-v2">
+            <select id="spotPuanTuru" class="select toolbar-select">
+              <option value="">Tüm Puan Türleri</option>
+              <option value="EA">EA</option>
+              <option value="SAY">SAY</option>
+              <option value="SÖZ">SÖZ</option>
+              <option value="DİL">DİL</option>
+            </select>
+            <select id="spotUniTuru" class="select toolbar-select">
+              <option value="">Devlet + Vakıf</option>
+              <option value="DEVLET">Sadece Devlet</option>
+              <option value="VAKIF">Sadece Vakıf</option>
+            </select>
+            <input id="spotMaxRank" class="input tabular" type="number" min="1" step="1000" placeholder="Max sıra (ör. 30000)" />
+            <label class="spot-check-pill"><input type="checkbox" id="spotOnlyNew" /> <span>Yeni Açılanlar</span></label>
+            <label class="spot-check-pill"><input type="checkbox" id="spotQuotaUp" /> <span>Kontenjan Artan</span></label>
           </div>
+        </div>
+      </div>
+
+      <div class="spotlight-body spotlight-body-v2">
+        <div class="spot-quick-strip" id="spotQuickStrip">
+          <span class="spot-quick-lbl">Hızlı Ara</span>
+          <button class="quick-chip" type="button" data-sample-query="İTÜ UOLP">İTÜ UOLP</button>
+          <button class="quick-chip" type="button" data-sample-query="Koç İşletme">Koç İşletme</button>
+          <button class="quick-chip" type="button" data-sample-query="Boğaziçi İktisat">Boğaziçi İktisat</button>
+          <button class="quick-chip" type="button" data-sample-query="Galatasaray Hukuk">GSÜ Hukuk</button>
+          <button class="quick-chip" type="button" data-sample-query="Bilkent YBS">Bilkent YBS</button>
         </div>
         <div id="spotlightLocalHits"></div>
         <div id="addModalFeedback"></div>
         <div id="addModalPreview"></div>
       </div>
-      <div class="spotlight-footer-hint">
-        <span><kbd>↑</kbd><kbd>↓</kbd> Gezin</span>
-        <span><kbd>↵</kbd> Aç / Ara</span>
-        <span><kbd>Esc</kbd> Kapat</span>
+      <div class="spotlight-footer-hint spotlight-footer-v2">
+        <div class="spot-footer-keys">
+          <span><kbd>↑</kbd><kbd>↓</kbd> Gezin</span>
+          <span><kbd>↵</kbd> Aç / Ara</span>
+          <span><kbd>Esc</kbd> Kapat</span>
+        </div>
+        <span class="spot-footer-meta">1.733 EA Programı · Anlık Arama</span>
       </div>
     </div>
   </div>
@@ -417,6 +436,6 @@
   <!-- Floating Pill Toasts -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script type="module" src="js/app.js?v=113"></script>
+  <script type="module" src="js/app.js?v=114"></script>
 </body>
 </html>

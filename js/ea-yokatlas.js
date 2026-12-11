@@ -1039,6 +1039,41 @@ export function renderEaAtlasResultsHtml({
     return `<span class="ea-reach-pill is-${reach.status} tabular" title="${escapeHtml(reach.title)}">${escapeHtml(reach.badge)}</span>`;
   };
 
+  const renderEaMiniSparkline = (p) => {
+    const pts = [2023, 2024, 2025, 2026]
+      .map((y) => {
+        const h = getHistByYear(p, y);
+        return h && Number.isFinite(h.rank) && h.rank > 0 ? { y, r: h.rank } : null;
+      })
+      .filter(Boolean);
+    if (pts.length < 2) return '';
+    const w = 68;
+    const h = 18;
+    const padX = 3;
+    const padY = 3;
+    const minR = Math.min(...pts.map((d) => d.r));
+    const maxR = Math.max(...pts.map((d) => d.r));
+    const span = Math.max(1, maxR - minR);
+    const coords = pts.map((d, i) => {
+      const x = padX + (i / (pts.length - 1)) * (w - padX * 2);
+      // Lower rank number = better = visually higher (smaller SVG y)
+      const y = maxR === minR ? h / 2 : padY + ((d.r - minR) / span) * (h - padY * 2);
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), year: d.y, rank: d.r };
+    });
+    const first = pts[0].r;
+    const last = pts[pts.length - 1].r;
+    const deltaPct = (first - last) / Math.max(1, first);
+    const stroke = deltaPct > 0.03 ? '#16a34a' : deltaPct < -0.03 ? '#e11d48' : '#007aff';
+    const dPath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ');
+    const lastPt = coords[coords.length - 1];
+    const title = pts.map((d) => `${d.y}: #${fmtRank(d.r)}`).join(' → ');
+    return `<svg class="ea-row-sparkline" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="4 yıllık sıralama eğrisi: ${escapeHtml(title)}">
+      <title>${escapeHtml(title)}</title>
+      <path d="${dPath}" fill="none" stroke="${stroke}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="${lastPt.x}" cy="${lastPt.y}" r="2.3" fill="${stroke}" />
+    </svg>`;
+  };
+
   const renderLogoImg = (p) => {
     const src = getLogoUrl ? getLogoUrl(p.universityId) : '';
     const initials = (p.university || 'Ü')
@@ -1173,7 +1208,10 @@ export function renderEaAtlasResultsHtml({
                 <td class="ea-col-quota">${quotaStack || '—'}</td>
                 <td class="ea-col-rank">
                   ${rankStack}
-                  ${renderTrendBadge(p.rankTrendDelta)}
+                  <div class="ea-rank-trend-row">
+                    ${renderEaMiniSparkline(p)}
+                    ${renderTrendBadge(p.rankTrendDelta)}
+                  </div>
                 </td>
                 <td class="ea-col-score">${scoreStack}</td>
                 <td class="ea-col-nets">${netHtml}</td>
