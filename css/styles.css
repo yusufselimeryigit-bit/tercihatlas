@@ -23040,3 +23040,247 @@ body {
 .modal-overlay:not(.open) * {
   pointer-events: none !important;
 }
+
+
+/* ==========================================================================
+   v110 — #4 Spring Motion System & #5 Unified Apple HIG Surface/Color Discipline
+   - Silky spring expand/collapse on Detaylı Filtre (zero dropdown clipping)
+   - Smooth height + metric swap pulse on Campus Living 3-mode calculator
+   - Unified Apple HIG radii (22px cards / 14px tiles / 12px controls),
+     0.5px hairlines, restrained semantic colors & calmer neutral surfaces
+   ========================================================================== */
+:root {
+  --hig-radius-card: 22px;
+  --hig-radius-tile: 14px;
+  --hig-radius-control: 12px;
+  --hig-hairline: 0.5px solid rgba(60, 60, 67, 0.11);
+  --hig-hairline-soft: 0.5px solid rgba(60, 60, 67, 0.08);
+  --hig-shadow-card:
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 8px 24px -8px rgba(0, 0, 0, 0.055);
+  --hig-shadow-hover:
+    0 2px 6px rgba(0, 0, 0, 0.04),
+    0 14px 32px -10px rgba(0, 0, 0, 0.085);
+  --hig-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 4A. Smooth Spring Expand / Collapse for Detaylı Filtre Tray */
+.ea-adv-panel {
+  display: flex !important;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 0;
+  padding: 0 16px;
+  margin-top: -12px;
+  border-radius: 18px;
+  background: #f7f7fa;
+  border: 0.5px solid transparent;
+  opacity: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-6px) scale(0.99);
+  transform-origin: top center;
+  transition:
+    max-height 300ms var(--hig-spring),
+    opacity 200ms ease,
+    transform 280ms var(--hig-spring),
+    padding 260ms var(--hig-spring),
+    margin-top 260ms var(--hig-spring),
+    border-color 200ms ease,
+    visibility 0s linear 300ms;
+}
+
+.ea-adv-panel.open {
+  max-height: 980px;
+  padding: 14px 16px;
+  margin-top: 0;
+  border-color: rgba(60, 60, 67, 0.1);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  animation: none !important;
+  transition:
+    max-height 320ms var(--hig-spring),
+    opacity 210ms ease,
+    transform 300ms var(--hig-spring),
+    padding 260ms var(--hig-spring),
+    margin-top 260ms var(--hig-spring),
+    border-color 200ms ease,
+    visibility 0s linear 0s;
+}
+
+.ea-adv-panel.open.settled {
+  overflow: visible !important;
+  max-height: none;
+}
+
+@media (max-width: 760px) {
+  .ea-adv-panel {
+    padding: 0 12px;
+    border-radius: 16px;
+  }
+
+  .ea-adv-panel.open {
+    padding: 12px;
+    max-height: 1200px;
+  }
+}
+
+/* 4B. Smooth Metric Swap Pulse on Campus & Living Calculator */
+@keyframes higMetricSwap {
+  0% {
+    opacity: 0.45;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cl-card.cl-swapping .cl-breakdown-grid,
+.cl-card.cl-swapping .cl-summary-bar,
+.cl-card.cl-swapping .cl-insight {
+  animation: higMetricSwap 240ms var(--hig-spring);
+}
+
+/* 4C. Tactile Spring Micro-Press on Controls & Pills */
+.ea-adv-toggle-btn,
+.ea-adv-ms-btn,
+.drawer-obp-chip,
+.ea-mini-chip,
+.cl-ext-link,
+.ea-other-depts-pill {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 160ms ease,
+    transform 180ms var(--hig-spring);
+}
+
+.ea-adv-toggle-btn:active,
+.ea-adv-ms-btn:active,
+.drawer-obp-chip:active,
+.ea-mini-chip:active,
+.cl-ext-link:active,
+.ea-other-depts-pill:active {
+  transform: scale(0.972);
+}
+
+/* 5A. Unified Apple HIG Card Radii, 0.5px Hairlines & Calm Shadow Elevation */
+.apple-hero.apple-hero-home.ea-atlas-hero,
+.ea-results-section,
+.bento-cockpit,
+.insurance-card,
+.ai-doctor-card,
+.fitness-rings-card,
+.panel {
+  border-radius: var(--hig-radius-card) !important;
+  border: var(--hig-hairline) !important;
+  box-shadow: var(--hig-shadow-card) !important;
+}
+
+.prog-card,
+.ea-result-card {
+  border-radius: 18px !important;
+  border: var(--hig-hairline) !important;
+  box-shadow: var(--hig-shadow-card);
+  transition:
+    transform 220ms var(--hig-spring),
+    box-shadow 220ms ease,
+    border-color 180ms ease;
+}
+
+.prog-card:hover,
+.ea-result-card:hover {
+  box-shadow: var(--hig-shadow-hover);
+  border-color: rgba(60, 60, 67, 0.16) !important;
+}
+
+/* 5B. Unified Inner Tiles (14px Radius, Crisp Hairlines, Calm Neutral Fill) */
+.detail-metric-tile,
+.net-box,
+.staff-tile,
+.cl-campus-box,
+.cl-dorm-box,
+.cl-calc-box,
+.uolp-card,
+.vakif-fee-card,
+.outcome-card,
+.roi-compass-card {
+  border-radius: var(--hig-radius-tile) !important;
+  border: var(--hig-hairline) !important;
+  background: #ffffff;
+}
+
+.cl-room-row,
+.cl-bk-tile,
+.uolp-fact-tile,
+.vakif-fee-tile {
+  border-radius: var(--hig-radius-control) !important;
+  border: var(--hig-hairline-soft) !important;
+  background: #f7f7fa;
+}
+
+/* 5C. Restrained Semantic Color Discipline (Calm Neutral Surfaces, Sharp Accent Metrics) */
+.drawer-obp-strip.is-est {
+  background: #f7f7fa !important;
+  border: var(--hig-hairline) !important;
+}
+
+.cl-summary-bar {
+  background: #f7f7fa !important;
+  border: var(--hig-hairline) !important;
+  border-radius: var(--hig-radius-tile) !important;
+}
+
+.cl-insight {
+  background: #f5f9f6 !important;
+  border: 0.5px solid rgba(52, 199, 89, 0.22);
+  color: #1c5b3a !important;
+  border-radius: var(--hig-radius-control) !important;
+}
+
+.cl-bk-tile.is-total {
+  background: rgba(0, 122, 255, 0.065) !important;
+  border: 0.5px solid rgba(0, 122, 255, 0.2) !important;
+}
+
+.proj-banner,
+.net-gap-banner {
+  background: #f7f7fa !important;
+  border: var(--hig-hairline) !important;
+  border-radius: var(--hig-radius-control) !important;
+}
+
+.ea-adv-ms-btn {
+  border-radius: var(--hig-radius-control);
+  border: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+
+.ea-adv-ms-btn:hover {
+  border-color: rgba(60, 60, 67, 0.24);
+}
+
+.ea-adv-ms-btn.has-val {
+  background: rgba(0, 122, 255, 0.065);
+  border-color: rgba(0, 122, 255, 0.28);
+}
+
+/* 5D. Accessibility: Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .ea-adv-panel,
+  .ea-adv-panel.open,
+  .cl-card,
+  .cl-card.cl-swapping .cl-breakdown-grid,
+  .cl-card.cl-swapping .cl-summary-bar,
+  .cl-card.cl-swapping .cl-insight,
+  .prog-card,
+  .ea-result-card {
+    transition: none !important;
+    animation: none !important;
+  }
+}

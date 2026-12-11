@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=109';
+} from './ea-yokatlas.js?v=110';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -8264,6 +8264,7 @@ function bindDrawerEvents(p) {
     const card = document.getElementById('campusLivingCard');
     if (!card) return;
     const swapInPlace = () => {
+      const prevHeight = card.getBoundingClientRect().height;
       const html = renderCampusAndLivingCardHtml(p, {
         mode: ui.campusLivingMode || 'dorm',
         includePrep: ui.campusLivingPrep,
@@ -8274,7 +8275,23 @@ function bindDrawerEvents(p) {
       tmp.innerHTML = html.trim();
       const nextEl = tmp.firstElementChild;
       if (nextEl && card.parentNode) {
+        nextEl.classList.add('cl-swapping');
         card.replaceWith(nextEl);
+        const nextHeight = nextEl.getBoundingClientRect().height;
+        if (Math.abs(nextHeight - prevHeight) > 2) {
+          nextEl.style.height = `${prevHeight}px`;
+          nextEl.style.overflow = 'hidden';
+          nextEl.style.transition = 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+          requestAnimationFrame(() => {
+            nextEl.style.height = `${nextHeight}px`;
+            setTimeout(() => {
+              nextEl.style.height = '';
+              nextEl.style.overflow = '';
+              nextEl.style.transition = '';
+            }, 280);
+          });
+        }
+        setTimeout(() => nextEl.classList.remove('cl-swapping'), 280);
         bindCampusLivingEvents();
         initSlidingSegmentedControls();
       }
@@ -10453,8 +10470,18 @@ function bindPreferencesEvents() {
       badgeEl.style.display = detailedCnt > 0 ? '' : 'none';
     }
     if (panelEl) {
-      panelEl.classList.toggle('open', ui.eaFiltersPanelOpen);
-      panelEl.setAttribute('aria-hidden', ui.eaFiltersPanelOpen ? 'false' : 'true');
+      clearTimeout(panelEl._settleTimer);
+      if (ui.eaFiltersPanelOpen) {
+        panelEl.classList.add('open');
+        panelEl.setAttribute('aria-hidden', 'false');
+        panelEl._settleTimer = setTimeout(() => {
+          if (ui.eaFiltersPanelOpen) panelEl.classList.add('settled');
+        }, 290);
+      } else {
+        panelEl.classList.remove('settled');
+        panelEl.classList.remove('open');
+        panelEl.setAttribute('aria-hidden', 'true');
+      }
     }
     if (miniStrip) {
       const chipsHtml = renderEaMiniActiveChipsHtml(ui.eaAtlasFilters, escapeHtml);

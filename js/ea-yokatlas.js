@@ -850,7 +850,7 @@ export function renderEaAtlasWidgetHtml({
         ${miniChipsHtml}
       </div>
 
-      <div class="ea-adv-panel ${filtersOpen ? 'open' : ''}" id="eaAdvancedFiltersPanel" aria-hidden="${filtersOpen ? 'false' : 'true'}">
+      <div class="ea-adv-panel ${filtersOpen ? 'open settled' : ''}" id="eaAdvancedFiltersPanel" aria-hidden="${filtersOpen ? 'false' : 'true'}">
         <div class="ea-adv-grid">
           ${renderMultiSelectFieldHtml({
             fieldKey: 'depts',
