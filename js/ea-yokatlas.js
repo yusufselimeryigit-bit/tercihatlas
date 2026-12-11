@@ -850,6 +850,20 @@ export function renderEaAtlasWidgetHtml({
         ${miniChipsHtml}
       </div>
 
+      <div
+        class="ea-quick-discover-strip"
+        id="eaQuickDiscoverStrip"
+        aria-label="Hızlı keşif kısayolları"
+        ${!filters.searched && !filtersOpen && !miniChipsHtml ? '' : 'style="display:none;"'}
+      >
+        <span class="ea-qd-label">Hızlı Keşif</span>
+        <button type="button" class="ea-qd-chip" data-ea-quick-chip="ist-burslu">✨ İstanbul Burslu</button>
+        <button type="button" class="ea-qd-chip" data-ea-quick-chip="uolp">🌍 UOLP Çift Diploma</button>
+        <button type="button" class="ea-qd-chip" data-ea-quick-chip="top30k">🎯 İlk 30.000</button>
+        <button type="button" class="ea-qd-chip" data-ea-quick-chip="ank-devlet">🏛️ Ankara Devlet</button>
+        <button type="button" class="ea-qd-chip" data-ea-quick-chip="vakif-50">💎 Vakıf %50</button>
+      </div>
+
       <div class="ea-adv-panel ${filtersOpen ? 'open settled' : ''}" id="eaAdvancedFiltersPanel" aria-hidden="${filtersOpen ? 'false' : 'true'}">
         <div class="ea-adv-grid">
           ${renderMultiSelectFieldHtml({
@@ -1214,16 +1228,20 @@ export function renderEaAtlasResultsHtml({
                   <strong class="ea-rc-uni">${escapeHtml(p.university)}</strong>
                 </div>
                 <div class="ea-rc-dept">${escapeHtml(p.department)}</div>
+                <div class="ea-rc-editorial-meta">
+                  <span>${escapeHtml(p.city)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>${escapeHtml(p.language)}</span>
+                  ${p.scholarship ? `<span aria-hidden="true">·</span><span>${escapeHtml(p.scholarship)}</span>` : ''}
+                  <span aria-hidden="true">·</span>
+                  <span class="mono">${escapeHtml(p.code)}</span>
+                </div>
                 <div class="ea-rc-pills">
                   <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
+                  ${cardFeeHtml}
+                  ${cardReachHtml}
                   ${p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : ''}
                   ${renderOppMicroBadges(p)}
-                  ${cardReachHtml}
-                  ${cardFeeHtml}
-                  <span class="ea-meta-pill">${escapeHtml(p.city)}</span>
-                  <span class="ea-meta-pill">${escapeHtml(p.language)}</span>
-                  ${p.scholarship ? `<span class="ea-meta-pill">${escapeHtml(p.scholarship)}</span>` : ''}
-                  <span class="ea-code-tag mono">${escapeHtml(p.code)}</span>
                 </div>
               </div>
             </div>

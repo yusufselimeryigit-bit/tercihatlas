@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=110';
+} from './ea-yokatlas.js?v=111';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -7386,6 +7386,32 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   const checkDone = PROGRAM_CHECKLIST_ITEMS.filter((it) => p.checklist?.[it.key]).length;
   const riskMeta = RISK_META[p.risk] || RISK_META.hedef;
 
+  const getUniversityBrandRgb = (uniName) => {
+    const u = String(uniName || '').toLocaleLowerCase('tr');
+    if (u.includes('koç')) return '168, 25, 46';
+    if (u.includes('istanbul teknik') || u.includes('i̇stanbul teknik')) return '16, 58, 128';
+    if (u.includes('boğaziçi')) return '0, 114, 206';
+    if (u.includes('orta doğu teknik') || u.includes('odtü')) return '178, 28, 38';
+    if (u.includes('sabancı')) return '0, 72, 152';
+    if (u.includes('bilkent')) return '24, 74, 158';
+    if (u.includes('galatasaray')) return '164, 24, 42';
+    if (u.includes('özyeğin')) return '224, 92, 22';
+    if (u.includes('bahçeşehir')) return '0, 82, 165';
+    if (u.includes('hacettepe')) return '176, 30, 42';
+    if (u.includes('yıldız teknik')) return '28, 58, 120';
+    if (u.includes('marmara')) return '0, 96, 170';
+    if (u.includes('istanbul üniversitesi') || u.includes('i̇stanbul üniversitesi')) return '18, 108, 76';
+    if (u.includes('tobb')) return '0, 94, 148';
+    if (u.includes('bilgi')) return '208, 38, 42';
+    if (u.includes('yeditepe')) return '26, 90, 148';
+    if (u.includes('ankara üniversitesi')) return '196, 128, 18';
+    if (u.includes('ege üniversitesi')) return '0, 122, 158';
+    if (u.includes('kadir has')) return '0, 96, 156';
+    if (u.includes('ted üniversitesi')) return '204, 42, 42';
+    return '0, 122, 255';
+  };
+  const drawerBrandRgb = getUniversityBrandRgb(p.university);
+
   const overviewTabHtml = `
       <section class="detail-hero-metrics tabular">
         <div class="detail-metric-tile">
@@ -7406,186 +7432,192 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         </div>
       </section>
 
-      ${renderTuitionAndUolpDetailHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml })}
-
-      ${renderCampusAndLivingCardHtml(p, {
-        mode: ui.campusLivingMode || 'dorm',
-        includePrep: ui.campusLivingPrep,
-        eurTry: state.costSettings?.eurTry || 39,
-        escapeHtml,
-      })}
-
-      <section class="drawer-section">
-        <div class="section-heading">
-          <span>4 Yıllık Taban Trendi</span>
-          <div class="segmented" role="tablist" aria-label="Detay grafik modu">
-            <button class="seg-btn seg-btn-sm ${ui.drawerChartMode === 'rank' ? 'active' : ''}" data-chart-mode="rank">Sıralama</button>
-            <button class="seg-btn seg-btn-sm ${ui.drawerChartMode === 'score' ? 'active' : ''}" data-chart-mode="score">Puan</button>
-          </div>
-        </div>
-        ${proj
-          ? `<div class="proj-banner">
-              <span><strong>2027 Öngörüsü:</strong> ${escapeHtml(proj.summary)}</span>
-              <span class="tabular" style="font-weight:700;">${formatRank(proj.low)} – ${formatRank(proj.high)}</span>
-            </div>`
-          : ''}
-        ${proj?.quotaAlert ? `<div class="${proj.quotaAlert.type === 'warn' ? 'quota-alert-warn' : 'quota-alert-good'}">${escapeHtml(proj.quotaAlert.text)}</div>` : ''}
-        ${renderDetailTrendChart(p.history, ui.drawerChartMode)}
-        <div class="mini-table-wrap">
-          <table class="mini-table tabular">
-            <thead>
-              <tr><th>Yıl</th><th>Taban Sıralama</th><th>Taban Puan</th><th>Kontenjan</th><th>Yerleşen</th></tr>
-            </thead>
-            <tbody>
-              ${[...(p.history || [])]
-                .reverse()
-                .map(
-                  (h) => `<tr>
-                    <td style="font-weight:600;">${h.year}</td>
-                    <td style="font-weight:700;">${formatRank(h.rank)}</td>
-                    <td>${formatScore(h.minScore)}</td>
-                    <td>${h.quota ?? '—'}</td>
-                    <td>${h.placed ?? '—'}</td>
-                  </tr>`,
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="drawer-section">
-        <div class="section-heading">
-          <span>Son Yerleşen Ortalama Netleri</span>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button class="mini-action active" id="drawerEditMyNetsBtn" style="height:26px;font-size:11.5px;">Netlerim / PDF</button>
-            ${drawerNets.length > 1
-              ? `<div class="segmented" role="tablist" aria-label="Detay net yılı">
-                  ${drawerNets
+      <div class="drawer-bento-grid">
+        <div class="drawer-bento-col drawer-bento-col-main">
+          <section class="drawer-section">
+            <div class="section-heading">
+              <span>4 Yıllık Taban Trendi</span>
+              <div class="segmented" role="tablist" aria-label="Detay grafik modu">
+                <button class="seg-btn seg-btn-sm ${ui.drawerChartMode === 'rank' ? 'active' : ''}" data-chart-mode="rank">Sıralama</button>
+                <button class="seg-btn seg-btn-sm ${ui.drawerChartMode === 'score' ? 'active' : ''}" data-chart-mode="score">Puan</button>
+              </div>
+            </div>
+            ${proj
+              ? `<div class="proj-banner">
+                  <span><strong>2027 Öngörüsü:</strong> ${escapeHtml(proj.summary)}</span>
+                  <span class="tabular" style="font-weight:700;">${formatRank(proj.low)} – ${formatRank(proj.high)}</span>
+                </div>`
+              : ''}
+            ${proj?.quotaAlert ? `<div class="${proj.quotaAlert.type === 'warn' ? 'quota-alert-warn' : 'quota-alert-good'}">${escapeHtml(proj.quotaAlert.text)}</div>` : ''}
+            ${renderDetailTrendChart(p.history, ui.drawerChartMode)}
+            <div class="mini-table-wrap">
+              <table class="mini-table tabular">
+                <thead>
+                  <tr><th>Yıl</th><th>Taban Sıralama</th><th>Taban Puan</th><th>Kontenjan</th><th>Yerleşen</th></tr>
+                </thead>
+                <tbody>
+                  ${[...(p.history || [])]
+                    .reverse()
                     .map(
-                      (n) => `<button class="seg-btn seg-btn-sm ${activeNet?.year === n.year ? 'active' : ''}" data-net-year="${n.year}">${n.estimated ? `${n.year} Tahmin` : n.year}</button>`,
+                      (h) => `<tr>
+                        <td style="font-weight:600;">${h.year}</td>
+                        <td style="font-weight:700;">${formatRank(h.rank)}</td>
+                        <td>${formatScore(h.minScore)}</td>
+                        <td>${h.quota ?? '—'}</td>
+                        <td>${h.placed ?? '—'}</td>
+                      </tr>`,
                     )
                     .join('')}
-                </div>`
-              : ''}
-          </div>
-        </div>
-        ${activeNet
-          ? `${gap
-              ? `<div class="net-gap-banner tabular">
-                  <span><strong>Hedefe Mesafen (${activeNet.estimated ? `${activeNet.year} tahminine` : `${gap.refYear} ortalamasına`} göre):</strong></span>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    ${gap.tytDiff !== null ? `<span class="${gap.tytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">TYT ${formatSignedNet(gap.tytDiff)} net</span>` : ''}
-                    ${gap.aytDiff !== null ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${gap.isDil ? 'YDT' : 'AYT'} ${formatSignedNet(gap.aytDiff)} net</span>` : ''}
-                    ${gap.obpDiff !== null ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">OBP ${formatSignedNet(gap.obpDiff)}</span>` : ''}
-                  </div>
-                </div>`
-              : ''}
-            <div class="drawer-obp-strip tabular ${activeNet.estimated ? 'is-est' : ''}">
-              <div class="drawer-obp-main">
-                <span>${activeNet.estimated ? (activeNet.personalized ? '2026 Tahmini (Kişisel OBP):' : '2026 Tahmini (Standart 85 Diploma):') : `Son Giren OBP (${activeNet.year || p.latestYear}):`}</span>
-                <strong>OBP ${formatScore(activeNet.obp)}</strong>
-                ${activeNet.obp != null ? `<span style="color:var(--text-tertiary);">· Diploma ${String((activeNet.obp / 5).toFixed(1)).replace('.', ',')}</span>` : ''}
-                ${activeNet.brokenObp ? `<span class="ea-badge" style="background:rgba(255,59,48,0.12);color:#d92d20;">Kırık OBP</span>` : ''}
-                ${gap?.obpDiff != null && !activeNet.personalized ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.obpDiff)} OBP</span>` : ''}
-              </div>
-              ${activeNet.estimated
-                ? `<div class="drawer-obp-controls">
-                    <button type="button" class="drawer-obp-chip ${!personalObpCfg.isCustom ? 'active' : ''}" id="drawerObpStandardBtn">Standart 85</button>
-                    <label class="drawer-obp-slider-wrap" title="Kendi diploma notunu kaydır veya doğrudan yaz (ör. 83,5)">
-                      <span>Diploma</span>
-                      <input type="range" id="drawerObpSlider" min="50" max="100" step="0.5" value="${personalObpCfg.diploma}" />
-                      <input type="number" class="drawer-obp-num tabular" id="drawerObpNumInput" min="50" max="100" step="0.1" value="${Number(personalObpCfg.diploma).toFixed(1)}" aria-label="Diploma notu" />
-                    </label>
-                    <button type="button" class="drawer-obp-chip ${personalObpCfg.brokenObp ? 'is-warn active' : ''}" id="drawerObpBrokenBtn">Kırık OBP</button>
-                    <button type="button" class="drawer-obp-chip drawer-ess-btn" id="drawerCopyForEssBtn" title="Netleri Doğru/Yanlış olarak hazırlayıp Ertan Sinan Şahin hesaplayıcıyı otomatik doldurma verisiyle aç">ESŞ'de Kontrol Et ↗</button>
-                    <button type="button" class="drawer-obp-chip" id="drawerEssSetupBtn" title="Ertan Sinan Şahin sitesini tek tıkla otomatik doldurma kurulumu (Chrome eklentisi & Safari yer imi)">⚡ Oto-Doldur</button>
-                  </div>
-                  <span class="drawer-est-note tabular">${Number.isFinite(activeNet.verifiedPlacementScore)
-                    ? `✓ 2026 ÖSYM Doğrulaması: <strong>${formatScore(activeNet.verifiedPlacementScore)}</strong> puan (~<strong>${formatRank(activeNet.verifiedRank)}</strong> EA) · Hedef: ${formatScore(activeNet.targetScore || p.latestScore)} (${formatRank(p.latestRank)})`
-                    : '2026 resmi ÖSYM katsayılarıyla tersine çözüldü · Kendi diploma notunla canlı özelleştir.'}</span>`
-                : ''}
+                </tbody>
+              </table>
             </div>
-            <div class="nets-grid">
-              <div class="net-box">
-                <div class="net-box-head"><span>TYT</span><span class="tabular" style="color:var(--accent)">${formatNet(activeNet.tytTotal)} / 120</span></div>
-                ${renderNetBars(TYT_FIELDS, activeNet.tyt, gap?.tytDiffs, 'var(--accent)')}
-              </div>
-              <div class="net-box">
-                ${p.scoreType === 'DİL'
-                  ? `<div class="net-box-head"><span>YDT</span><span class="tabular" style="color:var(--green)">${formatNet(activeNet.ydt)} / 80</span></div>
-                     <div class="net-row">
-                       <div class="net-row-top"><span>YDT Neti</span><span class="tabular"><strong>${formatNet(activeNet.ydt)}</strong> / 80${gap?.aytDiff !== null && gap?.aytDiff !== undefined ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}" style="margin-left:5px;">${formatSignedNet(gap.aytDiff)}</span>` : ''}</span></div>
-                       <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, ((activeNet.ydt || 0) / 80) * 100)}%;background:var(--green-bright)"></div></div>
-                     </div>`
-                  : `<div class="net-box-head"><span>AYT (${escapeHtml(p.scoreType)})</span><span class="tabular" style="color:var(--green)">${formatNet(activeNet.aytTotal)} / 80</span></div>
-                     ${renderNetBars(aytFields, activeNet.ayt, gap?.aytDiffs, 'var(--green-bright)')}`}
+          </section>
+
+          <section class="drawer-section">
+            <div class="section-heading">
+              <span>Son Yerleşen Ortalama Netleri</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button class="mini-action active" id="drawerEditMyNetsBtn" style="height:26px;font-size:11.5px;">Netlerim / PDF</button>
+                ${drawerNets.length > 1
+                  ? `<div class="segmented" role="tablist" aria-label="Detay net yılı">
+                      ${drawerNets
+                        .map(
+                          (n) => `<button class="seg-btn seg-btn-sm ${activeNet?.year === n.year ? 'active' : ''}" data-net-year="${n.year}">${n.estimated ? `${n.year} Tahmin` : n.year}</button>`,
+                        )
+                        .join('')}
+                    </div>`
+                  : ''}
               </div>
             </div>
-            ${drawerRoiCompass ? renderSubjectRoiCompassHtml(drawerRoiCompass, escapeHtml) : ''}`
-          : `<div class="chart-empty">Bu program için YÖK Atlas net ortalaması henüz yayınlanmamış.</div>`}
-      </section>
-
-      <section class="drawer-section">
-        <div class="section-heading">
-          <span>Akademik Kadro</span>
-          ${p.accreditation ? `<span class="pill pill-accent">${escapeHtml(p.accreditation)}</span>` : ''}
-        </div>
-        <div class="staff-grid tabular">
-          <div class="staff-tile"><strong>${staff.prof || 0}</strong><span>Prof. Dr.</span></div>
-          <div class="staff-tile"><strong>${staff.doc || 0}</strong><span>Doç. Dr.</span></div>
-          <div class="staff-tile"><strong>${staff.drOgr || 0}</strong><span>Dr. Öğr. Üyesi</span></div>
-          <div class="staff-tile"><strong>${staff.arGor || 0}</strong><span>Ar. Gör.</span></div>
-        </div>
-        ${p.accreditationDesc ? `<div style="font-size:12px;color:var(--text-secondary);padding:0 4px;">Akreditasyon: ${escapeHtml(p.accreditationDesc)}</div>` : ''}
-        ${p.minRankRequirement ? `<div style="font-size:12px;color:var(--amber);font-weight:500;padding:0 4px;">Baraj: ${escapeHtml(p.minRankRequirement)}</div>` : ''}
-      </section>
-
-      ${renderProgramOutcomeCardHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml })}
-
-      ${(() => {
-        const bkList = deriveProgramBkTags(p);
-        const rawConds = Array.isArray(p.conditions) ? p.conditions : [];
-        if (!bkList.length && !rawConds.length) return '';
-        return `<section class="drawer-section">
-          <div class="section-heading">
-            <span>ÖSYM Özel Koşul Tercümanı (Bk.)</span>
-            <span style="font-size:11px;color:var(--text-tertiary);font-weight:500;">Sade Türkçe</span>
-          </div>
-          <div class="bk-drawer-list">
-            ${bkList
-              .map(
-                (bk) => `<div class="bk-drawer-card bk-tone-${bk.tone}">
-                  <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;">
-                    <span class="bk-pop-code mono">Bk. ${escapeHtml(bk.code)}</span>
-                    <strong style="font-size:13px;">${escapeHtml(bk.title)}</strong>
+            ${activeNet
+              ? `${gap
+                  ? `<div class="net-gap-banner tabular">
+                      <span><strong>Hedefe Mesafen (${activeNet.estimated ? `${activeNet.year} tahminine` : `${gap.refYear} ortalamasına`} göre):</strong></span>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        ${gap.tytDiff !== null ? `<span class="${gap.tytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">TYT ${formatSignedNet(gap.tytDiff)} net</span>` : ''}
+                        ${gap.aytDiff !== null ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${gap.isDil ? 'YDT' : 'AYT'} ${formatSignedNet(gap.aytDiff)} net</span>` : ''}
+                        ${gap.obpDiff !== null ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">OBP ${formatSignedNet(gap.obpDiff)}</span>` : ''}
+                      </div>
+                    </div>`
+                  : ''}
+                <div class="drawer-obp-strip tabular ${activeNet.estimated ? 'is-est' : ''}">
+                  <div class="drawer-obp-main">
+                    <span>${activeNet.estimated ? (activeNet.personalized ? '2026 Tahmini (Kişisel OBP):' : '2026 Tahmini (Standart 85 Diploma):') : `Son Giren OBP (${activeNet.year || p.latestYear}):`}</span>
+                    <strong>OBP ${formatScore(activeNet.obp)}</strong>
+                    ${activeNet.obp != null ? `<span style="color:var(--text-tertiary);">· Diploma ${String((activeNet.obp / 5).toFixed(1)).replace('.', ',')}</span>` : ''}
+                    ${activeNet.brokenObp ? `<span class="ea-badge" style="background:rgba(255,59,48,0.12);color:#d92d20;">Kırık OBP</span>` : ''}
+                    ${gap?.obpDiff != null && !activeNet.personalized ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.obpDiff)} OBP</span>` : ''}
                   </div>
-                  <p style="margin:0;font-size:12.5px;color:var(--text-secondary);line-height:1.45;">${escapeHtml(bk.plainTr)}</p>
-                </div>`,
-              )
-              .join('')}
-          </div>
-          ${rawConds.length
-            ? `<details class="cond-details" style="margin-top:4px;">
-                <summary>Resmi ÖSYM Ham Metinleri (${rawConds.length} madde)</summary>
-                <div class="cond-list">
-                  ${rawConds
-                    .map((c) => {
-                      const tr = translateBkCondition(c.code, c.text);
-                      return `<div class="cond-item">
-                        <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
-                          <strong class="mono">Bk. ${escapeHtml(c.code)}</strong>
-                          <span style="font-size:11.5px;font-weight:600;color:var(--accent);">${escapeHtml(tr.title)}</span>
-                        </div>
-                        <div>${escapeHtml(c.text)}</div>
-                      </div>`;
-                    })
-                    .join('')}
+                  ${activeNet.estimated
+                    ? `<div class="drawer-obp-controls">
+                        <button type="button" class="drawer-obp-chip ${!personalObpCfg.isCustom ? 'active' : ''}" id="drawerObpStandardBtn">Standart 85</button>
+                        <label class="drawer-obp-slider-wrap" title="Kendi diploma notunu kaydır veya doğrudan yaz (ör. 83,5)">
+                          <span>Diploma</span>
+                          <input type="range" id="drawerObpSlider" min="50" max="100" step="0.5" value="${personalObpCfg.diploma}" />
+                          <input type="number" class="drawer-obp-num tabular" id="drawerObpNumInput" min="50" max="100" step="0.1" value="${Number(personalObpCfg.diploma).toFixed(1)}" aria-label="Diploma notu" />
+                        </label>
+                        <button type="button" class="drawer-obp-chip ${personalObpCfg.brokenObp ? 'is-warn active' : ''}" id="drawerObpBrokenBtn">Kırık OBP</button>
+                        <button type="button" class="drawer-obp-chip drawer-ess-btn" id="drawerCopyForEssBtn" title="Netleri Doğru/Yanlış olarak hazırlayıp Ertan Sinan Şahin hesaplayıcıyı otomatik doldurma verisiyle aç">ESŞ'de Kontrol Et ↗</button>
+                        <button type="button" class="drawer-obp-chip" id="drawerEssSetupBtn" title="Ertan Sinan Şahin sitesini tek tıkla otomatik doldurma kurulumu (Chrome eklentisi & Safari yer imi)">⚡ Oto-Doldur</button>
+                      </div>
+                      <span class="drawer-est-note tabular">${Number.isFinite(activeNet.verifiedPlacementScore)
+                        ? `✓ 2026 ÖSYM Doğrulaması: <strong>${formatScore(activeNet.verifiedPlacementScore)}</strong> puan (~<strong>${formatRank(activeNet.verifiedRank)}</strong> EA) · Hedef: ${formatScore(activeNet.targetScore || p.latestScore)} (${formatRank(p.latestRank)})`
+                        : '2026 resmi ÖSYM katsayılarıyla tersine çözüldü · Kendi diploma notunla canlı özelleştir.'}</span>`
+                    : ''}
                 </div>
-              </details>`
-            : ''}
-        </section>`;
-      })()}
+                <div class="nets-grid">
+                  <div class="net-box">
+                    <div class="net-box-head"><span>TYT</span><span class="tabular" style="color:var(--accent)">${formatNet(activeNet.tytTotal)} / 120</span></div>
+                    ${renderNetBars(TYT_FIELDS, activeNet.tyt, gap?.tytDiffs, 'var(--accent)')}
+                  </div>
+                  <div class="net-box">
+                    ${p.scoreType === 'DİL'
+                      ? `<div class="net-box-head"><span>YDT</span><span class="tabular" style="color:var(--green)">${formatNet(activeNet.ydt)} / 80</span></div>
+                         <div class="net-row">
+                           <div class="net-row-top"><span>YDT Neti</span><span class="tabular"><strong>${formatNet(activeNet.ydt)}</strong> / 80${gap?.aytDiff !== null && gap?.aytDiff !== undefined ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}" style="margin-left:5px;">${formatSignedNet(gap.aytDiff)}</span>` : ''}</span></div>
+                           <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, ((activeNet.ydt || 0) / 80) * 100)}%;background:var(--green-bright)"></div></div>
+                         </div>`
+                      : `<div class="net-box-head"><span>AYT (${escapeHtml(p.scoreType)})</span><span class="tabular" style="color:var(--green)">${formatNet(activeNet.aytTotal)} / 80</span></div>
+                         ${renderNetBars(aytFields, activeNet.ayt, gap?.aytDiffs, 'var(--green-bright)')}`}
+                  </div>
+                </div>
+                ${drawerRoiCompass ? renderSubjectRoiCompassHtml(drawerRoiCompass, escapeHtml) : ''}`
+              : `<div class="chart-empty">Bu program için YÖK Atlas net ortalaması henüz yayınlanmamış.</div>`}
+          </section>
+
+          ${(() => {
+            const bkList = deriveProgramBkTags(p);
+            const rawConds = Array.isArray(p.conditions) ? p.conditions : [];
+            if (!bkList.length && !rawConds.length) return '';
+            return `<section class="drawer-section">
+              <div class="section-heading">
+                <span>ÖSYM Özel Koşul Tercümanı (Bk.)</span>
+                <span style="font-size:11px;color:var(--text-tertiary);font-weight:500;">Sade Türkçe</span>
+              </div>
+              <div class="bk-drawer-list">
+                ${bkList
+                  .map(
+                    (bk) => `<div class="bk-drawer-card bk-tone-${bk.tone}">
+                      <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;">
+                        <span class="bk-pop-code mono">Bk. ${escapeHtml(bk.code)}</span>
+                        <strong style="font-size:13px;">${escapeHtml(bk.title)}</strong>
+                      </div>
+                      <p style="margin:0;font-size:12.5px;color:var(--text-secondary);line-height:1.45;">${escapeHtml(bk.plainTr)}</p>
+                    </div>`,
+                  )
+                  .join('')}
+              </div>
+              ${rawConds.length
+                ? `<details class="cond-details" style="margin-top:4px;">
+                    <summary>Resmi ÖSYM Ham Metinleri (${rawConds.length} madde)</summary>
+                    <div class="cond-list">
+                      ${rawConds
+                        .map((c) => {
+                          const tr = translateBkCondition(c.code, c.text);
+                          return `<div class="cond-item">
+                            <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+                              <strong class="mono">Bk. ${escapeHtml(c.code)}</strong>
+                              <span style="font-size:11.5px;font-weight:600;color:var(--accent);">${escapeHtml(tr.title)}</span>
+                            </div>
+                            <div>${escapeHtml(c.text)}</div>
+                          </div>`;
+                        })
+                        .join('')}
+                    </div>
+                  </details>`
+                : ''}
+            </section>`;
+          })()}
+        </div>
+
+        <div class="drawer-bento-col drawer-bento-col-side">
+          ${renderTuitionAndUolpDetailHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml })}
+
+          ${renderCampusAndLivingCardHtml(p, {
+            mode: ui.campusLivingMode || 'dorm',
+            includePrep: ui.campusLivingPrep,
+            eurTry: state.costSettings?.eurTry || 39,
+            escapeHtml,
+          })}
+
+          <section class="drawer-section">
+            <div class="section-heading">
+              <span>Akademik Kadro</span>
+              ${p.accreditation ? `<span class="pill pill-accent">${escapeHtml(p.accreditation)}</span>` : ''}
+            </div>
+            <div class="staff-grid tabular">
+              <div class="staff-tile"><strong>${staff.prof || 0}</strong><span>Prof. Dr.</span></div>
+              <div class="staff-tile"><strong>${staff.doc || 0}</strong><span>Doç. Dr.</span></div>
+              <div class="staff-tile"><strong>${staff.drOgr || 0}</strong><span>Dr. Öğr. Üyesi</span></div>
+              <div class="staff-tile"><strong>${staff.arGor || 0}</strong><span>Ar. Gör.</span></div>
+            </div>
+            ${p.accreditationDesc ? `<div style="font-size:12px;color:var(--text-secondary);padding:0 4px;">Akreditasyon: ${escapeHtml(p.accreditationDesc)}</div>` : ''}
+            ${p.minRankRequirement ? `<div style="font-size:12px;color:var(--amber);font-weight:500;padding:0 4px;">Baraj: ${escapeHtml(p.minRankRequirement)}</div>` : ''}
+          </section>
+
+          ${renderProgramOutcomeCardHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml })}
+        </div>
+      </div>
 
       <div style="font-size:11.5px;color:var(--text-tertiary);padding:2px 4px;">
         Son YÖK Atlas güncellemesi · ${formatRelativeTime(p.fetchedAt)}
@@ -7822,7 +7854,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   `;
 
   container.innerHTML = `
-    <div class="drawer-header drawer-header-clean" id="drawerHeaderBar">
+    <div class="drawer-header drawer-header-clean has-brand-glow" id="drawerHeaderBar" style="--drawer-brand-rgb:${drawerBrandRgb};">
       <div class="drawer-topbar">
         <div class="drawer-topbar-left">
           ${pool.length > 1 && curIdx !== -1
@@ -7840,6 +7872,11 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
             ? `<span class="pill" style="background:var(--accent-soft);color:var(--accent);font-weight:600;">YÖK Atlas</span>`
             : `<span class="pill pill-risk-${escapeHtml(p.risk || 'hedef')}">${escapeHtml(riskMeta.label)}</span>`}
           <button class="pill mono drawer-code-chip" id="copyCodeBtn" title="Program kodunu kopyala">${escapeHtml(p.code)} ${SF.copy}</button>
+          <div class="drawer-sticky-summary tabular" title="${escapeHtml(p.university)} — ${escapeHtml(p.department)}">
+            <span class="drawer-sticky-name">${escapeHtml(p.university)} · ${escapeHtml(p.department)}</span>
+            ${p.latestRank ? `<span class="drawer-sticky-stat">#${formatRank(p.latestRank)}</span>` : ''}
+            ${p.latestScore ? `<span class="drawer-sticky-score">${formatScore(p.latestScore)}</span>` : ''}
+          </div>
         </div>
         <div class="drawer-header-actions">
           ${isPreview
@@ -10487,6 +10524,10 @@ function bindPreferencesEvents() {
       const chipsHtml = renderEaMiniActiveChipsHtml(ui.eaAtlasFilters, escapeHtml);
       miniStrip.innerHTML = chipsHtml;
       miniStrip.style.display = !ui.eaFiltersPanelOpen && chipsHtml ? '' : 'none';
+      const qStrip = document.getElementById('eaQuickDiscoverStrip');
+      if (qStrip) {
+        qStrip.style.display = !ui.eaAtlasFilters.searched && !ui.eaFiltersPanelOpen && !chipsHtml ? '' : 'none';
+      }
     }
   };
 
@@ -10667,6 +10708,7 @@ function bindPreferencesEvents() {
       playHapticTick('commit');
       refreshEaResultsInPlace();
       updateEaLiveCount();
+      syncDetailedFilterUi();
       if (scrollToResults) {
         requestAnimationFrame(() => {
           document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -10701,6 +10743,34 @@ function bindPreferencesEvents() {
       rebuildEaUniversityOptionsInDom();
       updateEaLiveCount();
       if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
+    });
+  });
+
+  // One-tap quick discovery chips below search bar
+  document.querySelectorAll('[data-ea-quick-chip]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chip = btn.dataset.eaQuickChip;
+      ui.eaAtlasFilters = createDefaultEaAtlasFilters();
+      if (chip === 'ist-burslu') {
+        ui.eaAtlasFilters.cities = ['İSTANBUL'];
+        ui.eaAtlasFilters.scholarships = ['Burslu'];
+      } else if (chip === 'uolp') {
+        ui.eaAtlasFilters.uniTypes = ['UOLP'];
+      } else if (chip === 'top30k') {
+        ui.eaAtlasFilters.maxRank = '30000';
+      } else if (chip === 'ank-devlet') {
+        ui.eaAtlasFilters.cities = ['ANKARA'];
+        ui.eaAtlasFilters.uniTypes = ['DEVLET'];
+      } else if (chip === 'vakif-50') {
+        ui.eaAtlasFilters.uniTypes = ['VAKIF'];
+        ui.eaAtlasFilters.scholarships = ['%50 İndirimli'];
+      }
+      playHapticTick('commit');
+      syncAllEaMultiSelectsUi();
+      rebuildEaUniversityOptionsInDom();
+      const qStrip = document.getElementById('eaQuickDiscoverStrip');
+      if (qStrip) qStrip.style.display = 'none';
+      runEaAtlasSearch({ scrollToResults: true });
     });
   });
 

@@ -23284,3 +23284,256 @@ body {
     animation: none !important;
   }
 }
+
+
+/* ==========================================================================
+   v111 — Apple Design Award Suite (#1-#5)
+   1. 2-Column macOS Bento Inspector inside #detailDrawer (>= 1080px)
+   2. Sticky Compact Glass Header Summary Ribbon on Scroll
+   3. Editorial Badge Diet (Calm Dot-Separated Metadata + Focused Signals)
+   4. Whisper-Subtle 6% University Ambient Brand Tint on Drawer Header
+   5. Quick Discovery Chips + SF Pro Display Typography Discipline
+   ========================================================================== */
+
+/* #1. 2-Column macOS Bento Layout inside Detail Drawer */
+.drawer-bento-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.drawer-bento-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Inside 2-column bento, keep campus breakdown tiles crisp 2x2 and dorm rooms 1-col or 2-col */
+@media (min-width: 1080px) {
+  .drawer-bento-col-side .cl-breakdown-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .drawer-bento-col-side .cl-rooms-list {
+    grid-template-columns: 1fr;
+  }
+
+  .drawer-bento-col-main .nets-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1079px) {
+  .drawer-bento-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+/* #2. Sticky Compact Glass Header Summary Ribbon on Scroll */
+.drawer-sticky-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 0.5px solid transparent;
+  transform: translateY(-3px);
+  transition:
+    max-width 280ms var(--hig-spring),
+    opacity 200ms ease,
+    padding 240ms var(--hig-spring),
+    transform 240ms var(--hig-spring),
+    border-color 200ms ease;
+}
+
+#drawerHeaderBar.body-scrolled {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: saturate(200%) blur(24px);
+  -webkit-backdrop-filter: saturate(200%) blur(24px);
+  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.14);
+}
+
+#drawerHeaderBar.body-scrolled .drawer-sticky-summary {
+  max-width: 440px;
+  opacity: 1;
+  padding: 4px 11px;
+  border-color: rgba(60, 60, 67, 0.12);
+  transform: translateY(0);
+}
+
+.drawer-sticky-name {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+
+.drawer-sticky-stat {
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--accent, #007aff);
+  flex-shrink: 0;
+}
+
+.drawer-sticky-score {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding-left: 6px;
+  border-left: 0.5px solid rgba(60, 60, 67, 0.16);
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  #drawerHeaderBar.body-scrolled .drawer-sticky-summary {
+    max-width: 190px;
+  }
+
+  .drawer-sticky-name {
+    max-width: 105px;
+  }
+
+  .drawer-sticky-score {
+    display: none;
+  }
+}
+
+/* #3. Editorial Badge Diet on Result Cards & Saved List */
+.ea-rc-editorial-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.ea-rc-editorial-meta .mono {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.ea-rc-pills {
+  margin-top: 7px;
+  gap: 5px;
+}
+
+/* Soften neutral meta badges so primary semantic signals stand out cleanly */
+.ea-badge-state {
+  background: rgba(60, 60, 67, 0.075) !important;
+  color: #3a3a3c !important;
+}
+
+.ea-badge-private {
+  background: rgba(0, 122, 255, 0.085) !important;
+  color: #005ecb !important;
+}
+
+.ea-badge-uolp {
+  background: rgba(88, 86, 214, 0.11) !important;
+  color: #4644b5 !important;
+}
+
+/* #4. Whisper-Subtle 6% University Ambient Brand Tint on Drawer Header */
+#drawerHeaderBar.has-brand-glow {
+  background-image: radial-gradient(
+    68% 120% at 12% 0%,
+    rgba(var(--drawer-brand-rgb, 0, 122, 255), 0.075) 0%,
+    rgba(var(--drawer-brand-rgb, 0, 122, 255), 0.025) 52%,
+    transparent 82%
+  ) !important;
+}
+
+/* #5. Quick Discovery Chips + SF Pro Display Typography Discipline */
+.ea-quick-discover-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.ea-qd-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  margin-right: 2px;
+  letter-spacing: 0.01em;
+}
+
+.ea-qd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 29px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(60, 60, 67, 0.12);
+  background: #ffffff;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 560;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 170ms var(--hig-spring);
+}
+
+.ea-qd-chip:hover {
+  background: rgba(0, 122, 255, 0.07);
+  border-color: rgba(0, 122, 255, 0.25);
+  color: var(--accent, #007aff);
+}
+
+.ea-qd-chip:active {
+  transform: scale(0.965);
+}
+
+/* SF Pro Display Typography Discipline */
+.drawer-title-text,
+.ea-atlas-title,
+.ea-rc-uni,
+.ea-uni-name {
+  letter-spacing: -0.022em;
+}
+
+.detail-metric-tile strong,
+.ea-rc-metric strong {
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .ea-quick-discover-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .ea-quick-discover-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ea-qd-label {
+    display: none;
+  }
+}
