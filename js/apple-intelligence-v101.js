@@ -15,7 +15,7 @@ import {
   OSYM_YEAR_STATS,
   YKS_RANK_TABLES,
 } from './yks-calculator.js?v=104';
-import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=102';
+import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=115';
 
 const BASE_OBP_2026 = 425; // 85.0 diploma * 5
 const BASE_OBP_PLACEMENT_PTS = BASE_OBP_2026 * 0.12; // 51.00 pts

@@ -593,14 +593,271 @@ export function getCompactTuitionBadge(program) {
 }
 
 /**
+ * Computes a year-by-year 4–5 year nominal TL cost projection under user-controlled
+ * annual Vakıf/TR tuition inflation (%) and target foreign exchange rate (for UOLP).
+ */
+export function computeTuitionShockProjection(
+  program,
+  { inflationPct = 50, fxRate = null, includePrep = null, includeAbroadLiving = true, eurTry = 39 } = {},
+) {
+  if (!program) return null;
+  const uolp = getUolpGuideForProgram(program);
+  const infl = Math.max(0, Math.min(120, Number(inflationPct) || 50)) / 100;
+  const langLower = String(program.language || '').toLocaleLowerCase('tr');
+  const defaultPrep = /ingilizce|almanca|fransızca|rusça|arapça/.test(langLower);
+  const usePrep = includePrep === null || includePrep === undefined ? defaultPrep : Boolean(includePrep);
+  const baseYear = 2026;
+
+  if (uolp) {
+    const currency = uolp.abroadCurrency || 'USD';
+    const defaultFx = currency === 'EUR' ? Math.round(eurTry) : currency === 'CAD' ? Math.round(eurTry * 0.67) : Math.round(eurTry * 0.93);
+    const activeFx = Number.isFinite(Number(fxRate)) && Number(fxRate) > 10 ? Number(fxRate) : defaultFx;
+    const trAnnual = Number(uolp.trTuitionAnnual) || 0;
+    const trPrep = Number(uolp.trPrepTuition ?? trAnnual) || 0;
+    const abroadAnnualFx = Number(uolp.abroadTuitionAnnual) || 0;
+    const abroadLivingFx = includeAbroadLiving ? Number(uolp.abroadLivingAnnual) || 0 : 0;
+    const totalTrYrs = Number(uolp.trYears) || 2;
+    const totalAbroadYrs = Number(uolp.abroadYears) || 2;
+
+    const rows = [];
+    let yrIdx = 0;
+    if (usePrep) {
+      const prepAbroad = Number(uolp.abroadPrepTuition) || 0;
+      const isAbroadPrep = prepAbroad > 0;
+      const tlVal = isAbroadPrep ? Math.round((prepAbroad + abroadLivingFx) * activeFx) : Math.round(trPrep);
+      rows.push({
+        label: 'Hazırlık',
+        acadYear: `${baseYear + yrIdx}–${String(baseYear + yrIdx + 1).slice(-2)}`,
+        where: isAbroadPrep ? `${uolp.flag} ${uolp.country}` : '🇹🇷 Türkiye',
+        isAbroad: isAbroadPrep,
+        fxAmount: isAbroadPrep ? Math.round(prepAbroad + abroadLivingFx) : null,
+        tlAmount: tlVal,
+        baseTlAmount: tlVal,
+      });
+      yrIdx++;
+    }
+
+    // Distribute 4 undergraduate years across TR and Abroad (supports 2.5+1.5, 2+2, 1.5+2.5, 3+1)
+    let remTr = totalTrYrs;
+    let remAb = totalAbroadYrs;
+    for (let u = 1; u <= 4; u++) {
+      const trFrac = Math.min(1, Math.max(0, remTr));
+      remTr = Math.max(0, Number((remTr - trFrac).toFixed(2)));
+      const abFrac = Math.min(1 - trFrac, Math.max(0, remAb));
+      remAb = Math.max(0, Number((remAb - abFrac).toFixed(2)));
+
+      const trInflFactor = Math.pow(1 + infl, yrIdx);
+      const abInflFactor = Math.pow(1.04, yrIdx); // ~4% annual abroad university fee adjustment
+      const trTl = Math.round(trAnnual * trFrac * trInflFactor);
+      const trBaseTl = Math.round(trAnnual * trFrac);
+      const abFx = Math.round((abroadAnnualFx + abroadLivingFx) * abFrac * abInflFactor);
+      const abBaseFx = Math.round((abroadAnnualFx + abroadLivingFx) * abFrac);
+      const abTl = Math.round(abFx * activeFx);
+      const abBaseTl = Math.round(abBaseFx * defaultFx);
+
+      const where =
+        trFrac > 0 && abFrac > 0
+          ? `🇹🇷 + ${uolp.flag} Karma`
+          : abFrac > 0
+            ? `${uolp.flag} ${uolp.country}`
+            : '🇹🇷 Türkiye';
+
+      rows.push({
+        label: `${u}. Sınıf`,
+        acadYear: `${baseYear + yrIdx}–${String(baseYear + yrIdx + 1).slice(-2)}`,
+        where,
+        isAbroad: abFrac > 0,
+        fxAmount: abFx > 0 ? abFx : null,
+        tlAmount: trTl + abTl,
+        baseTlAmount: trBaseTl + abBaseTl,
+      });
+      yrIdx++;
+    }
+
+    const totalTl = rows.reduce((s, r) => s + r.tlAmount, 0);
+    const totalBaseTl = rows.reduce((s, r) => s + r.baseTlAmount, 0);
+    const totalFx = rows.reduce((s, r) => s + (r.fxAmount || 0), 0);
+    return {
+      kind: 'uolp',
+      currency,
+      activeFx,
+      defaultFx,
+      inflationPct: Math.round(infl * 100),
+      usePrep,
+      includeAbroadLiving,
+      rows,
+      totalTl,
+      totalBaseTl,
+      totalFx,
+      diffTl: totalTl - totalBaseTl,
+    };
+  }
+
+  // Paid Vakıf / KKTC
+  const scholLower = String(program.scholarship || '').toLocaleLowerCase('tr');
+  const isFullBurs = scholLower.includes('burslu') && !scholLower.includes('%');
+  const tu = Number(program.tuition);
+  if (isFullBurs || !Number.isFinite(tu) || tu <= 0) return null;
+
+  const rows = [];
+  let yrIdx = 0;
+  if (usePrep) {
+    rows.push({
+      label: 'Hazırlık',
+      acadYear: `${baseYear}–${String(baseYear + 1).slice(-2)}`,
+      where: '🇹🇷 Kampüs',
+      isAbroad: false,
+      fxAmount: null,
+      tlAmount: Math.round(tu),
+      baseTlAmount: Math.round(tu),
+    });
+    yrIdx++;
+  }
+  for (let u = 1; u <= 4; u++) {
+    const tlVal = Math.round(tu * Math.pow(1 + infl, yrIdx));
+    rows.push({
+      label: `${u}. Sınıf`,
+      acadYear: `${baseYear + yrIdx}–${String(baseYear + yrIdx + 1).slice(-2)}`,
+      where: '🇹🇷 Kampüs',
+      isAbroad: false,
+      fxAmount: null,
+      tlAmount: tlVal,
+      baseTlAmount: Math.round(tu),
+    });
+    yrIdx++;
+  }
+  const totalTl = rows.reduce((s, r) => s + r.tlAmount, 0);
+  const totalBaseTl = rows.reduce((s, r) => s + r.baseTlAmount, 0);
+  return {
+    kind: 'vakif',
+    currency: 'TRY',
+    activeFx: null,
+    defaultFx: null,
+    inflationPct: Math.round(infl * 100),
+    usePrep,
+    includeAbroadLiving: false,
+    rows,
+    totalTl,
+    totalBaseTl,
+    totalFx: 0,
+    diffTl: totalTl - totalBaseTl,
+  };
+}
+
+export function renderTuitionShockSimBodyHtml(program, opts = {}) {
+  const escapeHtml = opts.escapeHtml || ((s) => String(s || ''));
+  const sim = computeTuitionShockProjection(program, opts);
+  if (!sim) return '';
+
+  const fmtCompact = (v) => {
+    const n = Math.round(Number(v) || 0);
+    if (n >= 1000000) return `${(n / 1000000).toFixed(2).replace('.', ',')}M ₺`;
+    return fmtTry(n);
+  };
+  const ratio = sim.totalBaseTl > 0 ? ((sim.totalTl / sim.totalBaseTl - 1) * 100).toFixed(0) : '0';
+
+  return `
+    <div class="tshock-summary-row tabular">
+      <div class="tshock-kpi is-main">
+        <span>${sim.rows.length} Yıllık Enflasyonlu Toplam</span>
+        <strong>${fmtCompact(sim.totalTl)}</strong>
+        <small>${fmtTry(sim.totalTl)}${sim.totalFx > 0 ? ` · ~${fmtCurrency(sim.totalFx, sim.currency)}` : ''}</small>
+      </div>
+      <div class="tshock-kpi">
+        <span>Sabit Cari Fiyatla Fark</span>
+        <strong class="${sim.diffTl > 0 ? 'is-warn' : ''}">${sim.diffTl > 0 ? `+${fmtCompact(sim.diffTl)}` : '0 ₺'}</strong>
+        <small>Cari: ${fmtCompact(sim.totalBaseTl)}${Number(ratio) > 0 ? ` (+%${ratio})` : ''}</small>
+      </div>
+    </div>
+
+    <div class="tshock-table-wrap">
+      <table class="tshock-table tabular">
+        <thead>
+          <tr>
+            <th>Dönem</th>
+            <th>Yıl</th>
+            <th>Yer</th>
+            <th style="text-align:right;">Tahmini Ödeme</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sim.rows
+            .map(
+              (r) => `<tr class="${r.isAbroad ? 'is-abroad-row' : ''}">
+                <td><strong>${escapeHtml(r.label)}</strong></td>
+                <td class="tshock-yr">${escapeHtml(r.acadYear)}</td>
+                <td>${escapeHtml(r.where)}</td>
+                <td style="text-align:right;">
+                  <strong>${fmtTry(r.tlAmount)}</strong>
+                  ${r.fxAmount ? `<small class="tshock-fx">(${fmtCurrency(r.fxAmount, sim.currency)})</small>` : ''}
+                </td>
+              </tr>`,
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderTuitionShockSimBoxHtml(program, opts = {}) {
+  const sim = computeTuitionShockProjection(program, opts);
+  if (!sim) return '';
+  const isUolp = sim.kind === 'uolp';
+  const infl = sim.inflationPct;
+  const fx = sim.activeFx;
+  const fxLabel = sim.currency === 'EUR' ? 'EUR/₺' : sim.currency === 'CAD' ? 'CAD/₺' : 'USD/₺';
+
+  return `<div class="tuition-shock-sim" id="tuitionShockSimBox">
+    <div class="tshock-head">
+      <div>
+        <div class="tshock-title">📈 ${sim.rows.length} Yıllık Enflasyon${isUolp ? ' &amp; Kur Şoku' : ' Maliyet'} Simülatörü</div>
+        <div class="tshock-sub">${isUolp ? 'Türkiye yılları enflasyonla, yurt dışı yılları seçili ortalama kur ile yıl yıl hesaplanır.' : 'Yıllık vakıf artış oranını oynatarak mezuniyete kadar ödeyeceğin gerçek tutarı gör.'}</div>
+      </div>
+      <div class="tshock-presets" role="group" aria-label="Enflasyon senaryoları">
+        ${[
+          { v: 35, lbl: '%35 Ilımlı' },
+          { v: 50, lbl: '%50 Baz' },
+          { v: 65, lbl: '%65 Yüksek' },
+        ]
+          .map(
+            (pr) => `<button type="button" class="tshock-preset-btn ${infl === pr.v ? 'active' : ''}" data-tshock-preset="${pr.v}">${pr.lbl}</button>`,
+          )
+          .join('')}
+      </div>
+    </div>
+
+    <div class="tshock-controls">
+      <label class="tshock-slider-field">
+        <span>Yıllık Zam</span>
+        <input type="range" id="tshockInflSlider" min="15" max="80" step="5" value="${infl}" />
+        <strong class="tabular" id="tshockInflVal">%${infl}</strong>
+      </label>
+      ${isUolp
+        ? `<label class="tshock-slider-field">
+            <span>Ort. ${fxLabel}</span>
+            <input type="range" id="tshockFxSlider" min="32" max="80" step="1" value="${fx}" />
+            <strong class="tabular" id="tshockFxVal">${fx} ₺</strong>
+          </label>`
+        : ''}
+      <button type="button" class="tshock-prep-chip ${sim.usePrep ? 'active' : ''}" id="tshockPrepToggle" aria-pressed="${sim.usePrep ? 'true' : 'false'}">
+        ${sim.usePrep ? '✓ Hazırlık Dahil (5 Yıl)' : 'Hazırlık Muaf (4 Yıl)'}
+      </button>
+    </div>
+
+    <div id="tuitionShockSimBody">${renderTuitionShockSimBodyHtml(program, opts)}</div>
+  </div>`;
+}
+
+/**
  * Renders the full Apple HIG Tuition, Scholarship & UOLP Year-by-Year Study Roadmap card
  * inside #detailDrawer (right under the 4 Hero KPI tiles).
  */
-export function renderTuitionAndUolpDetailHtml(program, { eurTry = 39, escapeHtml } = {}) {
+export function renderTuitionAndUolpDetailHtml(program, { eurTry = 39, inflationPct = 50, fxRate = null, includePrep = null, escapeHtml } = {}) {
   if (!program) return '';
   const uolp = getUolpGuideForProgram(program);
   const usdTry = Math.round((Number(eurTry) || 39) * 0.93);
   const cadTry = Math.round((Number(eurTry) || 39) * 0.67);
+  const simOpts = { eurTry, inflationPct, fxRate, includePrep, escapeHtml };
 
   if (uolp) {
     const rate = uolp.abroadCurrency === 'EUR' ? eurTry : uolp.abroadCurrency === 'CAD' ? cadTry : usdTry;
@@ -681,6 +938,8 @@ export function renderTuitionAndUolpDetailHtml(program, { eurTry = 39, escapeHtm
         </div>
       </div>
 
+      ${renderTuitionShockSimBoxHtml(program, simOpts)}
+
       <div class="uolp-source-bar">
         <span>Not: Yurt dışı üniversite ücretleri her akademik yıl ilgili ülke tarafından güncellenir; vize (I-20 / Bloke Hesap) ve sağlık sigortası öğrenciye aittir.</span>
         ${uolp.officialUrl ? `<a class="btn btn-soft btn-sm" href="${escapeHtml(uolp.officialUrl)}" target="_blank" rel="noopener">Resmi UOLP Sayfası ↗</a>` : ''}
@@ -749,6 +1008,8 @@ export function renderTuitionAndUolpDetailHtml(program, { eurTry = 39, escapeHtm
           : 'Yıllık TÜFE/ÜFE artış oranları üniversite mütevelli heyeti tarafından belirlenir'}</small>
       </div>
     </div>
+
+    ${renderTuitionShockSimBoxHtml(program, simOpts)}
 
     <div class="vakif-note-strip">
       <span><strong>Burs &amp; Ödeme Kuralı:</strong> Vakıf üniversitelerinde ÖSYM bursları zorunlu hazırlık (1 yıl) + normal lisans süresince kesintisiz geçerlidir (Bk.21). Peşin/taksit indirimleri ve kardeş/tercih bursları için üniversitenin mali işler sayfası kontrol edilmelidir.</span>

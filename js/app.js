@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=114';
+} from './ea-yokatlas.js?v=115';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -109,9 +109,14 @@ import {
   estimateReal4YearBudget,
   renderProgramOutcomeCardHtml,
   parseNaturalSpotlightCommands,
-} from './apple-intelligence-v101.js?v=104';
-import { getCompactTuitionBadge, renderTuitionAndUolpDetailHtml } from './uolp-tuition-guide.js?v=102';
-import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=107';
+} from './apple-intelligence-v101.js?v=115';
+import {
+  getCompactTuitionBadge,
+  renderTuitionAndUolpDetailHtml,
+  renderTuitionShockSimBodyHtml,
+} from './uolp-tuition-guide.js?v=115';
+import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=115';
+import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=115';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -489,6 +494,9 @@ const ui = {
   personalObpBroken: false,
   campusLivingMode: 'dorm', // 'family' | 'dorm' | 'private'
   campusLivingPrep: null, // null = auto (5 for English, 4 for TR), true = 5, false = 4
+  tuitionShockInfl: 50,
+  tuitionShockFx: null, // null = auto USD/EUR default
+  tuitionShockPrep: null, // null = auto by program language
   listInsuranceExpanded: false,
   syncStatus: 'local',
   syncMessage: 'Yerel',
@@ -7495,6 +7503,8 @@ function resolveDrawerProgramByCode(code) {
 function openDrawer(code, { previewPool = null } = {}) {
   ui.drawerCode = code;
   ui.drawerTab = 'overview';
+  ui.tuitionShockFx = null;
+  ui.tuitionShockPrep = null;
   ui.previewPool = Array.isArray(previewPool) && previewPool.length ? previewPool : [];
   const { program: p, isPreview } = resolveDrawerProgramByCode(code);
   if (!isPreview) ui.previewProgram = null;
@@ -7888,7 +7898,13 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         </div>
 
         <div class="drawer-bento-col drawer-bento-col-side">
-          ${renderTuitionAndUolpDetailHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml })}
+          ${renderTuitionAndUolpDetailHtml(p, {
+            eurTry: state.costSettings?.eurTry || 39,
+            inflationPct: ui.tuitionShockInfl,
+            fxRate: ui.tuitionShockFx,
+            includePrep: ui.tuitionShockPrep,
+            escapeHtml,
+          })}
 
           ${renderCampusAndLivingCardHtml(p, {
             mode: ui.campusLivingMode || 'dorm',
@@ -7896,6 +7912,8 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
             eurTry: state.costSettings?.eurTry || 39,
             escapeHtml,
           })}
+
+          ${renderUniLifeGuideCardHtml(p, { escapeHtml })}
 
           <section class="drawer-section">
             <div class="section-heading">
@@ -8399,6 +8417,63 @@ function bindDrawerEvents(p) {
       ui.eaCompareCodes = [p.code, altCode];
       openEaCompareModal();
     });
+  });
+
+  // Item #4: Live 4–5 Year Inflation & FX Shock Simulator controls (0ms in-place update)
+  const refreshTuitionShockBody = () => {
+    const bodyEl = document.getElementById('tuitionShockSimBody');
+    if (!bodyEl) return;
+    bodyEl.innerHTML = renderTuitionShockSimBodyHtml(p, {
+      eurTry: state.costSettings?.eurTry || 39,
+      inflationPct: ui.tuitionShockInfl,
+      fxRate: ui.tuitionShockFx,
+      includePrep: ui.tuitionShockPrep,
+      escapeHtml,
+    });
+    const inflValEl = document.getElementById('tshockInflVal');
+    if (inflValEl) inflValEl.textContent = `%${ui.tuitionShockInfl}`;
+    const inflSliderEl = document.getElementById('tshockInflSlider');
+    if (inflSliderEl && Number(inflSliderEl.value) !== ui.tuitionShockInfl) {
+      inflSliderEl.value = String(ui.tuitionShockInfl);
+    }
+    const fxValEl = document.getElementById('tshockFxVal');
+    if (fxValEl && ui.tuitionShockFx != null) fxValEl.textContent = `${ui.tuitionShockFx} ₺`;
+    document.querySelectorAll('#tuitionShockSimBox [data-tshock-preset]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.tshockPreset) === ui.tuitionShockInfl);
+    });
+  };
+
+  document.querySelectorAll('#tuitionShockSimBox [data-tshock-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.tuitionShockInfl = Number(btn.dataset.tshockPreset) || 50;
+      playHapticTick('step');
+      refreshTuitionShockBody();
+    });
+  });
+
+  document.getElementById('tshockInflSlider')?.addEventListener('input', (e) => {
+    ui.tuitionShockInfl = Number(e.target.value) || 50;
+    refreshTuitionShockBody();
+  });
+
+  document.getElementById('tshockFxSlider')?.addEventListener('input', (e) => {
+    ui.tuitionShockFx = Number(e.target.value) || 40;
+    refreshTuitionShockBody();
+  });
+
+  document.getElementById('tshockPrepToggle')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    const isCurrentlyPrep = btn.getAttribute('aria-pressed') === 'true';
+    ui.tuitionShockPrep = !isCurrentlyPrep;
+    btn.setAttribute('aria-pressed', ui.tuitionShockPrep ? 'true' : 'false');
+    btn.classList.toggle('active', ui.tuitionShockPrep);
+    btn.textContent = ui.tuitionShockPrep ? '✓ Hazırlık Dahil (5 Yıl)' : 'Hazırlık Muaf (4 Yıl)';
+    const titleEl = document.querySelector('#tuitionShockSimBox .tshock-title');
+    if (titleEl) {
+      titleEl.textContent = titleEl.textContent.replace(/\b[45] Yıllık\b/, `${ui.tuitionShockPrep ? 5 : 4} Yıllık`);
+    }
+    playHapticTick('step');
+    refreshTuitionShockBody();
   });
   const drawerBody = document.querySelector('#drawerContent .drawer-body');
   const drawerHeader = document.getElementById('drawerHeaderBar');

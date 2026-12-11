@@ -11,8 +11,8 @@ import {
   evaluateEaProgramReach,
   estimateReal4YearBudget,
   deriveProgramOutcomeInsights,
-} from './apple-intelligence-v101.js?v=104';
-import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=102';
+} from './apple-intelligence-v101.js?v=115';
+import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=115';
 
 let atlasPromise = null;
 let atlasCache = null;

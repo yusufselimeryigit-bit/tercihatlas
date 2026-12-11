@@ -24705,3 +24705,266 @@ body {
   flex-shrink: 0;
   overflow: visible;
 }
+
+
+/* ============================================================================
+ * v115 — University Life Guide (Transit, Prep, ÇAP, Erasmus) &
+ *        4–5 Year Vakıf / UOLP Inflation + FX Shock Simulator
+ * ============================================================================ */
+
+/* --- #3. Kampüs Ulaşım · Hazırlık · ÇAP & Erasmus Card --- */
+.uni-life-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .uni-life-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.uni-life-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: #f7f7fa;
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+}
+
+.uni-life-kicker {
+  font-size: 11px;
+  font-weight: 640;
+  color: var(--text-tertiary);
+  letter-spacing: -0.005em;
+}
+
+.uni-life-tile strong {
+  font-size: 12.6px;
+  font-weight: 620;
+  line-height: 1.38;
+  color: var(--text);
+}
+
+.uni-life-tile small {
+  font-size: 11.2px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+/* --- #4. 4–5 Year Inflation & FX Shock Cost Simulator --- */
+.tuition-shock-sim {
+  margin-top: 12px;
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: #f7f7fa;
+  border: 0.5px solid rgba(15, 23, 42, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tshock-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tshock-title {
+  font-family: var(--font-display, -apple-system, sans-serif);
+  font-size: 13.5px;
+  font-weight: 660;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.tshock-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.tshock-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.055);
+}
+
+.tshock-preset-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.2px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.tshock-preset-btn.active {
+  background: #ffffff;
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+
+.tshock-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.tshock-slider-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  flex: 1 1 175px;
+  min-width: 0;
+}
+
+.tshock-slider-field input[type='range'] {
+  flex: 1;
+  min-width: 72px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.tshock-slider-field strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 40px;
+  text-align: right;
+}
+
+.tshock-prep-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.tshock-prep-chip.active {
+  background: rgba(0, 122, 255, 0.1);
+  border-color: rgba(0, 122, 255, 0.32);
+  color: var(--accent);
+}
+
+.tshock-summary-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 540px) {
+  .tshock-summary-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tshock-kpi {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tshock-kpi.is-main {
+  border-color: rgba(0, 122, 255, 0.24);
+  background: linear-gradient(180deg, rgba(0, 122, 255, 0.045), #ffffff);
+}
+
+.tshock-kpi span {
+  font-size: 11px;
+  font-weight: 560;
+  color: var(--text-tertiary);
+}
+
+.tshock-kpi strong {
+  font-family: var(--font-display, -apple-system, sans-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.tshock-kpi strong.is-warn {
+  color: #c2410c;
+}
+
+.tshock-kpi small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.tshock-table-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+}
+
+.tshock-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.tshock-table th {
+  text-align: left;
+  padding: 7px 10px;
+  font-size: 10.8px;
+  font-weight: 650;
+  color: var(--text-tertiary);
+  background: #f5f5f7;
+  border-bottom: 0.5px solid rgba(15, 23, 42, 0.08);
+}
+
+.tshock-table td {
+  padding: 7px 10px;
+  border-bottom: 0.5px solid rgba(15, 23, 42, 0.06);
+  color: var(--text);
+}
+
+.tshock-table tr:last-child td {
+  border-bottom: none;
+}
+
+.tshock-table tr.is-abroad-row td {
+  background: rgba(0, 122, 255, 0.035);
+}
+
+.tshock-yr {
+  color: var(--text-tertiary);
+  font-size: 11.2px;
+}
+
+.tshock-fx {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 10.8px;
+  font-weight: 560;
+  color: var(--accent);
+}
