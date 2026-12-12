@@ -92,6 +92,15 @@ const UNI_LIFE_DB = [
     erasmus: 'Fransa ağırlıklı 80+ prestijli ortak (Sciences Po, Sorbonne, Dauphine)',
   },
   {
+    match: ['turk-alman universitesi', 'turk alman universitesi'],
+    transit: 'Beykoz Şahinkaya Kampüsü — 15TA / 15TY / 136B İETT (Kavacık & Üsküdar)',
+    transitNote: 'Beykoz yeşil doğa kampüsü; Kavacık aktarma üzerinden metro/Metrobüs bağlantısı',
+    prep: 'Almanca TestDaF (4×4) · DSH-2 · DSD II · Goethe C1 veya TAÜ İYS',
+    prepNote: 'Almanca bilmeyenler için 1 yıl yoğun Almanca hazırlık (DAAD destekli)',
+    cap: 'İktisat/İşletme/Hukuk/SBUİ arası ÇAP & Yandal · Küçük sınıf avantajı',
+    erasmus: 'DAAD Alman Üniversiteleri Konsorsiyumu · 38+ partner Alman üniversitesi',
+  },
+  {
     match: ['ozyegin universitesi'],
     transit: 'M5 Çekmeköy Metro → 14S / 522B + Ücretsiz Altunizade/Üsküdar Ring',
     transitNote: 'Çekmeköy yeşil kampüs; İstanbul\'un birçok noktasından kampüs servisi',

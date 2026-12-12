@@ -116,7 +116,7 @@ import {
   renderTuitionShockSimBodyHtml,
 } from './uolp-tuition-guide.js?v=115';
 import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=115';
-import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=115';
+import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
@@ -7690,6 +7690,31 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
     </section>`;
   })();
 
+  const drawerTuitionCardHtml = renderTuitionAndUolpDetailHtml(p, {
+    eurTry: state.costSettings?.eurTry || 39,
+    inflationPct: ui.tuitionShockInfl,
+    fxRate: ui.tuitionShockFx,
+    includePrep: ui.tuitionShockPrep,
+    escapeHtml,
+  });
+  const drawerHasTuitionCard = Boolean(drawerTuitionCardHtml && drawerTuitionCardHtml.trim());
+  const drawerStaffCardHtml = `<section class="drawer-section">
+    <div class="section-heading">
+      <span>Akademik Kadro</span>
+      ${p.accreditation ? `<span class="pill pill-accent">${escapeHtml(p.accreditation)}</span>` : ''}
+    </div>
+    <div class="staff-grid tabular">
+      <div class="staff-tile"><strong>${staff.prof || 0}</strong><span>Prof. Dr.</span></div>
+      <div class="staff-tile"><strong>${staff.doc || 0}</strong><span>Doç. Dr.</span></div>
+      <div class="staff-tile"><strong>${staff.drOgr || 0}</strong><span>Dr. Öğr. Üyesi</span></div>
+      <div class="staff-tile"><strong>${staff.arGor || 0}</strong><span>Ar. Gör.</span></div>
+    </div>
+    ${p.accreditationDesc ? `<div style="font-size:12px;color:var(--text-secondary);padding:0 4px;">Akreditasyon: ${escapeHtml(p.accreditationDesc)}</div>` : ''}
+    ${p.minRankRequirement ? `<div style="font-size:12px;color:var(--amber);font-weight:500;padding:0 4px;">Baraj: ${escapeHtml(p.minRankRequirement)}</div>` : ''}
+  </section>`;
+  const drawerUniLifeCardHtml = renderUniLifeGuideCardHtml(p, { escapeHtml });
+  const drawerOutcomeCardHtml = renderProgramOutcomeCardHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml });
+
   const overviewTabHtml = `
       <section class="detail-hero-metrics tabular">
         <div class="detail-metric-tile">
@@ -7831,16 +7856,14 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                 : ''}
             </section>`;
           })()}
+
+          ${drawerHasTuitionCard ? drawerStaffCardHtml : ''}
+          ${drawerOutcomeCardHtml}
+          ${drawerHasTuitionCard ? drawerUniLifeCardHtml : ''}
         </div>
 
         <div class="drawer-bento-col drawer-bento-col-side">
-          ${renderTuitionAndUolpDetailHtml(p, {
-            eurTry: state.costSettings?.eurTry || 39,
-            inflationPct: ui.tuitionShockInfl,
-            fxRate: ui.tuitionShockFx,
-            includePrep: ui.tuitionShockPrep,
-            escapeHtml,
-          })}
+          ${drawerTuitionCardHtml}
 
           ${renderCampusAndLivingCardHtml(p, {
             mode: ui.campusLivingMode || 'dorm',
@@ -7849,24 +7872,8 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
             escapeHtml,
           })}
 
-          ${renderUniLifeGuideCardHtml(p, { escapeHtml })}
-
-          <section class="drawer-section">
-            <div class="section-heading">
-              <span>Akademik Kadro</span>
-              ${p.accreditation ? `<span class="pill pill-accent">${escapeHtml(p.accreditation)}</span>` : ''}
-            </div>
-            <div class="staff-grid tabular">
-              <div class="staff-tile"><strong>${staff.prof || 0}</strong><span>Prof. Dr.</span></div>
-              <div class="staff-tile"><strong>${staff.doc || 0}</strong><span>Doç. Dr.</span></div>
-              <div class="staff-tile"><strong>${staff.drOgr || 0}</strong><span>Dr. Öğr. Üyesi</span></div>
-              <div class="staff-tile"><strong>${staff.arGor || 0}</strong><span>Ar. Gör.</span></div>
-            </div>
-            ${p.accreditationDesc ? `<div style="font-size:12px;color:var(--text-secondary);padding:0 4px;">Akreditasyon: ${escapeHtml(p.accreditationDesc)}</div>` : ''}
-            ${p.minRankRequirement ? `<div style="font-size:12px;color:var(--amber);font-weight:500;padding:0 4px;">Baraj: ${escapeHtml(p.minRankRequirement)}</div>` : ''}
-          </section>
-
-          ${renderProgramOutcomeCardHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml })}
+          ${!drawerHasTuitionCard ? drawerUniLifeCardHtml : ''}
+          ${!drawerHasTuitionCard ? drawerStaffCardHtml : ''}
         </div>
       </div>
 
