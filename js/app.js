@@ -8248,7 +8248,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
       id="drawerSlimBar"
       aria-hidden="${wasHeaderHidden ? 'false' : 'true'}"
     >
-      <button type="button" class="drawer-slim-main" id="drawerSlimExpandBtn" title="Üst başlığı tekrar göster">
+      <button type="button" class="drawer-slim-main" id="drawerSlimExpandBtn" title="En üste dön ve başlığı aç">
         <span class="drawer-slim-avatar">${renderAvatar(p)}</span>
         <span class="drawer-slim-title">
           <strong>${escapeHtml(p.university)}</strong>
@@ -8535,9 +8535,6 @@ function bindDrawerEvents(p) {
   const progressBar = document.getElementById('drawerScrollProgress');
   const slimProgressBar = document.getElementById('drawerSlimProgress');
   if (drawerBody) {
-    drawerBody._lastScrollTop = Math.max(0, drawerBody.scrollTop);
-    let accumDown = 0;
-    let accumUp = 0;
     let isHidden = Boolean(drawerHeader?.classList.contains('is-header-hidden'));
 
     const setHeaderHidden = (hidden) => {
@@ -8549,9 +8546,7 @@ function bindDrawerEvents(p) {
     };
 
     slimExpandBtn?.addEventListener('click', () => {
-      accumDown = 0;
-      accumUp = 0;
-      setHeaderHidden(false);
+      drawerBody.scrollTo({ top: 0, behavior: 'smooth' });
       playHapticTick('step');
     });
 
@@ -8568,38 +8563,14 @@ function bindDrawerEvents(p) {
         if (slimProgressBar) slimProgressBar.style.width = `${pct.toFixed(1)}%`;
 
         if (drawerBody._ignoreScrollSyncUntil && performance.now() < drawerBody._ignoreScrollSyncUntil) {
-          drawerBody._lastScrollTop = top;
           return;
         }
 
-        const prev = Number.isFinite(drawerBody._lastScrollTop) ? drawerBody._lastScrollTop : top;
-        const delta = top - prev;
-        drawerBody._lastScrollTop = top;
-
-        // Always show full header near the very top
-        if (top <= 36) {
-          accumDown = 0;
-          accumUp = 0;
+        // Top-only reveal with clean hysteresis: collapse past 64px, only restore when back at the top (<= 24px)
+        if (!isHidden && top >= 64) {
+          setHeaderHidden(true);
+        } else if (isHidden && top <= 24) {
           setHeaderHidden(false);
-          return;
-        }
-
-        if (delta > 0.5) {
-          accumDown += delta;
-          accumUp = 0;
-          if (!isHidden && top > 76 && accumDown >= 24) {
-            setHeaderHidden(true);
-            accumDown = 0;
-          }
-        } else if (delta < -0.5) {
-          // Ignore bottom overscroll bounce on iOS/iPadOS
-          if (rawTop > max - 12) return;
-          accumUp += -delta;
-          accumDown = 0;
-          if (isHidden && accumUp >= 18) {
-            setHeaderHidden(false);
-            accumUp = 0;
-          }
         }
       },
       { passive: true },
