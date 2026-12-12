@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=115';
+} from './ea-yokatlas.js?v=119';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -7078,23 +7078,7 @@ function renderAnalysisView() {
   }
 
   if (ui.analysisSubTab === 'progression') {
-    const estRanks = estimateYksRankFromNets(state.myNets);
-    const primaryTarget = state.programs[0] || null;
-    const primaryNet = primaryTarget
-      ? adjustNetForPersonalObp(getProgramNetsWith2026(primaryTarget)[0], getActivePersonalObpConfig())
-      : null;
-    const roiCompass = primaryTarget
-      ? computeSubjectRoiCompass({
-          myNets: state.myNets,
-          targetProgram: primaryTarget,
-          targetNet: primaryNet,
-          estimatedRanks: estRanks,
-        })
-      : null;
-    const roiHtml = roiCompass
-      ? `<div class="panel" style="grid-column:1 / -1;padding:16px 18px;">${renderSubjectRoiCompassHtml(roiCompass, escapeHtml)}</div>`
-      : '';
-    return `${headerHtml}<section class="analysis-grid">${roiHtml}${renderProgressionPanel()}</section>`;
+    return `${headerHtml}<section class="analysis-grid">${renderProgressionPanel()}</section>`;
   }
 
   if (ui.analysisSubTab === 'topics') {
@@ -7457,12 +7441,10 @@ function hydrateProgramTuition(p) {
 }
 
 function getProgramNetsWith2026(p) {
-  const existing = Array.isArray(p?.nets) ? p.nets : [];
-  if (existing.some((n) => n.year === 2026)) return existing;
+  const existing = (Array.isArray(p?.nets) ? p.nets : []).filter((n) => !n?.estimated);
+  if (existing.length) return existing;
   const atlasHit = getCachedEaAtlas()?.byCode?.get(p?.code);
-  const est26 = atlasHit?.nets?.find((n) => n.year === 2026);
-  if (est26) return [est26, ...existing];
-  return existing;
+  return (Array.isArray(atlasHit?.nets) ? atlasHit.nets : []).filter((n) => !n?.estimated);
 }
 
 function getDrawerPool() {
@@ -7562,23 +7544,11 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   document.getElementById('detailDrawer')?.setAttribute('data-risk', p.risk || 'hedef');
 
   const drawerNets = getProgramNetsWith2026(p);
-  const rawActiveNet = drawerNets.find((n) => n.year === ui.drawerNetYear) || drawerNets[0] || null;
-  const personalObpCfg = getActivePersonalObpConfig();
-  const activeNet = rawActiveNet?.estimated ? adjustNetForPersonalObp(rawActiveNet, personalObpCfg) : rawActiveNet;
+  const activeNet = drawerNets.find((n) => n.year === ui.drawerNetYear) || drawerNets[0] || null;
   const aytFields = getAytFieldsForScoreType(p.scoreType);
   const staff = p.academicStaff || {};
   const proj = compute2027Projection(p);
   const gap = compareWithMyNets({ ...p, nets: activeNet ? [activeNet] : drawerNets }, state.myNets);
-  const estRanksNow = estimateYksRankFromNets(state.myNets);
-  const drawerRoiCompass =
-    activeNet && gap && ((gap.tytDiff !== null && gap.tytDiff < 0) || (gap.aytDiff !== null && gap.aytDiff < 0))
-      ? computeSubjectRoiCompass({
-          myNets: state.myNets,
-          targetProgram: p,
-          targetNet: activeNet,
-          estimatedRanks: estRanksNow,
-        })
-      : null;
   const drawerTab = ['overview', 'notes', 'research'].includes(ui.drawerTab) ? ui.drawerTab : 'overview';
   const metaPills = [
     p.city ? `${p.city}${p.district ? ` / ${p.district}` : ''}` : null,
@@ -7799,42 +7769,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
               </div>
             </div>
             ${activeNet
-              ? `${gap
-                  ? `<div class="net-gap-banner tabular">
-                      <span><strong>Hedefe Mesafen (${activeNet.estimated ? `${activeNet.year} tahminine` : `${gap.refYear} ortalamasına`} göre):</strong></span>
-                      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                        ${gap.tytDiff !== null ? `<span class="${gap.tytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">TYT ${formatSignedNet(gap.tytDiff)} net</span>` : ''}
-                        ${gap.aytDiff !== null ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${gap.isDil ? 'YDT' : 'AYT'} ${formatSignedNet(gap.aytDiff)} net</span>` : ''}
-                        ${gap.obpDiff !== null ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">OBP ${formatSignedNet(gap.obpDiff)}</span>` : ''}
-                      </div>
-                    </div>`
-                  : ''}
-                <div class="drawer-obp-strip tabular ${activeNet.estimated ? 'is-est' : ''}">
-                  <div class="drawer-obp-main">
-                    <span>${activeNet.estimated ? (activeNet.personalized ? '2026 Tahmini (Kişisel OBP):' : '2026 Tahmini (Standart 85 Diploma):') : `Son Giren OBP (${activeNet.year || p.latestYear}):`}</span>
-                    <strong>OBP ${formatScore(activeNet.obp)}</strong>
-                    ${activeNet.obp != null ? `<span style="color:var(--text-tertiary);">· Diploma ${String((activeNet.obp / 5).toFixed(1)).replace('.', ',')}</span>` : ''}
-                    ${activeNet.brokenObp ? `<span class="ea-badge" style="background:rgba(255,59,48,0.12);color:#d92d20;">Kırık OBP</span>` : ''}
-                    ${gap?.obpDiff != null && !activeNet.personalized ? `<span class="${gap.obpDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.obpDiff)} OBP</span>` : ''}
-                  </div>
-                  ${activeNet.estimated
-                    ? `<div class="drawer-obp-controls">
-                        <button type="button" class="drawer-obp-chip ${!personalObpCfg.isCustom ? 'active' : ''}" id="drawerObpStandardBtn">Standart 85</button>
-                        <label class="drawer-obp-slider-wrap" title="Kendi diploma notunu kaydır veya doğrudan yaz (ör. 83,5)">
-                          <span>Diploma</span>
-                          <input type="range" id="drawerObpSlider" min="50" max="100" step="0.5" value="${personalObpCfg.diploma}" />
-                          <input type="number" class="drawer-obp-num tabular" id="drawerObpNumInput" min="50" max="100" step="0.1" value="${Number(personalObpCfg.diploma).toFixed(1)}" aria-label="Diploma notu" />
-                        </label>
-                        <button type="button" class="drawer-obp-chip ${personalObpCfg.brokenObp ? 'is-warn active' : ''}" id="drawerObpBrokenBtn">Kırık OBP</button>
-                        <button type="button" class="drawer-obp-chip drawer-ess-btn" id="drawerCopyForEssBtn" title="Netleri Doğru/Yanlış olarak hazırlayıp Ertan Sinan Şahin hesaplayıcıyı otomatik doldurma verisiyle aç">ESŞ'de Kontrol Et ↗</button>
-                        <button type="button" class="drawer-obp-chip" id="drawerEssSetupBtn" title="Ertan Sinan Şahin sitesini tek tıkla otomatik doldurma kurulumu (Chrome eklentisi & Safari yer imi)">⚡ Oto-Doldur</button>
-                      </div>
-                      <span class="drawer-est-note tabular">${Number.isFinite(activeNet.verifiedPlacementScore)
-                        ? `✓ 2026 ÖSYM Doğrulaması: <strong>${formatScore(activeNet.verifiedPlacementScore)}</strong> puan (~<strong>${formatRank(activeNet.verifiedRank)}</strong> EA) · Hedef: ${formatScore(activeNet.targetScore || p.latestScore)} (${formatRank(p.latestRank)})`
-                        : '2026 resmi ÖSYM katsayılarıyla tersine çözüldü · Kendi diploma notunla canlı özelleştir.'}</span>`
-                    : ''}
-                </div>
-                <div class="nets-grid">
+              ? `<div class="nets-grid">
                   <div class="net-box">
                     <div class="net-box-head"><span>TYT</span><span class="tabular" style="color:var(--accent)">${formatNet(activeNet.tytTotal)} / 120</span></div>
                     ${renderNetBars(TYT_FIELDS, activeNet.tyt, gap?.tytDiffs, 'var(--accent)')}
@@ -7849,8 +7784,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                       : `<div class="net-box-head"><span>AYT (${escapeHtml(p.scoreType)})</span><span class="tabular" style="color:var(--green)">${formatNet(activeNet.aytTotal)} / 80</span></div>
                          ${renderNetBars(aytFields, activeNet.ayt, gap?.aytDiffs, 'var(--green-bright)')}`}
                   </div>
-                </div>
-                ${drawerRoiCompass ? renderSubjectRoiCompassHtml(drawerRoiCompass, escapeHtml) : ''}`
+                </div>`
               : `<div class="chart-empty">Bu program için YÖK Atlas net ortalaması henüz yayınlanmamış.</div>`}
           </section>
 

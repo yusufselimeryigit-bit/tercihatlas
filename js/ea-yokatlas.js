@@ -278,9 +278,11 @@ export async function loadEaAtlas() {
                 }))
               : [],
             nets: Array.isArray(rawP.nets)
-              ? rawP.nets.map((n) => ({
-                  year: n.year,
-                  estimated: Boolean(n.estimated),
+              ? rawP.nets
+                  .filter((n) => !n.estimated)
+                  .map((n) => ({
+                    year: n.year,
+                    estimated: false,
                   puanTuru: n.puanTuru || 'EA',
                   tabanPuan: n.tabanPuan ?? null,
                   obp: n.obp ?? null,
@@ -1535,7 +1537,7 @@ export function renderEaCompareModalHtml({
           }),
         )}
 
-        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">2026 Tahmini TYT Netleri (${obpHeaderLabel})</td></tr>
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Son Yerleşen TYT Netleri (Gerçek YÖK Atlas)</td></tr>
         ${renderRow('TYT Türkçe (40)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.tyt?.turkce)}</span>`))}
         ${renderRow('TYT Sosyal (20)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.tyt?.sosyal)}</span>`))}
         ${renderRow('TYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.tyt?.matematik)}</span>`))}
@@ -1546,7 +1548,7 @@ export function renderEaCompareModalHtml({
           'is-highlight-row',
         )}
 
-        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">2026 Tahmini AYT (EA) Netleri &amp; OBP</td></tr>
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Son Yerleşen AYT (EA) Netleri &amp; OBP</td></tr>
         ${renderRow('AYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.matematik)}</span>`))}
         ${renderRow('AYT Edebiyat (24)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.edebiyat)}</span>`))}
         ${renderRow('AYT Tarih-1 (10)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.tarih1)}</span>`))}
