@@ -852,20 +852,6 @@ export function renderEaAtlasWidgetHtml({
         ${miniChipsHtml}
       </div>
 
-      <div
-        class="ea-quick-discover-strip"
-        id="eaQuickDiscoverStrip"
-        aria-label="Hızlı keşif kısayolları"
-        ${!filters.searched && !filtersOpen && !miniChipsHtml ? '' : 'style="display:none;"'}
-      >
-        <span class="ea-qd-label">Hızlı Keşif</span>
-        <button type="button" class="ea-qd-chip" data-ea-quick-chip="ist-burslu">✨ İstanbul Burslu</button>
-        <button type="button" class="ea-qd-chip" data-ea-quick-chip="uolp">🌍 UOLP Çift Diploma</button>
-        <button type="button" class="ea-qd-chip" data-ea-quick-chip="top30k">🎯 İlk 30.000</button>
-        <button type="button" class="ea-qd-chip" data-ea-quick-chip="ank-devlet">🏛️ Ankara Devlet</button>
-        <button type="button" class="ea-qd-chip" data-ea-quick-chip="vakif-50">💎 Vakıf %50</button>
-      </div>
-
       <div class="ea-adv-panel ${filtersOpen ? 'open settled' : ''}" id="eaAdvancedFiltersPanel" aria-hidden="${filtersOpen ? 'false' : 'true'}">
         <div class="ea-adv-grid">
           ${renderMultiSelectFieldHtml({

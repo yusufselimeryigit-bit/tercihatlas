@@ -99,7 +99,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=119';
+} from './ea-yokatlas.js?v=121';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -297,16 +297,6 @@ const PROGRAM_CHECKLIST_ITEMS = [
   { key: 'erasmus', label: 'Erasmus & Staj' },
 ];
 
-const FINDER_TAGS = [
-  { id: 'favori', label: 'İlk Tercihim', color: '#FF2D55' },
-  { id: 'kampus', label: 'Kampüs Harika', color: '#007AFF' },
-  { id: 'aile', label: 'Ailem Onaylı', color: '#34C759' },
-  { id: 'burs', label: 'Burs Şart', color: '#FF9500' },
-  { id: 'yurtdisi', label: 'Yurt Dışı Hedefi', color: '#AF52DE' },
-  { id: 'arastir', label: 'Tekrar İncele', color: '#E5A000' },
-];
-const FINDER_TAG_MAP = new Map(FINDER_TAGS.map((t) => [t.id, t]));
-
 const PROGRAM_SUBRATING_ITEMS = [
   { key: 'academic', label: 'Akademik Kadro' },
   { key: 'campus', label: 'Kampüs & Şehir' },
@@ -462,7 +452,6 @@ const ui = {
   viewMode: localStorage.getItem('tercihatlas_view_mode') || 'cards',
   search: '',
   filterRisk: 'all',
-  filterTag: 'all',
   filterReachable: false,
   filterNewOnly: false,
   filterQuotaUp: false,
@@ -3376,7 +3365,6 @@ function getFilteredPrograms() {
   }
 
   if (ui.filterRisk !== 'all') list = list.filter((p) => p.risk === ui.filterRisk);
-  if (ui.filterTag && ui.filterTag !== 'all') list = list.filter((p) => Array.isArray(p.tags) && p.tags.includes(ui.filterTag));
   if (ui.filterScoreType !== 'all') list = list.filter((p) => p.scoreType === ui.filterScoreType);
   if (ui.filterCity && ui.filterCity !== 'all') list = list.filter((p) => p.city === ui.filterCity);
   if (ui.filterUniType && ui.filterUniType !== 'all') {
@@ -5089,32 +5077,8 @@ function renderPreferencesView() {
     </div>
   </section>`;
 
-  // Apple Finder Tag Filter Strip (visible when any saved program has a tag or a tag filter is active)
-  const tagCounts = new Map();
-  state.programs.forEach((p) => {
-    (Array.isArray(p.tags) ? p.tags : []).forEach((tid) => {
-      if (FINDER_TAG_MAP.has(tid)) tagCounts.set(tid, (tagCounts.get(tid) || 0) + 1);
-    });
-  });
-  const finderTagBarHtml =
-    tagCounts.size > 0 || (ui.filterTag && ui.filterTag !== 'all')
-      ? `<div class="finder-tag-bar" role="group" aria-label="Etiket filtresi">
-          <span class="finder-tag-bar-lbl">Etiketler</span>
-          <button type="button" class="finder-tag-chip ${ui.filterTag === 'all' ? 'active' : ''}" data-filter-tag="all">Tümü</button>
-          ${FINDER_TAGS.filter((t) => tagCounts.has(t.id) || ui.filterTag === t.id)
-            .map(
-              (t) => `<button type="button" class="finder-tag-chip ${ui.filterTag === t.id ? 'active' : ''}" data-filter-tag="${t.id}" style="--tag-dot:${t.color};">
-                <i class="finder-dot"></i>
-                <span>${escapeHtml(t.label)}</span>
-                <span class="finder-tag-cnt tabular">${tagCounts.get(t.id) || 0}</span>
-              </button>`,
-            )
-            .join('')}
-        </div>`
-      : '';
-
   if (!filtered.length) {
-    return `${diffBannerHtml}${homeAddHeroHtml}${deadBannerHtml}${toolbarHtml}${finderTagBarHtml}<div class="empty-state" style="padding:40px 24px;">
+    return `${diffBannerHtml}${homeAddHeroHtml}${deadBannerHtml}${toolbarHtml}<div class="empty-state" style="padding:40px 24px;">
       <h2>Eşleşen program bulunamadı</h2>
       <p>Arama kelimesini veya seçili filtreyi temizleyerek tüm tercihlerini görebilirsin.</p>
       <button class="btn" id="clearFiltersBtn">Filtreleri Temizle</button>
@@ -5144,7 +5108,7 @@ function renderPreferencesView() {
         : ui.viewMode === 'table'
           ? renderTableView(filtered, { est, prefAudit })
           : renderCardsView(filtered, { est, prefAudit });
-  return `${diffBannerHtml}${homeAddHeroHtml}${deadBannerHtml}${toolbarHtml}${finderTagBarHtml}${jiggleBannerHtml}${contentHtml}`;
+  return `${diffBannerHtml}${homeAddHeroHtml}${deadBannerHtml}${toolbarHtml}${jiggleBannerHtml}${contentHtml}`;
 }
 
 function renderOsymSlipView(programs, cached = {}) {
@@ -5177,18 +5141,12 @@ function renderOsymSlipView(programs, cached = {}) {
     const riskMeta = RISK_META[riskKey] || RISK_META.hedef;
     const isReach = isProgramCurrentlyReachable(p, est);
     const copied = ui.osymCopiedCodes.has(p.code);
-    const tagsHtml = (Array.isArray(p.tags) ? p.tags : [])
-      .map((tid) => FINDER_TAG_MAP.get(tid))
-      .filter(Boolean)
-      .map((t) => `<i class="finder-dot-mini" style="background:${t.color};" title="${escapeHtml(t.label)}"></i>`)
-      .join('');
     return `<div class="osym-slot-card is-filled risk-${escapeHtml(riskKey)}" data-osym-slip-open="${escapeHtml(p.code)}" role="button" tabindex="0">
       <div class="osym-slot-rail"></div>
       <span class="osym-slot-num tabular">${slotNum}</span>
       <div class="osym-slot-main">
         <div class="osym-slot-top">
           <strong class="osym-slot-dept">${escapeHtml(p.department)}</strong>
-          ${tagsHtml ? `<span class="osym-slot-dots">${tagsHtml}</span>` : ''}
         </div>
         <div class="osym-slot-uni">${escapeHtml(p.university)} · ${escapeHtml(p.city || '')}${p.scholarship ? ` · ${escapeHtml(p.scholarship)}` : ''}</div>
       </div>
@@ -5317,18 +5275,6 @@ function renderCardsView(programs, cached = {}) {
           </div>
 
           ${renderReadinessBarHtml(readiness)}
-
-          ${Array.isArray(p.tags) && p.tags.length
-            ? `<div class="card-finder-tags">
-                ${p.tags
-                  .map((tid) => FINDER_TAG_MAP.get(tid))
-                  .filter(Boolean)
-                  .map(
-                    (t) => `<span class="finder-tag-pill" style="--tag-dot:${t.color};"><i class="finder-dot"></i>${escapeHtml(t.label)}</span>`,
-                  )
-                  .join('')}
-              </div>`
-            : ''}
 
           <div class="card-footer">
             <div class="card-footer-left">
@@ -7607,20 +7553,6 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   };
   const drawerBrandRgb = getUniversityBrandRgb(p.university);
 
-  // Item #3: Apple Finder Color Tag Selector (for saved programs)
-  const pTags = new Set(Array.isArray(p.tags) ? p.tags : []);
-  const drawerFinderTagsHtml =
-    !isPreview && !ui.readOnlyShare
-      ? `<div class="drawer-finder-tag-row" role="group" aria-label="Kişisel etiketler">
-          <span class="drawer-ft-label">Etiket:</span>
-          ${FINDER_TAGS.map(
-            (t) => `<button type="button" class="finder-tag-chip ${pTags.has(t.id) ? 'active' : ''}" data-toggle-finder-tag="${t.id}" style="--tag-dot:${t.color};" aria-pressed="${pTags.has(t.id) ? 'true' : 'false'}">
-              <i class="finder-dot"></i><span>${escapeHtml(t.label)}</span>
-            </button>`,
-          ).join('')}
-        </div>`
-      : '';
-
   // Item #2: App Store Style Horizontal Similar Alternatives Rail (nearest 5 in same deptGroup by 2026 rank)
   const drawerAlternativesHtml = (() => {
     const atlas = getCachedEaAtlas();
@@ -7734,7 +7666,6 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           <strong>${p.quota ?? '—'} <span style="font-size:15px;font-weight:500;color:var(--text-tertiary)">/ ${p.placed ?? '—'}</span></strong>
         </div>
       </section>
-      ${drawerFinderTagsHtml}
 
       <div class="drawer-bento-grid">
         <div class="drawer-bento-col drawer-bento-col-main">
@@ -8370,24 +8301,6 @@ function bindDrawerEvents(p) {
   document.getElementById('drawerPrintBtn')?.addEventListener('click', () => {
     playHapticTick('step');
     triggerEditorialPrint();
-  });
-
-  // Item #3: Apple Finder Color Tag toggle in Detail Drawer
-  document.querySelectorAll('#drawerContent [data-toggle-finder-tag]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const tid = btn.dataset.toggleFinderTag;
-      if (!tid || ui.readOnlyShare) return;
-      const target = state.programs.find((item) => item.code === p.code);
-      if (!target) return;
-      const cur = new Set(Array.isArray(target.tags) ? target.tags : []);
-      if (cur.has(tid)) cur.delete(tid);
-      else cur.add(tid);
-      target.tags = [...cur];
-      playHapticTick('step');
-      saveState();
-      renderDrawer();
-      renderAll();
-    });
   });
 
   // Item #2: Similar Alternatives Rail — 1-click switch & 1-click compare
@@ -11104,10 +11017,6 @@ function bindPreferencesEvents() {
       const chipsHtml = renderEaMiniActiveChipsHtml(ui.eaAtlasFilters, escapeHtml);
       miniStrip.innerHTML = chipsHtml;
       miniStrip.style.display = !ui.eaFiltersPanelOpen && chipsHtml ? '' : 'none';
-      const qStrip = document.getElementById('eaQuickDiscoverStrip');
-      if (qStrip) {
-        qStrip.style.display = !ui.eaAtlasFilters.searched && !ui.eaFiltersPanelOpen && !chipsHtml ? '' : 'none';
-      }
     }
   };
 
@@ -11326,34 +11235,6 @@ function bindPreferencesEvents() {
     });
   });
 
-  // One-tap quick discovery chips below search bar
-  document.querySelectorAll('[data-ea-quick-chip]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const chip = btn.dataset.eaQuickChip;
-      ui.eaAtlasFilters = createDefaultEaAtlasFilters();
-      if (chip === 'ist-burslu') {
-        ui.eaAtlasFilters.cities = ['İSTANBUL'];
-        ui.eaAtlasFilters.scholarships = ['Burslu'];
-      } else if (chip === 'uolp') {
-        ui.eaAtlasFilters.uniTypes = ['UOLP'];
-      } else if (chip === 'top30k') {
-        ui.eaAtlasFilters.maxRank = '30000';
-      } else if (chip === 'ank-devlet') {
-        ui.eaAtlasFilters.cities = ['ANKARA'];
-        ui.eaAtlasFilters.uniTypes = ['DEVLET'];
-      } else if (chip === 'vakif-50') {
-        ui.eaAtlasFilters.uniTypes = ['VAKIF'];
-        ui.eaAtlasFilters.scholarships = ['%50 İndirimli'];
-      }
-      playHapticTick('commit');
-      syncAllEaMultiSelectsUi();
-      rebuildEaUniversityOptionsInDom();
-      const qStrip = document.getElementById('eaQuickDiscoverStrip');
-      if (qStrip) qStrip.style.display = 'none';
-      runEaAtlasSearch({ scrollToResults: true });
-    });
-  });
-
   // Detaylı Filtre panel toggle & close
   document.getElementById('eaFiltersToggleBtn')?.addEventListener('click', () => {
     ui.eaFiltersPanelOpen = !ui.eaFiltersPanelOpen;
@@ -11545,7 +11426,6 @@ function bindPreferencesEvents() {
   document.getElementById('clearFiltersBtn')?.addEventListener('click', () => {
     ui.search = '';
     ui.filterRisk = 'all';
-    ui.filterTag = 'all';
     ui.filterScoreType = 'all';
     ui.filterReachable = false;
     ui.filterNewOnly = false;
@@ -11700,16 +11580,6 @@ function bindPreferencesEvents() {
     btn.addEventListener('click', () => {
       ui.viewMode = btn.dataset.view;
       localStorage.setItem('tercihatlas_view_mode', ui.viewMode);
-      renderAll();
-    });
-  });
-
-  // Apple Finder Tag filter strip
-  document.querySelectorAll('[data-filter-tag]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const tid = btn.dataset.filterTag || 'all';
-      ui.filterTag = ui.filterTag === tid && tid !== 'all' ? 'all' : tid;
-      playHapticTick('step');
       renderAll();
     });
   });
