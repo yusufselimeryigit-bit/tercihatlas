@@ -42,12 +42,15 @@ export function renderSettingsViewHtml({
   currentSurface = 'classic',
   hapticsEnabled = true,
   readOnlyShare = false,
-  appVersion = 'v141',
+  appVersion = 'v143',
   escapeHtml = (s) => String(s || ''),
 } = {}) {
   const isSignedIn = Boolean(authUser?.uid);
   const displayName =
     state?.studentName || authUser?.displayName || (isSignedIn ? authUser.email?.split('@')[0] : '') || 'Öğrenci';
+  const preferredPt = ['EA', 'SAY', 'SÖZ', 'DİL', 'TYT'].includes(state?.preferredScoreType)
+    ? state.preferredScoreType
+    : 'EA';
   const targetRank = Number(state?.targetRank) || 15000;
   const programCount = state?.programs?.length || 0;
   const examCount = state?.examHistory?.length || 0;
@@ -99,6 +102,17 @@ export function renderSettingsViewHtml({
       </div>
 
       <form class="ios-profile-form" id="settingsProfileForm">
+        <div class="ios-field-group ios-field-full">
+          <span>Ana Puan Türüm</span>
+          <div class="ta-pt-picker-bar" role="radiogroup" aria-label="Ana puan türü">
+            ${['EA', 'SAY', 'SÖZ', 'DİL', 'TYT']
+              .map(
+                (pt) =>
+                  `<button type="button" class="ta-pt-pill ${preferredPt === pt ? 'active' : ''}" data-settings-pt="${pt}" ${readOnlyShare ? 'disabled' : ''}>${pt}</button>`,
+              )
+              .join('')}
+          </div>
+        </div>
         <label class="ios-field-group">
           <span>Kullanıcı Adı / Ad Soyad</span>
           <input
@@ -112,13 +126,13 @@ export function renderSettingsViewHtml({
           />
         </label>
         <label class="ios-field-group">
-          <span>Hedef EA Sıralaması</span>
+          <span>Hedef ${escapeHtml(preferredPt)} Sıralaması</span>
           <input
             type="number"
             id="settingsTargetRankInput"
             class="input tabular"
             min="1"
-            max="2000000"
+            max="3000000"
             step="1"
             value="${targetRank}"
             placeholder="Örn. 15000"
@@ -198,6 +212,17 @@ export function renderSettingsViewHtml({
     <section class="ios-settings-section">
       <div class="ios-settings-label">YKS &amp; Tercih Araçları</div>
       <div class="ios-settings-group">
+        ${!readOnlyShare
+          ? `<button type="button" class="ios-set-row" id="settingsOpenDraft24Btn">
+              <span class="ios-set-ic" style="background:#5856D6;">🪄</span>
+              <div class="ios-set-body">
+                <strong>24’lü ÖSYM Taslak Sihirbazı</strong>
+                <span>Sıralamana göre dengeli, baraj kontrollü 24’lü liste kur</span>
+              </div>
+              ${CHEVRON_SVG}
+            </button>`
+          : ''}
+
         <button type="button" class="ios-set-row" id="settingsOpenMyNetsBtn">
           <span class="ios-set-ic" style="background:#34C759;">📊</span>
           <div class="ios-set-body">

@@ -13,7 +13,7 @@
  */
 
 import { escapeHtml, formatRank, formatNet } from './utils.js?v=40';
-import { YKS_TOPICS_CATALOG, computeTopicStats } from './study-topics-interview.js?v=51';
+import { YKS_TOPICS_CATALOG, computeTopicStats } from './study-topics-interview.js?v=142';
 
 // ============================================================================
 // #1 Long-Term AI Student Memory Helper

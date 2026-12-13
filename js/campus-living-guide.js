@@ -4,7 +4,7 @@
  * İETT/EGO/İzmirim öğrenci abonmanları ve yemekhane verileriyle hazırlanmıştır.
  */
 
-import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=138';
+import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=143';
 
 function foldTr(s) {
   return String(s || '')

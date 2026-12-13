@@ -51,7 +51,15 @@ import {
   renderAuthModalHtml,
   renderMergeConflictModalHtml,
   renderDeleteAccountModalHtml,
-} from './auth-ui.js?v=141';
+} from './auth-ui.js?v=143';
+import {
+  evaluateOsymGuards,
+  renderOsymGuardMiniPillsHtml,
+  renderOsymGuardBannerHtml,
+  renderDgsTransitionCardHtml,
+  generate24OsymDraftPlan,
+  renderDraft24ModalHtml,
+} from './yks-intelligence.js?v=143';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -134,7 +142,7 @@ import {
   getCompactTuitionBadge,
   renderTuitionAndUolpDetailHtml,
   renderTuitionShockSimBodyHtml,
-} from './uolp-tuition-guide.js?v=138';
+} from './uolp-tuition-guide.js?v=143';
 import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=129';
 import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
 import {
@@ -169,7 +177,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=131';
-import { renderSettingsViewHtml } from './settings-view.js?v=141';
+import { renderSettingsViewHtml } from './settings-view.js?v=143';
 import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
   isHapticsEnabled,
@@ -376,6 +384,7 @@ const DEFAULT_COST_SETTINGS = {
 const DEFAULT_STATE = {
   version: 3,
   studentName: '',
+  preferredScoreType: 'EA',
   activeScenarioId: 'plan-a',
   scenarios: [
     { id: 'plan-a', name: 'Plan A (Ana Liste)', targetRank: 15000, programs: [], compareCodes: [] },
@@ -550,6 +559,9 @@ function normalizeState(parsed) {
     ...structuredClone(DEFAULT_STATE),
     ...(parsed || {}),
     studentName: typeof parsed?.studentName === 'string' ? parsed.studentName : '',
+    preferredScoreType: ['EA', 'SAY', 'SÖZ', 'DİL', 'TYT'].includes(parsed?.preferredScoreType)
+      ? parsed.preferredScoreType
+      : 'EA',
     abroadPrograms: Array.isArray(parsed?.abroadPrograms) ? parsed.abroadPrograms : [],
     abroadTools: parsed?.abroadTools && typeof parsed.abroadTools === 'object' ? { ...parsed.abroadTools } : {},
     examHistory: Array.isArray(parsed?.examHistory) ? parsed.examHistory : [],
@@ -1391,115 +1403,191 @@ function closeWidgetStudio() {
   overlay.setAttribute('aria-hidden', 'true');
 }
 
-// Feature 3 (v39): Smart Preference Wizard (0ms Balanced List Builder)
+// Feature 3 (v143): All-YKS 24-Slot Official ÖSYM Balanced Draft Preference Builder (21,493 Programs, 0ms)
 let wizardPreviewItems = null;
+let wizardSelectedCodes = new Set();
 function openWizardModal(presetMode = null) {
   const overlay = document.getElementById('wizardModalOverlay');
   const body = document.getElementById('wizardModalBody');
+  const titleEl = document.getElementById('wizardModalTitle');
   if (!overlay || !body) return;
+  if (titleEl) titleEl.textContent = '24’lü ÖSYM Taslak Liste Sihirbazı';
 
-  ui.wizardForm = {
-    ...ui.wizardForm,
-    targetRank: state.targetRank || ui.wizardForm.targetRank || 15000,
-    puanTuru: state.programs[0]?.scoreType || ui.wizardForm.puanTuru || 'SAY',
-    mode: presetMode || ui.wizardForm.mode || 'balanced',
+  const activePt =
+    (ui.eaAtlasFilters?.scoreType && ui.eaAtlasFilters.scoreType !== 'ALL' ? ui.eaAtlasFilters.scoreType : null) ||
+    state.preferredScoreType ||
+    state.programs[0]?.scoreType ||
+    'EA';
+
+  const draftForm = {
+    scoreType: ['EA', 'SAY', 'SÖZ', 'DİL', 'TYT'].includes(activePt) ? activePt : 'EA',
+    targetRank: state.targetRank || 25000,
+    budget: 'all',
+    selectedDepts: [],
+    deptQuery: '',
+    cities: [],
+    strategy: presetMode === 'safety' ? 'safe' : 'balanced',
   };
   wizardPreviewItems = null;
+  wizardSelectedCodes = new Set();
 
   const renderWizard = (busy = false) => {
     withPreservedModalScroll(body, () => {
-      body.innerHTML = renderWizardModalHtml(ui.wizardForm, wizardPreviewItems, busy);
+      body.innerHTML = renderDraft24ModalHtml(draftForm, wizardPreviewItems, wizardSelectedCodes, busy, escapeHtml);
     });
     initSlidingSegmentedControls();
 
-    body.querySelectorAll('[data-wiz-preset]').forEach((btn) => {
+    body.querySelectorAll('[data-d24-pt]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const q = btn.dataset.wizPreset;
-        ui.wizardForm.query = q;
-        if (q === 'Hukuk' || q === 'Ekonomi' || q === 'Psikoloji') ui.wizardForm.puanTuru = 'EA';
-        else ui.wizardForm.puanTuru = 'SAY';
-        renderWizard();
-      });
-    });
-
-    body.querySelectorAll('[data-wiz-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        ui.wizardForm.mode = btn.dataset.wizMode;
+        draftForm.scoreType = btn.dataset.d24Pt || 'EA';
+        draftForm.selectedDepts = [];
         wizardPreviewItems = null;
+        wizardSelectedCodes = new Set();
+        playHapticTick('step');
         renderWizard();
       });
     });
 
-    body.querySelector('#smartWizardForm')?.addEventListener('submit', async (e) => {
+    body.querySelectorAll('[data-d24-dept]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = btn.dataset.d24Dept;
+        if (!d) return;
+        const idx = draftForm.selectedDepts.indexOf(d);
+        if (idx === -1) draftForm.selectedDepts.push(d);
+        else draftForm.selectedDepts.splice(idx, 1);
+        playHapticTick('step');
+        renderWizard();
+      });
+    });
+
+    body.querySelectorAll('[data-d24-city]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.d24City;
+        if (!c) return;
+        const idx = draftForm.cities.indexOf(c);
+        if (idx === -1) draftForm.cities.push(c);
+        else draftForm.cities.splice(idx, 1);
+        playHapticTick('step');
+        renderWizard();
+      });
+    });
+
+    body.querySelectorAll('[data-d24-strat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftForm.strategy = btn.dataset.d24Strat || 'balanced';
+        playHapticTick('step');
+        renderWizard();
+      });
+    });
+
+    body.querySelector('#d24RankInput')?.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      if (Number.isFinite(v) && v > 0) draftForm.targetRank = Math.round(v);
+    });
+    body.querySelector('#d24BudgetSelect')?.addEventListener('change', (e) => {
+      draftForm.budget = e.target.value || 'all';
+    });
+    body.querySelector('#d24DeptQuery')?.addEventListener('input', (e) => {
+      draftForm.deptQuery = e.target.value || '';
+    });
+
+    body.querySelector('#draft24Form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      ui.wizardForm.puanTuru = body.querySelector('#wizPuan')?.value || 'SAY';
-      ui.wizardForm.targetRank = Number(body.querySelector('#wizRank')?.value) || 15000;
-      ui.wizardForm.uniTuru = body.querySelector('#wizUniType')?.value || '';
-      ui.wizardForm.city = body.querySelector('#wizCity')?.value.trim() || '';
-      ui.wizardForm.query = body.querySelector('#wizQuery')?.value.trim() || '';
+      draftForm.targetRank = Math.max(1, Number(body.querySelector('#d24RankInput')?.value) || draftForm.targetRank || 25000);
+      draftForm.budget = body.querySelector('#d24BudgetSelect')?.value || 'all';
+      draftForm.deptQuery = body.querySelector('#d24DeptQuery')?.value.trim() || '';
       renderWizard(true);
       try {
-        wizardPreviewItems = await generateSmartWizardPlan(
-          {
-            ...ui.wizardForm,
-            excludeCodes: ui.wizardForm.mode === 'safety' ? state.programs.map((p) => p.code) : [],
-          },
-          { searchProgramsInCatalog },
-        );
+        const atlas = await loadEaAtlas();
+        wizardPreviewItems = generate24OsymDraftPlan(atlas, draftForm);
+        wizardSelectedCodes = new Set(wizardPreviewItems.map((p) => p.code));
         playHapticTick('commit');
       } catch {
         wizardPreviewItems = [];
+        wizardSelectedCodes = new Set();
       }
       renderWizard(false);
     });
 
-    body.querySelector('#wizApplyPlanBtn')?.addEventListener('click', () => {
-      if (!wizardPreviewItems?.length) return;
-      if (ui.wizardForm.mode === 'safety') {
-        pushUndoSnapshot('Sihirbaz güvenli ekleme', state);
-        for (const item of wizardPreviewItems) {
-          addProgramToState(item, 'guvenli');
-        }
-        saveState();
-        closeWizardModal();
-        ui.region = 'TR';
-        ui.tab = 'preferences';
-        renderAll();
-        showUndoToast(`${wizardPreviewItems.length} güvenli tercih aktif listene eklendi.`);
-      } else {
-        const newId = `wiz-${Date.now()}`;
-        const planName = `${ui.wizardForm.query || ui.wizardForm.puanTuru} (${formatRank(ui.wizardForm.targetRank)})`.slice(0, 30);
-        const programsClone = wizardPreviewItems.map((p) => ({
-          ...structuredClone(p),
-          rating: 0,
-          subRatings: {},
-          pros: [],
-          cons: [],
-          notes: '',
-          checklist: {},
-          links: [],
-          questions: [],
-          addedAt: new Date().toISOString(),
-        }));
-        state.scenarios.push({
-          id: newId,
-          name: planName,
-          targetRank: ui.wizardForm.targetRank,
-          programs: programsClone,
-          compareCodes: [],
+    body.querySelectorAll('[data-d24-toggle]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const code = chk.dataset.d24Toggle;
+        if (chk.checked) wizardSelectedCodes.add(code);
+        else wizardSelectedCodes.delete(code);
+        renderWizard();
+      });
+    });
+
+    const buildSelectedPrograms = () => {
+      const atlas = getCachedEaAtlas();
+      const condDict = atlas?.conditions || {};
+      return (wizardPreviewItems || [])
+        .filter((item) => wizardSelectedCodes.has(item.code))
+        .map((item) => {
+          const full = eaAtlasProgramToFullProgram(item, condDict) || structuredClone(item);
+          return {
+            ...full,
+            risk: item._draftRisk || suggestRisk(full.latestRank, draftForm.targetRank),
+            rating: 0,
+            subRatings: {},
+            pros: [],
+            cons: [],
+            notes: '',
+            checklist: {},
+            links: [],
+            questions: [],
+            addedAt: new Date().toISOString(),
+          };
         });
-        state.activeScenarioId = newId;
-        state.targetRank = ui.wizardForm.targetRank;
-        state.programs = programsClone;
-        state.compareCodes = [];
-        saveState();
-        closeWizardModal();
-        ui.region = 'TR';
-        ui.tab = 'preferences';
-        renderAll();
-        playHapticTick('commit');
-        showToast(`"${planName}" dengeli planı oluşturuldu (${programsClone.length} bölüm)!`, 'success');
+    };
+
+    body.querySelector('#d24SaveNewScenarioBtn')?.addEventListener('click', () => {
+      const chosen = buildSelectedPrograms();
+      if (!chosen.length) return;
+      const newId = `wiz-${Date.now()}`;
+      const labelBase = draftForm.selectedDepts[0] || draftForm.deptQuery.split(',')[0]?.trim() || draftForm.scoreType;
+      const planName = `${labelBase} (${formatRank(draftForm.targetRank)})`.slice(0, 32);
+      state.scenarios.push({
+        id: newId,
+        name: planName,
+        targetRank: draftForm.targetRank,
+        programs: chosen,
+        compareCodes: [],
+      });
+      state.activeScenarioId = newId;
+      state.targetRank = draftForm.targetRank;
+      state.preferredScoreType = draftForm.scoreType;
+      state.programs = chosen;
+      state.compareCodes = [];
+      saveState();
+      closeWizardModal();
+      ui.region = 'TR';
+      ui.tab = 'preferences';
+      renderAll();
+      playHapticTick('commit');
+      showToast(`"${planName}" 24’lü taslak planı oluşturuldu (${chosen.length} bölüm)!`, 'success');
+    });
+
+    body.querySelector('#d24AppendActiveBtn')?.addEventListener('click', () => {
+      const chosen = buildSelectedPrograms();
+      if (!chosen.length) return;
+      pushUndoSnapshot('24’lü sihirbaz ekleme', state);
+      let added = 0;
+      const existing = new Set(state.programs.map((p) => p.code));
+      for (const prog of chosen) {
+        if (!existing.has(prog.code)) {
+          state.programs.push(prog);
+          existing.add(prog.code);
+          added++;
+        }
       }
+      saveState();
+      closeWizardModal();
+      ui.region = 'TR';
+      ui.tab = 'preferences';
+      renderAll();
+      playHapticTick('commit');
+      showUndoToast(`${added} bölüm aktif tercih listene eklendi.`);
     });
   };
 
@@ -1967,15 +2055,37 @@ function openWelcomeOnboarding() {
   overlay.innerHTML = renderWelcomeOnboardingHtml({
     defaultName: state.studentName || '',
     defaultTargetRank: state.targetRank || 15000,
+    defaultScoreType: state.preferredScoreType || 'EA',
   });
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
 
+  overlay.querySelectorAll('[data-welcome-pt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pt = btn.dataset.welcomePt || 'EA';
+      const hidden = overlay.querySelector('#taWelcomeScoreTypeInput');
+      if (hidden) hidden.value = pt;
+      overlay.querySelectorAll('[data-welcome-pt]').forEach((b) => {
+        const on = b.dataset.welcomePt === pt;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      const lbl = overlay.querySelector('#taWelcomeRankLabel');
+      if (lbl) lbl.innerHTML = `Hedef ${escapeHtml(pt)} Sıralaması <small>(isteğe bağlı)</small>`;
+      playHapticTick('step');
+    });
+  });
+
   const applyOptionalFields = () => {
     const rawName = String(overlay.querySelector('#taWelcomeNameInput')?.value || '').trim();
     const rawRank = Number(overlay.querySelector('#taWelcomeRankInput')?.value);
+    const rawPt = String(overlay.querySelector('#taWelcomeScoreTypeInput')?.value || '').trim();
     if (rawName) state.studentName = rawName;
     if (Number.isFinite(rawRank) && rawRank >= 1) state.targetRank = Math.round(rawRank);
+    if (['EA', 'SAY', 'SÖZ', 'DİL', 'TYT'].includes(rawPt)) {
+      state.preferredScoreType = rawPt;
+      ui.eaAtlasFilters.scoreType = rawPt;
+    }
     saveState({ triggerCloud: false });
     updateTopbarProfileBadge();
   };
@@ -5259,7 +5369,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v142',
+        appVersion: 'v143',
         escapeHtml,
       });
       bindSettingsEvents();
@@ -5415,8 +5525,9 @@ function renderPreferencesView() {
 
   if (state.programs.length === 0) {
     return `${diffBannerHtml}${homeAddHeroHtml}
-    <div class="empty-state" style="padding:28px 20px;margin-top:14px;">
-      <p style="margin:0;font-size:13.5px;color:var(--text-secondary);">Yukarıdaki YÖK Atlas filtresinden bölüm arayıp tek dokunuşla tercih listene ekleyebilirsin.</p>
+    <div class="empty-state" style="padding:26px 20px;margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <p style="margin:0;font-size:13.5px;color:var(--text-secondary);">Yukarıdaki YÖK Atlas filtresinden bölüm arayıp tek dokunuşla listene ekleyebilir veya sıralamana göre otomatik 24’lü taslak oluşturabilirsin.</p>
+      ${!ui.readOnlyShare ? `<button type="button" class="btn btn-soft btn-sm" id="emptyOpenDraft24Btn">🪄 24’lü ÖSYM Taslağı Oluştur</button>` : ''}
     </div>`;
   }
 
@@ -5565,8 +5676,10 @@ function renderOsymSlipView(programs, cached = {}) {
     const riskKey = p.risk || 'hedef';
     const riskMeta = RISK_META[riskKey] || RISK_META.hedef;
     const isReach = isProgramCurrentlyReachable(p, est);
+    const guard = evaluateOsymGuards(p, { targetRank: state.targetRank, estimatedRanks: est });
+    const guardPillsHtml = renderOsymGuardMiniPillsHtml(guard, escapeHtml);
     const copied = ui.osymCopiedCodes.has(p.code);
-    return `<div class="osym-slot-card is-filled risk-${escapeHtml(riskKey)}" data-osym-slip-open="${escapeHtml(p.code)}" role="button" tabindex="0">
+    return `<div class="osym-slot-card is-filled risk-${escapeHtml(riskKey)} ${guard.barajBreached ? 'is-baraj-breach' : ''}" data-osym-slip-open="${escapeHtml(p.code)}" role="button" tabindex="0">
       <div class="osym-slot-rail"></div>
       <span class="osym-slot-num tabular">${slotNum}</span>
       <div class="osym-slot-main">
@@ -5574,6 +5687,7 @@ function renderOsymSlipView(programs, cached = {}) {
           <strong class="osym-slot-dept">${escapeHtml(p.department)}</strong>
         </div>
         <div class="osym-slot-uni">${escapeHtml(p.university)} · ${escapeHtml(p.city || '')}${p.scholarship ? ` · ${escapeHtml(p.scholarship)}` : ''}</div>
+        ${guardPillsHtml ? `<div class="osym-guard-inline-row">${guardPillsHtml}</div>` : ''}
       </div>
       <div class="osym-slot-right">
         <div class="osym-slot-rank tabular">${formatRank(p.latestRank)}</div>
@@ -5598,6 +5712,7 @@ function renderOsymSlipView(programs, cached = {}) {
       </div>
       <div class="osym-slip-head-right">
         <span class="osym-safety-pill ${safetyStatus.cls}">${safetyStatus.text}</span>
+        ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">🪄 24’lü Sihirbaz</button>` : ''}
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>
     </div>
@@ -5652,6 +5767,8 @@ function renderCardsView(programs, cached = {}) {
         const deadInfo = deadMap.get(p.code);
         const quotaInfo = getQuotaChangeInfo(p);
         const readiness = computeCardReadiness(p, { myNets: state.myNets, est, gap, isReachable });
+        const cardGuard = evaluateOsymGuards(p, { targetRank: state.targetRank, estimatedRanks: est });
+        const cardGuardPillsHtml = renderOsymGuardMiniPillsHtml(cardGuard, escapeHtml);
 
         return `<article class="prog-card ${isSel ? 'is-selected' : ''} ${isKbd ? 'kbd-focused' : ''} ${deadInfo ? 'is-dead-pref' : ''}" data-code="${escapeHtml(p.code)}" draggable="${manualMode && !ui.selectMode && !ui.jiggleMode ? 'true' : 'false'}">
           <div class="card-top">
@@ -5661,7 +5778,7 @@ function renderCardsView(programs, cached = {}) {
               <div class="card-titles">
                 <div class="card-dept">${escapeHtml(p.department)}</div>
                 <div class="card-uni">${escapeHtml(p.university)}</div>
-                <div class="card-meta-line">${escapeHtml(metaParts.join(' · '))}${cardFeeBadge ? ` <span class="ea-tuition-badge is-${cardFeeBadge.kind} tabular" title="${escapeHtml(cardFeeBadge.title)}">${escapeHtml(cardFeeBadge.text)}</span>` : ''}</div>
+                <div class="card-meta-line">${escapeHtml(metaParts.join(' · '))}${cardFeeBadge ? ` <span class="ea-tuition-badge is-${cardFeeBadge.kind} tabular" title="${escapeHtml(cardFeeBadge.title)}">${escapeHtml(cardFeeBadge.text)}</span>` : ''}${cardGuardPillsHtml ? ` ${cardGuardPillsHtml}` : ''}</div>
               </div>
             </div>
             <div class="card-top-right">
@@ -7584,7 +7701,11 @@ function getActivePersonalObpConfig() {
 
 function getEstimatedEaRankNow() {
   const est = estimateYksRankFromNets(state.myNets);
-  const r = Number(est?.EA?.rank);
+  const activePt =
+    (ui.eaAtlasFilters?.scoreType && ui.eaAtlasFilters.scoreType !== 'ALL' ? ui.eaAtlasFilters.scoreType : null) ||
+    state.preferredScoreType ||
+    'EA';
+  const r = Number(est?.[activePt]?.rank ?? est?.EA?.rank ?? est?.TYT?.rank);
   return Number.isFinite(r) && r > 0 ? r : null;
 }
 
@@ -7931,6 +8052,11 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         </div>
       </section>
 
+      ${renderOsymGuardBannerHtml(
+        evaluateOsymGuards(p, { targetRank: state.targetRank, estimatedRanks: estimateYksRankFromNets(state.myNets) }),
+        escapeHtml,
+      )}
+
       <div class="drawer-bento-grid">
         <div class="drawer-bento-col drawer-bento-col-main">
           <section class="drawer-section">
@@ -8053,6 +8179,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           })()}
 
           ${drawerHasTuitionCard ? drawerStaffCardHtml : ''}
+          ${renderDgsTransitionCardHtml(p, { escapeHtml })}
           ${drawerOutcomeCardHtml}
           ${drawerHasTuitionCard ? drawerUniLifeCardHtml : ''}
         </div>
@@ -8542,6 +8669,28 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
       })
       .catch(() => {});
   }
+
+  // Feature 4 (v143): Clickable DGS Target Lisans Department Chips -> instant 4-year search
+  container.querySelectorAll('[data-dgs-search-dept]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetDept = btn.dataset.dgsSearchDept;
+      if (!targetDept) return;
+      playHapticTick('commit');
+      closeDrawer();
+      ui.region = 'TR';
+      ui.tab = 'preferences';
+      ui.eaAtlasFilters = {
+        ...createDefaultEaAtlasFilters(),
+        scoreType: 'ALL',
+        depts: [targetDept],
+        searched: true,
+      };
+      renderAll();
+      requestAnimationFrame(() => {
+        document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  });
 }
 
 function syncEditorialPrintState() {
@@ -10352,6 +10501,26 @@ function bindSettingsEvents() {
     openMyNetsModal();
   });
 
+  document.getElementById('settingsOpenDraft24Btn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openWizardModal('balanced');
+  });
+
+  document.querySelectorAll('[data-settings-pt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (ui.readOnlyShare) return;
+      const pt = btn.dataset.settingsPt;
+      if (!['EA', 'SAY', 'SÖZ', 'DİL', 'TYT'].includes(pt)) return;
+      state.preferredScoreType = pt;
+      ui.eaAtlasFilters.scoreType = pt;
+      ui.eaAtlasFilters.depts = [];
+      playHapticTick('step');
+      saveState();
+      renderAll();
+      showToast(`Ana puan türün ${pt} olarak güncellendi.`, 'success');
+    });
+  });
+
   document.getElementById('settingsOpenScenariosBtn')?.addEventListener('click', () => {
     playHapticTick('step');
     openStageManagerModal();
@@ -10588,6 +10757,8 @@ function bindPreferencesEvents() {
     renderAll();
   });
   document.getElementById('heroOpenWizardBtn')?.addEventListener('click', () => openWizardModal('balanced'));
+  document.getElementById('emptyOpenDraft24Btn')?.addEventListener('click', () => openWizardModal('balanced'));
+  document.getElementById('osymSlipWizardBtn')?.addEventListener('click', () => openWizardModal('balanced'));
   document.getElementById('openCalcMenuBtn')?.addEventListener('click', () => {
     prefDropdown?.classList.remove('open');
     ui.region = 'TR';

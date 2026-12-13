@@ -5,7 +5,9 @@
 
 import { escapeHtml } from './utils.js?v=40';
 
-export function renderWelcomeOnboardingHtml({ defaultName = '', defaultTargetRank = 15000 } = {}) {
+export function renderWelcomeOnboardingHtml({ defaultName = '', defaultTargetRank = 15000, defaultScoreType = 'EA' } = {}) {
+  const scoreTypes = ['EA', 'SAY', 'SÖZ', 'DİL', 'TYT'];
+  const activePt = scoreTypes.includes(defaultScoreType) ? defaultScoreType : 'EA';
   return `
     <div class="ta-welcome-card" role="dialog" aria-modal="true" aria-labelledby="taWelcomeTitle">
       <div class="ta-welcome-hero">
@@ -19,6 +21,19 @@ export function renderWelcomeOnboardingHtml({ defaultName = '', defaultTargetRan
       </div>
 
       <form class="ta-welcome-form" id="taWelcomeForm">
+        <div class="ta-auth-field">
+          <span>Puan Türün</span>
+          <div class="ta-pt-picker-bar" role="radiogroup" aria-label="Puan türü">
+            ${scoreTypes
+              .map(
+                (pt) =>
+                  `<button type="button" class="ta-pt-pill ${activePt === pt ? 'active' : ''}" data-welcome-pt="${pt}" aria-pressed="${activePt === pt}">${pt}</button>`,
+              )
+              .join('')}
+          </div>
+          <input type="hidden" id="taWelcomeScoreTypeInput" value="${activePt}" />
+        </div>
+
         <div class="ta-welcome-fields">
           <label class="ta-auth-field">
             <span>Adın <small>(isteğe bağlı)</small></span>
@@ -33,13 +48,13 @@ export function renderWelcomeOnboardingHtml({ defaultName = '', defaultTargetRan
             />
           </label>
           <label class="ta-auth-field">
-            <span>Hedef EA Sıralaması <small>(isteğe bağlı)</small></span>
+            <span id="taWelcomeRankLabel">Hedef ${activePt} Sıralaması <small>(isteğe bağlı)</small></span>
             <input
               type="number"
               id="taWelcomeRankInput"
               class="input tabular"
               min="1"
-              max="2000000"
+              max="3000000"
               step="1"
               placeholder="15000"
               value="${Number(defaultTargetRank) || 15000}"

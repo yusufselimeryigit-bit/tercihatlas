@@ -19,6 +19,16 @@ const fmtCurrency = (amount, currency = 'USD') => {
   return `$${rounded}`;
 };
 
+function getProgramNormalYears(program) {
+  const explicit = Number(program?.durationYears);
+  if (Number.isFinite(explicit) && explicit >= 2 && explicit <= 6) return Math.round(explicit);
+  if (program?.scoreType === 'TYT' || program?.isLisans === false) return 2;
+  const dept = String(program?.department || '').toLocaleLowerCase('tr');
+  if (/\btıp\b/.test(dept) && !dept.includes('mühendislik') && !dept.includes('veteriner')) return 6;
+  if (/diş hekimliği|eczacılık|veteriner/.test(dept)) return 5;
+  return 4;
+}
+
 /**
  * Resolves full verified UOLP (Çift Diploma) details for any UOLP program
  * by program code or university + department pattern.
@@ -714,6 +724,7 @@ export function computeTuitionShockProjection(
   const tu = Number(program.tuition);
   if (isFullBurs || !Number.isFinite(tu) || tu <= 0) return null;
 
+  const normalYears = getProgramNormalYears(program);
   const rows = [];
   let yrIdx = 0;
   if (usePrep) {
@@ -728,7 +739,7 @@ export function computeTuitionShockProjection(
     });
     yrIdx++;
   }
-  for (let u = 1; u <= 4; u++) {
+  for (let u = 1; u <= normalYears; u++) {
     const tlVal = Math.round(tu * Math.pow(1 + infl, yrIdx));
     rows.push({
       label: `${u}. Sınıf`,
@@ -750,6 +761,7 @@ export function computeTuitionShockProjection(
     defaultFx: null,
     inflationPct: Math.round(infl * 100),
     usePrep,
+    normalYears,
     includeAbroadLiving: false,
     rows,
     totalTl,
@@ -855,7 +867,7 @@ function renderTuitionShockSimBoxHtml(program, opts = {}) {
           </label>`
         : ''}
       <button type="button" class="tshock-prep-chip ${sim.usePrep ? 'active' : ''}" id="tshockPrepToggle" aria-pressed="${sim.usePrep ? 'true' : 'false'}">
-        ${sim.usePrep ? '✓ Hazırlık Dahil (5 Yıl)' : 'Hazırlık Muaf (4 Yıl)'}
+        ${sim.usePrep ? `✓ Hazırlık Dahil (${(sim.normalYears || 4) + 1} Yıl)` : `Hazırlık Muaf (${sim.normalYears || 4} Yıl)`}
       </button>
     </div>
 
@@ -977,7 +989,10 @@ export function renderTuitionAndUolpDetailHtml(program, { usdTry = null, eurTry 
   const isQuarter = scholLower.includes('%25');
   const langLower = String(program.language || '').toLocaleLowerCase('tr');
   const hasPrep = /ingilizce|almanca|fransızca|rusça|arapça/.test(langLower);
-  const years = hasPrep ? 5 : 4;
+  const normalYears = getProgramNormalYears(program);
+  const isOnlisans = normalYears <= 2;
+  const degreeWord = isOnlisans ? 'Önlisans' : 'Lisans';
+  const semesters = normalYears * 2;
 
   const fullListTuition =
     !isFullBurs && Number.isFinite(tu) && tu > 0
@@ -988,8 +1003,8 @@ export function renderTuitionAndUolpDetailHtml(program, { usdTry = null, eurTry 
           : tu
       : null;
 
-  const fourYearTotal = !isFullBurs && Number.isFinite(tu) && tu > 0 ? tu * 4 : 0;
-  const fiveYearTotal = !isFullBurs && Number.isFinite(tu) && tu > 0 ? tu * 5 : 0;
+  const baseYearTotal = !isFullBurs && Number.isFinite(tu) && tu > 0 ? tu * normalYears : 0;
+  const withPrepTotal = !isFullBurs && Number.isFinite(tu) && tu > 0 ? tu * (normalYears + 1) : 0;
 
   return `<section class="drawer-section vakif-tuition-section">
     <div class="section-heading">
@@ -1012,17 +1027,17 @@ export function renderTuitionAndUolpDetailHtml(program, { usdTry = null, eurTry 
 
       <div class="vakif-fee-tile">
         <span>Eğitim Süresi &amp; Hazırlık</span>
-        <strong>${hasPrep ? '1 Yıl Hazırlık + 4 Yıl' : '4 Yıl Lisans'}</strong>
+        <strong>${hasPrep ? `1 Yıl Hazırlık + ${normalYears} Yıl` : `${normalYears} Yıl ${degreeWord}`}</strong>
         <small>${hasPrep
-          ? 'Yeterlik sınavını geçenler hazırlıktan muaf olup 4 yılda mezun olur'
-          : 'Normal öğretim süresi 8 yarıyıl (4 akademik yıl)'}</small>
+          ? `Yeterlik sınavını geçenler hazırlıktan muaf olup ${normalYears} yılda mezun olur`
+          : `Normal öğretim süresi ${semesters} yarıyıl (${normalYears} akademik yıl)`}</small>
       </div>
 
       <div class="vakif-fee-tile">
         <span>Toplam Okul Ücreti (Cari Fiyat)</span>
-        <strong>${isFullBurs ? '0 ₺' : hasPrep && fiveYearTotal ? `${fmtTry(fourYearTotal)} – ${fmtTry(fiveYearTotal)}` : fourYearTotal ? fmtTry(fourYearTotal) : '—'}</strong>
+        <strong>${isFullBurs ? '0 ₺' : hasPrep && withPrepTotal ? `${fmtTry(baseYearTotal)} – ${fmtTry(withPrepTotal)}` : baseYearTotal ? fmtTry(baseYearTotal) : '—'}</strong>
         <small>${isFullBurs
-          ? 'Zorunlu hazırlık (1 yıl) + 4 yıl normal öğrenim boyunca geçerli (Bk.21)'
+          ? `Zorunlu hazırlık (1 yıl) + ${normalYears} yıl normal öğrenim boyunca geçerli (Bk.21)`
           : 'Yıllık TÜFE/ÜFE artış oranları üniversite mütevelli heyeti tarafından belirlenir'}</small>
       </div>
     </div>
@@ -1030,7 +1045,7 @@ export function renderTuitionAndUolpDetailHtml(program, { usdTry = null, eurTry 
     ${renderTuitionShockSimBoxHtml(program, simOpts)}
 
     <div class="vakif-note-strip">
-      <span><strong>Burs &amp; Ödeme Kuralı:</strong> Vakıf üniversitelerinde ÖSYM bursları zorunlu hazırlık (1 yıl) + normal lisans süresince kesintisiz geçerlidir (Bk.21). Peşin/taksit indirimleri ve kardeş/tercih bursları için üniversitenin mali işler sayfası kontrol edilmelidir.</span>
+      <span><strong>Burs &amp; Ödeme Kuralı:</strong> Vakıf üniversitelerinde ÖSYM bursları zorunlu hazırlık (1 yıl) + normal ${degreeWord.toLocaleLowerCase('tr')} süresince (${normalYears} yıl) kesintisiz geçerlidir (Bk.21). Peşin/taksit indirimleri ve kardeş/tercih bursları için üniversitenin mali işler sayfası kontrol edilmelidir.</span>
     </div>
   </section>`;
 }
