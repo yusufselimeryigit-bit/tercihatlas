@@ -27032,3 +27032,439 @@ html.is-capacitor-ios textarea {
   -webkit-user-select: text;
   user-select: text;
 }
+
+/* ============================================================================
+   v149 — Native iOS Sheet Grabber, Offline Pill, Home City Impact & Turkey Map
+   ============================================================================ */
+.drawer-sheet-grabber {
+  display: none;
+  justify-content: center;
+  padding: 6px 0 2px;
+  cursor: grab;
+}
+
+.drawer-sheet-grabber span {
+  width: 40px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(60, 60, 67, 0.24);
+}
+
+@media (max-width: 900px) {
+  .drawer-sheet-grabber {
+    display: flex;
+  }
+}
+
+.ta-net-pill {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 10px) + 8px);
+  left: 50%;
+  transform: translate3d(-50%, -22px, 0) scale(0.94);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.9);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.ta-net-pill.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+.ta-net-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff9f0a;
+}
+
+.ta-net-pill.is-online .ta-net-dot {
+  background: #30d158;
+}
+
+/* Home City vs Away Budget Impact Strip */
+.home-city-impact {
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.home-city-impact.is-home {
+  background: rgba(52, 199, 89, 0.09);
+  border: 1px solid rgba(52, 199, 89, 0.26);
+}
+
+.home-city-impact.is-away {
+  background: rgba(0, 122, 255, 0.06);
+  border: 1px solid rgba(0, 122, 255, 0.2);
+}
+
+.hci-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.hci-badge {
+  font-weight: 700;
+}
+
+.hci-badge.is-home {
+  color: #16803c;
+}
+
+.hci-badge.is-away {
+  color: #0066d6;
+}
+
+.hci-text {
+  font-size: 12px;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+/* Interactive 81-Province Turkey Ranking Heatmap */
+.trmap-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.trmap-card,
+.trmap-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 22px;
+}
+
+.trmap-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.trmap-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trmap-title-row h2 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+.trmap-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.trmap-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 260px;
+}
+
+.trmap-pt-bar {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(118, 118, 128, 0.12);
+}
+
+.trmap-pt-btn {
+  height: 30px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.trmap-pt-btn.active {
+  background: #ffffff;
+  color: #007aff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.trmap-select-row {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 8px;
+}
+
+.trmap-stage {
+  position: relative;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fafbfe 0%, #f1f5fb 100%);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  padding: 10px 10px 8px;
+  overflow: hidden;
+}
+
+.trmap-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.trmap-node {
+  cursor: pointer;
+  transition: transform 180ms ease;
+}
+
+.trmap-node:hover circle {
+  fill-opacity: 1;
+}
+
+.trmap-lbl {
+  font-size: 10.5px;
+  font-weight: 620;
+  fill: #334155;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.trmap-lbl.is-selected {
+  font-size: 12px;
+  font-weight: 750;
+  fill: #005ecb;
+}
+
+.trmap-lbl.is-home {
+  fill: #b86600;
+}
+
+.trmap-arc {
+  stroke: #ff9500;
+  stroke-width: 2.2;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.trmap-arc-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #b86600;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3.5px;
+}
+
+.trmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 6px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.trmap-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.trmap-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.trmap-quick-cities {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.trmap-quick-cities::-webkit-scrollbar {
+  display: none;
+}
+
+.trmap-city-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f5f6fa;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.trmap-city-chip strong {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.trmap-city-chip.active {
+  background: #007aff;
+  border-color: #007aff;
+  color: #ffffff;
+}
+
+.trmap-city-chip.active strong {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.trmap-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.trmap-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trmap-detail-title h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.trmap-detail-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.trmap-detail-kpis strong {
+  color: var(--text-primary);
+}
+
+.trmap-prog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trmap-prog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: #f7f8fc;
+  border: 0.5px solid rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.trmap-prog-row:hover {
+  background: #eef3fb;
+}
+
+.trmap-prog-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trmap-prog-main strong {
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+
+.trmap-prog-main span {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trmap-prog-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.trmap-prog-rank {
+  font-size: 13px;
+  font-weight: 700;
+  color: #007aff;
+}
+
+@media (max-width: 680px) {
+  .trmap-card,
+  .trmap-detail-card {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .trmap-controls {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .trmap-select-row {
+    grid-template-columns: 1fr;
+  }
+
+  .trmap-prog-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .trmap-prog-right {
+    justify-content: space-between;
+  }
+}

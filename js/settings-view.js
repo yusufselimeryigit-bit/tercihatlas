@@ -5,6 +5,8 @@
  * YKS Tools, Appearance/Haptics, Data Backup/Restore, and App Store Legal & Privacy.
  */
 
+import { TR_PROVINCES } from './turkey-map-guide.js?v=149';
+
 const ACCENT_OPTIONS = [
   { id: 'blue', label: 'Apple Mavi', hex: '#007AFF' },
   { id: 'indigo', label: 'İndigo', hex: '#5856D6' },
@@ -138,6 +140,18 @@ export function renderSettingsViewHtml({
             placeholder="Örn. 15000"
             ${readOnlyShare ? 'disabled' : ''}
           />
+        </label>
+        <label class="ios-field-group ios-field-full">
+          <span>🏠 Ev Şehrim (Şehir dışı yol &amp; yurt farkı + Türkiye Haritası için)</span>
+          <select id="settingsHomeCitySelect" class="select" ${readOnlyShare ? 'disabled' : ''}>
+            <option value="">Belirtilmedi</option>
+            ${TR_PROVINCES.filter((pr) => pr.key !== 'KKTC')
+              .map(
+                (pr) =>
+                  `<option value="${escapeHtml(pr.name)}" ${state?.homeCity === pr.name ? 'selected' : ''}>${escapeHtml(pr.name)}</option>`,
+              )
+              .join('')}
+          </select>
         </label>
         ${!readOnlyShare
           ? `<button type="submit" class="btn btn-primary ios-save-profile-btn" id="settingsSaveProfileBtn">Profili Kaydet</button>`

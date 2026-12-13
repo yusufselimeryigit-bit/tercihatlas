@@ -177,7 +177,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=143';
+import { renderSettingsViewHtml } from './settings-view.js?v=149';
 import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
   isHapticsEnabled,
@@ -188,7 +188,8 @@ import {
   initDesktopGlassPhysics,
   triggerCelebrationSpark,
 } from './apple-craft.js?v=145';
-import { initIosNativeBridge } from './ios-native-bridge.js?v=145';
+import { initIosNativeBridge, shareNativeContent, attachNativeSheetPullToDismiss } from './ios-native-bridge.js?v=149';
+import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=149';
 import {
   isLiveActivityEnabled,
   setLiveActivityEnabled,
@@ -385,6 +386,7 @@ const DEFAULT_STATE = {
   version: 3,
   studentName: '',
   preferredScoreType: 'EA',
+  homeCity: '',
   activeScenarioId: 'plan-a',
   scenarios: [
     { id: 'plan-a', name: 'Plan A (Ana Liste)', targetRank: 15000, programs: [], compareCodes: [] },
@@ -492,6 +494,9 @@ const ui = {
   refreshProgressText: '',
   refreshDiff: null, // { updatedCount, failCount, changes: [] }
   selectedMapCity: null,
+  trMapScoreType: null,
+  trMapDept: 'ALL',
+  trMapSelectedCity: 'ISTANBUL',
   simTytBoost: 0,
   simAytBoost: 0,
   simPlacementRank: null,
@@ -562,6 +567,7 @@ function normalizeState(parsed) {
     preferredScoreType: ['EA', 'SAY', 'SÖZ', 'DİL', 'TYT'].includes(parsed?.preferredScoreType)
       ? parsed.preferredScoreType
       : 'EA',
+    homeCity: typeof parsed?.homeCity === 'string' ? parsed.homeCity.trim().slice(0, 40) : '',
     abroadPrograms: Array.isArray(parsed?.abroadPrograms) ? parsed.abroadPrograms : [],
     abroadTools: parsed?.abroadTools && typeof parsed.abroadTools === 'object' ? { ...parsed.abroadTools } : {},
     examHistory: Array.isArray(parsed?.examHistory) ? parsed.examHistory : [],
@@ -5715,6 +5721,7 @@ function renderOsymSlipView(programs, cached = {}) {
       <div class="osym-slip-head-right">
         <span class="osym-safety-pill ${safetyStatus.cls}">${safetyStatus.text}</span>
         ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">🪄 24’lü Sihirbaz</button>` : ''}
+        <button type="button" class="btn btn-sm btn-soft" id="osymSlipShareBtn" title="Tercih listesini paylaş">📤 Paylaş</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>
     </div>
@@ -7380,6 +7387,21 @@ function renderAnalysisView() {
     return `${headerHtml}<section class="analysis-grid">${renderCostCalculator(state.programs, [], state.costSettings)}</section>`;
   }
 
+  if (ui.analysisSubTab === 'map') {
+    const atlas = getCachedEaAtlas();
+    const mapPt = ui.trMapScoreType || state.preferredScoreType || 'EA';
+    const savedSet = new Set(state.programs.map((item) => item.code));
+    return `${headerHtml}${renderTurkeyRankMapViewHtml({
+      atlas,
+      scoreType: mapPt,
+      dept: ui.trMapDept || 'ALL',
+      selectedCityKey: ui.trMapSelectedCity || 'ISTANBUL',
+      homeCity: state.homeCity || '',
+      savedCodes: savedSet,
+      escapeHtml,
+    })}`;
+  }
+
   if (!state.programs.length) {
     return `${headerHtml}<div class="empty-state">
       <h2>Analiz için program ekle</h2>
@@ -7390,10 +7412,6 @@ function renderAnalysisView() {
 
   if (ui.analysisSubTab === 'decision') {
     return `${headerHtml}<section class="analysis-grid">${renderDecisionScorePanel()}</section>`;
-  }
-
-  if (ui.analysisSubTab === 'map') {
-    return `${headerHtml}<section class="analysis-grid">${renderTurkeyCampusMap(state.programs, ui.selectedMapCity)}</section>`;
   }
 
   if (ui.analysisSubTab === 'simulator') {
@@ -8189,6 +8207,8 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         <div class="drawer-bento-col drawer-bento-col-side">
           ${drawerTuitionCardHtml}
 
+          ${renderHomeCityImpactBannerHtml(p, state.homeCity, escapeHtml)}
+
           ${renderCampusAndLivingCardHtml(p, {
             mode: ui.campusLivingMode || 'dorm',
             includePrep: ui.campusLivingPrep,
@@ -8439,6 +8459,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 
   container.innerHTML = `
     <div class="drawer-header drawer-header-clean has-brand-glow ${wasHeaderHidden ? 'is-header-hidden' : ''}" id="drawerHeaderBar" style="--drawer-brand-rgb:${drawerBrandRgb};">
+      <div class="drawer-sheet-grabber" aria-hidden="true"><span></span></div>
       <div class="drawer-topbar">
         <div class="drawer-topbar-left">
           ${pool.length > 1 && curIdx !== -1
@@ -8467,6 +8488,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
             ? `${!ui.readOnlyShare ? `<button class="btn btn-primary btn-sm" id="drawerAddFromPreviewBtn" type="button">${SF.plus} Listeme Ekle</button>` : ''}
                ${APP_STORE_AI_ENABLED ? `<button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>` : ''}
                <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
+               <button class="btn btn-sm btn-icon" id="drawerShareBtn" type="button" title="Bölümü Paylaş" aria-label="Bölümü Paylaş">📤</button>
                <button class="btn btn-sm btn-icon" id="drawerPrintBtn" type="button" title="Bölüm karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>`
             : `${APP_STORE_AI_ENABLED ? `<button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>` : ''}
                <button class="btn btn-sm ${state.compareCodes.includes(p.code) ? 'btn-soft' : ''}" id="drawerCompareBtn">
@@ -8474,6 +8496,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                </button>
                <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
                ${state.programs.length >= 2 ? `<button class="btn btn-sm" id="drawerSplitViewBtn" type="button" title="iPadOS Split View ile yan yana incele">Split View</button>` : ''}
+               <button class="btn btn-sm btn-icon" id="drawerShareBtn" type="button" title="Bölümü Paylaş" aria-label="Bölümü Paylaş">📤</button>
                <button class="btn btn-sm btn-icon" id="drawerPrintBtn" type="button" title="Bölüm karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>
                ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon" id="drawerRefreshBtn" title="YÖK Atlas verisini güncelle" aria-label="Güncelle">${SF.refresh}</button>` : ''}
                ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon btn-danger" id="drawerDeleteBtn" title="Listeden çıkar" aria-label="Listeden çıkar">${SF.trash}</button>` : ''}`}
@@ -8706,23 +8729,40 @@ function syncEditorialPrintState() {
 window.addEventListener('beforeprint', syncEditorialPrintState);
 window.addEventListener('afterprint', () => document.body.classList.remove('printing-drawer'));
 
+async function shareProgramOrList(program = null) {
+  const title = program
+    ? `${program.university} — ${program.department}`
+    : `TercihAtlas · YKS 2027 Tercih Listem (${state.programs.length} Bölüm)`;
+  const text = program
+    ? [
+        `${program.university} — ${program.department}`,
+        `ÖSYM Kodu: ${program.code} · Puan Türü: ${program.scoreType || 'EA'}`,
+        `2026 Taban Sıralama: ${program.latestRank ? `#${formatRank(program.latestRank)}` : 'Yeni'} · Puan: ${formatScore(program.latestScore)}`,
+        `Şehir: ${program.city || '—'} · Dil: ${program.language || 'Türkçe'}${program.scholarship ? ` · ${program.scholarship}` : ''}`,
+      ].join('\n')
+    : state.programs.length
+      ? state.programs
+          .slice(0, 24)
+          .map(
+            (item, i) =>
+              `${String(i + 1).padStart(2, '0')}. ${item.university} — ${item.department} (${item.latestRank ? `#${formatRank(item.latestRank)}` : 'Yeni'} · ${item.code})`,
+          )
+          .join('\n')
+      : 'TercihAtlas ile 21.493 YKS Lisans ve Önlisans bölümünü incele.';
+  const url = program?.yokAtlasUrl || 'https://yusufselimeryigit-bit.github.io/tercihatlas/';
+
+  const res = await shareNativeContent({ title, text, url });
+  if (res.ok && res.method === 'clipboard') {
+    showToast('Paylaşım metni panoya kopyalandı.', 'success');
+  } else if (res.ok && (res.method === 'native' || res.method === 'webshare')) {
+    playHapticTick('success');
+  }
+}
+
 async function triggerEditorialPrint() {
   if (window.Capacitor?.isNativePlatform?.()) {
     const { program: openP } = ui.drawerCode ? resolveDrawerProgramByCode(ui.drawerCode) : { program: null };
-    const summaryText = openP
-      ? `${openP.university} — ${openP.department}\n2026 Sıralama: #${formatRank(openP.latestRank)} · Taban Puan: ${formatScore(openP.latestScore)}\nÖSYM Kodu: ${openP.code} · Şehir: ${openP.city || '—'} · ${openP.language || 'Türkçe'}`
-      : state.programs
-          .slice(0, 24)
-          .map((item, i) => `${String(i + 1).padStart(2, '0')}. ${item.university} — ${item.department} (#${formatRank(item.latestRank)} · ${item.code})`)
-          .join('\n');
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'TercihAtlas Özeti', text: summaryText });
-        return;
-      } catch {}
-    }
-    navigator.clipboard?.writeText(summaryText).catch(() => {});
-    showToast('Tercih özeti panoya kopyalandı.', 'success');
+    await shareProgramOrList(openP || null);
     return;
   }
   syncEditorialPrintState();
@@ -8732,6 +8772,10 @@ async function triggerEditorialPrint() {
 function bindDrawerEvents(p) {
   document.getElementById('drawerPrevBtn')?.addEventListener('click', () => stepDrawerProgram(-1));
   document.getElementById('drawerNextBtn')?.addEventListener('click', () => stepDrawerProgram(1));
+  document.getElementById('drawerShareBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    shareProgramOrList(p);
+  });
   document.getElementById('drawerPrintBtn')?.addEventListener('click', () => {
     playHapticTick('step');
     triggerEditorialPrint();
@@ -10432,7 +10476,9 @@ function bindSettingsEvents() {
     if (ui.readOnlyShare) return;
     const rawName = String(document.getElementById('settingsNameInput')?.value || '').trim();
     const rawRank = Number(document.getElementById('settingsTargetRankInput')?.value);
+    const rawHomeCity = String(document.getElementById('settingsHomeCitySelect')?.value || '').trim();
     state.studentName = rawName;
+    state.homeCity = rawHomeCity;
     if (Number.isFinite(rawRank) && rawRank >= 1) {
       state.targetRank = Math.round(rawRank);
     }
@@ -10449,6 +10495,14 @@ function bindSettingsEvents() {
     saveState();
     renderAll();
     showToast('Profil bilgilerin kaydedildi.', 'success');
+  });
+
+  document.getElementById('settingsHomeCitySelect')?.addEventListener('change', (e) => {
+    if (ui.readOnlyShare) return;
+    state.homeCity = String(e.target.value || '').trim();
+    playHapticTick('step');
+    saveState();
+    showToast(state.homeCity ? `Ev şehrin ${state.homeCity} olarak kaydedildi.` : 'Ev şehri temizlendi.', 'success');
   });
 
   document.getElementById('settingsOpenAuthBtn')?.addEventListener('click', () => {
@@ -10761,6 +10815,10 @@ function bindPreferencesEvents() {
   document.getElementById('heroOpenWizardBtn')?.addEventListener('click', () => openWizardModal('balanced'));
   document.getElementById('emptyOpenDraft24Btn')?.addEventListener('click', () => openWizardModal('balanced'));
   document.getElementById('osymSlipWizardBtn')?.addEventListener('click', () => openWizardModal('balanced'));
+  document.getElementById('osymSlipShareBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    shareProgramOrList(null);
+  });
   document.getElementById('openCalcMenuBtn')?.addEventListener('click', () => {
     prefDropdown?.classList.remove('open');
     ui.region = 'TR';
@@ -12020,6 +12078,91 @@ function bindAnalysisEvents() {
   });
 
   document.getElementById('stressAddSafetyBtn')?.addEventListener('click', () => openWizardModal('safety'));
+
+  // v149: Interactive 81-Province Turkey Ranking Heatmap events
+  document.querySelectorAll('[data-trmap-pt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.trMapScoreType = btn.dataset.trmapPt || 'ALL';
+      ui.trMapDept = 'ALL';
+      playHapticTick('step');
+      renderAll();
+    });
+  });
+
+  document.getElementById('trMapDeptSelect')?.addEventListener('change', (e) => {
+    ui.trMapDept = e.target.value || 'ALL';
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.getElementById('trMapHomeCitySelect')?.addEventListener('change', (e) => {
+    if (ui.readOnlyShare) return;
+    state.homeCity = String(e.target.value || '').trim();
+    playHapticTick('step');
+    saveState();
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-trmap-city]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const ck = el.dataset.trmapCity;
+      if (!ck) return;
+      ui.trMapSelectedCity = ck;
+      playHapticTick('step');
+      renderAll();
+    });
+  });
+
+  document.getElementById('trMapOpenInAtlasBtn')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    const city = btn.dataset.trmapOpenCity || '';
+    const pt = btn.dataset.trmapOpenPt || 'ALL';
+    const dept = btn.dataset.trmapOpenDept || 'ALL';
+    ui.region = 'TR';
+    ui.tab = 'preferences';
+    ui.eaAtlasFilters.scoreType = pt;
+    ui.eaAtlasFilters.cities = city ? [city.toLocaleUpperCase('tr')] : [];
+    ui.eaAtlasFilters.depts = dept && dept !== 'ALL' ? [dept] : [];
+    ui.eaAtlasFilters.q = '';
+    ui.eaAtlasFilters.searched = true;
+    ui.eaAtlasFilters.visibleLimit = 30;
+    const atlas = getCachedEaAtlas();
+    if (atlas) {
+      ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: getEstimatedEaRankNow() });
+    }
+    playHapticTick('commit');
+    renderAll();
+    requestAnimationFrame(() => {
+      document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  document.querySelectorAll('[data-trmap-open-code]').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('[data-trmap-add-code]')) return;
+      const code = row.dataset.trmapOpenCode;
+      if (!code) return;
+      const atlas = getCachedEaAtlas();
+      const hit = atlas?.byCode?.get(code);
+      playHapticTick('step');
+      openDrawer(code, { previewPool: hit ? [hit] : [] });
+    });
+  });
+
+  document.querySelectorAll('[data-trmap-add-code]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const code = btn.dataset.trmapAddCode;
+      const atlas = getCachedEaAtlas();
+      const hit = atlas?.byCode?.get(code);
+      if (!hit) return;
+      const full = eaAtlasProgramToFullProgram(hit, atlas.conditions);
+      addProgramToState(full);
+      playHapticTick('commit');
+      renderAll();
+      showToast(`${full.university} — ${full.department} tercih listene eklendi.`, 'success');
+    });
+  });
 
   // v51: TYT & AYT Konu Takip Haritası bindings
   document.querySelectorAll('[data-topic-exam]').forEach((btn) => {
@@ -13526,6 +13669,12 @@ async function init() {
   });
 
   initIosNativeBridge();
+  attachNativeSheetPullToDismiss({
+    drawerEl: document.getElementById('detailDrawer'),
+    backdropEl: document.getElementById('drawerBackdrop'),
+    onDismiss: () => closeDrawer(),
+    onHaptic: (kind) => playHapticTick(kind),
+  });
   const isWebSwOrigin =
     (window.location.protocol === 'https:' ||
       window.location.hostname === 'localhost' ||
