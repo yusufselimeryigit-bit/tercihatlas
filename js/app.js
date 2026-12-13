@@ -100,7 +100,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=130';
+} from './ea-yokatlas.js?v=132';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -150,7 +150,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=131';
-import { renderSettingsViewHtml } from './settings-view.js?v=131';
+import { renderSettingsViewHtml } from './settings-view.js?v=132';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -4940,7 +4940,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v131',
+        appVersion: 'v132',
         escapeHtml,
       });
       bindSettingsEvents();

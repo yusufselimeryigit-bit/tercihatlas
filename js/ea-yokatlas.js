@@ -835,7 +835,6 @@ export function renderEaAtlasWidgetHtml({
         <div class="ea-atlas-title-wrap">
           <div class="ea-atlas-title-row">
             <h2 class="ea-atlas-title">TercihAtlas</h2>
-            <span class="ea-atlas-scope-pill tabular">${deptCounts.all.toLocaleString('tr-TR')} EA · 2026</span>
           </div>
         </div>
       </div>
