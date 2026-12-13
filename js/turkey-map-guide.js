@@ -323,7 +323,8 @@ export function aggregateProgramsByProvince(atlas, { scoreType = 'ALL', dept = '
       byKey.set(prov.key, bucket);
     }
     bucket.count += 1;
-    if (p.uniType === 'DEVLET') bucket.devletCount += 1;
+    const ut = String(p.universityType || p.uniType || '').toLocaleUpperCase('tr');
+    if (ut === 'DEVLET') bucket.devletCount += 1;
     else bucket.vakifCount += 1;
 
     const r = Number(p.latestRank || p.rank2026);

@@ -177,7 +177,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=149';
+import { renderSettingsViewHtml } from './settings-view.js?v=151';
 import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
   isHapticsEnabled,
@@ -188,8 +188,8 @@ import {
   initDesktopGlassPhysics,
   triggerCelebrationSpark,
 } from './apple-craft.js?v=145';
-import { initIosNativeBridge, shareNativeContent, attachNativeSheetPullToDismiss } from './ios-native-bridge.js?v=149';
-import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=149';
+import { initIosNativeBridge, shareNativeContent } from './ios-native-bridge.js?v=149';
+import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=151';
 import {
   isLiveActivityEnabled,
   setLiveActivityEnabled,
@@ -445,6 +445,7 @@ const SF = {
   lockOpen: `<svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>`,
   checkCircle: `<svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg>`,
   trendDown: `<svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8"/><path d="M16 17h5v-5"/></svg>`,
+  share: `<svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>`,
 };
 
 const ui = {
@@ -5712,7 +5713,7 @@ function renderOsymSlipView(programs, cached = {}) {
       <div class="osym-slip-head-right">
         <span class="osym-safety-pill ${safetyStatus.cls}">${safetyStatus.text}</span>
         ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">🪄 24’lü Sihirbaz</button>` : ''}
-        <button type="button" class="btn btn-sm btn-soft" id="osymSlipShareBtn" title="Tercih listesini paylaş">📤 Paylaş</button>
+        <button type="button" class="btn btn-sm btn-soft" id="osymSlipShareBtn" title="Tercih listesini paylaş">${SF.share} Paylaş</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>
     </div>
@@ -8089,7 +8090,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
             <div class="mini-table-wrap">
               <table class="mini-table tabular">
                 <thead>
-                  <tr><th>Yıl</th><th>Taban Sıralama</th><th>Taban Puan</th><th>Kontenjan</th><th>Yerleşen</th></tr>
+                  <tr><th>Yıl</th><th><span class="th-full">Taban Sıralama</span><span class="th-short">Sıralama</span></th><th><span class="th-full">Taban Puan</span><span class="th-short">Puan</span></th><th><span class="th-full">Kontenjan</span><span class="th-short">Kont.</span></th><th><span class="th-full">Yerleşen</span><span class="th-short">Yerl.</span></th></tr>
                 </thead>
                 <tbody>
                   ${[...(p.history || [])]
@@ -8450,7 +8451,6 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 
   container.innerHTML = `
     <div class="drawer-header drawer-header-clean has-brand-glow ${wasHeaderHidden ? 'is-header-hidden' : ''}" id="drawerHeaderBar" style="--drawer-brand-rgb:${drawerBrandRgb};">
-      <div class="drawer-sheet-grabber" aria-hidden="true"><span></span></div>
       <div class="drawer-topbar">
         <div class="drawer-topbar-left">
           ${pool.length > 1 && curIdx !== -1
@@ -8478,18 +8478,18 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           ${isPreview
             ? `${!ui.readOnlyShare ? `<button class="btn btn-primary btn-sm" id="drawerAddFromPreviewBtn" type="button">${SF.plus} Listeme Ekle</button>` : ''}
                ${APP_STORE_AI_ENABLED ? `<button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>` : ''}
-               <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
-               <button class="btn btn-sm btn-icon" id="drawerShareBtn" type="button" title="Bölümü Paylaş" aria-label="Bölümü Paylaş">📤</button>
-               <button class="btn btn-sm btn-icon" id="drawerPrintBtn" type="button" title="Bölüm karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>`
+               <a class="btn btn-sm drawer-desktop-only-btn" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
+               <button class="btn btn-sm btn-icon" id="drawerShareBtn" type="button" title="Bölümü Paylaş" aria-label="Bölümü Paylaş">${SF.share}</button>
+               <button class="btn btn-sm btn-icon drawer-desktop-only-btn" id="drawerPrintBtn" type="button" title="Bölüm karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>`
             : `${APP_STORE_AI_ENABLED ? `<button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>` : ''}
-               <button class="btn btn-sm ${state.compareCodes.includes(p.code) ? 'btn-soft' : ''}" id="drawerCompareBtn">
+               <button class="btn btn-sm drawer-desktop-only-btn ${state.compareCodes.includes(p.code) ? 'btn-soft' : ''}" id="drawerCompareBtn">
                  ${state.compareCodes.includes(p.code) ? `${SF.check} Kıyasla` : `${SF.plus} Kıyasla`}
                </button>
-               <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
-               ${state.programs.length >= 2 ? `<button class="btn btn-sm" id="drawerSplitViewBtn" type="button" title="iPadOS Split View ile yan yana incele">Split View</button>` : ''}
-               <button class="btn btn-sm btn-icon" id="drawerShareBtn" type="button" title="Bölümü Paylaş" aria-label="Bölümü Paylaş">📤</button>
-               <button class="btn btn-sm btn-icon" id="drawerPrintBtn" type="button" title="Bölüm karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>
-               ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon" id="drawerRefreshBtn" title="YÖK Atlas verisini güncelle" aria-label="Güncelle">${SF.refresh}</button>` : ''}
+               <a class="btn btn-sm drawer-desktop-only-btn" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
+               ${state.programs.length >= 2 ? `<button class="btn btn-sm drawer-desktop-only-btn" id="drawerSplitViewBtn" type="button" title="iPadOS Split View ile yan yana incele">Split View</button>` : ''}
+               <button class="btn btn-sm btn-icon" id="drawerShareBtn" type="button" title="Bölümü Paylaş" aria-label="Bölümü Paylaş">${SF.share}</button>
+               <button class="btn btn-sm btn-icon drawer-desktop-only-btn" id="drawerPrintBtn" type="button" title="Bölüm karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>
+               ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon drawer-desktop-only-btn" id="drawerRefreshBtn" title="YÖK Atlas verisini güncelle" aria-label="Güncelle">${SF.refresh}</button>` : ''}
                ${!ui.readOnlyShare ? `<button class="btn btn-sm btn-icon btn-danger" id="drawerDeleteBtn" title="Listeden çıkar" aria-label="Listeden çıkar">${SF.trash}</button>` : ''}`}
           <button class="drawer-close-circle" id="closeDrawerBtn" type="button" aria-label="Kapat">${SF.close}</button>
         </div>
@@ -8509,6 +8509,17 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
               </div>`
             : ''}
         </div>
+      </div>
+
+      <div class="drawer-mobile-actions-strip">
+        ${!isPreview
+          ? `<button type="button" class="drawer-mob-act ${state.compareCodes.includes(p.code) ? 'is-active' : ''}" id="drawerMobileCompareBtn">${state.compareCodes.includes(p.code) ? `${SF.check} Kıyaslada` : `${SF.plus} Kıyasla`}</button>`
+          : ''}
+        <a class="drawer-mob-act" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
+        <button type="button" class="drawer-mob-act mono" id="drawerMobileCodeBtn">${escapeHtml(p.code)} ${SF.copy}</button>
+        ${!isPreview && !ui.readOnlyShare
+          ? `<button type="button" class="drawer-mob-act" id="drawerMobileRefreshBtn">${SF.refresh} Güncelle</button>`
+          : ''}
       </div>
 
       <div class="drawer-tabs-wrap">
@@ -8766,6 +8777,15 @@ function bindDrawerEvents(p) {
   document.getElementById('drawerShareBtn')?.addEventListener('click', () => {
     playHapticTick('step');
     shareProgramOrList(p);
+  });
+  document.getElementById('drawerMobileCompareBtn')?.addEventListener('click', () => {
+    document.getElementById('drawerCompareBtn')?.click();
+  });
+  document.getElementById('drawerMobileCodeBtn')?.addEventListener('click', () => {
+    document.getElementById('copyCodeBtn')?.click();
+  });
+  document.getElementById('drawerMobileRefreshBtn')?.addEventListener('click', () => {
+    document.getElementById('drawerRefreshBtn')?.click();
   });
   document.getElementById('drawerPrintBtn')?.addEventListener('click', () => {
     playHapticTick('step');
@@ -13124,7 +13144,7 @@ async function init() {
     },
   });
   initTheme();
-  initSheetSwipeDismiss();
+  // Dedicated full-screen detail view on iPhone closes cleanly via top-right × button (no accidental pull-to-dismiss)
   initOverlayA11yAndScrollLock();
   updateTopbarProfileBadge();
 
@@ -13660,12 +13680,6 @@ async function init() {
   });
 
   initIosNativeBridge();
-  attachNativeSheetPullToDismiss({
-    drawerEl: document.getElementById('detailDrawer'),
-    backdropEl: document.getElementById('drawerBackdrop'),
-    onDismiss: () => closeDrawer(),
-    onHaptic: (kind) => playHapticTick(kind),
-  });
   const isWebSwOrigin =
     (window.location.protocol === 'https:' ||
       window.location.hostname === 'localhost' ||

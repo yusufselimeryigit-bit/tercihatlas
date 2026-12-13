@@ -5,7 +5,7 @@
  * YKS Tools, Appearance/Haptics, Data Backup/Restore, and App Store Legal & Privacy.
  */
 
-import { TR_PROVINCES } from './turkey-map-guide.js?v=149';
+import { TR_PROVINCES } from './turkey-map-guide.js?v=151';
 
 const ACCENT_OPTIONS = [
   { id: 'blue', label: 'Apple Mavi', hex: '#007AFF' },

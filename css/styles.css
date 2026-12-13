@@ -27468,3 +27468,162 @@ html.is-capacitor-ios textarea {
     justify-content: space-between;
   }
 }
+
+/* ============================================================================
+   v151 — Clean Full-Screen iPhone Detail View, Unclipped Topbar & Table Polish
+   ============================================================================ */
+.drawer-mobile-actions-strip {
+  display: none;
+}
+
+.mini-table .th-short {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* Full-screen dedicated detail view — zero grabber bars, clean Dynamic Island clearance */
+  .drawer .sheet-grabber,
+  .drawer .drawer-sheet-grabber {
+    display: none !important;
+  }
+
+  #drawerContent #drawerHeaderBar.drawer-header-clean {
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 12px !important;
+    gap: 10px !important;
+  }
+
+  .drawer-topbar {
+    gap: 8px !important;
+    min-height: 36px;
+  }
+
+  .drawer-topbar-left {
+    gap: 6px !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .drawer-topbar-left .pill {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+  }
+
+  .drawer-topbar-left .drawer-code-chip {
+    display: none !important;
+  }
+
+  .drawer-desktop-only-btn {
+    display: none !important;
+  }
+
+  .drawer-header-clean .drawer-header-actions {
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .drawer-header-clean .drawer-header-actions .btn-icon,
+  .drawer-close-circle {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 999px !important;
+  }
+
+  /* Clean secondary quick-action pill row on mobile */
+  .drawer-mobile-actions-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 0;
+  }
+
+  .drawer-mobile-actions-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .drawer-mob-act {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .drawer-mob-act.is-active {
+    background: rgba(0, 122, 255, 0.12);
+    border-color: rgba(0, 122, 255, 0.3);
+    color: #007aff;
+  }
+
+  .drawer-meta-pills {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+
+  /* Hide iPad/Mac Split View trigger on iPhone */
+  #cmpOpenSplitViewBtn {
+    display: none !important;
+  }
+
+  /* Fit all 5 columns of 4-Year Trend Table cleanly on 393px iPhone without clipping */
+  .mini-table .th-full {
+    display: none;
+  }
+
+  .mini-table .th-short {
+    display: inline;
+  }
+
+  .mini-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mini-table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 12px !important;
+  }
+
+  .mini-table th,
+  .mini-table td {
+    padding: 8px 4px !important;
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  .mini-table th:nth-child(1),
+  .mini-table td:nth-child(1) { width: 15%; }
+  .mini-table th:nth-child(2),
+  .mini-table td:nth-child(2) { width: 28%; }
+  .mini-table th:nth-child(3),
+  .mini-table td:nth-child(3) { width: 23%; }
+  .mini-table th:nth-child(4),
+  .mini-table td:nth-child(4) { width: 17%; text-align: center; }
+  .mini-table th:nth-child(5),
+  .mini-table td:nth-child(5) { width: 17%; text-align: center; }
+}
+
+@media (max-width: 520px) {
+  /* Give Analiz 4-pillar switcher comfortable breathing room on 393px iPhone */
+  .analysis-pillar-segmented .seg-btn {
+    font-size: 11.5px !important;
+    padding: 0 7px !important;
+    letter-spacing: -0.015em;
+  }
+}
