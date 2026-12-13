@@ -59,7 +59,7 @@ import {
   renderDgsTransitionCardHtml,
   generate24OsymDraftPlan,
   renderDraft24ModalHtml,
-} from './yks-intelligence.js?v=143';
+} from './yks-intelligence.js?v=157';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -5766,7 +5766,9 @@ function renderCardsView(programs, cached = {}) {
         const quotaInfo = getQuotaChangeInfo(p);
         const readiness = computeCardReadiness(p, { myNets: state.myNets, est, gap, isReachable });
         const cardGuard = evaluateOsymGuards(p, { targetRank: state.targetRank, estimatedRanks: est });
-        const cardGuardPillsHtml = renderOsymGuardMiniPillsHtml(cardGuard, escapeHtml);
+        const cardGuardPillsHtml = renderOsymGuardMiniPillsHtml(cardGuard, escapeHtml, {
+          excludeKeys: cardFeeBadge?.kind === 'uolp' ? ['uolp'] : [],
+        });
 
         return `<article class="prog-card ${isSel ? 'is-selected' : ''} ${isKbd ? 'kbd-focused' : ''} ${deadInfo ? 'is-dead-pref' : ''}" data-code="${escapeHtml(p.code)}" draggable="${manualMode && !ui.selectMode && !ui.jiggleMode ? 'true' : 'false'}">
           <div class="card-top">
@@ -5776,7 +5778,10 @@ function renderCardsView(programs, cached = {}) {
               <div class="card-titles">
                 <div class="card-dept">${escapeHtml(p.department)}</div>
                 <div class="card-uni">${escapeHtml(p.university)}</div>
-                <div class="card-meta-line">${escapeHtml(metaParts.join(' · '))}${cardFeeBadge ? ` <span class="ea-tuition-badge is-${cardFeeBadge.kind} tabular" title="${escapeHtml(cardFeeBadge.title)}">${escapeHtml(cardFeeBadge.text)}</span>` : ''}${cardGuardPillsHtml ? ` ${cardGuardPillsHtml}` : ''}</div>
+                <div class="card-meta-line">${escapeHtml(metaParts.join(' · '))}</div>
+                ${cardFeeBadge || cardGuardPillsHtml
+                  ? `<div class="card-badge-rail">${cardFeeBadge ? `<span class="ea-tuition-badge is-${cardFeeBadge.kind} tabular" title="${escapeHtml(cardFeeBadge.title)}">${escapeHtml(cardFeeBadge.text)}</span>` : ''}${cardGuardPillsHtml}</div>`
+                  : ''}
               </div>
             </div>
             <div class="card-top-right">

@@ -27705,3 +27705,18 @@ html.is-capacitor-ios textarea {
 .drawer-slim-bar {
   display: none !important;
 }
+
+/* v157: Dedicated clean flex rail for tuition & ÖSYM guard badges on preference cards */
+.card-badge-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.card-badge-rail .ea-tuition-badge,
+.card-badge-rail .osym-guard-pill {
+  margin: 0 !important;
+  line-height: 1.25;
+}

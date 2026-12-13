@@ -118,9 +118,12 @@ export function evaluateOsymGuards(program, { targetRank = null, estimatedRanks 
   return { baraj, barajBreached, alerts };
 }
 
-export function renderOsymGuardMiniPillsHtml(guard, escapeHtml) {
+export function renderOsymGuardMiniPillsHtml(guard, escapeHtml, { excludeKeys = [] } = {}) {
   if (!guard) return '';
-  const notable = (guard.alerts || []).filter((a) => a.severity === 'danger' || a.severity === 'warn');
+  const skip = new Set(excludeKeys || []);
+  const notable = (guard.alerts || []).filter(
+    (a) => (a.severity === 'danger' || a.severity === 'warn') && !skip.has(a.key),
+  );
   if (!notable.length) return '';
   return notable
     .slice(0, 2)
