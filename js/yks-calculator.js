@@ -52,21 +52,21 @@ export const CALC_AYT_GROUPS = [
 export const CALC_AYT_FIELDS = CALC_AYT_GROUPS.flatMap((g) => g.fields);
 
 export const DEFAULT_YKS_CALC_INPUT = {
-  diploma: 90,
+  diploma: 85,
   obpBroken: false,
-  selectedType: 'SAY',
+  selectedType: 'EA',
   selectedYear: 2026,
   tyt: {
-    turkce: { d: 32, y: 4 },
-    sosyal: { d: 15, y: 2 },
-    matematik: { d: 30, y: 4 },
-    fen: { d: 15, y: 2 },
+    turkce: { d: 0, y: 0 },
+    sosyal: { d: 0, y: 0 },
+    matematik: { d: 0, y: 0 },
+    fen: { d: 0, y: 0 },
   },
   ayt: {
-    matematik: { d: 30, y: 3 },
-    fizik: { d: 11, y: 1 },
-    kimya: { d: 11, y: 1 },
-    biyoloji: { d: 10, y: 1 },
+    matematik: { d: 0, y: 0 },
+    fizik: { d: 0, y: 0 },
+    kimya: { d: 0, y: 0 },
+    biyoloji: { d: 0, y: 0 },
     edebiyat: { d: 0, y: 0 },
     tarih1: { d: 0, y: 0 },
     cografya1: { d: 0, y: 0 },
@@ -78,13 +78,35 @@ export const DEFAULT_YKS_CALC_INPUT = {
   },
 };
 
+function isLegacyDemoCalcInput(raw) {
+  if (!raw || typeof raw !== 'object') return false;
+  const t = raw.tyt || {};
+  const a = raw.ayt || {};
+  return (
+    Number(t.turkce?.d) === 32 &&
+    Number(t.turkce?.y) === 4 &&
+    Number(t.sosyal?.d) === 15 &&
+    Number(t.sosyal?.y) === 2 &&
+    Number(t.matematik?.d) === 30 &&
+    Number(t.matematik?.y) === 4 &&
+    Number(t.fen?.d) === 15 &&
+    Number(t.fen?.y) === 2 &&
+    Number(a.matematik?.d) === 30 &&
+    Number(a.matematik?.y) === 3 &&
+    Number(a.fizik?.d) === 11 &&
+    Number(a.kimya?.d) === 11 &&
+    Number(a.biyoloji?.d) === 10 &&
+    Number(a.edebiyat?.d || 0) === 0
+  );
+}
+
 /**
  * Eski birleşik formattaki (ayt.fen / ayt.edSos1 / ayt.sos2) kayıtları
  * kayıpsız şekilde 16 derslik yeni formata migrate eder.
  */
 export function normalizeCalcInput(raw) {
   const base = structuredClone(DEFAULT_YKS_CALC_INPUT);
-  if (!raw || typeof raw !== 'object') return base;
+  if (!raw || typeof raw !== 'object' || isLegacyDemoCalcInput(raw)) return base;
   const out = {
     ...base,
     diploma: raw.diploma ?? base.diploma,
@@ -722,7 +744,7 @@ export function renderYksResultsBlockHtml(results, { selectedType = 'SAY', selec
   const tableRows = CALC_SCORE_TYPES.map((code) => {
     const b = results.branches[code];
     const isSel = code === st;
-    const isMuted = !b.active && code !== 'TYT';
+    const isMuted = !b.active;
     const rowRaw = b.rawByYear?.[yr] ?? b.raw;
     const rowPlace = b.placementByYear?.[yr] ?? b.placement;
     return `<tr class="yks-res-row ${isSel ? 'selected' : ''} ${isMuted ? 'muted' : ''}" data-calc-select-type="${code}">
@@ -767,20 +789,22 @@ export function renderYksResultsBlockHtml(results, { selectedType = 'SAY', selec
         <div class="yks-hero-main">
           <div class="yks-hero-rank-block">
             <span class="yks-hero-eyebrow">${st} · ${yr} YKS Tahmini Yerleştirme Sıralaması</span>
-            <div class="yks-hero-rank tabular" id="calcHeroRankVal">${formatRank(heroRank)}</div>
+            <div class="yks-hero-rank tabular" id="calcHeroRankVal">${activeBranch.active ? formatRank(heroRank) : '—'}</div>
             <div class="yks-hero-band tabular">
-              2023–2026 aralığı: <strong>${formatRank(activeBranch.bestYearRank)}</strong> – <strong>${formatRank(activeBranch.worstYearRank)}</strong>
+              ${activeBranch.active
+                ? `2023–2026 aralığı: <strong>${formatRank(activeBranch.bestYearRank)}</strong> – <strong>${formatRank(activeBranch.worstYearRank)}</strong>`
+                : 'Aşağıdan doğru ve yanlışlarını girdiğinde sıralaman anlık hesaplanır.'}
             </div>
           </div>
 
           <div class="yks-hero-scores tabular">
             <div class="yks-score-pill-box">
               <span>Ham Puan (${yr})</span>
-              <strong id="calcHeroRawVal">${fmtPts(heroRaw)}</strong>
+              <strong id="calcHeroRawVal">${activeBranch.active ? fmtPts(heroRaw) : '—'}</strong>
             </div>
             <div class="yks-score-pill-box accent">
               <span>Yerleştirme (${yr})</span>
-              <strong id="calcHeroPlaceVal">${fmtPts(heroPlacement)}</strong>
+              <strong id="calcHeroPlaceVal">${activeBranch.active ? fmtPts(heroPlacement) : '—'}</strong>
             </div>
             <div class="yks-score-pill-box">
               <span>OBP Katkısı ${results.obpBroken ? '(Kırık)' : ''}</span>
@@ -797,12 +821,12 @@ export function renderYksResultsBlockHtml(results, { selectedType = 'SAY', selec
 
       <div class="yks-hero-cta">
         <button class="btn btn-primary" type="button" id="calcFilterPrefsBtn"
-          data-rank="${heroRank}" data-type="${canFilterCatalog ? st : 'SAY'}" data-year="${yr}">
+          data-rank="${heroRank}" data-type="${canFilterCatalog ? st : 'SAY'}" data-year="${yr}" ${activeBranch.active ? '' : 'disabled'}>
           Bu Sıralamayla Bölümleri Filtrele
         </button>
         <button class="btn btn-soft" type="button" id="calcDiscoverCatalogBtn"
-          data-rank="${heroRank}" data-type="${canFilterCatalog ? st : 'SAY'}" data-year="${yr}">
-          12.239 Katalogda Keşfet
+          data-rank="${heroRank}" data-type="${canFilterCatalog ? st : 'SAY'}" data-year="${yr}" ${activeBranch.active ? '' : 'disabled'}>
+          21.493 Katalogda Keşfet
         </button>
       </div>
     </div>

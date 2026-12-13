@@ -162,7 +162,7 @@ import {
   buildCalcInputFromMyNets,
   renderYksCalculatorPanel,
   renderYksResultsBlockHtml,
-} from './yks-calculator.js?v=104';
+} from './yks-calculator.js?v=158';
 import {
   translateBkCondition,
   deriveProgramBkTags,
