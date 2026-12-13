@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tercihatlas-v152';
+const CACHE_NAME = 'tercihatlas-v153';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

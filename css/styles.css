@@ -18140,7 +18140,7 @@ body {
   .drawer-header.drawer-header-clean {
     padding: 6px 14px 12px !important;
     gap: 10px !important;
-    touch-action: pan-x;
+    touch-action: pan-y;
   }
 
   .drawer-topbar {
@@ -27629,14 +27629,24 @@ html.is-capacitor-ios textarea {
 }
 
 /* ============================================================================
-   v152 — Unified Top-Only Scrolling Detail Page (No Sticky Slim Ribbon)
+   v152–v153 — Unified Top-Only Scrolling Detail Page (Zero Horizontal Drift)
    ============================================================================ */
+#detailDrawer {
+  overflow: hidden !important;
+  overscroll-behavior-x: none !important;
+  touch-action: pan-y;
+}
+
 #drawerContent {
   display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: none !important;
   overscroll-behavior-y: contain;
+  touch-action: pan-y;
 }
 
 #drawerContent #drawerHeaderBar.drawer-header-clean {
@@ -27644,17 +27654,44 @@ html.is-capacitor-ios textarea {
   top: auto !important;
   left: auto !important;
   right: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
   transform: none !important;
   opacity: 1 !important;
   pointer-events: auto !important;
   transition: none !important;
+  overflow-x: clip !important;
+  touch-action: pan-y;
 }
 
 #drawerContent .drawer-body.drawer-body-clean {
-  overflow: visible !important;
+  overflow-y: visible !important;
+  overflow-x: clip !important;
+  width: 100% !important;
+  max-width: 100% !important;
   height: auto !important;
   flex: none !important;
   padding-top: 16px !important;
+  touch-action: pan-y;
+}
+
+#drawerContent .drawer-flow,
+#drawerContent .drawer-bento-grid,
+#drawerContent .drawer-bento-col,
+#drawerContent .drawer-section,
+#drawerContent .drawer-alt-section {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+}
+
+#drawerContent .drawer-mobile-actions-strip,
+#drawerContent .drawer-alt-rail,
+#drawerContent .tshock-table-wrap,
+#drawerContent .mini-table-wrap {
+  max-width: 100% !important;
+  touch-action: pan-x pan-y !important;
+  overscroll-behavior-x: contain;
 }
 
 .drawer-slim-bar {
