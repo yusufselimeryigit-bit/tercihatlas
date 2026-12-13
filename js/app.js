@@ -127,7 +127,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=141';
+} from './ea-yokatlas.js?v=156';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
