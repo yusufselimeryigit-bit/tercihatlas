@@ -148,7 +148,8 @@ import {
   buildOsymOfficialTableText,
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
-import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=67';
+import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=123';
+import { renderSettingsViewHtml } from './settings-view.js?v=123';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -168,7 +169,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=109';
+} from './v35-features.js?v=123';
 import {
   pushUndoSnapshot,
   popUndoSnapshot,
@@ -827,8 +828,8 @@ function syncLiveActivityUI() {
 function updateCollapsedBrandTitle() {
   const lbl = document.getElementById('brandCollapsedLabel');
   if (!lbl) return;
-  if (ui.region === 'ABROAD') {
-    lbl.textContent = `Yurt Dışı · ${state.abroadPrograms.length}`;
+  if (ui.tab === 'settings') {
+    lbl.textContent = 'Ayarlar';
   } else if (ui.tab === 'compare') {
     lbl.textContent = `Karşılaştır · ${state.compareCodes.length}/4`;
   } else if (ui.tab === 'analysis') {
@@ -3109,7 +3110,7 @@ function executeSpotlightCommand(cmdId) {
     case 'tab-map': ui.region = 'TR'; ui.tab = 'analysis'; ui.analysisSubTab = 'map'; renderAll(); break;
     case 'tab-cost': ui.region = 'TR'; ui.tab = 'analysis'; ui.analysisSubTab = 'cost'; renderAll(); break;
     case 'tab-timeline': ui.region = 'TR'; ui.tab = 'analysis'; ui.analysisSubTab = 'timeline'; renderAll(); break;
-    case 'tab-abroad': ui.region = 'ABROAD'; renderAll(); break;
+    case 'tab-settings': ui.region = 'TR'; ui.tab = 'settings'; renderAll(); break;
     case 'open-nets': openMyNetsModal(); break;
     case 'open-osym': openOsymModal(); break;
     case 'toggle-live': {
@@ -3235,7 +3236,7 @@ function openAppleDialog({ title, message = '', fields = [], confirmLabel = 'Tam
             : ''}
         </div>
         <div class="apple-dialog-actions">
-          <button type="button" class="apple-dialog-btn" id="appleDialogCancel">${escapeHtml(cancelLabel)}</button>
+          ${cancelLabel ? `<button type="button" class="apple-dialog-btn" id="appleDialogCancel">${escapeHtml(cancelLabel)}</button>` : ''}
           <button type="submit" class="apple-dialog-btn ${destructive ? 'destructive' : 'primary'}">${escapeHtml(confirmLabel)}</button>
         </div>
       </form>
@@ -3874,8 +3875,7 @@ let mobileLgNav = null;
 
 function updateDesktopNavThumb({ animate = true } = {}) {
   if (desktopLgNav) {
-    const activeNavKey = ui.region === 'ABROAD' ? 'abroad' : ui.tab;
-    desktopLgNav.setActive(activeNavKey, { animate });
+    desktopLgNav.setActive(ui.tab, { animate });
     return;
   }
   const navCap = document.getElementById('desktopNav');
@@ -3917,8 +3917,7 @@ function updateDesktopNavThumb({ animate = true } = {}) {
 
 function updateMobileNavThumb({ animate = true } = {}) {
   if (mobileLgNav) {
-    const activeNavKey = ui.region === 'ABROAD' ? 'abroad' : ui.tab;
-    mobileLgNav.setActive(activeNavKey, { animate });
+    mobileLgNav.setActive(ui.tab, { animate });
     return;
   }
   const mNav = document.getElementById('mobileNav');
@@ -4622,19 +4621,15 @@ function hydrateRollingViewNumbers(container) {
 function updateHeaderBadges() {
   const prefBadge = document.getElementById('prefCountBadge');
   const cmpBadge = document.getElementById('compareCountBadge');
-  const abroadBadge = document.getElementById('abroadCountBadge');
   if (prefBadge) prefBadge.textContent = String(state.programs.length);
   if (cmpBadge) cmpBadge.textContent = String(state.compareCodes.length);
-  if (abroadBadge) abroadBadge.textContent = String(state.abroadPrograms.length);
 
   desktopLgNav?.setBadge('preferences', state.programs.length);
   desktopLgNav?.setBadge('compare', state.compareCodes.length);
-  desktopLgNav?.setBadge('abroad', state.abroadPrograms.length);
   mobileLgNav?.setBadge('preferences', state.programs.length);
   mobileLgNav?.setBadge('compare', state.compareCodes.length);
-  mobileLgNav?.setBadge('abroad', state.abroadPrograms.length);
 
-  const activeNavKey = ui.region === 'ABROAD' ? 'abroad' : ui.tab;
+  const activeNavKey = ui.tab;
   document.querySelectorAll('#desktopNav .nav-pill-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === activeNavKey);
   });
@@ -4803,9 +4798,21 @@ function renderAll() {
   };
 
   const renderBody = () => {
-    if (ui.region === 'ABROAD') {
-      root.innerHTML = renderAbroadView(state.abroadPrograms, ui.abroadFilter, state.abroadTools, state.costSettings?.eurTry || 39, ui.abroadTab);
-      bindAbroadEvents();
+    if (ui.tab === 'settings') {
+      root.innerHTML = renderSettingsViewHtml({
+        state,
+        activeProfile,
+        syncStatus: ui.syncStatus,
+        syncMessage: ui.syncMessage,
+        firebaseRoom: getFirebaseRoom(),
+        currentAccent: localStorage.getItem(ACCENT_STORAGE) || 'blue',
+        currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
+        hapticsEnabled: isHapticsEnabled(),
+        readOnlyShare: ui.readOnlyShare,
+        appVersion: 'v123',
+        escapeHtml,
+      });
+      bindSettingsEvents();
       finishRender();
       return;
     }
@@ -10470,6 +10477,157 @@ function renderSyncModal() {
 // ============================================================================
 // Event Bindings
 // ============================================================================
+function bindSettingsEvents() {
+  document.getElementById('settingsProfileForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (ui.readOnlyShare) return;
+    const rawName = String(document.getElementById('settingsNameInput')?.value || '').trim();
+    const rawRank = Number(document.getElementById('settingsTargetRankInput')?.value);
+    if (rawName) state.studentName = rawName;
+    if (Number.isFinite(rawRank) && rawRank >= 1) {
+      state.targetRank = Math.round(rawRank);
+    }
+    playHapticTick('commit');
+    saveState();
+    renderAll();
+    showToast('Profil bilgilerin kaydedildi.', 'success');
+  });
+
+  document.getElementById('settingsOpenSyncBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openSyncModal();
+  });
+
+  document.getElementById('settingsSwitchProfileBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openProfileGate({ canDismiss: true });
+  });
+
+  document.getElementById('settingsOpenMyNetsBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openMyNetsModal();
+  });
+
+  document.getElementById('settingsOpenScenariosBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openStageManagerModal();
+  });
+
+  document.getElementById('settingsOpenSnapshotsBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openSnapshotModal();
+  });
+
+  document.querySelectorAll('[data-settings-accent]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const accent = btn.dataset.settingsAccent;
+      if (!accent) return;
+      applyAccent(accent);
+      playHapticTick('step');
+      document.querySelectorAll('[data-settings-accent]').forEach((b) => {
+        const active = b.dataset.settingsAccent === accent;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-settings-surface]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const surf = btn.dataset.settingsSurface;
+      if (!surf) return;
+      applySurfaceStyle(surf);
+      playHapticTick('step');
+      document.querySelectorAll('[data-settings-surface]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.settingsSurface === surf);
+      });
+    });
+  });
+
+  document.getElementById('settingsHapticsToggle')?.addEventListener('change', (e) => {
+    const enabled = Boolean(e.target.checked);
+    setHapticsEnabled(enabled);
+    if (enabled) playHapticTick('commit');
+    showToast(enabled ? 'Dokunsal geri bildirim açıldı.' : 'Dokunsal geri bildirim kapatıldı.', 'info');
+  });
+
+  document.getElementById('settingsEurRateInput')?.addEventListener('change', (e) => {
+    if (ui.readOnlyShare) return;
+    const val = Number(e.target.value);
+    if (!Number.isFinite(val) || val < 20 || val > 120) return;
+    state.costSettings = { ...(state.costSettings || {}), eurTry: val };
+    playHapticTick('step');
+    saveState();
+    showToast(`Bütçe Euro kuru ${val} ₺ olarak güncellendi.`, 'success');
+  });
+
+  document.getElementById('settingsExportJsonBtn')?.addEventListener('click', () => {
+    syncActiveScenarioPointers();
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `TercihAtlas_Yedek_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    playHapticTick('commit');
+    showToast('JSON yedeği indirildi.', 'success');
+  });
+
+  document.getElementById('settingsImportJsonBtn')?.addEventListener('click', () => {
+    document.getElementById('settingsImportJsonInput')?.click();
+  });
+
+  document.getElementById('settingsImportJsonInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      createSnapshot('Yedek Geri Yükleme Öncesi');
+      state = normalizeState(parsed);
+      saveState();
+      renderAll();
+      playHapticTick('commit');
+      showToast(`${state.programs.length} program yedekten yüklendi.`, 'success');
+    } catch (err) {
+      showToast(err.message || 'Yedek dosyası okunamadı.', 'error');
+    }
+  });
+
+  document.getElementById('settingsClearListBtn')?.addEventListener('click', async () => {
+    if (ui.readOnlyShare) return;
+    if (!state.programs.length) {
+      showToast('Tercih listen zaten boş.', 'info');
+      return;
+    }
+    const ok = await appleConfirm({
+      title: 'Tercih Listesini Temizle',
+      message: `Aktif plandaki ${state.programs.length} bölüm kaldırılacak. Öncesinde Zaman Makinesi’ne otomatik yedek alınır.`,
+      confirmLabel: 'Listeyi Temizle',
+      destructive: true,
+    });
+    if (!ok) return;
+    createSnapshot('Liste Temizleme Öncesi');
+    state.programs = [];
+    state.compareCodes = [];
+    saveState();
+    playHapticTick('commit');
+    renderAll();
+    showToast('Tercih listesi temizlendi (Zaman Makinesi’nden geri alabilirsin).', 'success');
+  });
+
+  document.getElementById('settingsPrivacyBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openAppleDialog({
+      title: 'Gizlilik Politikası & Veri Kullanımı',
+      message:
+        'TercihAtlas reklam takibi veya üçüncü parti veri satışı yapmaz. Tercih listen, deneme netlerin ve notların öncelikle cihazında yerel olarak saklanır. Bulut senkronizasyonu isteğe bağlıdır ve dilediğin zaman tüm verilerini tek tıkla silebilir veya JSON olarak dışa aktarabilirsin. Bölüm verileri kamuya açık YÖK Atlas kaynaklarından derlenmiştir; TercihAtlas, ÖSYM veya YÖK’ün resmî uygulaması değildir.',
+      confirmLabel: 'Anladım',
+      cancelLabel: '',
+    });
+  });
+}
+
 function bindPreferencesEvents() {
   document.getElementById('headerScenarioSelect')?.addEventListener('change', (e) => {
     switchScenario(e.target.value);
@@ -12798,16 +12956,12 @@ async function init() {
 
   const handleMainNavSelect = (target) => {
     dismissMobileKeyboardIfFocused();
-    if (target === 'abroad') {
-      ui.region = 'ABROAD';
-    } else {
-      ui.region = 'TR';
-      ui.tab = target;
-    }
+    ui.region = 'TR';
+    ui.tab = target === 'abroad' ? 'settings' : target;
     renderAll();
   };
 
-  const initialNavKey = ui.region === 'ABROAD' ? 'abroad' : ui.tab;
+  const initialNavKey = ui.tab || 'preferences';
   const desktopNavEl = document.getElementById('desktopNav');
   if (desktopNavEl) {
     desktopLgNav = createLiquidGlassTabBar(desktopNavEl, {
@@ -12818,7 +12972,7 @@ async function init() {
         { id: 'preferences', label: 'Tercihlerim', icon: LG_ICONS.preferences, hasBadge: false },
         { id: 'compare', label: 'Karşılaştır', icon: LG_ICONS.compare, hasBadge: false },
         { id: 'analysis', label: 'Analiz', icon: LG_ICONS.analysis, hasBadge: false },
-        { id: 'abroad', label: 'Yurt Dışı', icon: LG_ICONS.abroad, hasBadge: false },
+        { id: 'settings', label: 'Ayarlar', icon: LG_ICONS.settings, hasBadge: false },
       ],
       onChange: handleMainNavSelect,
     });
@@ -12834,7 +12988,7 @@ async function init() {
         { id: 'preferences', label: 'Tercihler', icon: LG_ICONS.preferences, hasBadge: false },
         { id: 'compare', label: 'Karşılaştır', icon: LG_ICONS.compare, hasBadge: false },
         { id: 'analysis', label: 'Analiz', icon: LG_ICONS.analysis, hasBadge: false },
-        { id: 'abroad', label: 'Yurt Dışı', icon: LG_ICONS.abroad, hasBadge: false },
+        { id: 'settings', label: 'Ayarlar', icon: LG_ICONS.settings, hasBadge: false },
       ],
       onChange: handleMainNavSelect,
     });
@@ -13234,7 +13388,8 @@ async function init() {
       return;
     }
     if (e.key === '4') {
-      ui.region = 'ABROAD';
+      ui.region = 'TR';
+      ui.tab = 'settings';
       renderAll();
       return;
     }

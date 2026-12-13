@@ -159,7 +159,7 @@ const SPOTLIGHT_COMMANDS = [
   { id: 'tab-map', title: 'Türkiye Kampüs Haritası', desc: 'Tercihlerini şehir bazlı haritada gör', badge: 'Analiz', keywords: ['harita', 'kampus haritasi', 'sehirler', 'turkiye'] },
   { id: 'tab-cost', title: '4 Yıllık Maliyet Hesaplayıcı', desc: 'Vakıf, şehir yaşamı ve Avrupa bütçe kıyaslaması', badge: 'Analiz', keywords: ['maliyet', 'butce', 'ucret', 'yurt', 'vakif'] },
   { id: 'tab-timeline', title: 'YKS 2027 Takvim & Yol Haritası', desc: 'Geri sayım ve kişisel yapılacaklar listesi', badge: 'Analiz', keywords: ['takvim', 'geri sayim', 'yol haritasi', 'roadmap'] },
-  { id: 'tab-abroad', title: 'Yurt Dışı (Almanya & İtalya)', desc: 'Bavarian notu, Sperrkonto ve DSU takibi', badge: 'Sekme', keywords: ['yurt disi', 'yurtdisi', 'almanya', 'italya', 'bavarian', 'dsu'] },
+  { id: 'tab-settings', title: 'Ayarlar & Profil', desc: 'Kullanıcı adı, hedef sıralama, tema, yedek ve gizlilik', badge: 'Sekme', keywords: ['ayar', 'ayarlar', 'profil', 'tema', 'yedek', 'gizlilik', 'hesap'] },
   { id: 'open-nets', title: 'Netlerim & Dershane PDF Yükle', desc: 'TYT/AYT net profilini güncelle veya PDF yükle', badge: 'Profil', keywords: ['netlerim', 'pdf yukle', 'deneme', 'dershane'] },
   { id: 'open-osym', title: 'ÖSYM AİS Kopyalama & Paylaşım Linki', desc: 'Resmi 5 sütunlu PDF ve veritabanısız paylaşım linki', badge: 'Çıktı', keywords: ['pdf', 'yazdir', 'ais', 'osym', 'paylas', 'link kopyala'] },
   { id: 'toggle-live', title: 'Canlı Hedef Şeridini Aç / Kapat', desc: 'Üstteki YKS 2027 Live Activity çubuğunu değiştir', badge: 'Ayar', keywords: ['live activity', 'canli serit', 'hedef seridi'] },

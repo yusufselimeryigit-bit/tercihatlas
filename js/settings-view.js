@@ -1,0 +1,324 @@
+/**
+ * TercihAtlas — v123 Native iOS 18 / macOS Sequoia "Ayarlar" (Settings) Tab
+ * Grouped inset Apple Settings architecture covering Profile, Cloud Sync,
+ * YKS Tools, Appearance/Haptics, Data Backup/Restore, and App Store Legal & Privacy.
+ */
+
+const ACCENT_OPTIONS = [
+  { id: 'blue', label: 'Apple Mavi', hex: '#007AFF' },
+  { id: 'indigo', label: 'İndigo', hex: '#5856D6' },
+  { id: 'purple', label: 'Mor', hex: '#AF52DE' },
+  { id: 'rose', label: 'Gül', hex: '#FF2D55' },
+  { id: 'orange', label: 'Turuncu', hex: '#FF9500' },
+  { id: 'green', label: 'Yeşil', hex: '#34C759' },
+  { id: 'graphite', label: 'Grafit', hex: '#636366' },
+];
+
+const SURFACE_OPTIONS = [
+  { id: 'classic', label: 'Klasik' },
+  { id: 'aurora', label: 'Aurora' },
+  { id: 'contrast', label: 'Kontrast' },
+];
+
+const CHEVRON_SVG = `<svg class="ios-set-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
+
+function getInitials(name) {
+  const parts = String(name || 'T')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return 'T';
+  if (parts.length === 1) return parts[0].slice(0, 2).toLocaleUpperCase('tr');
+  return (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase('tr');
+}
+
+export function renderSettingsViewHtml({
+  state,
+  activeProfile,
+  syncStatus = 'local',
+  syncMessage = 'Yerel',
+  firebaseRoom = 'main',
+  currentAccent = 'blue',
+  currentSurface = 'classic',
+  hapticsEnabled = true,
+  readOnlyShare = false,
+  appVersion = 'v123',
+  escapeHtml = (s) => String(s || ''),
+} = {}) {
+  const studentName = state?.studentName || activeProfile?.name || 'Öğrenci';
+  const targetRank = Number(state?.targetRank) || 15000;
+  const programCount = state?.programs?.length || 0;
+  const examCount = state?.examHistory?.length || 0;
+  const scenarioCount = state?.scenarios?.length || 1;
+  const activeScenario =
+    (state?.scenarios || []).find((s) => s.id === state?.activeScenarioId)?.name || 'Ana Plan';
+  const snapshotCount = state?.snapshots?.length || 0;
+  const obpVal = state?.myNets?.obp;
+  const obpLabel =
+    obpVal != null && Number.isFinite(Number(obpVal))
+      ? `OBP ${Number(obpVal).toFixed(1).replace('.', ',')} (Dip. ${(Number(obpVal) / 5).toFixed(1).replace('.', ',')})`
+      : 'OBP girilmedi';
+  const eurTry = Number(state?.costSettings?.eurTry) || 39;
+  const initials = getInitials(studentName);
+
+  const syncTone = syncStatus === 'connected' ? 'is-ok' : syncStatus === 'error' ? 'is-err' : 'is-local';
+
+  return `<div class="ios-settings-page">
+    <div class="ios-settings-header">
+      <h1>Ayarlar</h1>
+      <span class="ios-settings-ver tabular">${escapeHtml(appVersion)}</span>
+    </div>
+
+    <!-- 1. Apple ID Style Student Profile Hero -->
+    <section class="ios-settings-card ios-settings-hero">
+      <div class="ios-hero-top">
+        <div class="ios-hero-avatar" aria-hidden="true">${escapeHtml(initials)}</div>
+        <div class="ios-hero-meta">
+          <strong>${escapeHtml(studentName)}</strong>
+          <span>YKS 2027 · ${programCount} Tercih · ${examCount} Deneme · ${escapeHtml(obpLabel)}</span>
+        </div>
+      </div>
+
+      <form class="ios-profile-form" id="settingsProfileForm">
+        <label class="ios-field-group">
+          <span>Kullanıcı Adı / Ad Soyad</span>
+          <input
+            type="text"
+            id="settingsNameInput"
+            class="input"
+            value="${escapeHtml(studentName)}"
+            placeholder="Adın Soyadın"
+            maxlength="48"
+            ${readOnlyShare ? 'disabled' : ''}
+          />
+        </label>
+        <label class="ios-field-group">
+          <span>Hedef EA Sıralaması</span>
+          <input
+            type="number"
+            id="settingsTargetRankInput"
+            class="input tabular"
+            min="1"
+            max="2000000"
+            step="1"
+            value="${targetRank}"
+            placeholder="Örn. 15000"
+            ${readOnlyShare ? 'disabled' : ''}
+          />
+        </label>
+        ${!readOnlyShare
+          ? `<button type="submit" class="btn btn-primary ios-save-profile-btn" id="settingsSaveProfileBtn">Profili Kaydet</button>`
+          : ''}
+      </form>
+    </section>
+
+    <!-- 2. Hesap & Bulut Eşitleme -->
+    <section class="ios-settings-section">
+      <div class="ios-settings-label">Hesap &amp; Bulut Eşitleme</div>
+      <div class="ios-settings-group">
+        <button type="button" class="ios-set-row" id="settingsOpenSyncBtn">
+          <span class="ios-set-ic" style="background:#007AFF;">☁️</span>
+          <div class="ios-set-body">
+            <strong>Bulut Senkronizasyonu</strong>
+            <span>Oda: ${escapeHtml(firebaseRoom)}</span>
+          </div>
+          <span class="ios-sync-pill ${syncTone}">${escapeHtml(syncMessage)}</span>
+          ${CHEVRON_SVG}
+        </button>
+
+        <button type="button" class="ios-set-row" id="settingsSwitchProfileBtn">
+          <span class="ios-set-ic" style="background:#5856D6;">👤</span>
+          <div class="ios-set-body">
+            <strong>Aktif Profil</strong>
+            <span>${escapeHtml(activeProfile?.name || 'Yerel Profil')}</span>
+          </div>
+          <span class="ios-set-val">Değiştir</span>
+          ${CHEVRON_SVG}
+        </button>
+
+        <div class="ios-set-row is-static">
+          <span class="ios-set-ic" style="background:#1D1D1F;"></span>
+          <div class="ios-set-body">
+            <strong>Hesap &amp; Sign in with Apple</strong>
+            <span>App Store sürümünde isteğe bağlı bulut hesabı ve tek tık hesap silme aktif olacak</span>
+          </div>
+          <span class="ios-badge-soon">2. Aşama</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. YKS & Tercih Araçları -->
+    <section class="ios-settings-section">
+      <div class="ios-settings-label">YKS &amp; Tercih Araçları</div>
+      <div class="ios-settings-group">
+        <button type="button" class="ios-set-row" id="settingsOpenMyNetsBtn">
+          <span class="ios-set-ic" style="background:#34C759;">📊</span>
+          <div class="ios-set-body">
+            <strong>Netlerim &amp; Deneme PDF</strong>
+            <span>TYT/AYT netlerini ve OBP puanını düzenle</span>
+          </div>
+          <span class="ios-set-val tabular">${examCount} deneme</span>
+          ${CHEVRON_SVG}
+        </button>
+
+        <button type="button" class="ios-set-row" id="settingsOpenScenariosBtn">
+          <span class="ios-set-ic" style="background:#AF52DE;">🗂️</span>
+          <div class="ios-set-body">
+            <strong>Senaryo Planları</strong>
+            <span>Aktif plan: ${escapeHtml(activeScenario)}</span>
+          </div>
+          <span class="ios-set-val tabular">${scenarioCount} plan</span>
+          ${CHEVRON_SVG}
+        </button>
+
+        <button type="button" class="ios-set-row" id="settingsOpenSnapshotsBtn">
+          <span class="ios-set-ic" style="background:#FF9500;">⏱️</span>
+          <div class="ios-set-body">
+            <strong>Zaman Makinesi</strong>
+            <span>Eski tercih listesi anlık görüntülerine dön</span>
+          </div>
+          <span class="ios-set-val tabular">${snapshotCount} kayıt</span>
+          ${CHEVRON_SVG}
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. Görünüm & Deneyim -->
+    <section class="ios-settings-section">
+      <div class="ios-settings-label">Görünüm &amp; Deneyim</div>
+      <div class="ios-settings-group">
+        <div class="ios-set-row is-static ios-set-row-wrap">
+          <div class="ios-set-row-lead">
+            <span class="ios-set-ic" style="background:#FF2D55;">🎨</span>
+            <div class="ios-set-body">
+              <strong>Vurgu Rengi</strong>
+              <span>Buton ve seçim vurguları</span>
+            </div>
+          </div>
+          <div class="ios-accent-dots" role="group" aria-label="Vurgu rengi">
+            ${ACCENT_OPTIONS.map(
+              (a) => `<button
+                type="button"
+                class="ios-accent-dot ${currentAccent === a.id ? 'active' : ''}"
+                data-settings-accent="${a.id}"
+                style="--dot-hex:${a.hex};"
+                title="${escapeHtml(a.label)}"
+                aria-label="${escapeHtml(a.label)}"
+                aria-pressed="${currentAccent === a.id ? 'true' : 'false'}"
+              ></button>`,
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="ios-set-row is-static ios-set-row-wrap">
+          <div class="ios-set-row-lead">
+            <span class="ios-set-ic" style="background:#636366;">✨</span>
+            <div class="ios-set-body">
+              <strong>Yüzey Stili</strong>
+              <span>Cam ve kart kontrast yoğunluğu</span>
+            </div>
+          </div>
+          <div class="segmented" role="group" aria-label="Yüzey stili">
+            ${SURFACE_OPTIONS.map(
+              (s) => `<button type="button" class="seg-btn seg-btn-sm ${currentSurface === s.id ? 'active' : ''}" data-settings-surface="${s.id}">${s.label}</button>`,
+            ).join('')}
+          </div>
+        </div>
+
+        <label class="ios-set-row" for="settingsHapticsToggle">
+          <span class="ios-set-ic" style="background:#30B0C7;">📳</span>
+          <div class="ios-set-body">
+            <strong>Dokunsal Geri Bildirim</strong>
+            <span>Seçim ve geçişlerde hafif titreşim hissi</span>
+          </div>
+          <span class="ios-switch-wrap">
+            <input type="checkbox" id="settingsHapticsToggle" ${hapticsEnabled ? 'checked' : ''} />
+            <span class="ios-switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+
+        <div class="ios-set-row is-static">
+          <span class="ios-set-ic" style="background:#16A34A;">💶</span>
+          <div class="ios-set-body">
+            <strong>Bütçe Euro Kuru (EUR / ₺)</strong>
+            <span>UOLP ve 4–5 yıllık bütçe hesaplarında baz kur</span>
+          </div>
+          <input
+            type="number"
+            id="settingsEurRateInput"
+            class="input tabular ios-eur-input"
+            min="20"
+            max="120"
+            step="any"
+            value="${eurTry}"
+            aria-label="Euro kuru"
+            ${readOnlyShare ? 'disabled' : ''}
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Veri Yönetimi -->
+    <section class="ios-settings-section">
+      <div class="ios-settings-label">Veri Yönetimi</div>
+      <div class="ios-settings-group">
+        <button type="button" class="ios-set-row" id="settingsExportJsonBtn">
+          <span class="ios-set-ic" style="background:#007AFF;">📤</span>
+          <div class="ios-set-body">
+            <strong>JSON Yedeği İndir</strong>
+            <span>Tüm tercihlerini ve netlerini dosya olarak sakla</span>
+          </div>
+          ${CHEVRON_SVG}
+        </button>
+
+        ${!readOnlyShare
+          ? `<button type="button" class="ios-set-row" id="settingsImportJsonBtn">
+              <span class="ios-set-ic" style="background:#34C759;">📥</span>
+              <div class="ios-set-body">
+                <strong>JSON Yedeğinden Geri Yükle</strong>
+                <span>Daha önce kaydettiğin yedek dosyasını içe aktar</span>
+              </div>
+              ${CHEVRON_SVG}
+            </button>
+            <input type="file" id="settingsImportJsonInput" accept=".json,application/json" style="display:none;" />
+
+            <button type="button" class="ios-set-row is-destructive" id="settingsClearListBtn">
+              <span class="ios-set-ic" style="background:#FF3B30;">🗑️</span>
+              <div class="ios-set-body">
+                <strong>Tercih Listesini Temizle</strong>
+                <span>Aktif plandaki ${programCount} tercih programını kaldırır</span>
+              </div>
+              ${CHEVRON_SVG}
+            </button>`
+          : ''}
+      </div>
+    </section>
+
+    <!-- 6. Hakkında & Yasal (App Store Zorunlu) -->
+    <section class="ios-settings-section">
+      <div class="ios-settings-label">Hakkında &amp; Yasal</div>
+      <div class="ios-settings-group">
+        <button type="button" class="ios-set-row" id="settingsPrivacyBtn">
+          <span class="ios-set-ic" style="background:#007AFF;">🛡️</span>
+          <div class="ios-set-body">
+            <strong>Gizlilik Politikası</strong>
+            <span>Verilerin nasıl saklanır, üçüncü taraflarla paylaşılmaz</span>
+          </div>
+          ${CHEVRON_SVG}
+        </button>
+
+        <div class="ios-set-row is-static">
+          <span class="ios-set-ic" style="background:#8E8E93;">ℹ️</span>
+          <div class="ios-set-body">
+            <strong>TercihAtlas · YKS 2027</strong>
+            <span>1.733 EA Programı · ${escapeHtml(appVersion)}</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="ios-legal-footnote">
+        TercihAtlas, ÖSYM veya YÖK’ün resmî uygulaması değildir. Bölüm sıralamaları, kontenjanlar ve net ortalamaları kamuya açık YÖK Atlas kaynaklarından derlenmiştir; kesin tercih bildiriminden önce resmî ÖSYM kılavuzunu kontrol ediniz.
+      </p>
+    </section>
+  </div>`;
+}

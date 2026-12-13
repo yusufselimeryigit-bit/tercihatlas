@@ -25375,3 +25375,397 @@ a.btn,
     font-size: 16px !important;
   }
 }
+
+
+/* ============================================================================
+ * v123 — Native iOS 18 / macOS Sequoia "Ayarlar" (Settings) Inset Grouped UI
+ * ============================================================================ */
+.ios-settings-page {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 4px 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ios-settings-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.ios-settings-header h1 {
+  margin: 0;
+  font-family: var(--font-display, -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.ios-settings-ver {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  background: rgba(15, 23, 42, 0.055);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.ios-settings-card.ios-settings-hero {
+  background: #ffffff;
+  border-radius: 22px;
+  border: 0.5px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ios-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ios-hero-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #1d1d1f));
+  color: #ffffff;
+  font-family: var(--font-display, -apple-system, sans-serif);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.ios-hero-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ios-hero-meta strong {
+  font-family: var(--font-display, -apple-system, sans-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-hero-meta span {
+  font-size: 12.8px;
+  color: var(--text-secondary);
+}
+
+.ios-profile-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  padding-top: 14px;
+  border-top: 0.5px solid rgba(15, 23, 42, 0.08);
+}
+
+.ios-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ios-field-group span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.ios-field-group .input {
+  height: 38px;
+  border-radius: 11px;
+  padding: 0 12px;
+  background: #f7f7fa;
+  border: 0.5px solid rgba(15, 23, 42, 0.12);
+}
+
+.ios-field-group .input:focus {
+  background: #ffffff;
+  border-color: var(--accent);
+}
+
+.ios-save-profile-btn {
+  height: 38px !important;
+  padding: 0 16px !important;
+  border-radius: 11px !important;
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .ios-profile-form {
+    grid-template-columns: 1fr;
+  }
+
+  .ios-save-profile-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.ios-settings-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.ios-settings-label {
+  font-size: 11.5px;
+  font-weight: 640;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  color: var(--text-tertiary);
+  padding: 0 14px 7px;
+}
+
+.ios-settings-group {
+  background: #ffffff;
+  border-radius: 20px;
+  border: 0.5px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+  overflow: hidden;
+}
+
+.ios-set-row {
+  position: relative;
+  width: 100%;
+  min-height: 56px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  transition: background 140ms ease;
+}
+
+.ios-set-row + .ios-set-row::before,
+.ios-set-row + input + .ios-set-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 59px;
+  right: 0;
+  height: 0.5px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.ios-set-row:not(.is-static):hover {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.ios-set-row:not(.is-static):active {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.ios-set-row.is-static {
+  cursor: default;
+}
+
+.ios-set-row.is-destructive .ios-set-body strong {
+  color: #dc2626;
+}
+
+.ios-set-row-wrap {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.ios-set-row-lead {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.ios-set-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: #ffffff;
+  flex-shrink: 0;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+.ios-set-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ios-set-body strong {
+  font-size: 14.5px;
+  font-weight: 580;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.ios-set-body span {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.32;
+}
+
+.ios-set-val {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.ios-set-chev {
+  color: rgba(60, 60, 67, 0.32);
+  flex-shrink: 0;
+}
+
+.ios-sync-pill {
+  font-size: 11.5px;
+  font-weight: 620;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ios-sync-pill.is-ok {
+  background: rgba(52, 199, 89, 0.14);
+  color: #15803d;
+}
+
+.ios-sync-pill.is-local {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--text-secondary);
+}
+
+.ios-sync-pill.is-err {
+  background: rgba(255, 59, 48, 0.12);
+  color: #dc2626;
+}
+
+.ios-badge-soon {
+  font-size: 11px;
+  font-weight: 620;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.ios-accent-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.ios-accent-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: var(--dot-hex);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+}
+
+.ios-accent-dot:hover {
+  transform: scale(1.1);
+}
+
+.ios-accent-dot.active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2.5px var(--dot-hex);
+}
+
+.ios-switch-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ios-switch-wrap input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.ios-switch-track {
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.28);
+  transition: background 200ms ease;
+  position: relative;
+}
+
+.ios-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ios-switch-wrap input:checked + .ios-switch-track {
+  background: #34c759;
+}
+
+.ios-switch-wrap input:checked + .ios-switch-track::after {
+  transform: translateX(18px);
+}
+
+.ios-eur-input {
+  width: 78px !important;
+  height: 34px !important;
+  text-align: right;
+  padding: 0 10px !important;
+  border-radius: 10px !important;
+  background: #f7f7fa !important;
+  border: 0.5px solid rgba(15, 23, 42, 0.14) !important;
+  flex-shrink: 0;
+}
+
+.ios-legal-footnote {
+  margin: 10px 14px 0;
+  font-size: 11.8px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
