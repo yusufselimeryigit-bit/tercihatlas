@@ -612,7 +612,7 @@ export function getCompactTuitionBadge(program) {
  */
 export function computeTuitionShockProjection(
   program,
-  { inflationPct = 50, fxRate = null, includePrep = null, includeAbroadLiving = true, eurTry = 39 } = {},
+  { inflationPct = 50, fxRate = null, includePrep = null, includeAbroadLiving = true, usdTry = null, eurTry = 41 } = {},
 ) {
   if (!program) return null;
   const uolp = getUolpGuideForProgram(program);
@@ -624,7 +624,8 @@ export function computeTuitionShockProjection(
 
   if (uolp) {
     const currency = uolp.abroadCurrency || 'USD';
-    const defaultFx = currency === 'EUR' ? Math.round(eurTry) : currency === 'CAD' ? Math.round(eurTry * 0.67) : Math.round(eurTry * 0.93);
+    const baseUsd = Number.isFinite(Number(usdTry)) && Number(usdTry) > 0 ? Number(usdTry) : Math.round((Number(eurTry) || 41) * 0.93);
+    const defaultFx = currency === 'EUR' ? Math.round(baseUsd * 1.08) : currency === 'CAD' ? Math.round(baseUsd * 0.72) : Math.round(baseUsd);
     const activeFx = Number.isFinite(Number(fxRate)) && Number(fxRate) > 10 ? Number(fxRate) : defaultFx;
     const trAnnual = Number(uolp.trTuitionAnnual) || 0;
     const trPrep = Number(uolp.trPrepTuition ?? trAnnual) || 0;
@@ -866,15 +867,16 @@ function renderTuitionShockSimBoxHtml(program, opts = {}) {
  * Renders the full Apple HIG Tuition, Scholarship & UOLP Year-by-Year Study Roadmap card
  * inside #detailDrawer (right under the 4 Hero KPI tiles).
  */
-export function renderTuitionAndUolpDetailHtml(program, { eurTry = 39, inflationPct = 50, fxRate = null, includePrep = null, escapeHtml } = {}) {
+export function renderTuitionAndUolpDetailHtml(program, { usdTry = null, eurTry = 41, inflationPct = 50, fxRate = null, includePrep = null, escapeHtml } = {}) {
   if (!program) return '';
   const uolp = getUolpGuideForProgram(program);
-  const usdTry = Math.round((Number(eurTry) || 39) * 0.93);
-  const cadTry = Math.round((Number(eurTry) || 39) * 0.67);
-  const simOpts = { eurTry, inflationPct, fxRate, includePrep, escapeHtml };
+  const resolvedUsd = Number.isFinite(Number(usdTry)) && Number(usdTry) > 0 ? Number(usdTry) : Math.round((Number(eurTry) || 41) * 0.93);
+  const resolvedEur = Math.round(resolvedUsd * 1.08);
+  const cadTry = Math.round(resolvedUsd * 0.72);
+  const simOpts = { usdTry: resolvedUsd, eurTry: resolvedEur, inflationPct, fxRate, includePrep, escapeHtml };
 
   if (uolp) {
-    const rate = uolp.abroadCurrency === 'EUR' ? eurTry : uolp.abroadCurrency === 'CAD' ? cadTry : usdTry;
+    const rate = uolp.abroadCurrency === 'EUR' ? resolvedEur : uolp.abroadCurrency === 'CAD' ? cadTry : resolvedUsd;
     const totalTrTuition = Math.round((uolp.trTuitionAnnual || 0) * (uolp.trYears || 2));
     const totalAbroadTuitionFx = Math.round((uolp.abroadTuitionAnnual || 0) * (uolp.abroadYears || 2));
     const totalAbroadTuitionTry = Math.round(totalAbroadTuitionFx * rate);

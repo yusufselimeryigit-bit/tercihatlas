@@ -133,7 +133,7 @@ import {
   getCompactTuitionBadge,
   renderTuitionAndUolpDetailHtml,
   renderTuitionShockSimBodyHtml,
-} from './uolp-tuition-guide.js?v=129';
+} from './uolp-tuition-guide.js?v=138';
 import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=129';
 import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
 import {
@@ -168,7 +168,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=131';
-import { renderSettingsViewHtml } from './settings-view.js?v=136';
+import { renderSettingsViewHtml } from './settings-view.js?v=138';
 import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
   isHapticsEnabled,
@@ -364,7 +364,8 @@ const DEFAULT_MY_NETS = {
 };
 
 const DEFAULT_COST_SETTINGS = {
-  eurTry: 39,
+  usdTry: 38,
+  eurTry: 41,
   monthlyIstanbul: 22000,
   monthlyMetro: 17000,
   monthlyOther: 13000,
@@ -5257,7 +5258,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v137',
+        appVersion: 'v138',
         escapeHtml,
       });
       bindSettingsEvents();
@@ -7874,7 +7875,8 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   })();
 
   const drawerTuitionCardHtml = renderTuitionAndUolpDetailHtml(p, {
-    eurTry: state.costSettings?.eurTry || 39,
+    usdTry: state.costSettings?.usdTry || 38,
+    eurTry: state.costSettings?.eurTry || 41,
     inflationPct: ui.tuitionShockInfl,
     fxRate: ui.tuitionShockFx,
     includePrep: ui.tuitionShockPrep,
@@ -8606,7 +8608,8 @@ function bindDrawerEvents(p) {
     const bodyEl = document.getElementById('tuitionShockSimBody');
     if (!bodyEl) return;
     bodyEl.innerHTML = renderTuitionShockSimBodyHtml(p, {
-      eurTry: state.costSettings?.eurTry || 39,
+      usdTry: state.costSettings?.usdTry || 38,
+      eurTry: state.costSettings?.eurTry || 41,
       inflationPct: ui.tuitionShockInfl,
       fxRate: ui.tuitionShockFx,
       includePrep: ui.tuitionShockPrep,
@@ -10392,14 +10395,15 @@ function bindSettingsEvents() {
     launchGlassSplash({ force: true });
   });
 
-  document.getElementById('settingsEurRateInput')?.addEventListener('change', (e) => {
+  document.getElementById('settingsUsdRateInput')?.addEventListener('change', (e) => {
     if (ui.readOnlyShare) return;
     const val = Number(e.target.value);
     if (!Number.isFinite(val) || val < 20 || val > 120) return;
-    state.costSettings = { ...(state.costSettings || {}), eurTry: val };
+    const derivedEur = Math.round(val * 1.08 * 10) / 10;
+    state.costSettings = { ...(state.costSettings || {}), usdTry: val, eurTry: derivedEur };
     playHapticTick('step');
     saveState();
-    showToast(`Bütçe Euro kuru ${val} ₺ olarak güncellendi.`, 'success');
+    showToast(`Bütçe Dolar kuru ${val} ₺ olarak güncellendi.`, 'success');
   });
 
   document.getElementById('settingsExportJsonBtn')?.addEventListener('click', () => {

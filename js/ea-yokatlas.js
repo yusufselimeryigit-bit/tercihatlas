@@ -12,7 +12,7 @@ import {
   estimateReal4YearBudget,
   deriveProgramOutcomeInsights,
 } from './apple-intelligence-v101.js?v=129';
-import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=129';
+import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=138';
 
 let atlasPromise = null;
 let atlasCache = null;

@@ -42,7 +42,7 @@ export function renderSettingsViewHtml({
   currentSurface = 'classic',
   hapticsEnabled = true,
   readOnlyShare = false,
-  appVersion = 'v136',
+  appVersion = 'v138',
   escapeHtml = (s) => String(s || ''),
 } = {}) {
   const isSignedIn = Boolean(authUser?.uid);
@@ -60,7 +60,7 @@ export function renderSettingsViewHtml({
     obpVal != null && Number.isFinite(Number(obpVal))
       ? `OBP ${Number(obpVal).toFixed(1).replace('.', ',')} (Dip. ${(Number(obpVal) / 5).toFixed(1).replace('.', ',')})`
       : 'OBP girilmedi';
-  const eurTry = Number(state?.costSettings?.eurTry) || 39;
+  const usdTry = Number(state?.costSettings?.usdTry) || 38;
   const initials = getInitials(displayName);
 
   const syncTone =
@@ -294,20 +294,20 @@ export function renderSettingsViewHtml({
         </button>
 
         <div class="ios-set-row is-static">
-          <span class="ios-set-ic" style="background:#16A34A;">💶</span>
+          <span class="ios-set-ic" style="background:#16A34A;">💵</span>
           <div class="ios-set-body">
-            <strong>Bütçe Euro Kuru (EUR / ₺)</strong>
+            <strong>Bütçe Dolar Kuru (USD / ₺)</strong>
             <span>UOLP ve 4–5 yıllık bütçe hesaplarında baz kur</span>
           </div>
           <input
             type="number"
-            id="settingsEurRateInput"
+            id="settingsUsdRateInput"
             class="input tabular ios-eur-input"
             min="20"
             max="120"
             step="any"
-            value="${eurTry}"
-            aria-label="Euro kuru"
+            value="${usdTry}"
+            aria-label="Dolar kuru"
             ${readOnlyShare ? 'disabled' : ''}
           />
         </div>
