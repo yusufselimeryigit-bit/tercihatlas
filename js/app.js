@@ -149,7 +149,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=124';
-import { renderSettingsViewHtml } from './settings-view.js?v=124';
+import { renderSettingsViewHtml } from './settings-view.js?v=125';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -4799,7 +4799,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v124',
+        appVersion: 'v125',
         escapeHtml,
       });
       bindSettingsEvents();
