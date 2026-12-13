@@ -9345,16 +9345,20 @@ body.drawer-depth-dragging .main {
 
 /* 5. Dynamic Horizontal Scroll Edge Fades & Magnetic Scroll Snap */
 .scenario-bar,
-.filter-pills,
-.analysis-tabs-scroll {
+.filter-pills {
   scroll-snap-type: x proximity;
   scroll-padding-inline: 10px;
 }
 
 .scenario-bar > *,
-.filter-pills > *,
-.analysis-tabs-scroll > * {
+.filter-pills > * {
   scroll-snap-align: start;
+}
+
+/* Scrollable segmented islands wrap a single wide .segmented child — never snap back to 0! */
+.analysis-tabs-scroll,
+.ea-dept-island-scroll {
+  scroll-snap-type: none !important;
 }
 
 [data-fade-right="1"]:not([data-fade-left="1"]) {
@@ -25248,6 +25252,14 @@ a.btn,
 .jiggle-mode [data-code] {
   -webkit-tap-highlight-color: transparent;
   touch-action: none !important;
+}
+
+/* Allow native inertial horizontal scroll on overflowing segmented strips (Department & Analysis tabs) */
+.analysis-tabs-scroll .segmented.lg-draggable-seg,
+.analysis-tabs-scroll .segmented.lg-draggable-seg .seg-btn,
+.ea-dept-island-scroll .segmented.lg-draggable-seg,
+.ea-dept-island-scroll .segmented.lg-draggable-seg .seg-btn {
+  touch-action: pan-x pan-y !important;
 }
 
 @media (max-width: 760px) {

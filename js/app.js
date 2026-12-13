@@ -176,7 +176,7 @@ import {
   buildOsymOfficialTableText,
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
-import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=131';
+import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
 import { renderSettingsViewHtml } from './settings-view.js?v=143';
 import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
@@ -5282,6 +5282,8 @@ function withPreservedModalScroll(bodyEl, renderFn) {
 
 function captureInnerScrollers(root) {
   const selectors = [
+    '.ea-dept-island-scroll',
+    '.analysis-tabs-scroll',
     '.md-list-pane',
     '.md-detail-pane',
     '.ea-results-table-wrap',

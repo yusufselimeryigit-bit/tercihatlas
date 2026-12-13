@@ -560,12 +560,17 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
 
   const gesture = {
     downX: 0,
+    downY: 0,
     lastClientX: 0,
     downTime: 0,
     didDrag: false,
     grabOffsetX: 0,
     activePointerId: null,
     suppressNextClick: false,
+    nativeScrollWatch: false,
+    nativeScrollMoved: false,
+    downScrollLeft: 0,
+    downBtn: null,
   };
 
   let rafId = null;
@@ -592,6 +597,10 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
   };
 
   const getScrollParent = () => seg.closest('.analysis-tabs-scroll, .ea-dept-island-scroll');
+  const isScrollParentOverflowing = () => {
+    const sp = getScrollParent();
+    return Boolean(sp && sp.scrollWidth > sp.clientWidth + 4);
+  };
 
   const getLocalX = (clientX) => {
     const rect = seg.getBoundingClientRect();
@@ -700,14 +709,14 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
         const sp = getScrollParent();
         if (sp && sp.scrollWidth > sp.clientWidth + 4) {
           const spRect = sp.getBoundingClientRect();
-          const edgeZone = 42;
+          const edgeZone = 56;
           let panSpeed = 0;
           if (gesture.lastClientX > spRect.right - edgeZone) {
             const ratio = Math.min(1, (gesture.lastClientX - (spRect.right - edgeZone)) / edgeZone);
-            panSpeed = (180 + ratio * 340) * dt;
+            panSpeed = (240 + ratio * 420) * dt;
           } else if (gesture.lastClientX < spRect.left + edgeZone) {
             const ratio = Math.min(1, ((spRect.left + edgeZone) - gesture.lastClientX) / edgeZone);
-            panSpeed = -(180 + ratio * 340) * dt;
+            panSpeed = -(240 + ratio * 420) * dt;
           }
           if (panSpeed !== 0) {
             const before = sp.scrollLeft;
@@ -854,16 +863,32 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
       settleTimer = null;
     }
 
+    const sp = getScrollParent();
+    const overflowing = isScrollParentOverflowing();
+    physics.barHeight = seg.offsetHeight || 34;
+    const localX = getLocalX(e.clientX);
+    const touched = findNearestMetric(metrics, localX);
+    if (!touched) return;
+
+    // On touch devices with a horizontally overflowing island (e.g. Department or Analysis strip),
+    // let native iOS inertial pan-x scrolling glide freely instead of capturing pointer & snapping back!
+    if (overflowing && e.pointerType === 'touch') {
+      gesture.nativeScrollWatch = true;
+      gesture.nativeScrollMoved = false;
+      gesture.downX = e.clientX;
+      gesture.downY = e.clientY;
+      gesture.downTime = performance.now();
+      gesture.downScrollLeft = sp ? sp.scrollLeft : 0;
+      gesture.downBtn = touched.btn;
+      gesture.activePointerId = e.pointerId;
+      return;
+    }
+
     try {
       seg.setPointerCapture(e.pointerId);
     } catch {
       /* ignore capture errors */
     }
-
-    physics.barHeight = seg.offsetHeight || 34;
-    const localX = getLocalX(e.clientX);
-    const touched = findNearestMetric(metrics, localX);
-    if (!touched) return;
 
     physics.visible = true;
     physics.dragging = true;
@@ -878,6 +903,7 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
 
     const maxGrab = Math.max(6, touched.width * 0.42);
     gesture.downX = e.clientX;
+    gesture.downY = e.clientY;
     gesture.lastClientX = e.clientX;
     gesture.downTime = performance.now();
     gesture.didDrag = false;
@@ -890,6 +916,18 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
   });
 
   seg.addEventListener('pointermove', (e) => {
+    if (gesture.nativeScrollWatch) {
+      if (gesture.activePointerId !== null && e.pointerId !== gesture.activePointerId) return;
+      const sp = getScrollParent();
+      if (
+        Math.abs(e.clientX - gesture.downX) > 6 ||
+        Math.abs(e.clientY - gesture.downY) > 6 ||
+        (sp && Math.abs(sp.scrollLeft - gesture.downScrollLeft) > 3)
+      ) {
+        gesture.nativeScrollMoved = true;
+      }
+      return;
+    }
     if (!physics.dragging) return;
     if (gesture.activePointerId !== null && e.pointerId !== gesture.activePointerId) return;
     gesture.lastClientX = e.clientX;
@@ -916,6 +954,61 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
   });
 
   const handlePointerEnd = (e) => {
+    if (gesture.nativeScrollWatch) {
+      if (gesture.activePointerId !== null && e?.pointerId !== undefined && e.pointerId !== gesture.activePointerId) return;
+      const sp = getScrollParent();
+      const scrollDelta = sp ? Math.abs(sp.scrollLeft - gesture.downScrollLeft) : 0;
+      const moved = gesture.nativeScrollMoved || scrollDelta > 4 || e?.type === 'pointercancel';
+      const tappedBtn = gesture.downBtn;
+      gesture.nativeScrollWatch = false;
+      gesture.nativeScrollMoved = false;
+      gesture.downBtn = null;
+      gesture.activePointerId = null;
+      if (moved || !tappedBtn) return;
+
+      const metrics = measureButtons();
+      const target = metrics.find((m) => m.btn === tappedBtn);
+      if (!target) return;
+
+      physics.visible = true;
+      physics.targetX = target.center;
+      physics.targetW = target.width;
+      ensureMetricVisibleInScrollParent(target);
+
+      const alreadyActive = target.btn.classList.contains('active');
+      if (alreadyActive) {
+        physics.targetLift = 0;
+        startLoop();
+        return;
+      }
+
+      if (key) {
+        segmentedHandoffState.set(key, {
+          x: physics.x,
+          w: physics.w,
+          vx: physics.vx,
+          vw: physics.vw,
+          lift: 0.92,
+          withFlight: true,
+          ts: performance.now(),
+        });
+      }
+      physics.targetLift = 1;
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        if (!physics.dragging) {
+          physics.targetLift = 0;
+          startLoop();
+        }
+      }, 210);
+      startLoop();
+      playHapticTick('commit');
+      clearSuppressClick();
+      target.btn.click();
+      armSuppressClick(90);
+      return;
+    }
+
     if (!physics.dragging) return;
     physics.dragging = false;
     seg.classList.remove('is-dragging');
