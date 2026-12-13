@@ -1,6 +1,7 @@
 /**
- * TercihAtlas — v123 Native iOS 18 / macOS Sequoia "Ayarlar" (Settings) Tab
- * Grouped inset Apple Settings architecture covering Profile, Cloud Sync,
+ * TercihAtlas — v136 App Store Ready iOS 26 "Ayarlar" (Settings) Tab
+ * Grouped inset Apple Settings architecture covering Guest-First & Firebase Auth Account,
+ * Per-User Cloud Sync, In-App Permanent Account Deletion (Guideline 5.1.1(v)),
  * YKS Tools, Appearance/Haptics, Data Backup/Restore, and App Store Legal & Privacy.
  */
 
@@ -23,29 +24,30 @@ const SURFACE_OPTIONS = [
 const CHEVRON_SVG = `<svg class="ios-set-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
 
 function getInitials(name) {
-  const parts = String(name || 'T')
+  const parts = String(name || 'Ö')
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  if (!parts.length) return 'T';
+  if (!parts.length) return 'Ö';
   if (parts.length === 1) return parts[0].slice(0, 2).toLocaleUpperCase('tr');
   return (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase('tr');
 }
 
 export function renderSettingsViewHtml({
   state,
-  activeProfile,
+  authUser = null,
   syncStatus = 'local',
-  syncMessage = 'Yerel',
-  firebaseRoom = 'main',
+  syncMessage = 'Yalnızca Cihazda',
   currentAccent = 'blue',
   currentSurface = 'classic',
   hapticsEnabled = true,
   readOnlyShare = false,
-  appVersion = 'v134',
+  appVersion = 'v136',
   escapeHtml = (s) => String(s || ''),
 } = {}) {
-  const studentName = state?.studentName || activeProfile?.name || 'Öğrenci';
+  const isSignedIn = Boolean(authUser?.uid);
+  const displayName =
+    state?.studentName || authUser?.displayName || (isSignedIn ? authUser.email?.split('@')[0] : '') || 'Öğrenci';
   const targetRank = Number(state?.targetRank) || 15000;
   const programCount = state?.programs?.length || 0;
   const examCount = state?.examHistory?.length || 0;
@@ -59,18 +61,40 @@ export function renderSettingsViewHtml({
       ? `OBP ${Number(obpVal).toFixed(1).replace('.', ',')} (Dip. ${(Number(obpVal) / 5).toFixed(1).replace('.', ',')})`
       : 'OBP girilmedi';
   const eurTry = Number(state?.costSettings?.eurTry) || 39;
-  const initials = getInitials(studentName);
+  const initials = getInitials(displayName);
 
-  const syncTone = syncStatus === 'connected' ? 'is-ok' : syncStatus === 'error' ? 'is-err' : 'is-local';
+  const syncTone =
+    syncStatus === 'synced' || syncStatus === 'connected'
+      ? 'is-ok'
+      : syncStatus === 'error'
+        ? 'is-err'
+        : 'is-local';
 
   return `<div class="ios-settings-page">
-    <!-- 1. Apple ID Style Student Profile Hero -->
+    <!-- 1. Apple ID Style Account / Guest Hero -->
+    ${!isSignedIn && !readOnlyShare
+      ? `<section class="ios-settings-card ios-guest-cta-card">
+          <div class="ios-guest-cta-top">
+            <div class="ios-guest-avatar" aria-hidden="true">
+              <img src="icon-192.png?v=82" alt="" />
+            </div>
+            <div class="ios-guest-cta-copy">
+              <strong>TercihAtlas Hesabına Giriş Yap</strong>
+              <span>Verilerin şu an yalnızca bu cihazda. Mac, iPad ve iPhone arasında şifreli eşitlemek için ücretsiz hesap aç.</span>
+            </div>
+          </div>
+          <div class="ios-guest-cta-actions">
+            <button type="button" class="btn btn-primary ios-guest-signin-btn" id="settingsOpenAuthBtn">Giriş Yap veya Hesap Oluştur</button>
+          </div>
+        </section>`
+      : ''}
+
     <section class="ios-settings-card ios-settings-hero">
       <div class="ios-hero-top">
         <div class="ios-hero-avatar" aria-hidden="true">${escapeHtml(initials)}</div>
         <div class="ios-hero-meta">
-          <strong>${escapeHtml(studentName)}</strong>
-          <span>YKS 2027 · ${programCount} Tercih · ${examCount} Deneme · ${escapeHtml(obpLabel)}</span>
+          <strong>${escapeHtml(displayName)}</strong>
+          <span>${isSignedIn ? `${escapeHtml(authUser.email || '')} · ` : 'Misafir Modu · '}${programCount} Tercih · ${examCount} Deneme · ${escapeHtml(obpLabel)}</span>
         </div>
       </div>
 
@@ -81,7 +105,7 @@ export function renderSettingsViewHtml({
             type="text"
             id="settingsNameInput"
             class="input"
-            value="${escapeHtml(studentName)}"
+            value="${escapeHtml(state?.studentName || authUser?.displayName || '')}"
             placeholder="Adın Soyadın"
             maxlength="48"
             ${readOnlyShare ? 'disabled' : ''}
@@ -111,34 +135,62 @@ export function renderSettingsViewHtml({
     <section class="ios-settings-section">
       <div class="ios-settings-label">Hesap &amp; Bulut Eşitleme</div>
       <div class="ios-settings-group">
-        <button type="button" class="ios-set-row" id="settingsOpenSyncBtn">
-          <span class="ios-set-ic" style="background:#007AFF;">☁️</span>
-          <div class="ios-set-body">
-            <strong>Bulut Senkronizasyonu</strong>
-            <span>Oda: ${escapeHtml(firebaseRoom)}</span>
-          </div>
-          <span class="ios-sync-pill ${syncTone}">${escapeHtml(syncMessage)}</span>
-          ${CHEVRON_SVG}
-        </button>
+        ${isSignedIn
+          ? `<button type="button" class="ios-set-row" id="settingsSyncNowBtn">
+              <span class="ios-set-ic" style="background:#007AFF;">☁️</span>
+              <div class="ios-set-body">
+                <strong>Şifreli Bulut Senkronizasyonu</strong>
+                <span>Hesabın tüm cihazlarında gerçek zamanlı eşitlenir</span>
+              </div>
+              <span class="ios-sync-pill ${syncTone}">${escapeHtml(syncMessage)}</span>
+            </button>
 
-        <button type="button" class="ios-set-row" id="settingsSwitchProfileBtn">
-          <span class="ios-set-ic" style="background:#5856D6;">👤</span>
-          <div class="ios-set-body">
-            <strong>Aktif Profil</strong>
-            <span>${escapeHtml(activeProfile?.name || 'Yerel Profil')}</span>
-          </div>
-          <span class="ios-set-val">Değiştir</span>
-          ${CHEVRON_SVG}
-        </button>
+            ${!authUser.emailVerified
+              ? `<button type="button" class="ios-set-row" id="settingsVerifyEmailBtn">
+                  <span class="ios-set-ic" style="background:#FF9500;">✉️</span>
+                  <div class="ios-set-body">
+                    <strong>E-posta Adresini Doğrula</strong>
+                    <span>Doğrulama bağlantısını tekrar gönder</span>
+                  </div>
+                  ${CHEVRON_SVG}
+                </button>`
+              : ''}
 
-        <div class="ios-set-row is-static">
-          <span class="ios-set-ic" style="background:#1D1D1F;"></span>
-          <div class="ios-set-body">
-            <strong>Hesap &amp; Sign in with Apple</strong>
-            <span>App Store sürümünde isteğe bağlı bulut hesabı ve tek tık hesap silme aktif olacak</span>
-          </div>
-          <span class="ios-badge-soon">2. Aşama</span>
-        </div>
+            <button type="button" class="ios-set-row" id="settingsResetPasswordBtn">
+              <span class="ios-set-ic" style="background:#5856D6;">🔑</span>
+              <div class="ios-set-body">
+                <strong>Şifre Değiştir / Sıfırla</strong>
+                <span>${escapeHtml(authUser.email || '')} adresine bağlantı gönder</span>
+              </div>
+              ${CHEVRON_SVG}
+            </button>
+
+            <button type="button" class="ios-set-row" id="settingsSignOutBtn">
+              <span class="ios-set-ic" style="background:#8E8E93;">🚪</span>
+              <div class="ios-set-body">
+                <strong>Oturumu Kapat</strong>
+                <span>Bulut bağlantısını kapatıp Misafir Moduna dön</span>
+              </div>
+              ${CHEVRON_SVG}
+            </button>
+
+            <button type="button" class="ios-set-row is-destructive" id="settingsDeleteAccountBtn">
+              <span class="ios-set-ic" style="background:#FF3B30;">⚠️</span>
+              <div class="ios-set-body">
+                <strong>Hesabımı Kalıcı Olarak Sil</strong>
+                <span>Hesabını ve buluttaki tüm verilerini geri alınamaz biçimde siler</span>
+              </div>
+              ${CHEVRON_SVG}
+            </button>`
+          : `<button type="button" class="ios-set-row" id="settingsOpenAuthRowBtn">
+              <span class="ios-set-ic" style="background:#007AFF;">☁️</span>
+              <div class="ios-set-body">
+                <strong>Bulut Senkronizasyonu</strong>
+                <span>Hesap oluşturarak Mac, iPad ve iPhone’da otomatik eşitle</span>
+              </div>
+              <span class="ios-sync-pill is-local">Misafir</span>
+              ${CHEVRON_SVG}
+            </button>`}
       </div>
     </section>
 
@@ -311,6 +363,15 @@ export function renderSettingsViewHtml({
           ${CHEVRON_SVG}
         </button>
 
+        <a class="ios-set-row" href="support.html" target="_blank" rel="noopener">
+          <span class="ios-set-ic" style="background:#34C759;">💬</span>
+          <div class="ios-set-body">
+            <strong>Destek &amp; Sık Sorulan Sorular</strong>
+            <span>Yardım merkezi ve iletişim bilgileri</span>
+          </div>
+          ${CHEVRON_SVG}
+        </a>
+
         <div class="ios-set-row is-static">
           <span class="ios-set-ic" style="background:#8E8E93;">ℹ️</span>
           <div class="ios-set-body">
@@ -319,9 +380,8 @@ export function renderSettingsViewHtml({
           </div>
         </div>
       </div>
-
       <p class="ios-legal-footnote">
-        TercihAtlas, ÖSYM veya YÖK’ün resmî uygulaması değildir. Bölüm sıralamaları, kontenjanlar ve net ortalamaları kamuya açık YÖK Atlas kaynaklarından derlenmiştir; kesin tercih bildiriminden önce resmî ÖSYM kılavuzunu kontrol ediniz.
+        TercihAtlas bağımsız bir öğrencilik uygulamasıdır; ÖSYM veya YÖK’ün resmi uygulaması değildir. Bölüm verileri ve ücretler kamuya açık YÖK Atlas ile üniversite duyurularından derlenmiştir.
       </p>
     </section>
   </div>`;

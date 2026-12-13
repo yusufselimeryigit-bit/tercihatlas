@@ -732,11 +732,15 @@ let activeSplashCleanup = null;
  * Plays the full-screen Liquid Glass Logo Reveal launch animation and smoothly dissolves
  * into the live TercihAtlas workspace. Tap anywhere or press Escape/Space to skip immediately.
  */
-export function launchGlassSplash({ speed = 1.32, force = false } = {}) {
-  if (typeof window === 'undefined') return;
+export function launchGlassSplash({ speed = 1.32, force = false, onFinish = null } = {}) {
+  if (typeof window === 'undefined') {
+    onFinish?.();
+    return;
+  }
   const params = new URLSearchParams(window.location.search);
   if (!force && (params.get('nosplash') === '1' || params.has('share'))) {
     document.getElementById('tercihAtlasSplash')?.remove();
+    onFinish?.();
     return;
   }
 
@@ -774,6 +778,15 @@ export function launchGlassSplash({ speed = 1.32, force = false } = {}) {
     if (hardTimer) clearTimeout(hardTimer);
     window.removeEventListener('keydown', onKeySkip);
     host.classList.add('is-exiting');
+    if (typeof onFinish === 'function') {
+      setTimeout(() => {
+        try {
+          onFinish();
+        } catch {
+          /* ignore */
+        }
+      }, 160);
+    }
     setTimeout(() => {
       try {
         renderer?.dispose();

@@ -27,13 +27,31 @@ import {
   fetchShareSnapshot,
 } from './api.js?v=129';
 import {
-  getFirebaseRoom,
-  setFirebaseRoom,
-  pushStateToFirebase,
-  pullStateOnceFromFirebase,
-  startFirebaseLiveSync,
+  pushUserStateToCloud,
+  pushUserProfileToCloud,
+  pullUserStateOnce,
+  deleteUserCloudData,
+  startUserLiveSync,
   stopFirebaseLiveSync,
-} from './firebase-sync.js?v=40';
+} from './firebase-sync.js?v=136';
+import {
+  initAuthListener,
+  getCurrentAuthUser,
+  translateAuthError,
+  signUpWithEmail,
+  signInWithEmail,
+  sendPasswordReset,
+  resendVerificationEmail,
+  updateAuthDisplayName,
+  signOutAccount,
+  deleteCurrentAccount,
+} from './firebase-auth.js?v=136';
+import {
+  renderWelcomeOnboardingHtml,
+  renderAuthModalHtml,
+  renderMergeConflictModalHtml,
+  renderDeleteAccountModalHtml,
+} from './auth-ui.js?v=136';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -62,7 +80,7 @@ import {
   SUBJECT_BOOST_PRESETS,
   simulateSubjectNetBoost,
 } from './analytics.js?v=104';
-import { parseExamPdfFile } from './pdf-parser.js?v=40';
+import { parseExamPdfFile } from './pdf-parser.js?v=136';
 import {
   renderTurkeyCampusMap,
   renderCostCalculator,
@@ -150,8 +168,8 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=131';
-import { renderSettingsViewHtml } from './settings-view.js?v=134';
-import { launchGlassSplash } from './glass-splash.js?v=135';
+import { renderSettingsViewHtml } from './settings-view.js?v=136';
+import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -171,7 +189,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=124';
+} from './v35-features.js?v=136';
 import {
   pushUndoSnapshot,
   popUndoSnapshot,
@@ -204,7 +222,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=94';
+} from './apple-redesign.js?v=136';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -218,7 +236,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=90';
+} from './apple-v39.js?v=136';
 import {
   getStoredGeminiKey,
   setStoredGeminiKey,
@@ -260,36 +278,56 @@ import {
   buildRootCausePrompt,
   buildExamTacticsPrompt,
 } from './ai-coach-suite.js?v=52';
-import {
-  loadProfiles,
-  addCustomProfile,
-  removeCustomProfile,
-  getProfileById,
-  getAutoLoginProfileId,
-  setAutoLoginProfileId,
-  getSessionProfileId,
-  setSessionProfileId,
-  resolveInitialProfileFromUrl,
-  renderProfileGateHtml,
-} from './profiles.js?v=82';
 
-const STATE_KEY = 'tercihatlas_state_v1';
+const APP_STORE_AI_ENABLED = false; // Hidden for App Store v1.0; ready to re-enable in v2.0
+const GUEST_STATE_KEY = 'tercihatlas_guest_state_v2';
+const ONBOARDING_DONE_KEY = 'tercihatlas_onboarded_v2';
 const SYNC_KEY_STORAGE = 'tercihatlas_sync_key';
 const THEME_STORAGE = 'tercihatlas_theme_v2';
 const ACCENT_STORAGE = 'tercihatlas_accent_v1';
 const SURFACE_STORAGE = 'tercihatlas_surface_v1';
 
-let activeProfile = getProfileById(
-  resolveInitialProfileFromUrl() || getSessionProfileId() || getAutoLoginProfileId() || 'yusuf',
-);
-const profileGateUi = { open: false, canDismiss: false, addFormOpen: false };
+let authUser = null;
+const authUi = {
+  welcomeOpen: false,
+  authOpen: false,
+  authMode: 'signin', // 'signin' | 'signup' | 'reset'
+  authBusy: false,
+  authError: '',
+  authInfo: '',
+  authEmail: '',
+  deleteOpen: false,
+  deleteBusy: false,
+  deleteError: '',
+  mergeOpen: false,
+  reconcilingAuth: false,
+  splashFinished: false,
+  authReady: false,
+  pendingWelcomeAfterSplash: false,
+};
 
 function getCurrentStateKey() {
-  return activeProfile?.stateKey || STATE_KEY;
+  return authUser?.uid ? `tercihatlas_user_state_${authUser.uid}` : GUEST_STATE_KEY;
 }
 
 function getCurrentAiPrefix() {
-  return activeProfile?.aiPrefix || '';
+  return authUser?.uid ? `u_${authUser.uid}_` : 'guest_';
+}
+
+function hasCompletedOnboarding() {
+  try {
+    return localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markOnboardingDone() {
+  try {
+    localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+  } catch {
+    /* ignore */
+  }
 }
 
 const PROGRAM_CHECKLIST_ITEMS = [
@@ -335,7 +373,7 @@ const DEFAULT_COST_SETTINGS = {
 
 const DEFAULT_STATE = {
   version: 3,
-  studentName: 'Yusuf Selim Eryiğit',
+  studentName: '',
   activeScenarioId: 'plan-a',
   scenarios: [
     { id: 'plan-a', name: 'Plan A (Ana Liste)', targetRank: 15000, programs: [], compareCodes: [] },
@@ -509,7 +547,7 @@ function normalizeState(parsed) {
   const base = {
     ...structuredClone(DEFAULT_STATE),
     ...(parsed || {}),
-    studentName: parsed?.studentName || 'Yusuf Selim Eryiğit',
+    studentName: typeof parsed?.studentName === 'string' ? parsed.studentName : '',
     abroadPrograms: Array.isArray(parsed?.abroadPrograms) ? parsed.abroadPrograms : [],
     abroadTools: parsed?.abroadTools && typeof parsed.abroadTools === 'object' ? { ...parsed.abroadTools } : {},
     examHistory: Array.isArray(parsed?.examHistory) ? parsed.examHistory : [],
@@ -698,32 +736,33 @@ function updateSyncIndicator(status, label) {
 }
 
 function scheduleCloudPush() {
+  if (!authUser?.uid || ui.readOnlyShare) return;
   clearTimeout(syncTimer);
   updateSyncIndicator('syncing', 'Eşitleniyor');
   syncTimer = setTimeout(() => syncPushNow({ silent: true }), 450);
 }
 
 function isFirebaseSyncBlockedLocally() {
-  return isLocalDev() && localStorage.getItem('tercihatlas_allow_local_firebase') !== '1';
+  return false; // Authenticated writes are strictly isolated to users/{uid}; guest mode never writes to cloud
 }
 
 async function syncPushNow({ silent = false } = {}) {
   if (ui.readOnlyShare) return false;
-  if (isFirebaseSyncBlockedLocally()) {
-    updateSyncIndicator('local', 'Yerel Test');
+  if (!authUser?.uid) {
+    updateSyncIndicator('local', 'Yalnızca Cihazda');
     return false;
   }
   try {
     syncActiveScenarioPointers();
     updateSyncIndicator('syncing', 'Eşitleniyor');
-    const env = await pushStateToFirebase(state, getFirebaseRoom());
+    const env = await pushUserStateToCloud(authUser.uid, state);
     ui.lastSyncedAt = env.updatedAt || new Date().toISOString();
-    updateSyncIndicator('synced', 'Firebase Canlı');
-    if (!silent) showToast('Firebase buluta kaydedildi.', 'success');
+    updateSyncIndicator('synced', 'Bulut Aktif');
+    if (!silent) showToast('Verilerin bulut hesabına kaydedildi.', 'success');
     return true;
   } catch (err) {
     updateSyncIndicator('error', 'Çevrimdışı');
-    if (!silent) showToast(err.message || 'Firebase bağlantısı başarısız.', 'error');
+    if (!silent) showToast(err.message || 'Bulut bağlantısı başarısız.', 'error');
     return false;
   }
 }
@@ -842,22 +881,23 @@ function healMissingProgramUniversityIds({ pushIfHealed = false } = {}) {
     } catch {
       /* ignore quota */
     }
-    if (pushIfHealed && !ui.readOnlyShare && !isFirebaseSyncBlockedLocally()) {
-      scheduleCloudSync();
+    if (pushIfHealed && !ui.readOnlyShare && authUser?.uid) {
+      scheduleCloudPush();
     }
   }
   return healed;
 }
 
-function startRealtimeFirebaseSync() {
+function startRealtimeFirebaseSync({ skipInitialReconcile = false } = {}) {
   if (ui.readOnlyShare) return;
-  if (isFirebaseSyncBlockedLocally()) {
-    updateSyncIndicator('local', 'Yerel Test');
+  if (!authUser?.uid) {
+    stopFirebaseLiveSync();
+    updateSyncIndicator('local', 'Yalnızca Cihazda');
     return;
   }
-  const room = getFirebaseRoom();
-  startFirebaseLiveSync({
-    room,
+  startUserLiveSync({
+    uid: authUser.uid,
+    skipInitialReconcile,
     getLocalState: () => {
       syncActiveScenarioPointers();
       return state;
@@ -868,6 +908,7 @@ function startRealtimeFirebaseSync() {
       healMissingProgramUniversityIds({ pushIfHealed: true });
       localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
       ui.lastSyncedAt = meta?.updatedAt || new Date().toISOString();
+      updateTopbarProfileBadge();
       renderAll();
       if (ui.drawerCode) renderDrawer();
       if (!meta?.initial) {
@@ -877,6 +918,7 @@ function startRealtimeFirebaseSync() {
     onStatus: (status, label) => {
       if (status === 'synced') ui.lastSyncedAt = ui.lastSyncedAt || new Date().toISOString();
       updateSyncIndicator(status, label);
+      if (ui.tab === 'settings') renderAll();
     },
   });
 }
@@ -1650,7 +1692,7 @@ async function runInterviewAiAnalysis() {
   playHapticTick('commit');
   renderInterviewModal();
 
-  const prompt = buildInterviewPrompt(chosen, interviewUi.answers, interviewUi.extraNote, activeProfile?.name || '');
+  const prompt = buildInterviewPrompt(chosen, interviewUi.answers, interviewUi.extraNote, state.studentName || authUser?.displayName || '');
   const activeSc = getActiveScenario();
   const systemInstruction = buildTercihAtlasAiContext(state, {
     estimateYksRankFromNets,
@@ -1659,7 +1701,7 @@ async function runInterviewAiAnalysis() {
     activeScenarioName: activeSc?.name || 'Plan A',
     channelId: 'strategy',
     studyPlan: geminiUi.studyPlan,
-    userName: activeProfile?.name || '',
+    userName: state.studentName || authUser?.displayName || '',
     topicSummary: summarizeTopicsForAi(state.topicProgress),
     memorySummary: summarizeMemoriesForAi(state.aiMemories),
   });
@@ -1739,165 +1781,439 @@ function closeInterviewModal() {
 }
 
 // ============================================================================
-// v47: Multi-User Profile Gate & Live Switcher (Yusuf & Çağan + Custom Profiles)
+// v136: App Store Ready Onboarding (Guest-First), Firebase Auth, Merge & Account Deletion
 // ============================================================================
 function updateTopbarProfileBadge() {
-  const avEl = document.getElementById('topbarProfileAvatar');
-  const nameEl = document.getElementById('topbarProfileName');
-  if (avEl) avEl.textContent = activeProfile?.initials || 'Y';
-  if (nameEl) nameEl.textContent = activeProfile?.name || 'Yusuf';
-  document.title = activeProfile?.name
-    ? `TercihAtlas — ${activeProfile.name} · YKS 2027`
+  const displayName = state?.studentName || authUser?.displayName || '';
+  document.title = displayName
+    ? `TercihAtlas — ${displayName} · YKS 2027`
     : 'TercihAtlas — YKS 2027 Tercih & Üniversite Rehberi';
 }
 
-function closeProfileGate() {
-  const overlay = document.getElementById('profileGateOverlay');
-  profileGateUi.open = false;
-  profileGateUi.addFormOpen = false;
+function mergeGuestAndCloudState(localSt, cloudSt) {
+  const base = normalizeState(cloudSt);
+  const local = normalizeState(localSt);
+
+  const byCode = new Map();
+  for (const p of base.programs || []) {
+    if (p?.code) byCode.set(String(p.code), p);
+  }
+  for (const p of local.programs || []) {
+    if (p?.code && !byCode.has(String(p.code))) {
+      byCode.set(String(p.code), p);
+    }
+  }
+  base.programs = Array.from(byCode.values());
+  if (Array.isArray(base.scenarios) && base.scenarios.length) {
+    const activeSc = base.scenarios.find((s) => s.id === base.activeScenarioId) || base.scenarios[0];
+    if (activeSc) activeSc.programs = structuredClone(base.programs);
+  }
+
+  const examKey = (e) => `${e?.date || ''}|${e?.examType || ''}|${e?.title || ''}`;
+  const seenExams = new Set((base.examHistory || []).map(examKey));
+  for (const ex of local.examHistory || []) {
+    if (!seenExams.has(examKey(ex))) {
+      base.examHistory.push(ex);
+      seenExams.add(examKey(ex));
+    }
+  }
+
+  if (base.myNets?.obp == null && local.myNets?.obp != null) {
+    base.myNets.obp = local.myNets.obp;
+  }
+  if (!base.studentName && local.studentName) {
+    base.studentName = local.studentName;
+  }
+  base.updatedAt = new Date().toISOString();
+  return base;
+}
+
+function openMergeConflictModal(localSt, cloudSt) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById('mergeConflictOverlay');
+    if (!overlay) {
+      resolve('merge');
+      return;
+    }
+    authUi.mergeOpen = true;
+    overlay.innerHTML = renderMergeConflictModalHtml({
+      localPrograms: localSt?.programs?.length || 0,
+      localExams: localSt?.examHistory?.length || 0,
+      cloudPrograms: cloudSt?.programs?.length || 0,
+      cloudExams: cloudSt?.examHistory?.length || 0,
+    });
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+
+    const pick = (choice) => {
+      authUi.mergeOpen = false;
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.innerHTML = '';
+      resolve(choice);
+    };
+
+    overlay.querySelectorAll('[data-merge-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playHapticTick('commit');
+        pick(btn.dataset.mergeChoice || 'merge');
+      });
+    });
+  });
+}
+
+async function applySignedInUserSession(user, { isNewAccount = false, silent = false } = {}) {
+  if (!user?.uid) return;
+  authUi.reconcilingAuth = true;
+  clearTimeout(syncTimer);
+  stopFirebaseLiveSync();
+
+  const guestSnapshot = structuredClone(state);
+  const guestMeaningful = isStateMeaningful(guestSnapshot);
+
+  authUser = user;
+  markOnboardingDone();
+  updateSyncIndicator('syncing', 'Bulut bağlanıyor...');
+
+  try {
+    let cloudRes = null;
+    if (!isNewAccount) {
+      cloudRes = await pullUserStateOnce(user.uid).catch(() => null);
+    }
+    const cloudState = cloudRes?.data ? normalizeState(cloudRes.data) : null;
+    const cloudMeaningful = isStateMeaningful(cloudState);
+
+    let chosenState = null;
+    let shouldPushCloud = false;
+
+    if (isNewAccount || (guestMeaningful && !cloudMeaningful)) {
+      chosenState = normalizeState(guestSnapshot);
+      if (!chosenState.studentName && user.displayName) {
+        chosenState.studentName = user.displayName;
+      }
+      shouldPushCloud = true;
+    } else if (!guestMeaningful && cloudMeaningful) {
+      chosenState = cloudState;
+    } else if (guestMeaningful && cloudMeaningful) {
+      const choice = await openMergeConflictModal(guestSnapshot, cloudState);
+      if (choice === 'cloud') {
+        chosenState = cloudState;
+      } else if (choice === 'local') {
+        chosenState = normalizeState(guestSnapshot);
+        shouldPushCloud = true;
+      } else {
+        chosenState = mergeGuestAndCloudState(guestSnapshot, cloudState);
+        shouldPushCloud = true;
+      }
+    } else {
+      const savedUserLocal = loadLocalState();
+      chosenState = isStateMeaningful(savedUserLocal) ? savedUserLocal : normalizeState(guestSnapshot);
+      if (!chosenState.studentName && user.displayName) {
+        chosenState.studentName = user.displayName;
+      }
+      shouldPushCloud = isStateMeaningful(chosenState);
+    }
+
+    state = chosenState;
+    healMissingProgramUniversityIds({ pushIfHealed: false });
+    state.updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
+    } catch {
+      /* ignore quota */
+    }
+
+    pushUserProfileToCloud(user.uid, {
+      displayName: state.studentName || user.displayName || '',
+      email: user.email || '',
+      targetRank: state.targetRank || 15000,
+    }).catch(() => {});
+
+    if (shouldPushCloud) {
+      await pushUserStateToCloud(user.uid, state).catch(() => {});
+    }
+
+    updateTopbarProfileBadge();
+    renderAll();
+    startRealtimeFirebaseSync({ skipInitialReconcile: true });
+
+    if (!silent) {
+      playHapticTick('commit');
+      showToast(
+        isNewAccount ? 'Hesabın oluşturuldu! Verilerin bulutta güvende.' : 'Giriş yapıldı · Bulut senkronizasyonu aktif.',
+        'success',
+      );
+    }
+  } finally {
+    authUi.reconcilingAuth = false;
+  }
+}
+
+function closeWelcomeOnboarding() {
+  const overlay = document.getElementById('welcomeOnboardingOverlay');
+  authUi.welcomeOpen = false;
   if (overlay) {
     overlay.classList.remove('open');
     overlay.setAttribute('aria-hidden', 'true');
   }
-  document.body.classList.remove('profile-gate-open');
 }
 
-function activateUserProfile(profileId, { rememberAuto = null, silent = false } = {}) {
-  const target = getProfileById(profileId);
-  if (!target) return;
+function openWelcomeOnboarding() {
+  const overlay = document.getElementById('welcomeOnboardingOverlay');
+  if (!overlay || ui.readOnlyShare) return;
+  authUi.welcomeOpen = true;
+  overlay.innerHTML = renderWelcomeOnboardingHtml({
+    defaultName: state.studentName || '',
+    defaultTargetRank: state.targetRank || 15000,
+  });
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
 
-  clearTimeout(syncTimer);
-  stopFirebaseLiveSync();
-  geminiUi.abortCtrl?.abort();
-  geminiUi.streaming = false;
+  const applyOptionalFields = () => {
+    const rawName = String(overlay.querySelector('#taWelcomeNameInput')?.value || '').trim();
+    const rawRank = Number(overlay.querySelector('#taWelcomeRankInput')?.value);
+    if (rawName) state.studentName = rawName;
+    if (Number.isFinite(rawRank) && rawRank >= 1) state.targetRank = Math.round(rawRank);
+    saveState({ triggerCloud: false });
+    updateTopbarProfileBadge();
+  };
 
-  activeProfile = target;
-  setSessionProfileId(target.id);
-  if (rememberAuto === true) setAutoLoginProfileId(target.id);
-  else if (rememberAuto === false) setAutoLoginProfileId('');
-
-  setFirebaseRoom(target.room);
-  state = loadLocalState();
-
-  geminiUi.channels = loadChannelsStore(target.aiPrefix);
-  geminiUi.studyPlan = loadStudyPlan(target.aiPrefix);
-  geminiUi.appliedActionKeys = new Set();
-  geminiUi.pinOpenMsgIdx = null;
-  geminiUi.attachmentName = '';
-  geminiUi.attachmentText = '';
-  geminiUi.attachmentImage = null;
-
-  ui.drawerCode = null;
-  ui.previewProgram = null;
-  ui.previewPool = [];
-  ui.eaCompareCodes = [];
-  ui.eaAtlasFilters = createDefaultEaAtlasFilters();
-  ui.eaAtlasResults = [];
-  ui.quickLookCode = null;
-  ui.masterDetailCode = null;
-  ui.lastSyncedAt = null;
-  ui.selectMode = false;
-  ui.selectedCodes.clear();
-  closeDrawer();
-  closeEaCompareModal();
-  closeGeminiAssistant();
-  closeProfileGate();
-
-  updateTopbarProfileBadge();
-  renderAll();
-  startRealtimeFirebaseSync();
-
-  if (!silent) {
+  overlay.querySelector('#taWelcomeForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    applyOptionalFields();
+    markOnboardingDone();
+    closeWelcomeOnboarding();
     playHapticTick('commit');
-    showToast(`Hoş geldin, ${target.name}! Kişisel alanın hazır.`, 'success');
+    renderAll();
+  });
+
+  overlay.querySelector('#taWelcomeAuthBtn')?.addEventListener('click', () => {
+    applyOptionalFields();
+    playHapticTick('step');
+    closeWelcomeOnboarding();
+    openAuthModal({ mode: 'signup' });
+  });
+}
+
+function maybeShowFirstLaunchWelcome() {
+  if (ui.readOnlyShare) return;
+  if (authUser?.uid || hasCompletedOnboarding() || isStateMeaningful(state)) {
+    markOnboardingDone();
+    return;
+  }
+  if (!authUi.splashFinished) {
+    authUi.pendingWelcomeAfterSplash = true;
+    return;
+  }
+  if (!authUi.welcomeOpen && !authUi.authOpen) {
+    openWelcomeOnboarding();
   }
 }
 
-function renderProfileGate() {
-  const overlay = document.getElementById('profileGateOverlay');
+function closeAuthModal() {
+  const overlay = document.getElementById('authModalOverlay');
+  authUi.authOpen = false;
+  authUi.authBusy = false;
+  authUi.authError = '';
+  authUi.authInfo = '';
+  if (overlay) {
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function renderAuthModal() {
+  const overlay = document.getElementById('authModalOverlay');
   if (!overlay) return;
-  const profiles = loadProfiles();
-  const autoId = getAutoLoginProfileId();
-
-  overlay.innerHTML = renderProfileGateHtml({
-    profiles,
-    activeProfileId: activeProfile?.id || null,
-    autoLoginEnabled: Boolean(autoId),
-    canDismiss: profileGateUi.canDismiss,
-    addFormOpen: profileGateUi.addFormOpen,
+  overlay.innerHTML = renderAuthModalHtml({
+    mode: authUi.authMode,
+    busy: authUi.authBusy,
+    error: authUi.authError,
+    info: authUi.authInfo,
+    initialEmail: authUi.authEmail,
+    initialName: state.studentName || '',
   });
 
-  overlay.querySelector('#closeProfileGateBtn')?.addEventListener('click', () => {
-    if (profileGateUi.canDismiss) closeProfileGate();
-  });
+  overlay.querySelector('#closeAuthModalBtn')?.addEventListener('click', closeAuthModal);
 
-  overlay.querySelectorAll('[data-select-profile]').forEach((btn) => {
+  overlay.querySelectorAll('[data-auth-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const id = btn.dataset.selectProfile;
-      const remember = Boolean(overlay.querySelector('#profileAutoLoginChk')?.checked);
-      activateUserProfile(id, { rememberAuto: remember });
-    });
-  });
-
-  overlay.querySelector('#profileAddToggleBtn')?.addEventListener('click', () => {
-    profileGateUi.addFormOpen = true;
-    playHapticTick('step');
-    renderProfileGate();
-    if (!isMobileTouchDevice()) {
-      requestAnimationFrame(() => overlay.querySelector('#profileNewNameInput')?.focus());
-    }
-  });
-
-  overlay.querySelector('#profileAddCancelBtn')?.addEventListener('click', () => {
-    profileGateUi.addFormOpen = false;
-    renderProfileGate();
-  });
-
-  overlay.querySelector('#profileAddForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const rawName = overlay.querySelector('#profileNewNameInput')?.value.trim();
-    if (!rawName) return;
-    const created = addCustomProfile(rawName);
-    if (!created) return;
-    profileGateUi.addFormOpen = false;
-    const remember = Boolean(overlay.querySelector('#profileAutoLoginChk')?.checked);
-    activateUserProfile(created.id, { rememberAuto: remember });
-  });
-
-  overlay.querySelectorAll('[data-delete-profile]').forEach((btn) => {
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const id = btn.dataset.deleteProfile;
-      const prof = getProfileById(id);
-      if (!prof || prof.builtIn) return;
-      const ok = await appleConfirm({
-        title: 'Profili Kaldır',
-        message: `"${prof.name}" profili seçim ekranından kaldırılsın mı?`,
-        confirmLabel: 'Kaldır',
-        destructive: true,
-      });
-      if (!ok) return;
-      removeCustomProfile(id);
+      authUi.authEmail = String(overlay.querySelector('#taAuthEmailInput')?.value || authUi.authEmail || '').trim();
+      authUi.authMode = btn.dataset.authMode || 'signin';
+      authUi.authError = '';
+      authUi.authInfo = '';
       playHapticTick('step');
-      renderProfileGate();
+      renderAuthModal();
     });
   });
 
-  overlay.querySelector('#profileAutoLoginChk')?.addEventListener('change', (e) => {
-    if (!e.target.checked) setAutoLoginProfileId('');
+  overlay.querySelector('#taAuthForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (authUi.authBusy) return;
+    const email = String(overlay.querySelector('#taAuthEmailInput')?.value || '').trim();
+    const password = String(overlay.querySelector('#taAuthPasswordInput')?.value || '');
+    const displayName = String(overlay.querySelector('#taAuthNameInput')?.value || '').trim();
+    authUi.authEmail = email;
+    authUi.authError = '';
+    authUi.authInfo = '';
+
+    if (!email) {
+      authUi.authError = 'Geçerli bir e-posta adresi gir.';
+      renderAuthModal();
+      return;
+    }
+
+    authUi.authBusy = true;
+    renderAuthModal();
+
+    try {
+      if (authUi.authMode === 'reset') {
+        await sendPasswordReset(email);
+        authUi.authBusy = false;
+        authUi.authInfo = 'Şifre sıfırlama bağlantısı e-posta adresine gönderildi. Gelen kutunu kontrol et.';
+        playHapticTick('commit');
+        renderAuthModal();
+        return;
+      }
+
+      if (authUi.authMode === 'signup') {
+        const user = await signUpWithEmail({ email, password, displayName: displayName || state.studentName });
+        if (displayName) state.studentName = displayName;
+        closeAuthModal();
+        await applySignedInUserSession(user, { isNewAccount: true });
+      } else {
+        const user = await signInWithEmail({ email, password });
+        closeAuthModal();
+        await applySignedInUserSession(user, { isNewAccount: false });
+      }
+    } catch (err) {
+      authUi.authBusy = false;
+      authUi.authError = translateAuthError(err);
+      renderAuthModal();
+    }
   });
 }
 
-function openProfileGate({ canDismiss = true } = {}) {
-  const overlay = document.getElementById('profileGateOverlay');
+function openAuthModal({ mode = 'signin' } = {}) {
+  const overlay = document.getElementById('authModalOverlay');
   if (!overlay) return;
-  profileGateUi.open = true;
-  profileGateUi.canDismiss = canDismiss;
-  profileGateUi.addFormOpen = false;
-  renderProfileGate();
+  authUi.authOpen = true;
+  authUi.authMode = mode;
+  authUi.authBusy = false;
+  authUi.authError = '';
+  authUi.authInfo = '';
+  renderAuthModal();
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('profile-gate-open');
+}
+
+function closeDeleteAccountModal() {
+  const overlay = document.getElementById('deleteAccountOverlay');
+  authUi.deleteOpen = false;
+  authUi.deleteBusy = false;
+  authUi.deleteError = '';
+  if (overlay) {
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function renderDeleteAccountModal() {
+  const overlay = document.getElementById('deleteAccountOverlay');
+  if (!overlay) return;
+  overlay.innerHTML = renderDeleteAccountModalHtml({
+    email: authUser?.email || '',
+    busy: authUi.deleteBusy,
+    error: authUi.deleteError,
+  });
+
+  overlay.querySelector('#closeDeleteAccModalBtn')?.addEventListener('click', () => {
+    if (!authUi.deleteBusy) closeDeleteAccountModal();
+  });
+  overlay.querySelector('#cancelDeleteAccBtn')?.addEventListener('click', () => {
+    if (!authUi.deleteBusy) closeDeleteAccountModal();
+  });
+
+  overlay.querySelector('#taDeleteAccountForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (authUi.deleteBusy || !authUser?.uid) return;
+    const password = String(overlay.querySelector('#taDeleteAccPasswordInput')?.value || '');
+    if (!password) {
+      authUi.deleteError = 'Devam etmek için mevcut şifreni gir.';
+      renderDeleteAccountModal();
+      return;
+    }
+
+    authUi.deleteBusy = true;
+    authUi.deleteError = '';
+    renderDeleteAccountModal();
+
+    const uidToDelete = authUser.uid;
+    try {
+      clearTimeout(syncTimer);
+      stopFirebaseLiveSync();
+      await deleteCurrentAccount({
+        password,
+        beforeDeleteCloud: async (uid) => {
+          await deleteUserCloudData(uid);
+        },
+      });
+      try {
+        localStorage.removeItem(`tercihatlas_user_state_${uidToDelete}`);
+        localStorage.removeItem(GUEST_STATE_KEY);
+      } catch {
+        /* ignore */
+      }
+      authUser = null;
+      state = normalizeState(null);
+      updateSyncIndicator('local', 'Yalnızca Cihazda');
+      updateTopbarProfileBadge();
+      closeDeleteAccountModal();
+      playHapticTick('commit');
+      renderAll();
+      showToast('Hesabın ve tüm bulut verilerin kalıcı olarak silindi.', 'success');
+    } catch (err) {
+      authUi.deleteBusy = false;
+      authUi.deleteError = translateAuthError(err);
+      renderDeleteAccountModal();
+    }
+  });
+}
+
+function openDeleteAccountModal() {
+  const overlay = document.getElementById('deleteAccountOverlay');
+  if (!overlay || !authUser?.uid) return;
+  authUi.deleteOpen = true;
+  authUi.deleteBusy = false;
+  authUi.deleteError = '';
+  renderDeleteAccountModal();
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+}
+
+async function handleSignOutFlow() {
+  if (!authUser?.uid) return;
+  const ok = await appleConfirm({
+    title: 'Oturumu Kapat',
+    message: 'Bulut senkronizasyonu durdurulacak ve Misafir Moduna dönülecek. Buluttaki verilerin hesabında güvende kalır.',
+    confirmLabel: 'Oturumu Kapat',
+    destructive: false,
+  });
+  if (!ok) return;
+  clearTimeout(syncTimer);
+  stopFirebaseLiveSync();
+  try {
+    await signOutAccount();
+  } catch {
+    /* ignore */
+  }
+  authUser = null;
+  state = loadLocalState();
+  updateSyncIndicator('local', 'Yalnızca Cihazda');
+  updateTopbarProfileBadge();
+  playHapticTick('commit');
+  renderAll();
+  showToast('Oturum kapatıldı · Misafir Modundasın.', 'info');
 }
 
 // ============================================================================
@@ -2345,7 +2661,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     mistakeBook: state.mistakeBook,
     examTactics: state.examTactics,
     examHistory: state.examHistory,
-    userName: activeProfile?.name || '',
+    userName: state.studentName || authUser?.displayName || '',
     practiceSubView: geminiUi.practiceSubView,
     quizState: geminiUi.quizState,
     catalogSearchResults: geminiUi.catalogSearchResults,
@@ -2661,7 +2977,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
   if (geminiUi.activeChannel === 'coach') {
     drawer.querySelector('#aiWeeklyCoachReportBtn')?.addEventListener('click', () => {
       geminiUi.activeChannel = 'strategy';
-      sendGeminiUserMessage(buildWeeklyCoachPrompt(state, geminiUi.studyPlan, activeProfile?.name || ''));
+      sendGeminiUserMessage(buildWeeklyCoachPrompt(state, geminiUi.studyPlan, state.studentName || authUser?.displayName || ''));
     });
 
     drawer.querySelector('#aiRootCauseForm')?.addEventListener('submit', (e) => {
@@ -2675,7 +2991,7 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
 
     drawer.querySelector('#aiBuildTacticsBtn')?.addEventListener('click', () => {
       geminiUi.activeChannel = 'strategy';
-      sendGeminiUserMessage(buildExamTacticsPrompt(activeProfile?.name || ''));
+      sendGeminiUserMessage(buildExamTacticsPrompt(state.studentName || authUser?.displayName || ''));
     });
 
     drawer.querySelector('#aiMemoryAddForm')?.addEventListener('submit', (e) => {
@@ -3005,7 +3321,7 @@ async function sendGeminiUserMessage(text, { channelOverride = null } = {}) {
     activeScenarioName: activeSc?.name || 'Plan A',
     channelId: channelOverride || chId,
     studyPlan: geminiUi.studyPlan,
-    userName: activeProfile?.name || '',
+    userName: state.studentName || authUser?.displayName || '',
     topicSummary: summarizeTopicsForAi(state.topicProgress),
     memorySummary: summarizeMemoriesForAi(state.aiMemories),
   });
@@ -3063,6 +3379,7 @@ async function sendGeminiUserMessage(text, { channelOverride = null } = {}) {
 }
 
 function openGeminiAssistant({ prefill = '', autoSend = false, channel = null } = {}) {
+  if (!APP_STORE_AI_ENABLED) return;
   const overlay = document.getElementById('geminiOverlay');
   if (!overlay) return;
   if (channel) geminiUi.activeChannel = channel;
@@ -4933,15 +5250,14 @@ function renderAll() {
     if (ui.tab === 'settings') {
       root.innerHTML = renderSettingsViewHtml({
         state,
-        activeProfile,
+        authUser,
         syncStatus: ui.syncStatus,
-        syncMessage: ui.syncMessage,
-        firebaseRoom: getFirebaseRoom(),
+        syncMessage: ui.syncMessage || (authUser?.uid ? 'Bulut Aktif' : 'Yalnızca Cihazda'),
         currentAccent: localStorage.getItem(ACCENT_STORAGE) || 'blue',
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v135',
+        appVersion: 'v136',
         escapeHtml,
       });
       bindSettingsEvents();
@@ -5015,14 +5331,13 @@ function renderPreferencesView() {
             : `<svg class="sf-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>`}
         </button>
         <div class="actions-dropdown" id="prefActionsDropdown" role="menu">
-          <button class="ctx-item" id="menuOpenGeminiBtn">${SF.sparkles} Gemini AI Asistanı (⌘J)</button>
-          <button class="ctx-item" id="menuSwitchProfileBtn">${SF.targetBadge} Kullanıcı Değiştir (${escapeHtml(activeProfile?.name || 'Yusuf')})</button>
+          ${APP_STORE_AI_ENABLED ? `<button class="ctx-item" id="menuOpenGeminiBtn">${SF.sparkles} Gemini AI Asistanı (⌘J)</button>` : ''}
+          <button class="ctx-item" id="menuOpenAccountBtn">${SF.targetBadge} ${authUser?.uid ? `Hesabım (${escapeHtml(state.studentName || authUser.displayName || 'Bulut')})` : 'Giriş Yap / Hesap Oluştur'}</button>
           <button class="ctx-item" id="menuOpenMyNetsBtn">${SF.chartBadge} Netlerim &amp; PDF Karne</button>
           <button class="ctx-item" id="menuOpenAppearanceBtn">${SF.sparkles} Görünüm &amp; Vurgu Rengi</button>
-          <button class="ctx-item" id="menuOpenSyncBtn">${SF.refresh} Firebase Canlı Eşitleme</button>
           <div class="ctx-sep"></div>
           <button class="ctx-item" id="openWizardMenuBtn">${SF.sparkles} Akıllı Tercih Sihirbazı</button>
-          ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openInterviewMenuBtn">${SF.targetBadge} AI Tercih Mülakatı (Kararsızlık Çözücü)</button>` : ''}
+          ${APP_STORE_AI_ENABLED && !ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openInterviewMenuBtn">${SF.targetBadge} AI Tercih Mülakatı (Kararsızlık Çözücü)</button>` : ''}
           ${!ui.readOnlyShare && state.programs.length >= 2 ? `<button class="ctx-item" id="openTournamentMenuBtn">${SF.targetBadge} Hangisi Üste? (Turnuva)</button>` : ''}
           <button class="ctx-item" id="openTopicsMenuBtn">${SF.listBadge} TYT &amp; AYT Konu Takip Haritası</button>
           <button class="ctx-item" id="openCalcMenuBtn">${SF.chartBadge} Net &amp; Sıralama Hesapla</button>
@@ -5054,8 +5369,8 @@ function renderPreferencesView() {
         </div>
       </div>`;
 
-  const heroLogoBtnHtml = `<button type="button" class="apple-hero-logo-btn" id="heroOpenGeminiLogoBtn" title="TercihAtlas AI · Gemini Asistanını Aç (⌘J)" aria-label="TercihAtlas AI Gemini Asistanını Aç">
-      <img src="icon-192.png?v=82" alt="TercihAtlas AI" class="apple-hero-icon" />
+  const heroLogoBtnHtml = `<button type="button" class="apple-hero-logo-btn" id="heroBrandLogoBtn" title="TercihAtlas" aria-label="TercihAtlas">
+      <img src="icon-192.png?v=82" alt="TercihAtlas" class="apple-hero-icon" />
     </button>`;
 
   const eaAtlas = getCachedEaAtlas();
@@ -5639,7 +5954,7 @@ function renderCompareView() {
             ${available.map((p) => `<option value="${escapeHtml(p.code)}">${escapeHtml(p.university)} — ${escapeHtml(p.department)}</option>`).join('')}
           </select>`
         : ''}
-      ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="btn btn-soft btn-sm" id="cmpOpenInterviewBtn" type="button">AI Tercih Mülakatı</button>` : ''}
+      ${APP_STORE_AI_ENABLED && ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="btn btn-soft btn-sm" id="cmpOpenInterviewBtn" type="button">AI Tercih Mülakatı</button>` : ''}
       ${ui.compareMode === 'programs' && state.programs.length >= 2 ? `<button class="btn btn-sm" id="cmpOpenSplitViewBtn" type="button">Split View</button>` : ''}
       ${ui.compareMode === 'programs' && selected.length ? `<button class="btn btn-sm btn-icon" id="cmpPrintBtn" type="button" title="Karşılaştırma karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>` : ''}
       ${ui.compareMode === 'programs' && selected.length ? `<button class="btn btn-sm" id="cmpClearBtn">Temizle</button>` : ''}
@@ -6234,8 +6549,8 @@ async function handleProgressionPdfBatch(fileList, examType) {
   const studentName =
     document.getElementById('progPdfStudentName')?.value.trim() ||
     state.studentName ||
-    activeProfile?.name ||
-    'Yusuf Selim Eryiğit';
+    authUser?.displayName ||
+    '';
   state.studentName = studentName;
   state.examHistory = state.examHistory || [];
 
@@ -6477,7 +6792,7 @@ function renderProgressionPanel() {
 
       <div class="exam-pdf-name-row">
         <label class="field-label" for="progPdfStudentName" style="margin:0;">PDF'de Aranacak Ad Soyad / Öğrenci No</label>
-        <input id="progPdfStudentName" class="input" type="text" value="${escapeHtml(state.studentName || activeProfile?.name || 'Yusuf Selim Eryiğit')}" placeholder="Örn: Yusuf Selim Eryiğit" />
+        <input id="progPdfStudentName" class="input" type="text" value="${escapeHtml(state.studentName || authUser?.displayName || '')}" placeholder="Örn: Adın Soyadın" />
       </div>
 
       <div class="pdf-upload-grid">
@@ -6728,217 +7043,6 @@ function renderProgressionPanel() {
               .join('')}
           </div>`
         : `<div class="chart-empty">Ders bazlı kıyaslama için yukarıdan TYT veya AYT deneme PDF'ini yükle.</div>`}
-    </div>
-  `;
-}
-
-// ============================================================================
-// Section 3: Multi-Profile Side-by-Side Comparison (Yusuf <-> Çağan)
-// ============================================================================
-function readLocalProfileStateSnapshot(profile) {
-  if (!profile) return null;
-  if (activeProfile && profile.id === activeProfile.id) return state;
-  if (ui.profileCompareCache?.[profile.id]) return ui.profileCompareCache[profile.id];
-  try {
-    const raw = localStorage.getItem(profile.stateKey);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
-function extractActiveProgramsFromSnapshot(snap) {
-  if (!snap) return [];
-  if (Array.isArray(snap.scenarios) && snap.scenarios.length) {
-    const sc = snap.scenarios.find((s) => s.id === snap.activeScenarioId) || snap.scenarios[0];
-    if (Array.isArray(sc?.programs)) return sc.programs;
-  }
-  return Array.isArray(snap.programs) ? snap.programs : [];
-}
-
-function sumNetValues(obj) {
-  if (!obj) return null;
-  const vals = Object.values(obj).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
-  if (!vals.length) return null;
-  return Number(vals.reduce((a, b) => a + Number(b), 0).toFixed(2));
-}
-
-async function fetchOtherProfileFromCloud(profile) {
-  if (!profile?.room) return;
-  ui.profileCompareLoading = true;
-  renderAll();
-  try {
-    const res = await pullStateOnceFromFirebase(profile.room);
-    if (res?.data) {
-      ui.profileCompareCache[profile.id] = res.data;
-      showToast(`${profile.name} profilinin güncel bulut verisi alındı.`, 'success');
-    } else {
-      showToast(`${profile.name} için bulutta kayıt bulunamadı.`);
-    }
-  } catch (err) {
-    showToast(err?.message || 'Bulut verisi çekilemedi.', 'error');
-  } finally {
-    ui.profileCompareLoading = false;
-    renderAll();
-  }
-}
-
-function renderProfilesComparePanel() {
-  const allProfiles = loadProfiles();
-  const me = activeProfile || allProfiles[0];
-  const others = allProfiles.filter((p) => p.id !== me?.id);
-  const peer = others.find((p) => p.id === ui.profileCompareTargetId) || others[0] || null;
-
-  if (!peer) {
-    return `<div class="panel panel-full">
-      <div class="empty-state" style="box-shadow:none;padding:28px 16px;">
-        <h2>Kıyaslanacak başka profil yok</h2>
-        <p>Kullanıcı Değiştir menüsünden yeni bir profil ekleyerek listelerinizi yan yana kıyaslayabilirsin.</p>
-      </div>
-    </div>`;
-  }
-
-  const myProgs = state.programs || [];
-  const peerSnap = readLocalProfileStateSnapshot(peer);
-  const peerProgs = extractActiveProgramsFromSnapshot(peerSnap);
-  const myEst = estimateYksRankFromNets(state.myNets);
-  const peerEst = peerSnap?.myNets ? estimateYksRankFromNets(peerSnap.myNets) : null;
-
-  const myTyt = sumNetValues(state.myNets?.tyt);
-  const peerTyt = sumNetValues(peerSnap?.myNets?.tyt);
-  const myAyt = sumNetValues(state.myNets?.ayt);
-  const peerAyt = sumNetValues(peerSnap?.myNets?.ayt);
-
-  const myTopEst = myEst?.SAY || myEst?.EA || myEst?.SÖZ || myEst?.DİL || null;
-  const peerTopEst = peerEst?.SAY || peerEst?.EA || peerEst?.SÖZ || peerEst?.DİL || null;
-
-  const peerMap = new Map(peerProgs.map((p, idx) => [p.code, { prog: p, order: idx + 1 }]));
-  const shared = myProgs
-    .map((p, idx) => {
-      const hit = peerMap.get(p.code);
-      return hit ? { prog: p, myOrder: idx + 1, peerOrder: hit.order } : null;
-    })
-    .filter(Boolean);
-
-  const tytCompareRows = [
-    { key: 'turkce', label: 'TYT Türkçe', max: 40 },
-    { key: 'matematik', label: 'TYT Matematik', max: 40 },
-    { key: 'sosyal', label: 'TYT Sosyal', max: 20 },
-    { key: 'fen', label: 'TYT Fen', max: 20 },
-  ];
-
-  return `
-    <div class="panel panel-full">
-      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
-        <div>
-          <span>Profiller Arası Kıyaslama (${escapeHtml(me.name)} ↔ ${escapeHtml(peer.name)})</span>
-          <div style="font-size:12.5px;font-weight:450;color:var(--text-secondary);margin-top:2px;">Salt-okunur karşılaştırma · Diğer kullanıcının verileri değiştirilmez.</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          ${others.length > 1
-            ? `<select id="profileCmpPeerSelect" class="select toolbar-select">
-                ${others.map((o) => `<option value="${escapeHtml(o.id)}" ${o.id === peer.id ? 'selected' : ''}>${escapeHtml(o.name)}</option>`).join('')}
-              </select>`
-            : ''}
-          <button type="button" class="btn btn-soft btn-sm" id="profileCmpFetchCloudBtn" ${ui.profileCompareLoading ? 'disabled' : ''}>
-            ${SF.refresh} ${ui.profileCompareLoading ? 'Çekiliyor...' : `${escapeHtml(peer.name)} Buluttan Güncelle`}
-          </button>
-        </div>
-      </div>
-
-      <div class="profile-cmp-cards">
-        <div class="profile-cmp-card is-me">
-          <div class="profile-cmp-head">
-            <div class="profile-avatar-sq">${escapeHtml(me.initials || me.name.slice(0, 1))}</div>
-            <div>
-              <strong>${escapeHtml(me.name)} <span class="pill pill-accent" style="margin-left:4px;">Sen</span></strong>
-              <div style="font-size:12px;color:var(--text-secondary);">Hedef: <strong class="tabular">${state.targetRank ? formatRank(state.targetRank) : '—'}</strong></div>
-            </div>
-          </div>
-          <div class="profile-cmp-stats tabular">
-            <div><span>Tercih</span><strong>${myProgs.length}</strong></div>
-            <div><span>TYT Net</span><strong>${myTyt !== null ? formatNet(myTyt) : '—'}</strong></div>
-            <div><span>AYT Net</span><strong>${myAyt !== null ? formatNet(myAyt) : '—'}</strong></div>
-            <div><span>Deneme</span><strong>${(state.examHistory || []).length}</strong></div>
-          </div>
-          ${myTopEst ? `<div style="font-size:12px;color:var(--accent);font-weight:600;margin-top:8px;" class="tabular">Tahmini Sıra: ${formatRank(myTopEst.rank)}</div>` : ''}
-        </div>
-
-        <div class="profile-cmp-card">
-          <div class="profile-cmp-head">
-            <div class="profile-avatar-sq" style="background:var(--fill-tertiary);color:var(--text);">${escapeHtml(peer.initials || peer.name.slice(0, 1))}</div>
-            <div>
-              <strong>${escapeHtml(peer.name)}</strong>
-              <div style="font-size:12px;color:var(--text-secondary);">Hedef: <strong class="tabular">${peerSnap?.targetRank ? formatRank(peerSnap.targetRank) : '—'}</strong></div>
-            </div>
-          </div>
-          ${peerSnap
-            ? `<div class="profile-cmp-stats tabular">
-                <div><span>Tercih</span><strong>${peerProgs.length}</strong></div>
-                <div><span>TYT Net</span><strong>${peerTyt !== null ? formatNet(peerTyt) : '—'}</strong></div>
-                <div><span>AYT Net</span><strong>${peerAyt !== null ? formatNet(peerAyt) : '—'}</strong></div>
-                <div><span>Deneme</span><strong>${(peerSnap.examHistory || []).length}</strong></div>
-              </div>
-              ${peerTopEst ? `<div style="font-size:12px;color:var(--green);font-weight:600;margin-top:8px;" class="tabular">Tahmini Sıra: ${formatRank(peerTopEst.rank)}</div>` : ''}`
-            : `<div style="font-size:12.5px;color:var(--text-tertiary);margin-top:8px;">Bu cihazda yerel kayıt yok. Yukarıdaki <strong>"${escapeHtml(peer.name)} Buluttan Güncelle"</strong> butonuna basarak Firebase'den anlık çekebilirsin.</div>`}
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">
-        <span>Ortak Hedeflenen Bölümler (${shared.length})</span>
-      </div>
-      ${shared.length
-        ? `<div class="similar-list">
-            ${shared
-              .map(
-                (item) => `<div class="similar-row">
-                  <div class="similar-row-info">
-                    ${renderAvatar(item.prog)}
-                    <div style="min-width:0;flex:1;">
-                      <div class="similar-row-title">${escapeHtml(item.prog.department)}</div>
-                      <div class="similar-row-sub">${escapeHtml(item.prog.university)} · <strong class="tabular">${formatRank(item.prog.latestRank)}</strong></div>
-                    </div>
-                  </div>
-                  <div style="display:flex;gap:6px;flex-shrink:0;" class="tabular">
-                    <span class="pill pill-accent">${escapeHtml(me.name)} #${item.myOrder}</span>
-                    <span class="pill pill-risk-guvenli">${escapeHtml(peer.name)} #${item.peerOrder}</span>
-                  </div>
-                </div>`,
-              )
-              .join('')}
-          </div>`
-        : `<div class="chart-empty">${peerSnap ? 'İki listenizde şu an birebir aynı bölüm kodu bulunmuyor.' : 'Ortak bölümleri görmek için önce buluttan veriyi çek.'}</div>`}
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">
-        <span>TYT Net Kıyaslaması</span>
-      </div>
-      <div class="dist-bar-list">
-        ${tytCompareRows
-          .map((row) => {
-            const vMe = state.myNets?.tyt?.[row.key] ?? null;
-            const vPeer = peerSnap?.myNets?.tyt?.[row.key] ?? null;
-            const pMe = vMe !== null ? Math.min(100, Math.max(0, (Number(vMe) / row.max) * 100)) : 0;
-            const pPeer = vPeer !== null ? Math.min(100, Math.max(0, (Number(vPeer) / row.max) * 100)) : 0;
-            return `<div class="dist-row">
-              <div class="dist-row-head">
-                <span>${row.label}</span>
-                <span class="tabular" style="font-size:12px;">
-                  <b style="color:var(--accent)">${escapeHtml(me.name)}: ${vMe !== null ? formatNet(vMe) : '—'}</b>
-                  ·
-                  <b style="color:var(--green)">${escapeHtml(peer.name)}: ${vPeer !== null ? formatNet(vPeer) : '—'}</b>
-                </span>
-              </div>
-              <div class="bar-track" style="margin-bottom:4px;"><div class="bar-fill" style="width:${pMe.toFixed(1)}%;background:var(--accent);"></div></div>
-              <div class="bar-track"><div class="bar-fill" style="width:${pPeer.toFixed(1)}%;background:var(--green-bright);"></div></div>
-            </div>`;
-          })
-          .join('')}
-      </div>
     </div>
   `;
 }
@@ -7196,10 +7300,6 @@ function renderAnalysisView() {
 
   if (ui.analysisSubTab === 'cost') {
     return `${headerHtml}<section class="analysis-grid">${renderCostCalculator(state.programs, [], state.costSettings)}</section>`;
-  }
-
-  if (ui.analysisSubTab === 'profiles') {
-    return `${headerHtml}<section class="analysis-grid">${renderProfilesComparePanel()}</section>`;
   }
 
   if (!state.programs.length) {
@@ -8020,7 +8120,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         </div>
       </section>
 
-      <section class="drawer-section">
+      ${APP_STORE_AI_ENABLED ? `<section class="drawer-section">
         <div class="section-heading">
           <span>AI Bölüm Araştırması</span>
         </div>
@@ -8057,7 +8157,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                 : ''}
             </div>`;
         })()}
-      </section>
+      </section>` : ''}
 
       <section class="drawer-section">
         <div class="section-heading">
@@ -8229,10 +8329,10 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         <div class="drawer-header-actions">
           ${isPreview
             ? `${!ui.readOnlyShare ? `<button class="btn btn-primary btn-sm" id="drawerAddFromPreviewBtn" type="button">${SF.plus} Listeme Ekle</button>` : ''}
-               <button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>
+               ${APP_STORE_AI_ENABLED ? `<button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>` : ''}
                <a class="btn btn-sm" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
                <button class="btn btn-sm btn-icon" id="drawerPrintBtn" type="button" title="Bölüm karnesini PDF / Yazdır (⌘P)" aria-label="Yazdır / PDF">${SF.print}</button>`
-            : `<button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>
+            : `${APP_STORE_AI_ENABLED ? `<button class="btn btn-soft btn-sm" id="drawerAskGeminiBtn" type="button" title="Bu bölüm hakkında Gemini AI'a soru sor">Gemini'ye Sor</button>` : ''}
                <button class="btn btn-sm ${state.compareCodes.includes(p.code) ? 'btn-soft' : ''}" id="drawerCompareBtn">
                  ${state.compareCodes.includes(p.code) ? `${SF.check} Kıyasla` : `${SF.plus} Kıyasla`}
                </button>
@@ -8440,7 +8540,8 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 function syncEditorialPrintState() {
   const drawerOpen = Boolean(document.getElementById('detailDrawer')?.classList.contains('open'));
   const dateStr = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const profileLabel = activeProfile?.name ? `${activeProfile.name} · ` : '';
+  const printOwnerName = state.studentName || authUser?.displayName || '';
+  const profileLabel = printOwnerName ? `${printOwnerName} · ` : '';
   document.body.dataset.printStamp = `TercihAtlas · YKS 2027 · ${profileLabel}${dateStr}`;
   document.body.classList.toggle('printing-drawer', drawerOpen);
 }
@@ -8831,7 +8932,7 @@ function bindDrawerEvents(p) {
           activeScenarioName: getActiveScenario()?.name || 'Plan A',
           channelId: 'strategy',
           studyPlan: geminiUi.studyPlan,
-          userName: activeProfile?.name || '',
+          userName: state.studentName || authUser?.displayName || '',
           topicSummary: summarizeTopicsForAi(state.topicProgress),
           memorySummary: summarizeMemoriesForAi(state.aiMemories),
         }),
@@ -9561,7 +9662,7 @@ function renderMyNetsModal() {
     <div style="display:flex;flex-direction:column;gap:10px;">
       <div>
         <label class="field-label" for="pdfStudentName">PDF'de Aranacak Ad Soyad (veya Öğrenci No)</label>
-        <input id="pdfStudentName" class="input" type="text" value="${escapeHtml(state.studentName || 'Yusuf Selim Eryiğit')}" placeholder="Yusuf Selim Eryiğit" />
+        <input id="pdfStudentName" class="input" type="text" value="${escapeHtml(state.studentName || authUser?.displayName || '')}" placeholder="Adın Soyadın" />
       </div>
 
       <div class="pdf-upload-grid">
@@ -9686,7 +9787,7 @@ function renderMyNetsModal() {
     const files = Array.from(fileList || []).filter((f) => f && (/\.pdf$/i.test(f.name) || f.type === 'application/pdf'));
     if (!files.length) return;
     const statusEl = document.getElementById('pdfParseStatus');
-    const studentName = document.getElementById('pdfStudentName')?.value.trim() || 'Yusuf Selim Eryiğit';
+    const studentName = document.getElementById('pdfStudentName')?.value.trim() || state.studentName || '';
     state.studentName = studentName;
 
     const successes = [];
@@ -10144,179 +10245,23 @@ function renderSnapshotModal() {
 // Cloud Sync & Backup Modal
 // ============================================================================
 function openSyncModal() {
-  const overlay = document.getElementById('syncModalOverlay');
-  renderSyncModal();
-  overlay.classList.add('open');
-  overlay.setAttribute('aria-hidden', 'false');
+  if (!authUser?.uid) {
+    openAuthModal({ mode: 'signin' });
+    return;
+  }
+  ui.tab = 'settings';
+  renderAll();
 }
 
 function closeSyncModal() {
   const overlay = document.getElementById('syncModalOverlay');
+  if (!overlay) return;
   overlay.classList.remove('open');
   overlay.setAttribute('aria-hidden', 'true');
 }
 
 function renderSyncModal() {
-  const body = document.getElementById('syncModalBody');
-  const currentRoom = getFirebaseRoom();
-  const apiBase = getApiBase();
-  const statusTone = ui.syncStatus === 'synced' ? 'green' : ui.syncStatus === 'error' ? 'rose' : 'amber';
-
-  const html = `
-    <div class="info-banner">
-      <strong>Firebase Realtime Database (tercihatlas-2027)</strong> aktif! Mac, iPad ve iPhone'dan uygulamayı açtığın anda tüm tercihlerin, senaryoların, PDF denemelerin, netlerin ve yurt dışı hedeflerin <strong>anında canlı</strong> eşitlenir — anahtar girmene gerek yok.
-    </div>
-
-    <div class="sheet-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-      <div style="display:flex;align-items:center;gap:9px;">
-        <span class="status-dot ${ui.syncStatus === 'synced' ? 'synced' : ui.syncStatus === 'syncing' ? 'syncing' : ui.syncStatus === 'error' ? 'error' : ''}"></span>
-        <div>
-          <div style="font-weight:650;font-size:13.5px;color:var(--${statusTone});">${escapeHtml(ui.syncMessage || 'Firebase Canlı')}</div>
-          <div style="font-size:11.5px;color:var(--text-tertiary);">
-            ${ui.lastSyncedAt ? `Son eşitleme · ${formatRelativeTime(ui.lastSyncedAt)}` : 'Gerçek zamanlı WebSocket bağlantısı'}
-          </div>
-        </div>
-      </div>
-      <span class="pill mono">${escapeHtml(activeProfile?.name || 'Yusuf')} · Oda: ${escapeHtml(currentRoom)}</span>
-    </div>
-
-    <div>
-      <label class="field-label" for="fbRoomInput">Firebase Eşitleme Odası (Varsayılan: main)</label>
-      <div style="display:flex;gap:8px;">
-        <input id="fbRoomInput" class="input mono" type="text" value="${escapeHtml(currentRoom)}" placeholder="main" />
-        <button class="btn btn-primary" type="button" id="saveFbRoomBtn">Bağlan</button>
-      </div>
-      <div class="field-hint">Tüm cihazlarında aynı oda adı (varsayılan <strong>main</strong>) seçili olduğu sürece otomatik canlı eşitlenir.</div>
-    </div>
-
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-sm" id="forcePushSyncBtn">Şimdi Buluta Gönder</button>
-      <button class="btn btn-sm" id="forcePullSyncBtn">Buluttan Zorla Çek</button>
-    </div>
-
-    <hr style="border:none;border-top:0.5px solid var(--separator);margin:2px 0;" />
-
-    <div>
-      <label class="field-label" for="apiBaseInput">YÖK Atlas Canlı Veri API (Cloudflare)</label>
-      <div style="display:flex;gap:8px;">
-        <input id="apiBaseInput" class="input mono" type="url" value="${escapeHtml(apiBase)}"
-          placeholder="${isLocalDev() ? 'Yerel sunucu aktif' : 'https://tercihatlas-api.yusuf-kriptobot.workers.dev'}" />
-        <button class="btn" type="button" id="testApiBtn">Test Et</button>
-      </div>
-      <div id="apiTestResult" class="field-hint">
-        ${isLocalDev() ? 'Yerel geliştirme sunucusu bağlı.' : hasConfiguredApi() ? 'Canlı YÖK Atlas API bağlı.' : 'API adresi girilmedi.'}
-      </div>
-    </div>
-
-    <hr style="border:none;border-top:0.5px solid var(--separator);margin:2px 0;" />
-
-    <div>
-      <label class="field-label">Dışa Aktar, PDF, Takvim & Yedekleme</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-sm" id="exportPdfBtn">${SF.print} PDF Raporu</button>
-        <button class="btn btn-sm" id="exportIcsModalBtn">Takvim (.ics)</button>
-        <button class="btn btn-sm" id="exportCsvBtn">Excel / CSV</button>
-        <button class="btn btn-sm" id="exportJsonBtn">JSON Yedek</button>
-        <label class="btn btn-sm" style="cursor:pointer;">
-          Yedek Yükle
-          <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
-        </label>
-      </div>
-    </div>
-  `;
-  withPreservedModalScroll(body, () => {
-    body.innerHTML = html;
-  });
-
-  document.getElementById('saveFbRoomBtn')?.addEventListener('click', () => {
-    const raw = document.getElementById('fbRoomInput').value.trim();
-    const nextRoom = setFirebaseRoom(raw || 'main');
-    setCustomApiBase(document.getElementById('apiBaseInput').value.trim());
-    startRealtimeFirebaseSync();
-    renderSyncModal();
-    showToast(`Firebase "${nextRoom}" odasına canlı bağlanıldı.`, 'success');
-  });
-
-  document.getElementById('forcePushSyncBtn')?.addEventListener('click', async () => {
-    await syncPushNow({ silent: false });
-    renderSyncModal();
-  });
-
-  document.getElementById('forcePullSyncBtn')?.addEventListener('click', async () => {
-    try {
-      updateSyncIndicator('syncing', 'Çekiliyor...');
-      const res = await pullStateOnceFromFirebase(getFirebaseRoom());
-      if (res?.data) {
-        state = normalizeState(res.data);
-        localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
-        ui.lastSyncedAt = res.updatedAt || new Date().toISOString();
-        updateSyncIndicator('synced', 'Firebase Canlı');
-        renderAll();
-        renderSyncModal();
-        showToast('Firebase buluttaki güncel verilerin çekildi!', 'success');
-      } else {
-        updateSyncIndicator('synced', 'Firebase Canlı');
-        showToast('Bulutta henüz kayıtlı veri yok; önce Mac\'ten gönderebilirsin.', 'info');
-      }
-    } catch (err) {
-      updateSyncIndicator('error', 'Hata');
-      showToast(err.message || 'Buluttan çekilemedi.', 'error');
-    }
-  });
-
-  document.getElementById('testApiBtn')?.addEventListener('click', async () => {
-    setCustomApiBase(document.getElementById('apiBaseInput').value.trim());
-    const out = document.getElementById('apiTestResult');
-    out.textContent = 'Test ediliyor...';
-    try {
-      const h = await checkApiHealth();
-      out.innerHTML = `<span style="color:var(--green);font-weight:500;">Bağlantı başarılı · ${escapeHtml(h.service || 'API')} (KV: ${h.kvConfigured ? 'Aktif' : 'Kapalı'})</span>`;
-    } catch (err) {
-      out.innerHTML = `<span style="color:var(--rose);font-weight:500;">${escapeHtml(err.message)}</span>`;
-    }
-  });
-
-  document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
-    if (!openPrintableReport(state)) showToast('Tarayıcı açılır pencereyi engelledi.', 'error');
-  });
-
-  document.getElementById('exportIcsModalBtn')?.addEventListener('click', () => {
-    downloadTimelineIcs();
-    showToast('YKS 2027 takvimi (.ics) Apple Takvim için indirildi.', 'success');
-  });
-
-  document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
-    if (!state.programs.length) return showToast('Dışa aktarılacak program yok.', 'error');
-    exportProgramsToCsv(state.programs);
-    showToast('CSV indirildi.', 'success');
-  });
-
-  document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
-    syncActiveScenarioPointers();
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `TercihAtlas_Yedek_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('JSON yedeği indirildi.', 'success');
-  });
-
-  document.getElementById('importJsonInput')?.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const parsed = JSON.parse(await file.text());
-      state = normalizeState(parsed);
-      saveState();
-      renderAll();
-      closeSyncModal();
-      showToast(`${state.programs.length} program yedekten yüklendi.`, 'success');
-    } catch (err) {
-      showToast(err.message || 'Yedek okunamadı.', 'error');
-    }
-  });
+  // Handled natively inside Settings tab & Firebase Auth Modal (v136)
 }
 
 // ============================================================================
@@ -10328,24 +10273,70 @@ function bindSettingsEvents() {
     if (ui.readOnlyShare) return;
     const rawName = String(document.getElementById('settingsNameInput')?.value || '').trim();
     const rawRank = Number(document.getElementById('settingsTargetRankInput')?.value);
-    if (rawName) state.studentName = rawName;
+    state.studentName = rawName;
     if (Number.isFinite(rawRank) && rawRank >= 1) {
       state.targetRank = Math.round(rawRank);
     }
+    if (authUser?.uid) {
+      if (rawName) updateAuthDisplayName(rawName);
+      pushUserProfileToCloud(authUser.uid, {
+        displayName: rawName || authUser.displayName || '',
+        email: authUser.email || '',
+        targetRank: state.targetRank || 15000,
+      }).catch(() => {});
+    }
     playHapticTick('commit');
+    updateTopbarProfileBadge();
     saveState();
     renderAll();
     showToast('Profil bilgilerin kaydedildi.', 'success');
   });
 
-  document.getElementById('settingsOpenSyncBtn')?.addEventListener('click', () => {
+  document.getElementById('settingsOpenAuthBtn')?.addEventListener('click', () => {
     playHapticTick('step');
-    openSyncModal();
+    openAuthModal({ mode: 'signin' });
   });
 
-  document.getElementById('settingsSwitchProfileBtn')?.addEventListener('click', () => {
+  document.getElementById('settingsOpenAuthRowBtn')?.addEventListener('click', () => {
     playHapticTick('step');
-    openProfileGate({ canDismiss: true });
+    openAuthModal({ mode: 'signup' });
+  });
+
+  document.getElementById('settingsSyncNowBtn')?.addEventListener('click', async () => {
+    playHapticTick('step');
+    await syncPushNow({ silent: false });
+    if (ui.tab === 'settings') renderAll();
+  });
+
+  document.getElementById('settingsVerifyEmailBtn')?.addEventListener('click', async () => {
+    playHapticTick('step');
+    try {
+      await resendVerificationEmail();
+      showToast('Doğrulama bağlantısı e-posta adresine gönderildi.', 'success');
+    } catch (err) {
+      showToast(translateAuthError(err), 'error');
+    }
+  });
+
+  document.getElementById('settingsResetPasswordBtn')?.addEventListener('click', async () => {
+    if (!authUser?.email) return;
+    playHapticTick('step');
+    try {
+      await sendPasswordReset(authUser.email);
+      showToast(`Şifre sıfırlama bağlantısı ${authUser.email} adresine gönderildi.`, 'success');
+    } catch (err) {
+      showToast(translateAuthError(err), 'error');
+    }
+  });
+
+  document.getElementById('settingsSignOutBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    handleSignOutFlow();
+  });
+
+  document.getElementById('settingsDeleteAccountBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openDeleteAccountModal();
   });
 
   document.getElementById('settingsOpenMyNetsBtn')?.addEventListener('click', () => {
@@ -10536,18 +10527,23 @@ function bindPreferencesEvents() {
     prefMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
 
-  document.getElementById('heroOpenGeminiLogoBtn')?.addEventListener('click', () => {
-    playHapticTick('commit');
-    openGeminiAssistant();
+  document.getElementById('heroBrandLogoBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   document.getElementById('menuOpenGeminiBtn')?.addEventListener('click', () => {
     prefDropdown?.classList.remove('open');
-    openGeminiAssistant();
+    if (APP_STORE_AI_ENABLED) openGeminiAssistant();
   });
-  document.getElementById('menuSwitchProfileBtn')?.addEventListener('click', () => {
+  document.getElementById('menuOpenAccountBtn')?.addEventListener('click', () => {
     prefDropdown?.classList.remove('open');
-    openProfileGate({ canDismiss: true });
+    if (authUser?.uid) {
+      ui.tab = 'settings';
+      renderAll();
+    } else {
+      openAuthModal({ mode: 'signin' });
+    }
   });
   document.getElementById('menuOpenMyNetsBtn')?.addEventListener('click', () => {
     prefDropdown?.classList.remove('open');
@@ -11995,20 +11991,6 @@ function bindAnalysisEvents() {
     btn.addEventListener('click', () => deleteExamHistoryRecord(Number(btn.dataset.progDelExam)));
   });
 
-  // v70: Section 3 — Multi-Profile Side-by-Side Comparison (Yusuf <-> Çağan)
-  document.getElementById('profileCmpPeerSelect')?.addEventListener('change', (e) => {
-    ui.profileCompareTargetId = e.target.value;
-    renderAll();
-  });
-
-  document.getElementById('profileCmpFetchCloudBtn')?.addEventListener('click', () => {
-    const allProfiles = loadProfiles();
-    const me = activeProfile || allProfiles[0];
-    const others = allProfiles.filter((p) => p.id !== me?.id);
-    const peer = others.find((p) => p.id === ui.profileCompareTargetId) || others[0];
-    if (peer) fetchOtherProfileFromCloud(peer);
-  });
-
   // Feature 2: Discover Wizard bindings
   document.getElementById('discoverForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -12797,20 +12779,29 @@ function initOverlayA11yAndScrollLock() {
 }
 
 async function init() {
-  launchGlassSplash();
+  launchGlassSplash({
+    onFinish: () => {
+      authUi.splashFinished = true;
+      if (authUi.pendingWelcomeAfterSplash) {
+        authUi.pendingWelcomeAfterSplash = false;
+        maybeShowFirstLaunchWelcome();
+      }
+    },
+  });
   initTheme();
   initSheetSwipeDismiss();
   initOverlayA11yAndScrollLock();
   updateTopbarProfileBadge();
 
-  document.getElementById('openProfileSwitcherBtn')?.addEventListener('click', () => {
-    playHapticTick('step');
-    openProfileGate({ canDismiss: true });
+  document.getElementById('authModalOverlay')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget && !authUi.authBusy) {
+      closeAuthModal();
+    }
   });
 
-  document.getElementById('profileGateOverlay')?.addEventListener('click', (e) => {
-    if (e.target === e.currentTarget && profileGateUi.canDismiss) {
-      closeProfileGate();
+  document.getElementById('deleteAccountOverlay')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget && !authUi.deleteBusy) {
+      closeDeleteAccountModal();
     }
   });
 
@@ -13107,7 +13098,7 @@ async function init() {
       return;
     }
 
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+    if (APP_STORE_AI_ENABLED && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
       e.preventDefault();
       const ov = document.getElementById('geminiOverlay');
       if (ov?.classList.contains('open')) closeGeminiAssistant();
@@ -13122,8 +13113,15 @@ async function init() {
     }
 
     if (e.key === 'Escape') {
-      if (profileGateUi.open) {
-        if (profileGateUi.canDismiss) closeProfileGate();
+      if (authUi.deleteOpen) {
+        if (!authUi.deleteBusy) closeDeleteAccountModal();
+        return;
+      }
+      if (authUi.authOpen) {
+        if (!authUi.authBusy) closeAuthModal();
+        return;
+      }
+      if (authUi.welcomeOpen || authUi.mergeOpen) {
         return;
       }
       if (activeDialogClose) {
@@ -13369,15 +13367,33 @@ async function init() {
   dismissMobileKeyboardIfFocused();
   const loadedShare = await loadSharedLinkIfPresent();
   if (!loadedShare) {
-    const urlUser = resolveInitialProfileFromUrl();
-    const sessionUser = getSessionProfileId();
-    const autoUser = getAutoLoginProfileId();
-    const directUserId = urlUser || sessionUser || autoUser;
-    if (directUserId) {
-      activateUserProfile(directUserId, { silent: true });
-    } else {
-      // Fresh app entry: show user selection gate (Yusuf / Çağan) first before syncing any cloud room
-      openProfileGate({ canDismiss: false });
+    const { readyPromise } = initAuthListener((user, { initial }) => {
+      if (authUi.reconcilingAuth) return;
+      if (user?.uid) {
+        authUser = user;
+        markOnboardingDone();
+        const saved = loadLocalState();
+        if (isStateMeaningful(saved)) state = saved;
+        if (!state.studentName && user.displayName) state.studentName = user.displayName;
+        updateTopbarProfileBadge();
+        renderAll();
+        startRealtimeFirebaseSync();
+      } else {
+        authUser = null;
+        stopFirebaseLiveSync();
+        updateSyncIndicator('local', 'Yalnızca Cihazda');
+        if (!initial) {
+          state = loadLocalState();
+          updateTopbarProfileBadge();
+          renderAll();
+        }
+      }
+    });
+
+    await Promise.race([readyPromise, new Promise((r) => setTimeout(r, 2200))]);
+    authUi.authReady = true;
+    if (!authUser?.uid) {
+      maybeShowFirstLaunchWelcome();
     }
   }
 }

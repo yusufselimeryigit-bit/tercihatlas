@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" />
+  <title>Gizlilik Politikası — TercihAtlas</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=82" />
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #F2F2F7;
+      color: #1D1D1F;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .head img {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      box-shadow: 0 4px 14px rgba(14, 32, 66, 0.14);
+    }
+    .head h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .head p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: #6E6E73;
+    }
+    .card {
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+      border: 0.5px solid rgba(15, 23, 42, 0.08);
+    }
+    h2 {
+      font-size: 17px;
+      font-weight: 650;
+      margin: 22px 0 8px;
+      letter-spacing: -0.015em;
+    }
+    h2:first-child { margin-top: 0; }
+    p, li { font-size: 14.5px; color: #3A3A3C; }
+    ul { padding-left: 20px; margin: 6px 0 12px; }
+    a { color: #007AFF; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 22px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <img src="icon-192.png?v=82" alt="TercihAtlas" />
+      <div>
+        <h1>Gizlilik Politikası</h1>
+        <p>TercihAtlas — YKS Tercih &amp; Üniversite Rehberi · Son güncelleme: 2026</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Genel Bakış ve Misafir Modu</h2>
+      <p>
+        TercihAtlas, YKS adaylarının üniversite ve bölüm tercihlerini düzenli biçimde planlamasına yardımcı olan bağımsız bir öğrencilik uygulamasıdır.
+        Uygulamayı <strong>hesap oluşturmadan (Misafir Modu)</strong> kullanabilirsiniz. Misafir modunda oluşturduğunuz tercih listeleri, deneme netleri ve notlar yalnızca kendi cihazınızda (<code>localStorage</code>) saklanır ve hiçbir sunucuya gönderilmez.
+      </p>
+
+      <h2>2. İsteğe Bağlı Hesap ve Bulut Senkronizasyonu</h2>
+      <p>
+        Tercihlerinizi Mac, iPad ve iPhone cihazlarınız arasında eşitlemek için isteğe bağlı olarak e-posta ve şifrenizle hesap oluşturabilirsiniz. Hesap oluşturduğunuzda:
+      </p>
+      <ul>
+        <li>Kimlik doğrulama işlemi Google Firebase Authentication altyapısı üzerinden şifreli bağlantı (HTTPS/TLS) ile gerçekleştirilir.</li>
+        <li>Tercih listeniz, senaryo planlarınız, deneme netleriniz ve profil adınız Firebase Realtime Database üzerinde yalnızca sizin benzersiz kullanıcı kimliğinize (<code>users/{uid}</code>) ayrılmış özel alanda saklanır.</li>
+        <li>Başka kullanıcılar verilerinizi görüntüleyemez veya değiştiremez.</li>
+      </ul>
+
+      <h2>3. Üçüncü Taraf Paylaşımı ve Reklam</h2>
+      <p>
+        TercihAtlas reklam SDK’sı, kullanıcı takip (tracking) kodu veya veri komisyoncusu entegrasyonu içermez. Verileriniz üçüncü taraflarla satılmaz, kiralanmaz veya reklam amacıyla paylaşılmaz.
+      </p>
+
+      <h2>4. Veri ve Hesap Silme Hakkı</h2>
+      <p>
+        Hesabınızı ve bulutta saklanan tüm verilerinizi dilediğiniz an uygulama içinden kalıcı olarak silebilirsiniz:
+        <strong>Ayarlar → Hesap &amp; Bulut Eşitleme → Hesabımı Kalıcı Olarak Sil</strong>.
+        Bu işlem onaylandığında buluttaki tüm tercih verileriniz, kimlik doğrulama kaydınız ve cihazınızdaki kopya geri alınamaz biçimde silinir.
+      </p>
+
+      <h2>5. Resmi Kurum Bildirimi</h2>
+      <p>
+        TercihAtlas, <strong>ÖSYM</strong> (Ölçme, Seçme ve Yerleştirme Merkezi) veya <strong>YÖK</strong> (Yükseköğretim Kurulu) ile bağlantılı resmi bir uygulama değildir. Program taban sıralamaları, kontenjanlar ve ücret bilgileri kamuya açık YÖK Atlas ve üniversite duyurularından derlenmiştir; kesin tercih işlemlerinde güncel ÖSYM kılavuzu esas alınmalıdır.
+      </p>
+
+      <h2>6. İletişim</h2>
+      <p>
+        Gizlilik politikamız veya verilerinizle ilgili her türlü soru için bize ulaşabilirsiniz:
+        <a href="mailto:destek@tercihatlas.app">destek@tercihatlas.app</a>
+      </p>
+    </div>
+
+    <a class="back-link" href="./">← TercihAtlas’a Dön</a>
+  </div>
+</body>
+</html>

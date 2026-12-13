@@ -117,7 +117,6 @@ export const ANALYSIS_PILLARS = [
       { key: 'overview', label: 'Sağlık & Özet' },
       { key: 'simulator', label: 'Simülatör' },
       { key: 'decision', label: 'Karar Skoru' },
-      { key: 'profiles', label: 'Profiller' },
     ],
   },
   {

@@ -322,7 +322,7 @@ function parseVerticalReportCard(allRows, examType) {
  * @param {File} file
  * @param {{ examType: 'TYT'|'AYT', studentName: string }} options
  */
-export async function parseExamPdfFile(file, { examType = 'TYT', studentName = 'Yusuf Selim Eryiğit' } = {}) {
+export async function parseExamPdfFile(file, { examType = 'TYT', studentName = '' } = {}) {
   const pdfjs = await getPdfJs();
   const buffer = await file.arrayBuffer();
   const doc = await pdfjs.getDocument({ data: buffer }).promise;

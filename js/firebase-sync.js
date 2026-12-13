@@ -1,15 +1,16 @@
 /**
- * TercihAtlas — Real-Time Firebase Realtime Database Sync Engine
- * Dedicated isolated Firebase project: tercihatlas-2027 (independent of yks-takip).
- * Syncs Mac, iPad, and iPhone instantaneously over WebSocket with zero manual keys.
+ * TercihAtlas — Authenticated Per-User Firebase Realtime Database Sync Engine (v136)
+ * Dedicated Firebase project: tercihatlas-2027 (strictly isolated under tercihAtlas/users/{uid}).
+ * Guest mode stays 100% on-device; cloud sync activates only for signed-in users.
  */
 
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getDatabase,
   ref,
   set,
   get,
+  remove,
   onValue,
   off,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
@@ -24,7 +25,6 @@ export const FIREBASE_CONFIG = {
   appId: '1:1075081181083:web:992419e15662eecdd3933e',
 };
 
-const ROOM_STORAGE_KEY = 'tercihatlas_fb_room_v1';
 const DEVICE_ID = (() => {
   try {
     let id = sessionStorage.getItem('tercihatlas_dev_id');
@@ -40,68 +40,75 @@ const DEVICE_ID = (() => {
 
 let fbApp = null;
 let fbDb = null;
-let activeRoomRef = null;
+let activeStateRef = null;
 let activeConnRef = null;
 let activeListener = null;
 let activeConnListener = null;
 let lastAppliedUpdatedAt = null;
 let initialized = false;
 
-export function sanitizeRoomName(raw) {
-  const cleaned = String(raw || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, '');
-  return cleaned.length >= 2 ? cleaned.slice(0, 48) : 'main';
-}
-
-export function getFirebaseRoom() {
-  try {
-    return sanitizeRoomName(localStorage.getItem(ROOM_STORAGE_KEY) || 'main');
-  } catch {
-    return 'main';
+export function getFirebaseApp() {
+  if (!fbApp) {
+    const existing = getApps().find((a) => a.name === 'tercihatlas');
+    fbApp = existing || initializeApp(FIREBASE_CONFIG, 'tercihatlas');
   }
-}
-
-export function setFirebaseRoom(room) {
-  const safe = sanitizeRoomName(room);
-  try {
-    localStorage.setItem(ROOM_STORAGE_KEY, safe);
-  } catch {}
-  return safe;
+  return fbApp;
 }
 
 function ensureDb() {
   if (!fbDb) {
-    fbApp = initializeApp(FIREBASE_CONFIG, 'tercihatlas');
-    fbDb = getDatabase(fbApp);
+    fbDb = getDatabase(getFirebaseApp());
   }
   return fbDb;
 }
 
-function getRoomPath(room) {
-  return `tercihAtlas/rooms/${sanitizeRoomName(room)}`;
+function getUserRootPath(uid) {
+  const safeUid = String(uid || '').trim();
+  if (!safeUid || /[.#$/[\]]/.test(safeUid)) {
+    throw new Error('Geçersiz kullanıcı kimliği.');
+  }
+  return `tercihAtlas/users/${safeUid}`;
 }
 
-export async function pushStateToFirebase(stateObj, room = getFirebaseRoom()) {
+function getUserStatePath(uid) {
+  return `${getUserRootPath(uid)}/state`;
+}
+
+function getUserProfilePath(uid) {
+  return `${getUserRootPath(uid)}/profile`;
+}
+
+export async function pushUserProfileToCloud(uid, profile = {}) {
   const db = ensureDb();
-  const updatedAt = stateObj.updatedAt || new Date().toISOString();
+  const payload = {
+    displayName: String(profile.displayName || '').trim().slice(0, 64),
+    email: String(profile.email || '').trim().slice(0, 120),
+    targetRank: Number(profile.targetRank) || 15000,
+    updatedAt: new Date().toISOString(),
+  };
+  await set(ref(db, getUserProfilePath(uid)), payload);
+  return payload;
+}
+
+export async function pushUserStateToCloud(uid, stateObj) {
+  const db = ensureDb();
+  const updatedAt = stateObj?.updatedAt || new Date().toISOString();
   const envelope = {
     updatedAt,
     deviceId: DEVICE_ID,
-    programCount: Array.isArray(stateObj.programs) ? stateObj.programs.length : 0,
-    scenarioCount: Array.isArray(stateObj.scenarios) ? stateObj.scenarios.length : 1,
-    examCount: Array.isArray(stateObj.examHistory) ? stateObj.examHistory.length : 0,
+    programCount: Array.isArray(stateObj?.programs) ? stateObj.programs.length : 0,
+    scenarioCount: Array.isArray(stateObj?.scenarios) ? stateObj.scenarios.length : 1,
+    examCount: Array.isArray(stateObj?.examHistory) ? stateObj.examHistory.length : 0,
     payloadJson: JSON.stringify(stateObj),
   };
   lastAppliedUpdatedAt = updatedAt;
-  await set(ref(db, getRoomPath(room)), envelope);
+  await set(ref(db, getUserStatePath(uid)), envelope);
   return envelope;
 }
 
-export async function pullStateOnceFromFirebase(room = getFirebaseRoom()) {
+export async function pullUserStateOnce(uid) {
   const db = ensureDb();
-  const snap = await get(ref(db, getRoomPath(room)));
+  const snap = await get(ref(db, getUserStatePath(uid)));
   if (!snap.exists()) return null;
   const val = snap.val();
   if (!val?.payloadJson) return null;
@@ -112,14 +119,20 @@ export async function pullStateOnceFromFirebase(room = getFirebaseRoom()) {
   };
 }
 
+export async function deleteUserCloudData(uid) {
+  const db = ensureDb();
+  stopFirebaseLiveSync();
+  await remove(ref(db, getUserRootPath(uid)));
+}
+
 export function stopFirebaseLiveSync() {
-  if (activeRoomRef && activeListener) {
-    off(activeRoomRef, 'value', activeListener);
+  if (activeStateRef && activeListener) {
+    off(activeStateRef, 'value', activeListener);
   }
   if (activeConnRef && activeConnListener) {
     off(activeConnRef, 'value', activeConnListener);
   }
-  activeRoomRef = null;
+  activeStateRef = null;
   activeConnRef = null;
   activeListener = null;
   activeConnListener = null;
@@ -127,29 +140,28 @@ export function stopFirebaseLiveSync() {
 }
 
 /**
- * Starts real-time WebSocket synchronization with Firebase Realtime Database.
- * Handles initial reconciliation safely so existing Mac data is never wiped,
- * and pushes/pulls live updates across Mac, iPad, and iPhone in real time.
+ * Starts real-time WebSocket synchronization strictly scoped to the signed-in user's uid.
  */
-export function startFirebaseLiveSync({
-  room = getFirebaseRoom(),
+export function startUserLiveSync({
+  uid,
   getLocalState,
   isLocalMeaningful,
   onRemoteState,
   onStatus,
+  skipInitialReconcile = false,
 }) {
   stopFirebaseLiveSync();
+  if (!uid) return;
   const db = ensureDb();
-  const safeRoom = sanitizeRoomName(room);
-  activeRoomRef = ref(db, getRoomPath(safeRoom));
+  activeStateRef = ref(db, getUserStatePath(uid));
   activeConnRef = ref(db, '.info/connected');
 
-  onStatus?.('syncing', 'Firebase bağlanıyor...');
+  onStatus?.('syncing', 'Bulut bağlanıyor...');
 
   activeConnListener = (snap) => {
     const connected = Boolean(snap.val());
     if (connected) {
-      if (initialized) onStatus?.('synced', 'Firebase Canlı');
+      if (initialized) onStatus?.('synced', 'Bulut Aktif');
     } else if (initialized) {
       onStatus?.('error', 'Çevrimdışı');
     }
@@ -168,11 +180,11 @@ export function startFirebaseLiveSync({
         firstSnapshot = false;
         initialized = true;
         if (localHasData) {
-          pushStateToFirebase(local, safeRoom)
-            .then(() => onStatus?.('synced', 'Firebase Canlı'))
+          pushUserStateToCloud(uid, local)
+            .then(() => onStatus?.('synced', 'Bulut Aktif'))
             .catch(() => onStatus?.('error', 'Yazma Hatası'));
         } else {
-          onStatus?.('synced', 'Firebase Canlı');
+          onStatus?.('synced', 'Bulut Aktif');
         }
         return;
       }
@@ -180,9 +192,8 @@ export function startFirebaseLiveSync({
       const val = snap.val();
       const cloudTime = val.updatedAt ? new Date(val.updatedAt).getTime() : 0;
 
-      // Ignore our own write echo after initial load
       if (!firstSnapshot && val.deviceId === DEVICE_ID) {
-        onStatus?.('synced', 'Firebase Canlı');
+        onStatus?.('synced', 'Bulut Aktif');
         return;
       }
 
@@ -192,43 +203,44 @@ export function startFirebaseLiveSync({
       if (firstSnapshot) {
         firstSnapshot = false;
         initialized = true;
-
-        // First load reconciliation: never let an empty cloud overwrite populated local data,
-        // and immediately hydrate an empty tablet/phone from cloud!
+        if (skipInitialReconcile) {
+          lastAppliedUpdatedAt = val.updatedAt || null;
+          onStatus?.('synced', 'Bulut Aktif');
+          return;
+        }
         if (!localHasData && cloudHasData) {
           lastAppliedUpdatedAt = val.updatedAt || null;
           onRemoteState(cloudData, { initial: true, updatedAt: val.updatedAt });
-          onStatus?.('synced', 'Firebase Canlı');
+          onStatus?.('synced', 'Bulut Aktif');
         } else if (localHasData && !cloudHasData) {
-          pushStateToFirebase(local, safeRoom)
-            .then(() => onStatus?.('synced', 'Firebase Canlı'))
+          pushUserStateToCloud(uid, local)
+            .then(() => onStatus?.('synced', 'Bulut Aktif'))
             .catch(() => onStatus?.('error', 'Yazma Hatası'));
         } else if (cloudTime >= localTime) {
           lastAppliedUpdatedAt = val.updatedAt || null;
           onRemoteState(cloudData, { initial: true, updatedAt: val.updatedAt });
-          onStatus?.('synced', 'Firebase Canlı');
+          onStatus?.('synced', 'Bulut Aktif');
         } else {
-          pushStateToFirebase(local, safeRoom)
-            .then(() => onStatus?.('synced', 'Firebase Canlı'))
+          pushUserStateToCloud(uid, local)
+            .then(() => onStatus?.('synced', 'Bulut Aktif'))
             .catch(() => onStatus?.('error', 'Yazma Hatası'));
         }
         return;
       }
 
-      // Live real-time remote update from another device (Mac <-> iPad <-> iPhone)
       if (val.updatedAt && val.updatedAt === lastAppliedUpdatedAt) {
-        onStatus?.('synced', 'Firebase Canlı');
+        onStatus?.('synced', 'Bulut Aktif');
         return;
       }
       lastAppliedUpdatedAt = val.updatedAt || null;
       onRemoteState(cloudData, { initial: false, updatedAt: val.updatedAt });
-      onStatus?.('synced', 'Firebase Canlı');
+      onStatus?.('synced', 'Bulut Aktif');
     } catch (err) {
       onStatus?.('error', err?.message || 'Eşitleme Hatası');
     }
   };
 
-  onValue(activeRoomRef, activeListener, (err) => {
+  onValue(activeStateRef, activeListener, (err) => {
     onStatus?.('error', err?.message || 'Bağlantı Hatası');
   });
 }
