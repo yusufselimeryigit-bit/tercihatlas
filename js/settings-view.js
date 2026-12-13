@@ -42,7 +42,7 @@ export function renderSettingsViewHtml({
   currentSurface = 'classic',
   hapticsEnabled = true,
   readOnlyShare = false,
-  appVersion = 'v127',
+  appVersion = 'v128',
   escapeHtml = (s) => String(s || ''),
 } = {}) {
   const studentName = state?.studentName || activeProfile?.name || 'Öğrenci';
@@ -64,11 +64,6 @@ export function renderSettingsViewHtml({
   const syncTone = syncStatus === 'connected' ? 'is-ok' : syncStatus === 'error' ? 'is-err' : 'is-local';
 
   return `<div class="ios-settings-page">
-    <div class="ios-settings-header">
-      <h1>Ayarlar</h1>
-      <span class="ios-settings-ver tabular">${escapeHtml(appVersion)}</span>
-    </div>
-
     <!-- 1. Apple ID Style Student Profile Hero -->
     <section class="ios-settings-card ios-settings-hero">
       <div class="ios-hero-top">
