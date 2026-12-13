@@ -27009,3 +27009,26 @@ a.ios-set-row {
     gap: 4px;
   }
 }
+
+/* ============================================================================
+   v145 — Native iOS Capacitor WKWebView Polish
+   ============================================================================ */
+html.is-capacitor-ios,
+html.is-capacitor-ios body {
+  -webkit-touch-callout: none;
+  background-color: #f2f2f7;
+}
+
+html.is-capacitor-ios button,
+html.is-capacitor-ios .seg-btn,
+html.is-capacitor-ios .lg-bar {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html.is-capacitor-ios input,
+html.is-capacitor-ios textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}

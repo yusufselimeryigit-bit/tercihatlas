@@ -52,14 +52,37 @@ function getAudioContext() {
 let lastTickTime = 0;
 
 /**
- * Synthesizes an ultra-subtle 8ms Apple Watch Digital Crown mechanical tick.
- * @param {'step'|'commit'|'success'} kind
+ * Triggers native iPhone Taptic Engine via Capacitor Haptics when running inside
+ * the native iOS app, or synthesizes a subtle Web Audio Digital Crown tick on web.
+ * @param {'step'|'commit'|'success'|'error'} kind
  */
 export function playHapticTick(kind = 'step') {
   if (!hapticsEnabled) return;
   const nowMs = performance.now();
   if (kind === 'step' && nowMs - lastTickTime < 28) return;
   lastTickTime = nowMs;
+
+  // Native iPhone / iPad Taptic Engine via Capacitor Haptics plugin
+  const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+  const nativeHaptics = cap?.isNativePlatform?.() ? cap.Plugins?.Haptics : null;
+  if (nativeHaptics) {
+    try {
+      if (kind === 'success' && typeof nativeHaptics.notification === 'function') {
+        nativeHaptics.notification({ type: 'SUCCESS' }).catch?.(() => {});
+      } else if (kind === 'error' && typeof nativeHaptics.notification === 'function') {
+        nativeHaptics.notification({ type: 'ERROR' }).catch?.(() => {});
+      } else if (kind === 'commit' && typeof nativeHaptics.impact === 'function') {
+        nativeHaptics.impact({ style: 'LIGHT' }).catch?.(() => {});
+      } else if (typeof nativeHaptics.selectionChanged === 'function') {
+        nativeHaptics.selectionChanged().catch?.(() => {});
+      } else if (typeof nativeHaptics.impact === 'function') {
+        nativeHaptics.impact({ style: 'LIGHT' }).catch?.(() => {});
+      }
+    } catch {
+      /* ignore native haptic errors */
+    }
+    return;
+  }
 
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {

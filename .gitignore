@@ -1,6 +1,12 @@
 node_modules/
+www/
 worker/node_modules/
 worker/.wrangler/
 .local-sync/
 .DS_Store
 *.log
+ios/App/App.xcodeproj/xcuserdata/
+ios/App/App.xcworkspace/xcuserdata/
+ios/DerivedData/
+ios/App/Pods/
+ios/App/App/public/

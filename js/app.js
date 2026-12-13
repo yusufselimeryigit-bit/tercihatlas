@@ -187,7 +187,8 @@ import {
   enhanceLiquidGlassSliders,
   initDesktopGlassPhysics,
   triggerCelebrationSpark,
-} from './apple-craft.js?v=67';
+} from './apple-craft.js?v=145';
+import { initIosNativeBridge } from './ios-native-bridge.js?v=145';
 import {
   isLiveActivityEnabled,
   setLiveActivityEnabled,
@@ -13530,6 +13531,7 @@ async function init() {
     }
   });
 
+  initIosNativeBridge();
   const isWebSwOrigin =
     (window.location.protocol === 'https:' ||
       window.location.hostname === 'localhost' ||

@@ -1,0 +1,22 @@
+{
+  "name": "tercihatlas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TercihAtlas — YKS 2027 Tercih & Sıralama Rehberi (Web PWA + Native iOS)",
+  "scripts": {
+    "ios:build-www": "node scripts/build-ios-www.mjs",
+    "ios:sync": "node scripts/build-ios-www.mjs && npx cap sync ios",
+    "ios:open": "open ios/App/App.xcodeproj"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/haptics": "^7.0.0",
+    "@capacitor/keyboard": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  }
+}
