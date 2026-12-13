@@ -26559,6 +26559,11 @@ a.ios-set-row {
   color: #16803c;
 }
 
+.ea-badge-pt.is-tyt {
+  background: rgba(175, 82, 222, 0.14);
+  color: #8944ab;
+}
+
 @media (max-width: 680px) {
   .ea-atlas-head.ea-atlas-head-compact {
     flex-wrap: wrap !important;
@@ -26578,8 +26583,8 @@ a.ios-set-row {
   .ea-scoretype-bar .seg-btn {
     flex: 1 1 0 !important;
     justify-content: center !important;
-    padding: 0 4px !important;
-    font-size: 12.5px !important;
+    padding: 0 3px !important;
+    font-size: 12px !important;
     height: 32px !important;
     min-height: 32px !important;
   }

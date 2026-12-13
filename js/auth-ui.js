@@ -14,7 +14,7 @@ export function renderWelcomeOnboardingHtml({ defaultName = '', defaultTargetRan
         </div>
         <h1 id="taWelcomeTitle" class="ta-welcome-title">TercihAtlas’a Hoş Geldin</h1>
         <p class="ta-welcome-subtitle">
-          YKS 2027 tercih listeni oluştur, 12.239 üniversite bölümünü (SAY · EA · SÖZ · DİL) detaylı incele ve netlerini takip et.
+          YKS 2027 tercih listeni oluştur, 21.493 lisans ve önlisans bölümünü (SAY · EA · SÖZ · DİL · TYT) detaylı incele ve netlerini takip et.
         </p>
       </div>
 

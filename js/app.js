@@ -51,7 +51,7 @@ import {
   renderAuthModalHtml,
   renderMergeConflictModalHtml,
   renderDeleteAccountModalHtml,
-} from './auth-ui.js?v=140';
+} from './auth-ui.js?v=141';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -119,7 +119,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=140';
+} from './ea-yokatlas.js?v=141';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -169,7 +169,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=131';
-import { renderSettingsViewHtml } from './settings-view.js?v=140';
+import { renderSettingsViewHtml } from './settings-view.js?v=141';
 import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
   isHapticsEnabled,
@@ -5259,7 +5259,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v140',
+        appVersion: 'v141',
         escapeHtml,
       });
       bindSettingsEvents();

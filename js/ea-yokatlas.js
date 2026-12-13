@@ -22,6 +22,7 @@ export const SCORE_TYPE_OPTIONS = [
   { id: 'SAY', label: 'SAY' },
   { id: 'SÖZ', label: 'SÖZ' },
   { id: 'DİL', label: 'DİL' },
+  { id: 'TYT', label: 'TYT' },
 ];
 
 export const EA_ATLAS_DEPTS = [
@@ -95,6 +96,22 @@ const POPULAR_DEPTS_BY_SCORE_TYPE = {
     { id: 'Amerikan Kültürü ve Edebiyatı', label: 'Amerikan Kültürü ve Edebiyatı', pillLabel: 'Amerikan Kültürü' },
     { id: 'Fransız Dili ve Edebiyatı', label: 'Fransız Dili ve Edebiyatı', pillLabel: 'Fransız Dili' },
     { id: 'Rus Dili ve Edebiyatı', label: 'Rus Dili ve Edebiyatı', pillLabel: 'Rus Dili' },
+  ],
+  TYT: [
+    { id: 'Bilgisayar Programcılığı', label: 'Bilgisayar Programcılığı', pillLabel: 'Bilgisayar Prog.' },
+    { id: 'İlk ve Acil Yardım', label: 'İlk ve Acil Yardım', pillLabel: 'İlk & Acil Yardım' },
+    { id: 'Anestezi', label: 'Anestezi', pillLabel: 'Anestezi' },
+    { id: 'Tıbbi Görüntüleme Teknikleri', label: 'Tıbbi Görüntüleme Teknikleri', pillLabel: 'Tıbbi Görüntüleme' },
+    { id: 'Fizyoterapi', label: 'Fizyoterapi', pillLabel: 'Fizyoterapi' },
+    { id: 'Ağız ve Diş Sağlığı', label: 'Ağız ve Diş Sağlığı', pillLabel: 'Ağız & Diş' },
+    { id: 'Tıbbi Laboratuvar Teknikleri', label: 'Tıbbi Laboratuvar Teknikleri', pillLabel: 'Tıbbi Lab.' },
+    { id: 'Çocuk Gelişimi', label: 'Çocuk Gelişimi', pillLabel: 'Çocuk Gelişimi' },
+    { id: 'Aşçılık', label: 'Aşçılık', pillLabel: 'Aşçılık' },
+    { id: 'Sivil Havacılık Kabin Hizmetleri', label: 'Sivil Havacılık Kabin Hizmetleri', pillLabel: 'Kabin Hizmetleri' },
+    { id: 'Optisyenlik', label: 'Optisyenlik', pillLabel: 'Optisyenlik' },
+    { id: 'Adalet', label: 'Adalet', pillLabel: 'Adalet' },
+    { id: 'Muhasebe ve Vergi Uygulamaları', label: 'Muhasebe ve Vergi Uygulamaları', pillLabel: 'Muhasebe' },
+    { id: 'Dış Ticaret', label: 'Dış Ticaret', pillLabel: 'Dış Ticaret' },
   ],
 };
 
@@ -261,6 +278,11 @@ const UNI_ALIASES = {
   iyte: 'izmir yuksek teknoloji',
   ktu: 'karadeniz teknik',
   omu: 'ondokuz mayis',
+  paramedik: 'ilk ve acil yardim',
+  radyoloji: 'tibbi goruntuleme',
+  kabin: 'sivil havacilik kabin',
+  myo: 'meslek yuksekokulu',
+  onlisans: 'tyt',
 };
 
 export function foldTrText(str) {
@@ -359,9 +381,12 @@ export async function loadEaAtlas() {
       fetch('./data/yokatlas-ea3.json?v=130')
         .then((res) => (res.ok ? res.json() : null))
         .catch(() => null),
+      fetch('./data/yokatlas-tyt.json?v=141')
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null),
     ])
-      .then(([idxRaw, eaRaw]) => {
-        const conditionsMap = eaRaw?.conditions || {};
+      .then(([idxRaw, eaRaw, tytRaw]) => {
+        const conditionsMap = { ...(tytRaw?.conditions || {}), ...(eaRaw?.conditions || {}) };
         const richByCode = new Map();
         for (const rp of eaRaw?.programs || []) {
           if (rp?.code) richByCode.set(String(rp.code), rp);
@@ -369,8 +394,8 @@ export async function loadEaAtlas() {
 
         const byCode = new Map();
         const uniIdByName = new Map();
-        const scoreTypeCounts = { ALL: 0, EA: 0, SAY: 0, 'SÖZ': 0, 'DİL': 0 };
-        const deptCountsByScoreType = { ALL: {}, EA: {}, SAY: {}, 'SÖZ': {}, 'DİL': {} };
+        const scoreTypeCounts = { ALL: 0, EA: 0, SAY: 0, 'SÖZ': 0, 'DİL': 0, TYT: 0 };
+        const deptCountsByScoreType = { ALL: {}, EA: {}, SAY: {}, 'SÖZ': {}, 'DİL': {}, TYT: {} };
         const deptCounts = { all: 0 };
         const citySet = new Set();
         const uniSet = new Set();
@@ -564,6 +589,83 @@ export async function loadEaAtlas() {
           }
         }
 
+        // Merge all 9,254 official 2026 TYT (Önlisans · 2-Year) programs
+        if (tytRaw && Array.isArray(tytRaw.rows)) {
+          for (const r of tytRaw.rows) {
+            const code = String(r[0] || '').trim();
+            if (!code || seenCodes.has(code)) continue;
+            seenCodes.add(code);
+
+            const uni = tytRaw.unis[r[1]] || [0, '', 'D'];
+            const uniType = mapCatalogUniType(uni[2]);
+            const faculty = tytRaw.faculties[r[3]] || '';
+            const city = tytRaw.cities[r[4]] || '';
+            const language = tytRaw.langs[r[5]] || 'Türkçe';
+            const scholarship = tytRaw.schols[r[6]] || '';
+            const tuition = r[7] || null;
+            const y0 = r[8] || 2026;
+            const accred = tytRaw.accreds[r[26]] || null;
+            const deptName = r[2] || '';
+            const deptGroup = tytRaw.deptGroups[r[27]] || extractBaseDeptName(deptName);
+            const eduType = tytRaw.eduTypes[r[28]] || deriveEducationType(deptName);
+            const condCodes = r[29] ? String(r[29]).split(',').filter(Boolean) : [];
+
+            const catHistory = [
+              { year: y0, rank: r[9], minScore: r[10], quota: r[11], placed: r[12] },
+              { year: y0 - 1, rank: r[13], minScore: r[14], quota: r[15], placed: null },
+              { year: y0 - 2, rank: r[16], minScore: r[17], quota: r[18], placed: null },
+              { year: y0 - 3, rank: r[19], minScore: r[20], quota: r[21], placed: null },
+            ].filter((h) => h.rank !== null || h.minScore !== null || h.quota !== null);
+
+            const validRanks = catHistory.filter((h) => h.rank !== null);
+            const catTrend =
+              validRanks.length >= 2 ? validRanks[1].rank - validRanks[0].rank : null;
+
+            const mergedTyt = {
+              code,
+              isLisans: false,
+              degreeType: 'ÖNLİSANS',
+              durationYears: 2,
+              deptGroup,
+              universityId: uni[0] || null,
+              university: uni[1] || '',
+              universityType: uniType,
+              faculty,
+              department: deptName,
+              city,
+              district: '',
+              scoreType: 'TYT',
+              language,
+              educationType: eduType,
+              scholarship,
+              tuition,
+              tuitionEur: null,
+              latestYear: y0,
+              latestRank: r[9] ?? null,
+              latestScore: r[10] ?? null,
+              quota: r[11] ?? null,
+              quotaSchoolFirst: null,
+              placed: r[12] ?? null,
+              placedSchoolFirst: null,
+              rankTrendDelta: catTrend,
+              history: catHistory,
+              nets: [],
+              academicStaff: {
+                prof: r[22] || 0,
+                doc: r[23] || 0,
+                drOgr: r[24] || 0,
+                arGor: r[25] || 0,
+              },
+              accreditation: accred,
+              minRankRequirement: null,
+              conditionCodes: condCodes,
+              yokAtlasUrl: `https://yokatlas.yok.gov.tr/onlisans.php?y=${code}`,
+            };
+
+            programs.push(buildEnriched(mergedTyt));
+          }
+        }
+
         for (const enriched of programs) {
           byCode.set(enriched.code, enriched);
           if (enriched.university && enriched.universityId) {
@@ -681,11 +783,12 @@ export function eaAtlasProgramToFullProgram(item, conditionsDict = {}) {
     .map((code) => ({ code: String(code), text: conditionsDict[code] || '' }))
     .filter((c) => c.text);
 
+  const isTyt = item.scoreType === 'TYT' || item.isLisans === false;
   return {
     country: 'TR',
     code: item.code,
-    isLisans: true,
-    degreeType: 'LISANS',
+    isLisans: !isTyt,
+    degreeType: item.degreeType || (isTyt ? 'ÖNLİSANS' : 'LISANS'),
     universityId: item.universityId || null,
     university: item.university,
     universityType: item.universityType,
@@ -697,7 +800,7 @@ export function eaAtlasProgramToFullProgram(item, conditionsDict = {}) {
     scoreType: item.scoreType || 'EA',
     language: item.language || 'Türkçe',
     educationType: item.educationType || 'Örgün Öğretim',
-    durationYears: 4,
+    durationYears: item.durationYears || (isTyt ? 2 : 4),
     scholarship: item.scholarship || '',
     tuition: item.tuition ?? null,
     tuitionEur: item.tuitionEur ?? null,
@@ -1017,7 +1120,7 @@ export function renderEaAtlasWidgetHtml({
 }) {
   const ready = Boolean(atlas);
   const activeScoreType = filters.scoreType || 'ALL';
-  const scoreTypeCounts = atlas?.scoreTypeCounts || { ALL: 12239, SAY: 5744, EA: 3900, 'SÖZ': 1914, 'DİL': 679 };
+  const scoreTypeCounts = atlas?.scoreTypeCounts || { ALL: 21493, SAY: 5744, EA: 3902, 'SÖZ': 1914, 'DİL': 679, TYT: 9254 };
   const deptCounts = atlas?.deptCountsByScoreType?.[activeScoreType] || atlas?.deptCounts || {};
   const ribbonDepts = getScoreTypeDeptRibbon(activeScoreType);
   const allDeptOptions = getScoreTypeAllDepts(atlas, activeScoreType);
@@ -1035,7 +1138,7 @@ export function renderEaAtlasWidgetHtml({
 
   const activeFilterCount = countActiveEaFilters(filters);
   const detailedCount = countDetailedEaFilters(filters);
-  const totalCount = ready ? matchCount : (scoreTypeCounts[activeScoreType] ?? 12239);
+  const totalCount = ready ? matchCount : (scoreTypeCounts[activeScoreType] ?? 21493);
   const deptList = Array.isArray(filters.depts) ? filters.depts : [];
   const selectedDepts = new Set(deptList);
   const allDeptsActive = selectedDepts.size === 0;
