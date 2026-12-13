@@ -168,17 +168,17 @@ export function renderTurkeyCampusMap(programs, selectedCity = null) {
 }
 
 // ============================================================================
-// 4-Year Education & Living Cost Calculator (TR + Germany / Italy)
+// 4-Year Education & Living Cost Calculator (TR Universities & Cities)
 // ============================================================================
-export function renderCostCalculator(programs, abroadPrograms, costSettings) {
+export function renderCostCalculator(programs, _abroadPrograms, costSettings) {
   const cfg = {
-    eurTry: 39,
     monthlyIstanbul: 22000,
     monthlyMetro: 17000, // Ankara, İzmir
     monthlyOther: 13000,
     monthsPerYear: 9,
     ...(costSettings || {}),
   };
+  const monthsPerYear = Math.max(6, Math.min(12, Math.round(Number(cfg.monthsPerYear) || 9)));
 
   const getMonthlyForCity = (city) => {
     const c = normalizeCityKey(city);
@@ -190,25 +190,17 @@ export function renderCostCalculator(programs, abroadPrograms, costSettings) {
   const trRows = programs.map((p) => {
     const years = p.durationYears || 4;
     const annualTuition = p.tuition || 0;
-    const annualLiving = getMonthlyForCity(p.city) * cfg.monthsPerYear;
+    const annualLiving = getMonthlyForCity(p.city) * monthsPerYear;
     const totalAnnual = annualTuition + annualLiving;
     const totalDegree = totalAnnual * years;
     return { p, years, annualTuition, annualLiving, totalAnnual, totalDegree };
   });
 
-  // Germany Bloke Hesap: €11,904/year + ~€640/year semester fee
-  const deAnnualEur = 11904 + 640;
-  const deTotalTry = Math.round(deAnnualEur * 3 * cfg.eurTry); // 3-year B.Sc. in Germany
-
-  // Italy: DSU Scholarship (~€0 tuition + free/subsidized dorm + €3,000-5,000 living net) vs self-funded (~€9,500/yr)
-  const itDsuAnnualEur = 3200;
-  const itFullAnnualEur = 10500;
-
   return `
     <div class="panel panel-full">
       <div class="panel-title">
         <span>4 Yıllık Eğitim & Yaşam Maliyeti Hesaplayıcısı</span>
-        <span style="font-size:12.5px;font-weight:500;color:var(--text-tertiary)">Vakıf ücretleri + şehir yurt/yaşam + Avrupa kıyaslaması</span>
+        <span style="font-size:12.5px;font-weight:500;color:var(--text-tertiary)">Vakıf ücretleri + şehir bazlı yurt & yaşam bütçesi</span>
       </div>
 
       <div class="cost-controls">
@@ -225,8 +217,8 @@ export function renderCostCalculator(programs, abroadPrograms, costSettings) {
           <input id="costOther" class="input tabular" type="number" step="1000" value="${cfg.monthlyOther}" />
         </div>
         <div>
-          <label class="field-label" for="costEur">EUR / TRY Kuru</label>
-          <input id="costEur" class="input tabular" type="number" step="0.5" value="${cfg.eurTry}" />
+          <label class="field-label" for="costMonths">Yıllık Eğitim Ayı</label>
+          <input id="costMonths" class="input tabular" type="number" min="6" max="12" step="1" value="${monthsPerYear}" />
         </div>
       </div>
 
@@ -238,7 +230,7 @@ export function renderCostCalculator(programs, abroadPrograms, costSettings) {
                   <th>Üniversite & Bölüm</th>
                   <th>Şehir / Burs</th>
                   <th>Yıllık Okul Ücreti</th>
-                  <th>Yıllık Yaşam (${cfg.monthsPerYear} ay)</th>
+                  <th>Yıllık Yaşam (${monthsPerYear} ay)</th>
                   <th>Toplam (${trRows[0].years} Yıl)</th>
                 </tr>
               </thead>
@@ -257,28 +249,15 @@ export function renderCostCalculator(programs, abroadPrograms, costSettings) {
               </tbody>
             </table>
           </div>`
-        : `<div class="chart-empty" style="margin-top:14px;">Türkiye listene program eklediğinde yıllık ve 4 yıllık toplam maliyet tablosu burada hesaplanır.</div>`}
-
-      <div class="abroad-grid" style="margin-top:18px;">
-        <div class="abroad-card" style="background:var(--surface-secondary);box-shadow:none;">
-          <h3>🇩🇪 Almanya Referans Maliyeti (3 Yıl Lisans)</h3>
-          <div class="tabular" style="font-family:var(--font-display);font-size:22px;font-weight:700;">~€${(deAnnualEur * 3).toLocaleString('tr-TR')} <span style="font-size:13px;font-weight:500;color:var(--text-secondary)">(≈ ${formatCurrency(deTotalTry)})</span></div>
-          <p>Devlet üniversiteleri çoğu eyalette harçsızdır (~€320/dönem). Vize için yıllık <strong>€11.904 Bloke Hesap</strong> gerekir; yarı zamanlı öğrenci çalışmasıyla (Werkstudent) masrafın büyük kısmı karşılanabilir.</p>
-        </div>
-        <div class="abroad-card" style="background:var(--surface-secondary);box-shadow:none;">
-          <h3>🇮🇹 İtalya Referans Maliyeti (3 Yıl Lisans)</h3>
-          <div class="tabular" style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--green);">DSU ile ~€${(itDsuAnnualEur * 3).toLocaleString('tr-TR')} <span style="font-size:13px;font-weight:500;color:var(--text-secondary)">· Burssuz ~€${(itFullAnnualEur * 3).toLocaleString('tr-TR')}</span></div>
-          <p><strong>DSU / ISEE Bursu</strong> çıktığında okul harcı €0 olur, yemek/yurt desteği ve yıllık cep harçlığı sağlanır (${abroadPrograms.filter((x) => x.country === 'IT').length} İtalya programın kayıtlı).</p>
-        </div>
-      </div>
+        : `<div class="chart-empty" style="margin-top:14px;">Tercih listene program eklediğinde yıllık ve 4 yıllık toplam maliyet tablosu burada otomatik hesaplanır.</div>`}
     </div>
   `;
 }
 
 // ============================================================================
-// YKS 2027 & Europe Application Timeline + Apple Calendar (.ics) Export
+// YKS 2027 Application & Registration Timeline + Apple Calendar (.ics) Export
 // ============================================================================
-export function buildTimelineEvents(abroadPrograms = []) {
+export function buildTimelineEvents() {
   const baseEvents = [
     {
       id: 'yks-basvuru',
@@ -312,24 +291,29 @@ export function buildTimelineEvents(abroadPrograms = []) {
       tone: 'green',
       desc: 'TercihAtlas ÖSYM AİS Kopyalama Asistanı ile 24 tercihin girilmesi.',
     },
+    {
+      id: 'yks-kayit',
+      date: '2027-08-23',
+      title: 'Üniversite E-Devlet Kayıt Haftası (Tahmini)',
+      category: 'E-Devlet · Kayıt',
+      tone: 'accent',
+      desc: 'Yerleştirme sonuçları sonrası e-Devlet elektronik kayıt ve hazırlık muafiyet başvuruları.',
+    },
+    {
+      id: 'kyk-yurt',
+      date: '2027-09-02',
+      title: 'KYK Yurt & Burs Başvuruları (Tahmini)',
+      category: 'GSB · KYK',
+      tone: 'green',
+      desc: 'Gençlik ve Spor Bakanlığı KYK yurt yerleştirme ve burs/kredi başvurularının açılması.',
+    },
   ];
 
-  const abroadEvents = (abroadPrograms || [])
-    .filter((p) => p.deadline)
-    .map((p) => ({
-      id: `ab-${p.id}`,
-      date: p.deadline,
-      title: `${p.university} — Son Başvuru (${p.department})`,
-      category: p.country === 'DE' ? 'Almanya · DE' : p.country === 'IT' ? 'İtalya · IT' : 'Avrupa',
-      tone: 'accent',
-      desc: [p.portal, p.admissionReq, p.languageReq].filter(Boolean).join(' · '),
-    }));
-
-  return [...baseEvents, ...abroadEvents].sort((a, b) => a.date.localeCompare(b.date));
+  return baseEvents.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function renderTimelineView(abroadPrograms = []) {
-  const events = buildTimelineEvents(abroadPrograms);
+export function renderTimelineView() {
+  const events = buildTimelineEvents();
 
   const daysUntil = (iso) => {
     const diff = Math.ceil((new Date(`${iso}T10:00:00`).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
@@ -341,7 +325,7 @@ export function renderTimelineView(abroadPrograms = []) {
   return `
     <div class="panel panel-full">
       <div class="panel-title">
-        <span>YKS 2027 & Avrupa Başvuru Zaman Çizelgesi</span>
+        <span>YKS 2027 Başvuru & Tercih Takvimi</span>
         <button class="btn btn-primary btn-sm" id="exportIcsBtn">Apple Takvim'e Aktar (.ics)</button>
       </div>
       <div class="timeline-list">

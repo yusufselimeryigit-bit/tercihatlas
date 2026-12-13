@@ -10,7 +10,6 @@ import { getApiBase } from './api.js?v=40';
 import {
   renderPracticeAndMistakesTabHtml,
   renderCoachAndMemoryTabHtml,
-  renderAbroadWriterBarHtml,
 } from './ai-coach-suite.js?v=52';
 
 const GEMINI_KEY_STORAGE = 'tercihatlas_gemini_key_v1';
@@ -60,13 +59,6 @@ export const AI_CHANNELS = [
     shortLabel: 'Koç',
     desc: 'Kalıcı AI Hafızası, Haftalık Karne, Kök-Neden & Sınav Taktikleri',
     type: 'coach',
-  },
-  {
-    id: 'abroad',
-    label: 'Yurt Dışı',
-    shortLabel: 'Yurt Dışı',
-    desc: 'Almanya, İtalya, Motivation Letter & başvuru rehberi',
-    type: 'chat',
   },
 ];
 
@@ -389,8 +381,6 @@ export function buildTercihAtlasAiContext(
       'Aktif Kanal: Tercih Danışmanı. Tercih sıralaması, ölü tercih analizi, 2027 sıralama riski, bölüm kıyaslaması ve doğrudan listeye bölüm ekleme/düzenleme üzerine odaklan.',
     solver:
       'Aktif Kanal: Soru & Karne. Öğrenci bir DENEME KARNESİ fotoğrafı yüklediyse ders bazlı netleri ve toplam neti dikkatlice oku, kısa bir değerlendirme yaz ve mutlaka `save_exam` aksiyon kartı üret. Öğrenci bir YKS SORU fotoğrafı yüklediyse adım adım, sade, öğretici şekilde çöz ve benzer sorularda dikkat edilecek püf noktasını ekle.',
-    abroad:
-      'Aktif Kanal: Yurt Dışı Başvuru Danışmanı. Almanya (Uni-Assist, TestAS, Studienkolleg, Bloke Hesap, NC, YKS yerleştirme şartı) ve İtalya (TOLC-I/E, Politecnico di Milano/Torino, Sapienza, DSU bursu, CIMEA) süreçlerinde net, güncel ve adım adım rehberlik ver.',
     planner:
       'Aktif Kanal: Haftalık Çalışma Programı. Öğrencinin mevcut net açıklarına ve YKS 2027 hedefine göre dengeli, gerçekçi (Pazartesi–Pazar) bir çalışma programı üret ve mutlaka `save_study_plan` aksiyon kartı ekle.',
   };
@@ -484,13 +474,6 @@ export function buildTercihAtlasAiContext(
   if (exams.length) {
     lines.push(
       `\nSon Denemeler: ${exams.map((e) => `${e.examType} "${e.examName}" (${e.examDate || ''}): ${e.total} net`).join(' | ')}`,
-    );
-  }
-
-  const abroad = (state?.abroadPrograms || []).slice(0, 8);
-  if (abroad.length) {
-    lines.push(
-      `\nYurt Dışı Hedefleri: ${abroad.map((a) => `${a.university} - ${a.program} (${a.country}, Durum: ${a.status || 'Araştırılıyor'})`).join(' | ')}`,
     );
   }
 
@@ -744,10 +727,9 @@ export async function streamGeminiReply({
 export const AI_INPUT_PLACEHOLDERS = [
   'İlk 2 tercihimi 2027 riskine göre kıyasla...',
   'Deneme karnesi fotoğrafı yapıştır (⌘V) ve kaydet...',
-  'Listeme uygun 3 güvenli mühendislik bölümü öner...',
+  'Listeme uygun 3 güvenli EA bölümü öner...',
   'YKS 2027 için haftalık çalışma programı çıkar...',
   'Hangi dersten +3 net en çok üniversite açar?',
-  'Almanya & İtalya başvuruları için yol haritası...',
 ];
 
 const CHANNEL_ICONS = {
@@ -756,7 +738,6 @@ const CHANNEL_ICONS = {
   planner: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>`,
   practice: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="m9 10 2 2 4-4"/></svg>`,
   coach: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.4-1.2 4.5-3 5.7V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.3C6.2 13.5 5 11.4 5 9a7 7 0 0 1 7-7Z"/><path d="M9 22h6"/></svg>`,
-  abroad: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
 };
 
 function getActionLabel(action) {
@@ -824,14 +805,6 @@ function getQuickPromptsForChannel(channelId, programsCount) {
       'Bu YKS sorusunu adım adım, en kısa çözüm tekniğiyle anlat ve püf noktasını belirt.',
       'TYT Matematikte zaman kazanmak için hangi soru tiplerini önce çözmeliyim?',
       'Son denemelerimdeki net dalgalanmasını analiz et ve eksik konularımı listele.',
-    ];
-  }
-  if (channelId === 'abroad') {
-    return [
-      'Almanya (TUM / RWTH / KIT) lisans başvurusu için YKS 2027 yerleştirme ve Uni-Assist yol haritası çıkar.',
-      'İtalya (Politecnico di Milano / Torino) için TOLC-I sınavı, DSU bursu ve takvimi özetle.',
-      'Almanya mı İtalya mı? İngilizce mühendislik maliyeti, bloke hesap ve burs karşılaştırması yap.',
-      'YKS 2027 hazırlığıyla paralel IELTS / TestDaF dil belgesini ne zaman almalıyım?',
     ];
   }
   return programsCount >= 2
@@ -976,20 +949,19 @@ export function renderGeminiSheetHtml({
   const connTone = hasLocalKey || workerAiReady !== false ? 'green' : 'amber';
 
   const currentChannel = AI_CHANNELS.find((c) => c.id === activeChannel) || AI_CHANNELS[0];
+  const resolvedChannelId = currentChannel.id;
   const isChat = currentChannel.type === 'chat';
-  const messages = isChat ? channels[activeChannel] || [] : [];
-  const quickPrompts = getQuickPromptsForChannel(activeChannel, programs.length);
+  const messages = isChat ? channels[resolvedChannelId] || [] : [];
+  const quickPrompts = getQuickPromptsForChannel(resolvedChannelId, programs.length);
 
   const renderMessagesBody = () => {
-    const abroadTopBar = activeChannel === 'abroad' ? renderAbroadWriterBarHtml(abroadPrograms) : '';
     if (!messages.length) {
       return `
-        ${abroadTopBar}
         <div class="ai-welcome">
           <img src="icon-192.png?v=82" alt="TercihAtlas AI" class="ai-welcome-logo" />
           <h4>${escapeHtml(currentChannel.label)}</h4>
           <p>${escapeHtml(currentChannel.desc)}</p>
-          ${activeChannel === 'solver'
+          ${resolvedChannelId === 'solver'
             ? `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px;">
                 <button class="ai-ink-btn" type="button" id="aiHeroUploadImgBtn">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
@@ -1010,7 +982,6 @@ export function renderGeminiSheetHtml({
     }
 
     return (
-      abroadTopBar +
       messages
         .map((m, idx) => {
           const isUser = m.role === 'user';

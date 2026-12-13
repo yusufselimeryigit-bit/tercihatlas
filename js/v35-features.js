@@ -157,7 +157,7 @@ const SPOTLIGHT_COMMANDS = [
   { id: 'tab-compare', title: 'Karşılaştır Sekmesine Git', desc: '4 bölümü radar ve karar matrisiyle kıyasla', badge: 'Sekme', keywords: ['karsilastir', 'kiyasla', 'radar', 'matris'] },
   { id: 'tab-simulator', title: 'ÖSYM Yerleştirme Simülatörü', desc: 'Sıralamam bu gelirse nereye girerim?', badge: 'Analiz', keywords: ['simulator', 'yerlestirme', 'ne olursa', 'ders kilidi'] },
   { id: 'tab-map', title: 'Türkiye Kampüs Haritası', desc: 'Tercihlerini şehir bazlı haritada gör', badge: 'Analiz', keywords: ['harita', 'kampus haritasi', 'sehirler', 'turkiye'] },
-  { id: 'tab-cost', title: '4 Yıllık Maliyet Hesaplayıcı', desc: 'Vakıf, şehir yaşamı ve Avrupa bütçe kıyaslaması', badge: 'Analiz', keywords: ['maliyet', 'butce', 'ucret', 'yurt', 'vakif'] },
+  { id: 'tab-cost', title: '4 Yıllık Maliyet Hesaplayıcı', desc: 'Vakıf ücretleri, KYK/yurt ve 4 yıllık şehir yaşam bütçesi', badge: 'Analiz', keywords: ['maliyet', 'butce', 'ucret', 'yurt', 'vakif'] },
   { id: 'tab-timeline', title: 'YKS 2027 Takvim & Yol Haritası', desc: 'Geri sayım ve kişisel yapılacaklar listesi', badge: 'Analiz', keywords: ['takvim', 'geri sayim', 'yol haritasi', 'roadmap'] },
   { id: 'tab-settings', title: 'Ayarlar & Profil', desc: 'Kullanıcı adı, hedef sıralama, tema, yedek ve gizlilik', badge: 'Sekme', keywords: ['ayar', 'ayarlar', 'profil', 'tema', 'yedek', 'gizlilik', 'hesap'] },
   { id: 'open-nets', title: 'Netlerim & Dershane PDF Yükle', desc: 'TYT/AYT net profilini güncelle veya PDF yükle', badge: 'Profil', keywords: ['netlerim', 'pdf yukle', 'deneme', 'dershane'] },
@@ -651,6 +651,10 @@ export function bindJigglePointerReorder(listEl, onSwapCodes) {
     let startX = 0;
     let startY = 0;
     let lastSwapTime = 0;
+
+    card.addEventListener('dragstart', (e) => {
+      e.preventDefault();
+    });
 
     card.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;

@@ -25201,13 +25201,22 @@ body {
 button,
 a.btn,
 [role="button"],
-[role="tab"],
-.seg-btn,
 .filter-pill,
 .quick-chip,
 .ea-adv-toggle-btn {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+
+/* v124: Preserve uninterrupted horizontal touch dragging on ALL Liquid Glass islands,
+   draggable segmented controls, and Jiggle Mode cards across iPadOS / iOS Safari */
+.lg-bar,
+.lg-bar *,
+.segmented.lg-draggable-seg,
+.segmented.lg-draggable-seg .seg-btn,
+.jiggle-mode [data-code] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none !important;
 }
 
 @media (max-width: 760px) {
@@ -25258,8 +25267,46 @@ a.btn,
   }
 
   .segmented .seg-btn-sm {
-    padding: 0 10px !important;
-    font-size: 12.5px !important;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  /* v124: Keep multi-option mobile segmented bars (4 tabs) crisp without text crowding/clipping on 375px iPhone SE */
+  .analysis-pillar-segmented .seg-btn,
+  .analysis-sub-segmented .seg-btn,
+  .toolbar-filter-cluster > .segmented .seg-btn {
+    padding: 0 5px !important;
+    font-size: 11.2px !important;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .toolbar-right .segmented .seg-btn {
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  .roadmap-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .roadmap-add-row #customMilestoneText {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
+
+  .roadmap-add-row #customMilestoneDate {
+    flex: 1 1 140px !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  .cost-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
   }
 
   .drawer-slim-close {

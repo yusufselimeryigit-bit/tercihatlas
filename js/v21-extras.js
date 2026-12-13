@@ -95,12 +95,28 @@ export async function extractLogoAmbientColor(logoUrl) {
 // ============================================================================
 export const ROADMAP_EVENTS = [
   {
+    id: 'yks_basvuru2027',
+    title: 'YKS 2027 Başvuru Dönemi',
+    subtitle: 'ÖSYM AİS TYT / AYT oturum başvurusu',
+    dateIso: '2027-02-12',
+    accent: '#FF9F0A',
+    badge: 'ÖSYM · Başvuru',
+  },
+  {
     id: 'yks2027',
     title: 'YKS 2027 (TYT & AYT)',
     subtitle: 'Tahmini sınav hafta sonu · Hazırlık hedefi',
     dateIso: '2027-06-19',
     accent: '#0071E3',
     badge: 'TR · YKS',
+  },
+  {
+    id: 'yks_sonuc2027',
+    title: 'YKS 2027 Sonuçları',
+    subtitle: 'Puan ve sıralamaların ilanı (tahmini)',
+    dateIso: '2027-07-20',
+    accent: '#AF52DE',
+    badge: 'Sonuçlar',
   },
   {
     id: 'tercih2027',
@@ -110,33 +126,17 @@ export const ROADMAP_EVENTS = [
     accent: '#34C759',
     badge: 'ÖSYM AİS',
   },
-  {
-    id: 'germany_uniassist',
-    title: 'Almanya Uni-Assist (WS 27/28)',
-    subtitle: 'NC & birçok devlet üniversitesi son başvuru',
-    dateIso: '2027-07-15',
-    accent: '#FF9F0A',
-    badge: '🇩🇪 Almanya',
-  },
-  {
-    id: 'italy_tolc',
-    title: 'İtalya TOLC / DSU Burs Dönemi',
-    subtitle: 'Erken başvuru & ISEE/DSU evrak hazırlığı',
-    dateIso: '2027-05-15',
-    accent: '#AF52DE',
-    badge: '🇮🇹 İtalya',
-  },
 ];
 
 export const ROADMAP_CHECKLIST_ITEMS = [
   { id: 'rm_shortlist', group: 'Tercih Stratejisi', label: 'İlk 10 hayal / hedef / güvenli bölüm taslağını oluştur' },
   { id: 'rm_campus', group: 'Tercih Stratejisi', label: 'Hedef üniversitelerin tanıtım günleri / kampüs turu planla' },
   { id: 'rm_students', group: 'Tercih Stratejisi', label: 'Bölümlerde okuyan en az 3 öğrenciyle sorulacak soruları konuş' },
-  { id: 'rm_scholarship', group: 'Bütçe & Burs', label: 'KYK, vakıf başarı bursları ve özel yurt fiyatlarını kıyasla' },
   { id: 'rm_dead_check', group: 'Tercih Stratejisi', label: 'Ölü tercih ve sıralama boşluğu denetiminden tam puan al' },
-  { id: 'rm_de_lang', group: 'Yurt Dışı (DE/IT)', label: 'Dil sınavı hedefini belirle (TestDaF / Goethe / IELTS)' },
-  { id: 'rm_de_docs', group: 'Yurt Dışı (DE/IT)', label: 'Lise transkripti, pasaport ve apostil evrak listesini hazırla' },
-  { id: 'rm_it_tolc', group: 'Yurt Dışı (DE/IT)', label: 'TOLC-I / CENT-S denemeleri ve DSU gelir belgesi takvimini kur' },
+  { id: 'rm_scholarship', group: 'Bütçe & Kayıt', label: 'KYK, vakıf başarı bursları ve özel yurt fiyatlarını kıyasla' },
+  { id: 'rm_osym_bk', group: 'Bütçe & Kayıt', label: 'ÖSYM özel koşul (Bk.) maddelerini ve burs şartlarını kontrol et' },
+  { id: 'rm_prep_exam', group: 'Bütçe & Kayıt', label: 'Hazırlık muafiyet şartlarını (okul sınavı / IELTS / YDS) incele' },
+  { id: 'rm_kyk_dorm', group: 'Bütçe & Kayıt', label: 'E-Devlet kayıt ve KYK yurt / burs başvuru takvimini kontrol et' },
 ];
 
 export function getDaysUntil(dateIso) {
@@ -242,7 +242,7 @@ export function renderRoadmapPanelHtml(state) {
             ${customHtml || '<div style="font-size:12.5px;color:var(--text-tertiary);padding:6px 2px;">Henüz kişisel hedef eklemedin — kampüs gezisi veya sınav tarihini aşağıdan ekleyebilirsin.</div>'}
           </div>
           <div class="roadmap-add-row">
-            <input type="text" id="customMilestoneText" class="input" placeholder="Örn: İTÜ Ayazağa kampüs gezisi veya IELTS kaydı..." style="flex:1;min-width:180px;" />
+            <input type="text" id="customMilestoneText" class="input" placeholder="Örn: İTÜ Ayazağa kampüs gezisi veya genel deneme..." style="flex:1;min-width:160px;" />
             <input type="date" id="customMilestoneDate" class="input" style="width:155px;" />
             <button type="button" class="btn btn-primary btn-sm" id="addCustomMilestoneBtn">+ Ekle</button>
           </div>

@@ -138,6 +138,7 @@ export function createLiquidGlassTabBar(
     didDrag: false,
     startCenterX: 0,
     lastHoverIdx: activeIndex,
+    activePointerId: null,
   };
 
   let rafId = null;
@@ -355,6 +356,7 @@ export function createLiquidGlassTabBar(
     gesture.didDrag = false;
     gesture.startCenterX = exactCenter;
     gesture.lastHoverIdx = touchedIdx;
+    gesture.activePointerId = e.pointerId;
     playHapticTick('step');
 
     startLoop();
@@ -362,6 +364,7 @@ export function createLiquidGlassTabBar(
 
   barEl.addEventListener('pointermove', (e) => {
     if (!physics.dragging) return;
+    if (gesture.activePointerId !== null && e.pointerId !== gesture.activePointerId) return;
     const deltaX = e.clientX - gesture.downX;
     if (!gesture.didDrag) {
       if (Math.abs(deltaX) <= 3) return;
@@ -381,9 +384,24 @@ export function createLiquidGlassTabBar(
     startLoop();
   });
 
-  const handlePointerEnd = () => {
+  const handlePointerEnd = (e) => {
     if (!physics.dragging) return;
     physics.dragging = false;
+    try {
+      if (gesture.activePointerId !== null && barEl.hasPointerCapture?.(gesture.activePointerId)) {
+        barEl.releasePointerCapture(gesture.activePointerId);
+      }
+    } catch {
+      /* ignore */
+    }
+    gesture.activePointerId = null;
+
+    if (e?.type === 'pointercancel') {
+      physics.targetLift = 0;
+      physics.targetX = getTabCenter(activeIndex, physics.slotWidth, physics.padding);
+      startLoop();
+      return;
+    }
 
     const elapsed = performance.now() - gesture.downTime;
     const isQuickTap = !gesture.didDrag && elapsed < 240;
@@ -542,9 +560,10 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
 
   const gesture = {
     downX: 0,
+    lastClientX: 0,
     downTime: 0,
     didDrag: false,
-    startCenterX: 0,
+    grabOffsetX: 0,
     activePointerId: null,
     suppressNextClick: false,
   };
@@ -552,7 +571,46 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
   let rafId = null;
   let lastTime = null;
   let settleTimer = null;
+  let suppressClickTimer = null;
   let hoveredBtn = null;
+
+  const armSuppressClick = (ms = 90) => {
+    gesture.suppressNextClick = true;
+    if (suppressClickTimer !== null) window.clearTimeout(suppressClickTimer);
+    suppressClickTimer = window.setTimeout(() => {
+      gesture.suppressNextClick = false;
+      suppressClickTimer = null;
+    }, ms);
+  };
+
+  const clearSuppressClick = () => {
+    gesture.suppressNextClick = false;
+    if (suppressClickTimer !== null) {
+      window.clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
+  };
+
+  const getScrollParent = () => seg.closest('.analysis-tabs-scroll, .ea-dept-island-scroll');
+
+  const getLocalX = (clientX) => {
+    const rect = seg.getBoundingClientRect();
+    const scaleX = seg.offsetWidth > 0 ? rect.width / seg.offsetWidth : 1;
+    return (clientX - rect.left) / (scaleX || 1) + (seg.scrollLeft || 0);
+  };
+
+  const ensureMetricVisibleInScrollParent = (metric) => {
+    const sp = getScrollParent();
+    if (!sp || !metric || sp.scrollWidth <= sp.clientWidth + 4) return;
+    const margin = 18;
+    const targetLeft = metric.left - margin;
+    const targetRight = metric.left + metric.width + margin;
+    if (targetLeft < sp.scrollLeft) {
+      sp.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    } else if (targetRight > sp.scrollLeft + sp.clientWidth) {
+      sp.scrollTo({ left: Math.max(0, targetRight - sp.clientWidth), behavior: 'smooth' });
+    }
+  };
 
   const measureButtons = () => {
     const btns = getButtons();
@@ -634,6 +692,41 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
       const prev = lastTime ?? now;
       const dt = Math.min(0.032, Math.max(0.001, (now - prev) / 1000));
       lastTime = now;
+
+      // Continuous smooth edge auto-pan when dragging inside a horizontally scrollable island
+      if (physics.dragging && gesture.didDrag) {
+        const sp = getScrollParent();
+        if (sp && sp.scrollWidth > sp.clientWidth + 4) {
+          const spRect = sp.getBoundingClientRect();
+          const edgeZone = 42;
+          let panSpeed = 0;
+          if (gesture.lastClientX > spRect.right - edgeZone) {
+            const ratio = Math.min(1, (gesture.lastClientX - (spRect.right - edgeZone)) / edgeZone);
+            panSpeed = (180 + ratio * 340) * dt;
+          } else if (gesture.lastClientX < spRect.left + edgeZone) {
+            const ratio = Math.min(1, ((spRect.left + edgeZone) - gesture.lastClientX) / edgeZone);
+            panSpeed = -(180 + ratio * 340) * dt;
+          }
+          if (panSpeed !== 0) {
+            const before = sp.scrollLeft;
+            sp.scrollLeft += panSpeed;
+            if (sp.scrollLeft !== before) {
+              const metrics = measureButtons();
+              if (metrics.length) {
+                const minX = metrics[0].center;
+                const maxX = metrics[metrics.length - 1].center;
+                const nextX = rubberBandClamp(getLocalX(gesture.lastClientX) - gesture.grabOffsetX, minX, maxX, 14);
+                physics.targetX = nextX;
+                const nearest = findNearestMetric(metrics, nextX);
+                if (nearest) {
+                  physics.targetW = nearest.width;
+                  setHoverBtn(nearest.btn, true);
+                }
+              }
+            }
+          }
+        }
+      }
 
       const posStiffness = physics.dragging ? 540 : 280;
       const posDamping = physics.dragging ? 31 : 20.5;
@@ -750,6 +843,7 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
 
   seg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    clearSuppressClick();
     const metrics = measureButtons();
     if (!metrics.length) return;
 
@@ -765,9 +859,7 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
     }
 
     physics.barHeight = seg.offsetHeight || 34;
-    const segRect = seg.getBoundingClientRect();
-    const scaleX = seg.offsetWidth > 0 ? segRect.width / seg.offsetWidth : 1;
-    const localX = (e.clientX - segRect.left) / (scaleX || 1) + (seg.scrollLeft || 0);
+    const localX = getLocalX(e.clientX);
     const touched = findNearestMetric(metrics, localX);
     if (!touched) return;
 
@@ -782,10 +874,12 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
       physics.initialized = true;
     }
 
+    const maxGrab = Math.max(6, touched.width * 0.42);
     gesture.downX = e.clientX;
+    gesture.lastClientX = e.clientX;
     gesture.downTime = performance.now();
     gesture.didDrag = false;
-    gesture.startCenterX = touched.center;
+    gesture.grabOffsetX = Math.max(-maxGrab, Math.min(maxGrab, localX - touched.center));
     gesture.activePointerId = e.pointerId;
 
     seg.classList.add('is-dragging');
@@ -795,6 +889,8 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
 
   seg.addEventListener('pointermove', (e) => {
     if (!physics.dragging) return;
+    if (gesture.activePointerId !== null && e.pointerId !== gesture.activePointerId) return;
+    gesture.lastClientX = e.clientX;
     const deltaX = e.clientX - gesture.downX;
     if (!gesture.didDrag) {
       if (Math.abs(deltaX) <= 3) return;
@@ -804,22 +900,9 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
     const metrics = measureButtons();
     if (!metrics.length) return;
 
-    // Auto-pan scrollable parent (.analysis-tabs-scroll) if user drags near its edges
-    const scrollParent = seg.closest('.analysis-tabs-scroll');
-    if (scrollParent && scrollParent.scrollWidth > scrollParent.clientWidth + 4) {
-      const spRect = scrollParent.getBoundingClientRect();
-      if (e.clientX > spRect.right - 34) {
-        scrollParent.scrollLeft += 10;
-        gesture.startCenterX += 10;
-      } else if (e.clientX < spRect.left + 34) {
-        scrollParent.scrollLeft -= 10;
-        gesture.startCenterX -= 10;
-      }
-    }
-
     const minX = metrics[0].center;
     const maxX = metrics[metrics.length - 1].center;
-    const nextX = rubberBandClamp(gesture.startCenterX + deltaX, minX, maxX, 14);
+    const nextX = rubberBandClamp(getLocalX(e.clientX) - gesture.grabOffsetX, minX, maxX, 14);
     physics.targetX = nextX;
 
     const nearest = findNearestMetric(metrics, nextX);
@@ -845,6 +928,12 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
     }
     gesture.activePointerId = null;
 
+    if (e?.type === 'pointercancel') {
+      physics.targetLift = 0;
+      syncActive({ animate: true });
+      return;
+    }
+
     const metrics = measureButtons();
     if (!metrics.length) {
       physics.targetLift = 0;
@@ -865,11 +954,12 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
 
     physics.targetX = target.center;
     physics.targetW = target.width;
+    ensureMetricVisibleInScrollParent(target);
 
     const alreadyActive = target.btn.classList.contains('active');
     if (alreadyActive) {
       physics.targetLift = 0;
-      gesture.suppressNextClick = gesture.didDrag;
+      if (gesture.didDrag) armSuppressClick(90);
       startLoop();
       return;
     }
@@ -904,21 +994,10 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
     startLoop();
     playHapticTick('commit');
 
-    // Prevent the browser's own follow-up click from double-firing, then trigger target button
-    if (e.type !== 'pointercancel') {
-      gesture.suppressNextClick = true;
-      setTimeout(() => {
-        gesture.suppressNextClick = false;
-      }, 80);
-      // Temporarily allow our programmatic click through the capture guard
-      gesture.suppressNextClick = false;
-      target.btn.click();
-      // Suppress any subsequent native click that fires right after pointerup
-      gesture.suppressNextClick = true;
-      requestAnimationFrame(() => {
-        gesture.suppressNextClick = false;
-      });
-    }
+    // Fire target button click once and suppress any delayed browser compatibility click
+    clearSuppressClick();
+    target.btn.click();
+    armSuppressClick(90);
   };
 
   seg.addEventListener('pointerup', handlePointerEnd);

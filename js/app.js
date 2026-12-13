@@ -69,7 +69,7 @@ import {
   renderCostCalculator,
   renderTimelineView,
   downloadTimelineIcs,
-} from './map-cost.js?v=70';
+} from './map-cost.js?v=124';
 import {
   findSimilarProgramsInCatalog,
   findGapFillersInCatalog,
@@ -122,7 +122,7 @@ import {
   getDaysUntil,
   renderRoadmapPanelHtml,
   exportSummaryPngCard,
-} from './v21-extras.js?v=82';
+} from './v21-extras.js?v=124';
 import {
   DEFAULT_YKS_CALC_INPUT,
   CALC_TYT_FIELDS,
@@ -148,8 +148,8 @@ import {
   buildOsymOfficialTableText,
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
-import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=123';
-import { renderSettingsViewHtml } from './settings-view.js?v=123';
+import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=124';
+import { renderSettingsViewHtml } from './settings-view.js?v=124';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -169,7 +169,7 @@ import {
   initWalletCard3DPhysics,
   exportWalletCardPng,
   bindJigglePointerReorder,
-} from './v35-features.js?v=123';
+} from './v35-features.js?v=124';
 import {
   pushUndoSnapshot,
   popUndoSnapshot,
@@ -235,7 +235,7 @@ import {
   streamGeminiReply,
   renderGeminiSheetHtml,
   mountMagicPlaceholder,
-} from './gemini-assistant.js?v=82';
+} from './gemini-assistant.js?v=124';
 import {
   YKS_TOPICS_CATALOG,
   summarizeTopicsForAi,
@@ -257,7 +257,6 @@ import {
   buildWeeklyCoachPrompt,
   buildRootCausePrompt,
   buildExamTacticsPrompt,
-  buildAbroadWriterPrompt,
 } from './ai-coach-suite.js?v=52';
 import {
   loadProfiles,
@@ -2589,15 +2588,6 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
     drawer.querySelector('#aiAttachInput')?.click();
   });
 
-  // #12 Abroad AI Writer quick bar
-  drawer.querySelectorAll('[data-abroad-write]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const selId = drawer.querySelector('#aiAbroadTargetSelect')?.value || '';
-      const target = (state.abroadPrograms || []).find((a) => a.id === selId) || null;
-      sendGeminiUserMessage(buildAbroadWriterPrompt(target, btn.dataset.abroadWrite, activeProfile?.name || ''));
-    });
-  });
-
   // #6 Turkish Voice Coach TTS
   drawer.querySelectorAll('[data-ai-speak]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -4809,7 +4799,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v123',
+        appVersion: 'v124',
         escapeHtml,
       });
       bindSettingsEvents();
@@ -5247,7 +5237,7 @@ function renderCardsView(programs, cached = {}) {
         const quotaInfo = getQuotaChangeInfo(p);
         const readiness = computeCardReadiness(p, { myNets: state.myNets, est, gap, isReachable });
 
-        return `<article class="prog-card ${isSel ? 'is-selected' : ''} ${isKbd ? 'kbd-focused' : ''} ${deadInfo ? 'is-dead-pref' : ''}" data-code="${escapeHtml(p.code)}" draggable="${manualMode && !ui.selectMode ? 'true' : 'false'}">
+        return `<article class="prog-card ${isSel ? 'is-selected' : ''} ${isKbd ? 'kbd-focused' : ''} ${deadInfo ? 'is-dead-pref' : ''}" data-code="${escapeHtml(p.code)}" draggable="${manualMode && !ui.selectMode && !ui.jiggleMode ? 'true' : 'false'}">
           <div class="card-top">
             <div class="card-left-head">
               ${ui.selectMode ? `<span class="select-check-badge">${isSel ? SF.check : ''}</span>` : ''}
@@ -5348,7 +5338,7 @@ function renderTableView(programs, cached = {}) {
         const isKbd = !ui.selectMode && ui.kbdFocusCode === p.code;
         const deadInfo = deadMap.get(p.code);
 
-        return `<div class="apple-list-row ${isSel ? 'is-selected' : ''} ${isKbd ? 'kbd-focused' : ''} ${deadInfo ? 'is-dead-pref' : ''}" role="listitem" data-code="${escapeHtml(p.code)}" draggable="${manualMode && !ui.selectMode ? 'true' : 'false'}">
+        return `<div class="apple-list-row ${isSel ? 'is-selected' : ''} ${isKbd ? 'kbd-focused' : ''} ${deadInfo ? 'is-dead-pref' : ''}" role="listitem" data-code="${escapeHtml(p.code)}" draggable="${manualMode && !ui.selectMode && !ui.jiggleMode ? 'true' : 'false'}">
           <div class="apple-list-left">
             ${ui.selectMode ? `<span class="select-check-badge">${isSel ? SF.check : ''}</span>` : ''}
             <span class="apple-list-ord ${medalCls} tabular">${String(p._order).padStart(2, '0')}</span>
@@ -7059,11 +7049,11 @@ function renderAnalysisView() {
   }
 
   if (ui.analysisSubTab === 'timeline') {
-    return `${headerHtml}<section class="analysis-grid">${renderRoadmapPanelHtml(state)}${renderTimelineView(state.abroadPrograms)}</section>`;
+    return `${headerHtml}<section class="analysis-grid">${renderRoadmapPanelHtml(state)}${renderTimelineView()}</section>`;
   }
 
   if (ui.analysisSubTab === 'cost') {
-    return `${headerHtml}<section class="analysis-grid">${renderCostCalculator(state.programs, state.abroadPrograms, state.costSettings)}</section>`;
+    return `${headerHtml}<section class="analysis-grid">${renderCostCalculator(state.programs, [], state.costSettings)}</section>`;
   }
 
   if (ui.analysisSubTab === 'profiles') {
@@ -8871,19 +8861,6 @@ function renderSpotlightLocalHits(rawQuery) {
           .slice(0, 5)
       : [];
 
-  const abHits =
-    q.length >= 2
-      ? state.abroadPrograms
-          .filter((a) => {
-            const hay = [a.university, a.department, a.city, a.country, a.portal, a.notes]
-              .filter(Boolean)
-              .join(' ')
-              .toLocaleLowerCase('tr');
-            return hay.includes(q);
-          })
-          .slice(0, 3)
-      : [];
-
   const atlas = getCachedEaAtlas();
   const savedCodesSet = new Set(state.programs.map((p) => p.code));
   const trHitCodes = new Set(trHits.map((p) => p.code));
@@ -8911,7 +8888,7 @@ function renderSpotlightLocalHits(rawQuery) {
 
   const naturalCmds = parseNaturalSpotlightCommands(rawQuery, atlas);
 
-  if (!naturalCmds.length && !cmdHits.length && !trHits.length && !eaAtlasHits.length && !abHits.length) {
+  if (!naturalCmds.length && !cmdHits.length && !trHits.length && !eaAtlasHits.length) {
     host.innerHTML = '';
     return;
   }
@@ -9010,24 +8987,6 @@ function renderSpotlightLocalHits(rawQuery) {
                       </div>
                     </div>
                     <span class="pill pill-accent">${escapeHtml(c.badge)}</span>
-                  </div>`,
-                )
-                .join('')}
-            </div>
-          </div>`
-        : ''}
-      ${abHits.length
-        ? `<div class="spot-group">
-            <div class="spotlight-group-label">Yurt Dışı Hedeflerin (${abHits.length})</div>
-            <div class="search-results-list spot-group-list">
-              ${abHits
-                .map(
-                  (a) => `<div class="search-result-row" style="cursor:pointer;" data-spot-local-abroad="1">
-                    <div style="min-width:0;">
-                      <div style="font-weight:630;font-size:14px;">${escapeHtml(a.university)} — ${escapeHtml(a.department)}</div>
-                      <div style="font-size:12px;color:var(--text-secondary);">${escapeHtml(a.city)} · ${escapeHtml(a.country)}${a.notes ? ` · "${escapeHtml(a.notes.slice(0, 42))}"` : ''}</div>
-                    </div>
-                    <span class="pill">Yurt Dışı</span>
                   </div>`,
                 )
                 .join('')}
@@ -9165,14 +9124,6 @@ function renderSpotlightLocalHits(rawQuery) {
     renderAll();
     requestAnimationFrame(() => {
       document.getElementById('eaAtlasResultsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
-
-  host.querySelectorAll('[data-spot-local-abroad]').forEach((row) => {
-    row.addEventListener('click', () => {
-      closeAddModal();
-      ui.region = 'ABROAD';
-      renderAll();
     });
   });
 }
@@ -12422,12 +12373,12 @@ function bindAnalysisEvents() {
   bindCostInput('costIst', 'monthlyIstanbul');
   bindCostInput('costMetro', 'monthlyMetro');
   bindCostInput('costOther', 'monthlyOther');
-  bindCostInput('costEur', 'eurTry');
+  bindCostInput('costMonths', 'monthsPerYear');
 
   // Timeline ICS download
   document.getElementById('exportIcsBtn')?.addEventListener('click', () => {
-    downloadTimelineIcs(state.abroadPrograms);
-    showToast('Apple Takvim (.ics) dosyası indirildi.', 'success');
+    downloadTimelineIcs();
+    showToast('YKS 2027 takvimi (.ics) Apple Takvim için indirildi.', 'success');
   });
 
   // YKS Puan & Çok Yıllı Sıralama Hesaplama Robotu bindings
