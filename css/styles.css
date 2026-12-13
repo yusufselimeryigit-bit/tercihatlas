@@ -12111,6 +12111,16 @@ body.presentation-mode .ai-doctor-card {
   color: var(--accent);
 }
 
+/* Tablet Responsive Polish for v126 — keep filter popover cleanly inside iPad Portrait/Landscape viewport */
+@media (max-width: 1180px) and (min-width: 761px) {
+  .filter-popover {
+    left: auto;
+    right: 0;
+    transform-origin: top right;
+    max-width: calc(100vw - 24px);
+  }
+}
+
 /* Mobile Responsive Polish for v39 */
 @media (max-width: 760px) {
   .filter-popover {

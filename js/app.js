@@ -62,7 +62,6 @@ import {
   SUBJECT_BOOST_PRESETS,
   simulateSubjectNetBoost,
 } from './analytics.js?v=104';
-import { ABROAD_PRESETS, DEFAULT_ABROAD_TOOLS, createAbroadRecord, renderAbroadView } from './abroad.js?v=91';
 import { parseExamPdfFile } from './pdf-parser.js?v=40';
 import {
   renderTurkeyCampusMap,
@@ -149,7 +148,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=124';
-import { renderSettingsViewHtml } from './settings-view.js?v=125';
+import { renderSettingsViewHtml } from './settings-view.js?v=126';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -346,7 +345,7 @@ const DEFAULT_STATE = {
   examHistory: [],
   snapshots: [],
   abroadPrograms: [],
-  abroadTools: structuredClone(DEFAULT_ABROAD_TOOLS),
+  abroadTools: {},
   costSettings: structuredClone(DEFAULT_COST_SETTINGS),
   decisionWeights: structuredClone(DEFAULT_DECISION_WEIGHTS),
   roadmapChecks: {},
@@ -509,7 +508,7 @@ function normalizeState(parsed) {
     ...(parsed || {}),
     studentName: parsed?.studentName || 'Yusuf Selim Eryiğit',
     abroadPrograms: Array.isArray(parsed?.abroadPrograms) ? parsed.abroadPrograms : [],
-    abroadTools: { ...structuredClone(DEFAULT_ABROAD_TOOLS), ...(parsed?.abroadTools || {}) },
+    abroadTools: parsed?.abroadTools && typeof parsed.abroadTools === 'object' ? { ...parsed.abroadTools } : {},
     examHistory: Array.isArray(parsed?.examHistory) ? parsed.examHistory : [],
     snapshots: Array.isArray(parsed?.snapshots) ? parsed.snapshots : [],
     costSettings: { ...structuredClone(DEFAULT_COST_SETTINGS), ...(parsed?.costSettings || {}) },
@@ -4540,7 +4539,6 @@ function initSheetSwipeDismiss() {
   const modalCloseMap = [
     ['addModalOverlay', closeAddModal],
     ['myNetsModalOverlay', closeMyNetsModal],
-    ['abroadModalOverlay', closeAbroadModal],
     ['syncModalOverlay', closeSyncModal],
     ['osymModalOverlay', closeOsymModal],
     ['snapshotModalOverlay', closeSnapshotModal],
@@ -4744,7 +4742,7 @@ function renderAll() {
   const root = document.getElementById('mainRoot');
   if (!root) return;
 
-  const viewKey = `${ui.region}:${ui.tab}:${ui.region === 'ABROAD' ? ui.abroadTab : ui.tab === 'analysis' ? ui.analysisSubTab : ui.tab === 'compare' ? `${ui.compareMode}:${ui.compareSubTab}` : ''}`;
+  const viewKey = `${ui.tab}:${ui.tab === 'analysis' ? ui.analysisSubTab : ui.tab === 'compare' ? `${ui.compareMode}:${ui.compareSubTab}` : ''}`;
   const isSameView = Boolean(lastRenderedViewKey && lastRenderedViewKey === viewKey);
   const viewChanged = Boolean(lastRenderedViewKey && lastRenderedViewKey !== viewKey);
   lastRenderedViewKey = viewKey;
@@ -4799,7 +4797,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v125',
+        appVersion: 'v126',
         escapeHtml,
       });
       bindSettingsEvents();
@@ -9992,260 +9990,6 @@ function renderSnapshotModal() {
 }
 
 // ============================================================================
-// Abroad Program Add / Edit Modal (Germany & Italy)
-// ============================================================================
-function openAbroadModal(editId = null) {
-  ui.editingAbroadId = editId;
-  const overlay = document.getElementById('abroadModalOverlay');
-  const titleEl = document.getElementById('abroadModalTitle');
-  const body = document.getElementById('abroadModalBody');
-  const existing = editId ? state.abroadPrograms.find((x) => x.id === editId) : null;
-
-  titleEl.textContent = existing ? 'Yurt Dışı Programını Düzenle' : 'Yurt Dışı Program Ekle';
-
-  const v = (val) => escapeHtml(val || '');
-  body.innerHTML = `
-    ${!existing
-      ? `<div>
-          <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:6px;">Hızlı şablondan doldur:</div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            ${ABROAD_PRESETS.map((pr, idx) => `<button type="button" class="quick-chip" data-fill-preset="${idx}">${escapeHtml(pr.university.split(' ')[0])} · ${escapeHtml(pr.city)}</button>`).join('')}
-          </div>
-        </div>`
-      : ''}
-
-    <form id="abroadForm" style="display:flex;flex-direction:column;gap:12px;">
-      <div class="form-grid-2">
-        <div>
-          <label class="field-label" for="ab_country">Ülke</label>
-          <select id="ab_country" class="select">
-            <option value="DE" ${(!existing || existing.country === 'DE') ? 'selected' : ''}>Almanya (DE)</option>
-            <option value="IT" ${existing?.country === 'IT' ? 'selected' : ''}>İtalya (IT)</option>
-            <option value="OTHER" ${existing?.country === 'OTHER' ? 'selected' : ''}>Diğer Avrupa</option>
-          </select>
-        </div>
-        <div>
-          <label class="field-label" for="ab_city">Şehir</label>
-          <input id="ab_city" class="input" value="${v(existing?.city)}" placeholder="Münih, Milano, Torino..." required />
-        </div>
-      </div>
-
-      <div class="form-grid-2">
-        <div>
-          <label class="field-label" for="ab_uni">Üniversite</label>
-          <input id="ab_uni" class="input" value="${v(existing?.university)}" placeholder="Technical University of Munich" required />
-        </div>
-        <div>
-          <label class="field-label" for="ab_dept">Bölüm</label>
-          <input id="ab_dept" class="input" value="${v(existing?.department)}" placeholder="B.Sc. Computer Science" required />
-        </div>
-      </div>
-
-      <div class="form-grid-2">
-        <div>
-          <label class="field-label" for="ab_lang">Eğitim Dili</label>
-          <input id="ab_lang" class="input" value="${v(existing?.language || 'İngilizce')}" placeholder="İngilizce / Almanca" />
-        </div>
-        <div>
-          <label class="field-label" for="ab_lang_req">Dil Belgesi Şartı</label>
-          <input id="ab_lang_req" class="input" value="${v(existing?.languageReq)}" placeholder="IELTS 6.5 / TestDaF 4x4 / Goethe C1" />
-        </div>
-      </div>
-
-      <div class="form-grid-2">
-        <div>
-          <label class="field-label" for="ab_adm">Kabul / Sınav Şartı</label>
-          <input id="ab_adm" class="input" value="${v(existing?.admissionReq)}" placeholder="YKS yerleştirme / TOLC-I / SAT" />
-        </div>
-        <div>
-          <label class="field-label" for="ab_tuition">Harç & Burs Durumu</label>
-          <input id="ab_tuition" class="input" value="${v(existing?.tuition)}" placeholder="€320 / dönem veya DSU bursu" />
-        </div>
-      </div>
-
-      <div class="form-grid-2">
-        <div>
-          <label class="field-label" for="ab_portal">Başvuru Portalı</label>
-          <input id="ab_portal" class="input" value="${v(existing?.portal)}" placeholder="Uni-Assist / Universitaly" />
-        </div>
-        <div>
-          <label class="field-label" for="ab_deadline">Son Başvuru Tarihi</label>
-          <input id="ab_deadline" class="input" type="date" value="${v(existing?.deadline)}" />
-        </div>
-      </div>
-
-      <div>
-        <label class="field-label" for="ab_url">Resmi Program Linki</label>
-        <input id="ab_url" class="input" type="url" value="${v(existing?.url)}" placeholder="https://..." />
-      </div>
-
-      <div>
-        <label class="field-label" for="ab_notes">Notlar</label>
-        <textarea id="ab_notes" class="textarea" rows="2" placeholder="Yurt, bloke hesap, burs veya bölüm notların...">${v(existing?.notes)}</textarea>
-      </div>
-
-      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
-        <button type="button" class="btn" id="cancelAbroadBtn">Vazgeç</button>
-        <button type="submit" class="btn btn-primary">${existing ? 'Değişiklikleri Kaydet' : 'Listeye Ekle'}</button>
-      </div>
-    </form>
-  `;
-
-  body.querySelectorAll('[data-fill-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const pr = ABROAD_PRESETS[Number(btn.dataset.fillPreset)];
-      if (!pr) return;
-      document.getElementById('ab_country').value = pr.country;
-      document.getElementById('ab_city').value = pr.city;
-      document.getElementById('ab_uni').value = pr.university;
-      document.getElementById('ab_dept').value = pr.department;
-      document.getElementById('ab_lang').value = pr.language;
-      document.getElementById('ab_lang_req').value = pr.languageReq;
-      document.getElementById('ab_adm').value = pr.admissionReq;
-      document.getElementById('ab_tuition').value = pr.tuition;
-      document.getElementById('ab_portal').value = pr.portal;
-      document.getElementById('ab_deadline').value = pr.deadline;
-      document.getElementById('ab_url').value = pr.url;
-    });
-  });
-
-  document.getElementById('cancelAbroadBtn')?.addEventListener('click', closeAbroadModal);
-
-  document.getElementById('abroadForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const rec = createAbroadRecord({
-      id: existing?.id,
-      country: document.getElementById('ab_country').value,
-      city: document.getElementById('ab_city').value,
-      university: document.getElementById('ab_uni').value,
-      department: document.getElementById('ab_dept').value,
-      language: document.getElementById('ab_lang').value,
-      languageReq: document.getElementById('ab_lang_req').value,
-      admissionReq: document.getElementById('ab_adm').value,
-      tuition: document.getElementById('ab_tuition').value,
-      portal: document.getElementById('ab_portal').value,
-      deadline: document.getElementById('ab_deadline').value,
-      url: document.getElementById('ab_url').value,
-      notes: document.getElementById('ab_notes').value,
-      status: existing?.status || 'researching',
-      checklist: existing?.checklist,
-      createdAt: existing?.createdAt,
-    });
-    if (existing) {
-      const idx = state.abroadPrograms.findIndex((x) => x.id === existing.id);
-      if (idx !== -1) state.abroadPrograms[idx] = rec;
-    } else {
-      state.abroadPrograms.push(rec);
-    }
-    saveState();
-    closeAbroadModal();
-    renderAll();
-    showToast(`${rec.university} kaydedildi.`, 'success');
-  });
-
-  overlay.classList.add('open');
-  overlay.setAttribute('aria-hidden', 'false');
-}
-
-function closeAbroadModal() {
-  const overlay = document.getElementById('abroadModalOverlay');
-  overlay.classList.remove('open');
-  overlay.setAttribute('aria-hidden', 'true');
-  ui.editingAbroadId = null;
-}
-
-function bindAbroadEvents() {
-  document.getElementById('openAbroadAddBtn')?.addEventListener('click', () => openAbroadModal());
-  document.getElementById('heroAbroadAddBtn')?.addEventListener('click', () => openAbroadModal());
-  document.getElementById('abroadExportIcsBtn')?.addEventListener('click', () => {
-    downloadTimelineIcs(state.abroadPrograms);
-    showToast('YKS 2027 & Yurt Dışı takvimi (.ics) Apple Takvim için indirildi.', 'success');
-  });
-  document.querySelectorAll('[data-abroad-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ui.abroadTab = btn.dataset.abroadTab || 'programs';
-      renderAll();
-    });
-  });
-
-  document.querySelectorAll('[data-abroad-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const pr = ABROAD_PRESETS[Number(btn.dataset.abroadPreset)];
-      if (!pr) return;
-      state.abroadPrograms.push(createAbroadRecord(pr));
-      saveState();
-      renderAll();
-      showToast(`${pr.university} yurt dışı listene eklendi.`, 'success');
-    });
-  });
-
-  document.querySelectorAll('[data-abroad-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ui.abroadFilter = btn.dataset.abroadFilter;
-      renderAll();
-    });
-  });
-
-  document.querySelectorAll('[data-abroad-status]').forEach((sel) => {
-    sel.addEventListener('change', () => {
-      const target = state.abroadPrograms.find((x) => x.id === sel.dataset.abroadStatus);
-      if (!target) return;
-      target.status = sel.value;
-      saveState();
-      renderAll();
-    });
-  });
-
-  document.querySelectorAll('[data-abroad-check]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = state.abroadPrograms.find((x) => x.id === btn.dataset.abroadCheck);
-      if (!target) return;
-      const k = btn.dataset.checkKey;
-      target.checklist = { ...(target.checklist || {}), [k]: !target.checklist?.[k] };
-      saveState();
-      renderAll();
-    });
-  });
-
-  document.querySelectorAll('[data-abroad-edit]').forEach((btn) => {
-    btn.addEventListener('click', () => openAbroadModal(btn.dataset.abroadEdit));
-  });
-
-  document.querySelectorAll('[data-abroad-del]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.abroadPrograms = state.abroadPrograms.filter((x) => x.id !== btn.dataset.abroadDel);
-      saveState();
-      renderAll();
-      showToast('Program yurt dışı listesinden silindi.');
-    });
-  });
-
-  // Feature 6: Bavarian Formula + Sperrkonto + DSU/Exam tools
-  const bindAbroadToolNum = (id, key) => {
-    document.getElementById(id)?.addEventListener('change', (e) => {
-      const val = Number(e.target.value);
-      if (Number.isFinite(val)) {
-        state.abroadTools[key] = val;
-        saveState();
-        renderAll();
-      }
-    });
-  };
-  const bindAbroadToolText = (id, key) => {
-    document.getElementById(id)?.addEventListener('change', (e) => {
-      state.abroadTools[key] = e.target.value.trim();
-      saveState();
-    });
-  };
-  bindAbroadToolNum('abToolDiploma', 'diplomaScore');
-  bindAbroadToolNum('abToolYks', 'yksScore');
-  bindAbroadToolNum('abToolSperrSaved', 'sperrkontoSaved');
-  bindAbroadToolNum('abToolIsee', 'iseeEstimate');
-  bindAbroadToolText('abToolIelts', 'ieltsScore');
-  bindAbroadToolText('abToolTestdaf', 'testdafScore');
-  bindAbroadToolText('abToolTolc', 'tolcScore');
-}
-
 // ============================================================================
 // Cloud Sync & Backup Modal
 // ============================================================================
@@ -10387,8 +10131,8 @@ function renderSyncModal() {
   });
 
   document.getElementById('exportIcsModalBtn')?.addEventListener('click', () => {
-    downloadTimelineIcs(state.abroadPrograms);
-    showToast('Apple Takvim (.ics) dosyası indirildi.', 'success');
+    downloadTimelineIcs();
+    showToast('YKS 2027 takvimi (.ics) Apple Takvim için indirildi.', 'success');
   });
 
   document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
@@ -11461,7 +11205,23 @@ function bindPreferencesEvents() {
     e.stopPropagation();
     ui.filterPopoverOpen = !ui.filterPopoverOpen;
     const pop = document.getElementById('filterPopover');
-    pop?.classList.toggle('open', ui.filterPopoverOpen);
+    if (pop) {
+      pop.classList.toggle('open', ui.filterPopoverOpen);
+      if (ui.filterPopoverOpen && window.innerWidth > 760) {
+        pop.style.left = '';
+        pop.style.right = '';
+        const r = pop.getBoundingClientRect();
+        if (r.right > window.innerWidth - 12) {
+          pop.style.left = 'auto';
+          pop.style.right = '0';
+        }
+        const r2 = pop.getBoundingClientRect();
+        if (r2.left < 12) {
+          const shift = Math.round(12 - r2.left);
+          pop.style.right = `${-shift}px`;
+        }
+      }
+    }
     e.currentTarget.setAttribute('aria-expanded', ui.filterPopoverOpen ? 'true' : 'false');
   });
 
@@ -13114,11 +12874,6 @@ async function init() {
     if (e.target.id === 'myNetsModalOverlay') closeMyNetsModal();
   });
 
-  document.getElementById('closeAbroadModalBtn')?.addEventListener('click', closeAbroadModal);
-  document.getElementById('abroadModalOverlay')?.addEventListener('click', (e) => {
-    if (e.target.id === 'abroadModalOverlay') closeAbroadModal();
-  });
-
   document.getElementById('closeOsymModalBtn')?.addEventListener('click', closeOsymModal);
   document.getElementById('osymModalOverlay')?.addEventListener('click', (e) => {
     if (e.target.id === 'osymModalOverlay') closeOsymModal();
@@ -13247,7 +13002,6 @@ async function init() {
       closeDrawer();
       closeAddModal();
       closeMyNetsModal();
-      closeAbroadModal();
       closeOsymModal();
       closeSnapshotModal();
       closeSyncModal();
