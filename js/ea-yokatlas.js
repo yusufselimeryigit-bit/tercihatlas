@@ -242,6 +242,7 @@ export async function loadEaAtlas() {
       .then((raw) => {
         const conditionsMap = raw.conditions || {};
         const byCode = new Map();
+        const uniIdByName = new Map();
         const deptCounts = { all: 0 };
         const citySet = new Set();
         const uniSet = new Set();
@@ -343,6 +344,12 @@ export async function loadEaAtlas() {
             ),
           };
           byCode.set(enriched.code, enriched);
+          if (enriched.university && enriched.universityId) {
+            const normUni = foldTrText(enriched.university);
+            if (normUni && !uniIdByName.has(normUni)) {
+              uniIdByName.set(normUni, enriched.universityId);
+            }
+          }
           deptCounts.all++;
           deptCounts[enriched.deptGroup] = (deptCounts[enriched.deptGroup] || 0) + 1;
           if (enriched.city) citySet.add(enriched.city);
@@ -368,6 +375,7 @@ export async function loadEaAtlas() {
           conditions: conditionsMap,
           programs,
           byCode,
+          uniIdByName,
           deptCounts,
           cities: sortedCities,
           universities: sortedUnis,
@@ -380,6 +388,27 @@ export async function loadEaAtlas() {
       });
   }
   return atlasPromise;
+}
+
+export function resolveUniversityIdFromAtlas(program) {
+  if (!program) return null;
+  if (program.universityId) return program.universityId;
+  if (!atlasCache) return null;
+  if (program.code) {
+    const byC = atlasCache.byCode?.get(String(program.code));
+    if (byC?.universityId) return byC.universityId;
+  }
+  if (program.university) {
+    const norm = foldTrText(program.university);
+    if (norm) {
+      const exact = atlasCache.uniIdByName?.get(norm);
+      if (exact) return exact;
+      for (const [key, uid] of atlasCache.uniIdByName || []) {
+        if (key.includes(norm) || norm.includes(key)) return uid;
+      }
+    }
+  }
+  return null;
 }
 
 export function eaAtlasProgramToFullProgram(item, conditionsDict = {}) {

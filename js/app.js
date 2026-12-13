@@ -93,12 +93,13 @@ import {
   matchEaOptionSearch,
   formatMultiTriggerSummary,
   eaAtlasProgramToFullProgram,
+  resolveUniversityIdFromAtlas,
   renderEaMiniActiveChipsHtml,
   renderEaAtlasWidgetHtml,
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=121';
+} from './ea-yokatlas.js?v=127';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -148,7 +149,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=124';
-import { renderSettingsViewHtml } from './settings-view.js?v=126';
+import { renderSettingsViewHtml } from './settings-view.js?v=127';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -700,8 +701,16 @@ function scheduleCloudPush() {
   syncTimer = setTimeout(() => syncPushNow({ silent: true }), 450);
 }
 
+function isFirebaseSyncBlockedLocally() {
+  return isLocalDev() && localStorage.getItem('tercihatlas_allow_local_firebase') !== '1';
+}
+
 async function syncPushNow({ silent = false } = {}) {
   if (ui.readOnlyShare) return false;
+  if (isFirebaseSyncBlockedLocally()) {
+    updateSyncIndicator('local', 'Yerel Test');
+    return false;
+  }
   try {
     syncActiveScenarioPointers();
     updateSyncIndicator('syncing', 'Eşitleniyor');
@@ -717,8 +726,40 @@ async function syncPushNow({ silent = false } = {}) {
   }
 }
 
+function healMissingProgramUniversityIds() {
+  let healed = false;
+  const patchList = (arr) => {
+    if (!Array.isArray(arr)) return;
+    for (const p of arr) {
+      if (p && !p.universityId) {
+        const uid = resolveUniversityIdFromAtlas(p);
+        if (uid) {
+          p.universityId = uid;
+          healed = true;
+        }
+      }
+    }
+  };
+  patchList(state.programs);
+  if (Array.isArray(state.scenarios)) {
+    for (const sc of state.scenarios) patchList(sc?.programs);
+  }
+  if (healed) {
+    try {
+      localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
+    } catch {
+      /* ignore quota */
+    }
+  }
+  return healed;
+}
+
 function startRealtimeFirebaseSync() {
   if (ui.readOnlyShare) return;
+  if (isFirebaseSyncBlockedLocally()) {
+    updateSyncIndicator('local', 'Yerel Test');
+    return;
+  }
   const room = getFirebaseRoom();
   startFirebaseLiveSync({
     room,
@@ -729,6 +770,7 @@ function startRealtimeFirebaseSync() {
     isLocalMeaningful: isStateMeaningful,
     onRemoteState: (remoteData, meta) => {
       state = normalizeState(remoteData);
+      healMissingProgramUniversityIds();
       localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
       ui.lastSyncedAt = meta?.updatedAt || new Date().toISOString();
       renderAll();
@@ -1143,7 +1185,7 @@ function applyTopUniAmbientMesh() {
     return;
   }
   const top = state.programs[0];
-  const logoSrc = getLogoUrl(top.universityId);
+  const logoSrc = getProgramLogoUrl(top);
   const key = `${top.universityId || top.code}:${logoSrc || ''}`;
   if (key === lastAmbientUniKey && rootEl.getAttribute('data-ambient-uni') === '1') return;
   lastAmbientUniKey = key;
@@ -3273,12 +3315,19 @@ function applePrompt(opts) {
 // ============================================================================
 // Program Helpers
 // ============================================================================
+function getProgramLogoUrl(program) {
+  if (!program) return null;
+  const uid = program.universityId || resolveUniversityIdFromAtlas(program);
+  if (uid && !program.universityId) program.universityId = uid;
+  return getLogoUrl(uid);
+}
+
 function renderAvatar(program) {
-  const logo = getLogoUrl(program.universityId);
+  const logo = getProgramLogoUrl(program);
   const initials = escapeHtml(getUniInitials(program.university));
   if (!logo) return `<div class="uni-avatar">${initials}</div>`;
   return `<div class="uni-avatar">
-    <img src="${escapeHtml(logo)}" alt="${escapeHtml(program.university)}" loading="lazy" decoding="async"
+    <img src="${escapeHtml(logo)}" alt="${escapeHtml(program.university)}" decoding="async"
       onerror="this.style.display='none';this.parentElement.textContent='${initials}'" />
   </div>`;
 }
@@ -4573,7 +4622,7 @@ function hydrateCardAmbientTints(container) {
   cards.forEach((card) => {
     const code = card.dataset.code;
     const prog = state.programs.find((item) => item.code === code);
-    const logoSrc = prog ? getLogoUrl(prog.universityId) : '';
+    const logoSrc = prog ? getProgramLogoUrl(prog) : '';
     if (!logoSrc) return;
     extractLogoAmbientColor(logoSrc).then((col) => {
       if (!col || !card.isConnected) return;
@@ -4797,7 +4846,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v126',
+        appVersion: 'v127',
         escapeHtml,
       });
       bindSettingsEvents();
@@ -8220,7 +8269,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   }
 
   // Feature #1: Dynamic University Logo Ambient Glow on Drawer Header (0ms cached)
-  const logoSrc = getLogoUrl(p.universityId);
+  const logoSrc = getProgramLogoUrl(p);
   const currentCode = p.code;
   if (logoSrc) {
     extractLogoAmbientColor(logoSrc).then((col) => {
@@ -13201,7 +13250,11 @@ async function init() {
 
   loadEaAtlas()
     .then(() => {
-      if (ui.region === 'TR' && ui.tab === 'preferences') renderAll();
+      const healed = healMissingProgramUniversityIds();
+      if (healed || (ui.region === 'TR' && ui.tab === 'preferences')) {
+        renderAll();
+        if (ui.drawerCode) renderDrawer();
+      }
     })
     .catch(() => {});
 
