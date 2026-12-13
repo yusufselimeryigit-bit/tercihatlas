@@ -19476,6 +19476,7 @@ body {
 
 .ea-atlas-title {
   margin: 0 !important;
+  padding: 0 !important;
   font-size: 20px !important;
   font-weight: 700 !important;
   letter-spacing: -0.025em;
@@ -20416,8 +20417,20 @@ body {
     gap: 12px;
   }
 
+  .ea-atlas-head-left {
+    gap: 9px;
+  }
+
+  .ea-atlas-hero .apple-hero-logo-btn,
+  .ea-atlas-hero .apple-hero-icon {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 11px;
+  }
+
   .ea-atlas-title {
     font-size: 18px !important;
+    padding: 0 !important;
   }
 
   .ea-atlas-sub {
