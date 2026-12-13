@@ -63,7 +63,7 @@ const TOKEN_ALIASES = {
 export async function loadCatalog() {
   if (parsedCache) return parsedCache;
   if (!catalogPromise) {
-    catalogPromise = fetch('./data/yokatlas-index.json?v=21')
+    catalogPromise = fetch('./data/yokatlas-index.json?v=129')
       .then((r) => {
         if (!r.ok) throw new Error(`Katalog yüklenemedi (${r.status})`);
         return r.json();

@@ -16,7 +16,7 @@ import {
   getUniInitials,
   suggestRisk,
 } from './utils.js?v=40';
-import { getLogoUrl } from './api.js?v=40';
+import { getLogoUrl } from './api.js?v=129';
 
 // ============================================================================
 // Feature 1: Smart Filter Popover (Decluttered Toolbar + Power Filters)

@@ -7,7 +7,7 @@
  */
 
 import { escapeHtml, formatRank, RISK_META, getUniInitials } from './utils.js?v=40';
-import { getLogoUrl } from './api.js?v=40';
+import { getLogoUrl } from './api.js?v=129';
 import { playHapticTick } from './apple-craft.js?v=67';
 
 // ============================================================================

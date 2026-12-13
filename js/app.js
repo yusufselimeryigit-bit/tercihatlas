@@ -25,7 +25,7 @@ import {
   searchProgramsFromApi,
   createShareSnapshot,
   fetchShareSnapshot,
-} from './api.js?v=40';
+} from './api.js?v=129';
 import {
   getFirebaseRoom,
   setFirebaseRoom,
@@ -74,7 +74,7 @@ import {
   findGapFillersInCatalog,
   lookupProgramInCatalog,
   searchProgramsInCatalog,
-} from './catalog.js?v=40';
+} from './catalog.js?v=129';
 import {
   EA_ATLAS_DEPTS,
   EA_UNI_TYPE_OPTIONS,
@@ -93,13 +93,14 @@ import {
   matchEaOptionSearch,
   formatMultiTriggerSummary,
   eaAtlasProgramToFullProgram,
+  resolveOfficialProgramFromAtlas,
   resolveUniversityIdFromAtlas,
   renderEaMiniActiveChipsHtml,
   renderEaAtlasWidgetHtml,
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=127';
+} from './ea-yokatlas.js?v=129';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -109,13 +110,13 @@ import {
   estimateReal4YearBudget,
   renderProgramOutcomeCardHtml,
   parseNaturalSpotlightCommands,
-} from './apple-intelligence-v101.js?v=115';
+} from './apple-intelligence-v101.js?v=129';
 import {
   getCompactTuitionBadge,
   renderTuitionAndUolpDetailHtml,
   renderTuitionShockSimBodyHtml,
-} from './uolp-tuition-guide.js?v=115';
-import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=115';
+} from './uolp-tuition-guide.js?v=129';
+import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=129';
 import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
 import {
   extractLogoAmbientColor,
@@ -149,7 +150,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=124';
-import { renderSettingsViewHtml } from './settings-view.js?v=128';
+import { renderSettingsViewHtml } from './settings-view.js?v=129';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -235,7 +236,7 @@ import {
   streamGeminiReply,
   renderGeminiSheetHtml,
   mountMagicPlaceholder,
-} from './gemini-assistant.js?v=124';
+} from './gemini-assistant.js?v=129';
 import {
   YKS_TOPICS_CATALOG,
   summarizeTopicsForAi,
@@ -731,10 +732,26 @@ function healMissingProgramUniversityIds() {
   const patchList = (arr) => {
     if (!Array.isArray(arr)) return;
     for (const p of arr) {
-      if (p && !p.universityId) {
-        const uid = resolveUniversityIdFromAtlas(p);
+      if (!p) continue;
+      const official = resolveOfficialProgramFromAtlas(p);
+      if (!p.universityId) {
+        const uid = official?.universityId || resolveUniversityIdFromAtlas(p);
         if (uid) {
           p.universityId = uid;
+          healed = true;
+        }
+      }
+      if (official) {
+        if (official.universityType && p.universityType !== official.universityType) {
+          p.universityType = official.universityType;
+          healed = true;
+        }
+        if (Number.isFinite(Number(official.tuition)) && Number(official.tuition) > 0 && Number(p.tuition) !== Number(official.tuition)) {
+          p.tuition = official.tuition;
+          healed = true;
+        }
+        if (official.tuitionEur && p.tuitionEur !== official.tuitionEur) {
+          p.tuitionEur = official.tuitionEur;
           healed = true;
         }
       }
@@ -4846,7 +4863,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v128',
+        appVersion: 'v129',
         escapeHtml,
       });
       bindSettingsEvents();

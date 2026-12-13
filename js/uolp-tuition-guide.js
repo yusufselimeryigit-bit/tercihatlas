@@ -37,8 +37,8 @@ export function getUolpGuideForProgram(program) {
 
   // 1. İTÜ — SUNY New Paltz (İşletme)
   if (code === '105510317' || code === '105510326' || (uni.includes('istanbul teknik') && dept.includes('new paltz'))) {
-    const trAnnual = isHalf ? 28750 : 57500;
-    const trPrep = isHalf ? 28600 : 57200;
+    const trAnnual = isHalf ? 34296 : 68592;
+    const trPrep = isHalf ? 34296 : 68592;
     const abroadAnnual = isHalf ? 11000 : 20200; // Bk.195: %50 indirim her iki kurumda öğrenim ücretinin yarısını kapsar (kampüs harçları hariç)
     return {
       partnerName: 'SUNY New Paltz',
@@ -52,8 +52,8 @@ export function getUolpGuideForProgram(program) {
       trTuitionAnnual: trAnnual,
       trPrepTuition: trPrep,
       trFeeNote: isHalf
-        ? '2025–2026 İTÜ %50 indirimli (tam: 57.500 ₺/yıl · Güz & Bahar 2 taksit)'
-        : '2025–2026 İTÜ yıllık öğrenim ücreti (Hazırlık: 57.200 ₺ · 2 eşit taksit)',
+        ? '2026–2027 İTÜ resmi %50 indirimli (tam: 68.592 ₺/yıl · Güz & Bahar 2 eşit taksit)'
+        : '2026–2027 İTÜ resmi yıllık öğrenim ücreti (Hazırlık & lisans: 68.592 ₺ · 2 eşit taksit)',
       abroadTuitionAnnual: abroadAnnual,
       abroadCurrency: 'USD',
       abroadFeeLabel: isHalf ? '~$11.000 USD/yıl (%50 ind.)' : '~$20.200 USD/yıl',
@@ -62,7 +62,7 @@ export function getUolpGuideForProgram(program) {
         : 'Out-of-state öğrenim ücreti (~$18.400) + zorunlu kampüs harçları (~$1.800). Yaz okulu dahil genişletilmiş bahar dönemi ayrı faturalanır.',
       abroadLivingAnnual: 18500,
       abroadLivingLabel: '~$18.500 USD/yıl (Yurt + Yemek + Zorunlu Sağlık Sigortası)',
-      shortBadge: isHalf ? 'İTÜ: 28.750 ₺ · ABD: ~$11.000/yıl' : 'İTÜ: 57.500 ₺ · ABD: ~$20.200/yıl',
+      shortBadge: isHalf ? 'İTÜ: 34.296 ₺ · ABD: ~$11.000/yıl' : 'İTÜ: 68.592 ₺ · ABD: ~$20.200/yıl',
       schedule: [
         { period: 'Hazırlık', where: 'İTÜ (İstanbul)', side: 'tr', lang: 'İngilizce', fee: `${fmtTry(trPrep)}/yıl (Muafiyet varsa atlanır)` },
         { period: '1. ve 2. Sınıf', where: 'İTÜ (İstanbul)', side: 'tr', lang: 'İngilizce', fee: `${fmtTry(trAnnual)}/yıl` },
@@ -79,8 +79,8 @@ export function getUolpGuideForProgram(program) {
 
   // 2. ODTÜ (Ankara) — SUNY Binghamton (İşletme)
   if (code === '108410221' || code === '108410239' || (uni.includes('orta doğu teknik') && dept.includes('binghamton'))) {
-    const trAnnual = isHalf ? 42870 : 85740;
-    const abroadAnnual = isHalf ? 16800 : 31500;
+    const trAnnual = isHalf ? 51444 : 102888;
+    const abroadAnnual = isHalf ? 17500 : 34000;
     return {
       partnerName: 'SUNY Binghamton University',
       country: 'ABD',
@@ -93,23 +93,23 @@ export function getUolpGuideForProgram(program) {
       trTuitionAnnual: trAnnual,
       trPrepTuition: trAnnual,
       trFeeNote: isHalf
-        ? '2025–2026 ODTÜ %50 indirimli (tam: 85.740 ₺/yıl · Güz & Bahar 2 taksit)'
-        : '2025–2026 ODTÜ yıllık öğrenim ücreti (Hazırlık & lisans: 85.740 ₺ · 2 taksit)',
+        ? '2026–2027 ODTÜ resmi %50 indirimli: 51.444 ₺/yıl (tam: 102.888 ₺ · dönemlik 25.722 ₺)'
+        : '2026–2027 ODTÜ resmi yıllık öğrenim ücreti: 102.888 ₺ (dönemlik 51.444 ₺ · 2 taksit)',
       abroadTuitionAnnual: abroadAnnual,
       abroadCurrency: 'USD',
-      abroadFeeLabel: isHalf ? '~$16.800 USD/yıl (%50 ind.)' : '~$31.500 USD/yıl',
+      abroadFeeLabel: isHalf ? '~$17.500 USD/yıl (%50 ind.)' : '~$34.000 USD/yıl',
       abroadFeeNote: isHalf
         ? 'Bk.195 ile her iki kurumda %50 öğrenim ücreti indirimi (kampüs harçları + sigorta ayrı).'
-        : 'SUNY Binghamton out-of-state tuition & fees (~$30.000–$33.000/yıl, her yıl güncellenir).',
+        : 'SUNY Binghamton out-of-state tuition & fees (~$33.000–$35.000/yıl, her yıl güncellenir).',
       abroadLivingAnnual: 18500,
       abroadLivingLabel: '~$17.000–20.000 USD/yıl (Yurt + Yemek + Zorunlu Sağlık Sigortası)',
-      shortBadge: isHalf ? 'ODTÜ: 42.870 ₺ · ABD: ~$16.800/yıl' : 'ODTÜ: 85.740 ₺ · ABD: ~$31.500/yıl',
+      shortBadge: isHalf ? 'ODTÜ: 51.444 ₺ · ABD: ~$17.500/yıl' : 'ODTÜ: 102.888 ₺ · ABD: ~$34.000/yıl',
       schedule: [
         { period: 'Hazırlık', where: 'ODTÜ (Ankara)', side: 'tr', lang: 'İngilizce', fee: `${fmtTry(trAnnual)}/yıl (Yeterlik varsa muaf)` },
         { period: '1. Sınıf', where: 'ODTÜ (Ankara)', side: 'tr', lang: 'İngilizce', fee: `${fmtTry(trAnnual)}/yıl` },
-        { period: '2. Sınıf', where: 'SUNY Binghamton (ABD)', side: 'abroad', lang: 'İngilizce', fee: isHalf ? '~$16.800 USD + yaşam' : '~$31.500 USD + yaşam' },
+        { period: '2. Sınıf', where: 'SUNY Binghamton (ABD)', side: 'abroad', lang: 'İngilizce', fee: isHalf ? '~$17.500 USD + yaşam' : '~$34.000 USD + yaşam' },
         { period: '3. Sınıf', where: 'ODTÜ (Ankara)', side: 'tr', lang: 'İngilizce', fee: `${fmtTry(trAnnual)}/yıl` },
-        { period: '4. Sınıf', where: 'SUNY Binghamton (ABD)', side: 'abroad', lang: 'İngilizce', fee: isHalf ? '~$16.800 USD + yaşam' : '~$31.500 USD + yaşam' },
+        { period: '4. Sınıf', where: 'SUNY Binghamton (ABD)', side: 'abroad', lang: 'İngilizce', fee: isHalf ? '~$17.500 USD + yaşam' : '~$34.000 USD + yaşam' },
       ],
       diplomas: '2 Ayrı Lisans Diploması: ODTÜ İşletme + Binghamton University (School of Management)',
       languageReq: 'ODTÜ İYS / TOEFL iBT (ABD 2. yıla geçmeden dil yeterliği zorunlu)',
@@ -556,8 +556,10 @@ export function getCompactTuitionBadge(program) {
   }
 
   const schol = String(program.scholarship || '').toLocaleLowerCase('tr');
-  const isVakifOrKktc = program.universityType === 'VAKIF' || program.universityType === 'KKTC';
+  const rawType = String(program.universityType || program.uniType || '').toLocaleUpperCase('tr');
+  const isVakifOrKktc = rawType === 'VAKIF' || rawType === 'KKTC' || rawType === 'YURTDIŞI';
   const tu = Number(program.tuition);
+  const tuEur = Number(program.tuitionEur);
 
   if (isVakifOrKktc) {
     if (schol.includes('burslu') && !schol.includes('%')) {
@@ -565,6 +567,18 @@ export function getCompactTuitionBadge(program) {
         kind: 'free',
         text: '0 ₺ · %100 Burslu',
         title: 'Tam burslu kontenjan (zorunlu hazırlık + 4 yıl ücretsiz)',
+      };
+    }
+    if (Number.isFinite(tuEur) && tuEur > 0) {
+      const tag = schol.includes('%50')
+        ? `${fmtCurrency(tuEur, 'EUR')}/yıl (%50 ind.)`
+        : schol.includes('%25')
+          ? `${fmtCurrency(tuEur, 'EUR')}/yıl (%25 ind.)`
+          : `${fmtCurrency(tuEur, 'EUR')}/yıl`;
+      return {
+        kind: 'paid',
+        text: tag,
+        title: `2026–2027 yıllık ücret: ${fmtCurrency(tuEur, 'EUR')} (~${fmtTry(tu || tuEur * 39)})`,
       };
     }
     if (Number.isFinite(tu) && tu > 0) {
@@ -947,9 +961,11 @@ export function renderTuitionAndUolpDetailHtml(program, { eurTry = 39, inflation
     </section>`;
   }
 
-  // Vakıf & KKTC detailed tuition & scholarship card
-  const isVakifOrKktc = program.universityType === 'VAKIF' || program.universityType === 'KKTC';
+  // Vakıf, KKTC & paid ÖSYM YURTDIŞI detailed tuition & scholarship card
+  const rawType = String(program.universityType || program.uniType || '').toLocaleUpperCase('tr');
+  const isVakifOrKktc = rawType === 'VAKIF' || rawType === 'KKTC' || rawType === 'YURTDIŞI';
   const tu = Number(program.tuition);
+  const tuEur = Number(program.tuitionEur);
   if (!isVakifOrKktc && !(Number.isFinite(tu) && tu > 0)) return '';
 
   const schol = String(program.scholarship || '').trim();
@@ -981,8 +997,8 @@ export function renderTuitionAndUolpDetailHtml(program, { eurTry = 39, inflation
 
     <div class="vakif-fee-grid tabular">
       <div class="vakif-fee-tile is-primary">
-        <span>Net Yıllık Ücret (KDV Dahil)</span>
-        <strong>${isFullBurs ? '0 ₺' : Number.isFinite(tu) && tu > 0 ? fmtTry(tu) : 'Üniversiteden teyit ediniz'}</strong>
+        <span>Net Yıllık Ücret (${Number.isFinite(tuEur) && tuEur > 0 ? 'Euro Tarifesi' : 'KDV Dahil'})</span>
+        <strong>${isFullBurs ? '0 ₺' : Number.isFinite(tuEur) && tuEur > 0 ? `${fmtCurrency(tuEur, 'EUR')} (~${fmtTry(tu || tuEur * eurTry)})` : Number.isFinite(tu) && tu > 0 ? fmtTry(tu) : 'Üniversiteden teyit ediniz'}</strong>
         <small>${isFullBurs
           ? '%100 tam burslu kontenjan'
           : isHalf && fullListTuition

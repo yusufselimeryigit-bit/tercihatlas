@@ -11,8 +11,8 @@ import {
   evaluateEaProgramReach,
   estimateReal4YearBudget,
   deriveProgramOutcomeInsights,
-} from './apple-intelligence-v101.js?v=115';
-import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=115';
+} from './apple-intelligence-v101.js?v=129';
+import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=129';
 
 let atlasPromise = null;
 let atlasCache = null;
@@ -234,7 +234,7 @@ export function getCachedEaAtlas() {
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=109')
+    atlasPromise = fetch('./data/yokatlas-ea3.json?v=129')
       .then((res) => {
         if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
         return res.json();
@@ -256,6 +256,7 @@ export async function loadEaAtlas() {
             educationType: rawP.educationType || 'Örgün Öğretim',
             scholarship: rawP.scholarship || '',
             tuition: rawP.tuition ?? null,
+            tuitionEur: rawP.tuitionEur ?? null,
             latestYear: rawP.latestYear || 2026,
             latestRank: rawP.latestRank ?? null,
             latestScore: rawP.latestScore ?? null,
@@ -390,6 +391,27 @@ export async function loadEaAtlas() {
   return atlasPromise;
 }
 
+export function resolveOfficialProgramFromAtlas(program) {
+  if (!program || !atlasCache) return null;
+  if (program.code) {
+    const exact = atlasCache.byCode?.get(String(program.code));
+    if (exact) return exact;
+  }
+  const uniNorm = foldTrText(program.university || '');
+  const deptNorm = foldTrText(program.department || '');
+  const scholNorm = foldTrText(program.scholarship || '');
+  if (!uniNorm || !deptNorm) return null;
+  const hit = (atlasCache.programs || []).find((p) => {
+    if (foldTrText(p.university) !== uniNorm) return false;
+    const pDept = foldTrText(p.department);
+    const pSchol = foldTrText(p.scholarship || '');
+    if (pDept === deptNorm) return true;
+    const baseDept = deptNorm.replace(/\b(ucretli|burslu|indirimli|50|25|100|ingilizce|almanca|fransizca)\b/g, '').replace(/\s+/g, ' ').trim();
+    return baseDept && pDept.includes(baseDept) && (!scholNorm || pSchol === scholNorm);
+  });
+  return hit || null;
+}
+
 export function resolveUniversityIdFromAtlas(program) {
   if (!program) return null;
   if (program.universityId) return program.universityId;
@@ -436,6 +458,7 @@ export function eaAtlasProgramToFullProgram(item, conditionsDict = {}) {
     durationYears: 4,
     scholarship: item.scholarship || '',
     tuition: item.tuition ?? null,
+    tuitionEur: item.tuitionEur ?? null,
     latestYear: item.latestYear || 2026,
     latestRank: item.latestRank ?? null,
     latestScore: item.latestScore ?? null,

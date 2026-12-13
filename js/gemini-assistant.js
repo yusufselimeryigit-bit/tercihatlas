@@ -6,7 +6,7 @@
  */
 
 import { escapeHtml, formatRank, formatNet, RISK_META } from './utils.js?v=40';
-import { getApiBase } from './api.js?v=40';
+import { getApiBase } from './api.js?v=129';
 import {
   renderPracticeAndMistakesTabHtml,
   renderCoachAndMemoryTabHtml,

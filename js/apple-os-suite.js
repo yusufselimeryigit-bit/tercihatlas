@@ -18,7 +18,7 @@ import {
   getUniInitials,
   getAytFieldsForScoreType,
 } from './utils.js?v=40';
-import { getLogoUrl } from './api.js?v=40';
+import { getLogoUrl } from './api.js?v=129';
 import { renderSparkline } from './charts.js?v=72';
 import { playHapticTick } from './apple-craft.js?v=67';
 
