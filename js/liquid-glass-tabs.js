@@ -613,15 +613,17 @@ export function enhanceLiquidGlassSegmented(seg, keyFallback = '') {
   };
 
   const measureButtons = () => {
-    const btns = getButtons();
+    const btns = getButtons().filter((btn) => btn.offsetWidth > 0 && btn.offsetHeight > 0);
     if (!btns.length) return [];
     // Use unscaled offsetLeft/offsetWidth so parent CSS scale() transitions (drawer/modal/popover open)
     // never shrink or shift the Liquid Glass pill measurements!
-    return btns.map((btn, idx) => {
-      const left = btn.offsetLeft;
-      const width = btn.offsetWidth;
-      return { btn, idx, left, width, center: left + width / 2 };
-    });
+    return btns
+      .map((btn, idx) => {
+        const left = btn.offsetLeft;
+        const width = btn.offsetWidth;
+        return { btn, idx, left, width, center: left + width / 2 };
+      })
+      .sort((a, b) => a.center - b.center);
   };
 
   const findNearestMetric = (metrics, cx) => {

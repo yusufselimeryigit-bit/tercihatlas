@@ -42,7 +42,7 @@ export function renderSettingsViewHtml({
   currentSurface = 'classic',
   hapticsEnabled = true,
   readOnlyShare = false,
-  appVersion = 'v130',
+  appVersion = 'v131',
   escapeHtml = (s) => String(s || ''),
 } = {}) {
   const studentName = state?.studentName || activeProfile?.name || 'Öğrenci';
