@@ -151,7 +151,7 @@ import {
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=131';
 import { renderSettingsViewHtml } from './settings-view.js?v=134';
-import { launchGlassSplash } from './glass-splash.js?v=134';
+import { launchGlassSplash } from './glass-splash.js?v=135';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -4941,7 +4941,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v134',
+        appVersion: 'v135',
         escapeHtml,
       });
       bindSettingsEvents();

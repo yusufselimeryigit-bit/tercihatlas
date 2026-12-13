@@ -752,15 +752,9 @@ export function launchGlassSplash({ speed = 1.32, force = false } = {}) {
     host.className = 'ta-glass-splash';
     document.body.appendChild(host);
   }
-  host.classList.remove('is-exiting', 'is-wordmark-on');
+  host.classList.remove('is-exiting');
   host.setAttribute('aria-label', 'TercihAtlas açılıyor');
-  host.innerHTML = `
-    <div class="ta-glass-splash-stage" id="taGlassSplashStage"></div>
-    <div class="ta-glass-splash-brand" aria-hidden="true">
-      <div class="ta-glass-splash-title">TercihAtlas</div>
-      <div class="ta-glass-splash-sub">YKS 2027</div>
-    </div>
-  `;
+  host.innerHTML = `<div class="ta-glass-splash-stage" id="taGlassSplashStage"></div>`;
 
   const stage = host.querySelector('#taGlassSplashStage');
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -772,14 +766,12 @@ export function launchGlassSplash({ speed = 1.32, force = false } = {}) {
   let renderer = null;
   let canvas = null;
   let hardTimer = null;
-  let wordmarkTimer = null;
 
   const finishSplash = () => {
     if (disposed) return;
     disposed = true;
     if (rafId) cancelAnimationFrame(rafId);
     if (hardTimer) clearTimeout(hardTimer);
-    if (wordmarkTimer) clearTimeout(wordmarkTimer);
     window.removeEventListener('keydown', onKeySkip);
     host.classList.add('is-exiting');
     setTimeout(() => {
@@ -806,9 +798,6 @@ export function launchGlassSplash({ speed = 1.32, force = false } = {}) {
 
   // Failsafe so splash can never hang even in backgrounded tabs
   hardTimer = setTimeout(finishSplash, reduceMotion ? 900 : 5200);
-  wordmarkTimer = setTimeout(() => {
-    if (!disposed) host.classList.add('is-wordmark-on');
-  }, reduceMotion ? 80 : 480);
 
   const mountFallback = () => {
     if (!stage || disposed) return;
