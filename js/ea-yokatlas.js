@@ -1,9 +1,8 @@
 /**
- * TercihAtlas — Built-In EA YÖK Atlas Engine
- * Complete 9-department live YÖK Atlas dataset (./data/yokatlas-ea3.json):
- * 1,733 programs across İşletme, İktisat, SBUİ, YBS, Hukuk, Ekonomi, Uluslararası İlişkiler,
- * Uluslararası Ticaret ve Finansman, and Psikoloji — with searchable multi-select filters,
- * 4-year histories, TYT/AYT nets, academic staff, ÖSYM Bk. conditions & instant compare.
+ * TercihAtlas — Built-In Full YKS YÖK Atlas Engine (v140 · All 12,239 Lisans Programs)
+ * Merges the complete 12,239-program YÖK Atlas catalog (SAY, EA, SÖZ, DİL) with rich offline
+ * TYT/AYT nets & ÖSYM Bk. condition overlays — with Score Type switcher, dynamic popular
+ * department ribbon, 360+ searchable departments, 4-year histories, academic staff & compare.
  */
 
 import {
@@ -17,6 +16,14 @@ import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-g
 let atlasPromise = null;
 let atlasCache = null;
 
+export const SCORE_TYPE_OPTIONS = [
+  { id: 'ALL', label: 'Tümü' },
+  { id: 'EA', label: 'EA' },
+  { id: 'SAY', label: 'SAY' },
+  { id: 'SÖZ', label: 'SÖZ' },
+  { id: 'DİL', label: 'DİL' },
+];
+
 export const EA_ATLAS_DEPTS = [
   { id: 'İşletme', label: 'İşletme', pillLabel: 'İşletme' },
   { id: 'İktisat', label: 'İktisat', pillLabel: 'İktisat' },
@@ -27,7 +34,80 @@ export const EA_ATLAS_DEPTS = [
   { id: 'Ekonomi', label: 'Ekonomi', pillLabel: 'Ekonomi' },
   { id: 'Uluslararası İlişkiler', label: 'Uluslararası İlişkiler', pillLabel: 'Ulus. İlişkiler' },
   { id: 'Uluslararası Ticaret ve Finansman', label: 'Uluslararası Ticaret ve Finansman', pillLabel: 'Ulus. Tic. & Fin.' },
+  { id: 'Rehberlik ve Psikolojik Danışmanlık', label: 'Rehberlik ve Psikolojik Danışmanlık', pillLabel: 'PDR' },
+  { id: 'Sınıf Öğretmenliği', label: 'Sınıf Öğretmenliği', pillLabel: 'Sınıf Öğrt.' },
+  { id: 'Sosyoloji', label: 'Sosyoloji', pillLabel: 'Sosyoloji' },
+  { id: 'Siyaset Bilimi ve Kamu Yönetimi', label: 'Siyaset Bilimi ve Kamu Yönetimi', pillLabel: 'Siyaset & Kamu' },
+  { id: 'İç Mimarlık ve Çevre Tasarımı', label: 'İç Mimarlık ve Çevre Tasarımı', pillLabel: 'İç Mimarlık' },
 ];
+
+const POPULAR_DEPTS_BY_SCORE_TYPE = {
+  ALL: [
+    { id: 'Tıp', label: 'Tıp', pillLabel: 'Tıp' },
+    { id: 'Bilgisayar Mühendisliği', label: 'Bilgisayar Mühendisliği', pillLabel: 'Bilgisayar Müh.' },
+    { id: 'Hukuk', label: 'Hukuk', pillLabel: 'Hukuk' },
+    { id: 'İşletme', label: 'İşletme', pillLabel: 'İşletme' },
+    { id: 'Psikoloji', label: 'Psikoloji', pillLabel: 'Psikoloji' },
+    { id: 'Endüstri Mühendisliği', label: 'Endüstri Mühendisliği', pillLabel: 'Endüstri Müh.' },
+    { id: 'Elektrik-Elektronik Mühendisliği', label: 'Elektrik-Elektronik Mühendisliği', pillLabel: 'Elektrik-Elektronik' },
+    { id: 'İktisat', label: 'İktisat', pillLabel: 'İktisat' },
+    { id: 'Yönetim Bilişim Sistemleri', label: 'Yönetim Bilişim Sistemleri', pillLabel: 'YBS' },
+    { id: 'Diş Hekimliği', label: 'Diş Hekimliği', pillLabel: 'Diş Hekimliği' },
+    { id: 'Mimarlık', label: 'Mimarlık', pillLabel: 'Mimarlık' },
+    { id: 'İngilizce Öğretmenliği', label: 'İngilizce Öğretmenliği', pillLabel: 'İngilizce Öğrt.' },
+  ],
+  EA: EA_ATLAS_DEPTS,
+  SAY: [
+    { id: 'Tıp', label: 'Tıp', pillLabel: 'Tıp' },
+    { id: 'Bilgisayar Mühendisliği', label: 'Bilgisayar Mühendisliği', pillLabel: 'Bilgisayar Müh.' },
+    { id: 'Elektrik-Elektronik Mühendisliği', label: 'Elektrik-Elektronik Mühendisliği', pillLabel: 'Elektrik-Elektronik' },
+    { id: 'Endüstri Mühendisliği', label: 'Endüstri Mühendisliği', pillLabel: 'Endüstri Müh.' },
+    { id: 'Makine Mühendisliği', label: 'Makine Mühendisliği', pillLabel: 'Makine Müh.' },
+    { id: 'Yazılım Mühendisliği', label: 'Yazılım Mühendisliği', pillLabel: 'Yazılım Müh.' },
+    { id: 'Diş Hekimliği', label: 'Diş Hekimliği', pillLabel: 'Diş Hekimliği' },
+    { id: 'Eczacılık', label: 'Eczacılık', pillLabel: 'Eczacılık' },
+    { id: 'Mimarlık', label: 'Mimarlık', pillLabel: 'Mimarlık' },
+    { id: 'Hemşirelik', label: 'Hemşirelik', pillLabel: 'Hemşirelik' },
+    { id: 'İnşaat Mühendisliği', label: 'İnşaat Mühendisliği', pillLabel: 'İnşaat Müh.' },
+    { id: 'Fizyoterapi ve Rehabilitasyon', label: 'Fizyoterapi ve Rehabilitasyon', pillLabel: 'Fizyoterapi' },
+    { id: 'Matematik', label: 'Matematik', pillLabel: 'Matematik' },
+  ],
+  'SÖZ': [
+    { id: 'Okul Öncesi Öğretmenliği', label: 'Okul Öncesi Öğretmenliği', pillLabel: 'Okul Öncesi' },
+    { id: 'Özel Eğitim Öğretmenliği', label: 'Özel Eğitim Öğretmenliği', pillLabel: 'Özel Eğitim' },
+    { id: 'Türkçe Öğretmenliği', label: 'Türkçe Öğretmenliği', pillLabel: 'Türkçe Öğrt.' },
+    { id: 'Gastronomi ve Mutfak Sanatları', label: 'Gastronomi ve Mutfak Sanatları', pillLabel: 'Gastronomi' },
+    { id: 'İlahiyat', label: 'İlahiyat', pillLabel: 'İlahiyat' },
+    { id: 'Tarih', label: 'Tarih', pillLabel: 'Tarih' },
+    { id: 'Türk Dili ve Edebiyatı', label: 'Türk Dili ve Edebiyatı', pillLabel: 'Türk Dili & Ed.' },
+    { id: 'Radyo, Televizyon ve Sinema', label: 'Radyo, Televizyon ve Sinema', pillLabel: 'Radyo & Sinema' },
+    { id: 'Görsel İletişim Tasarımı', label: 'Görsel İletişim Tasarımı', pillLabel: 'Görsel İletişim' },
+    { id: 'Yeni Medya ve İletişim', label: 'Yeni Medya ve İletişim', pillLabel: 'Yeni Medya' },
+    { id: 'Halkla İlişkiler ve Reklamcılık', label: 'Halkla İlişkiler ve Reklamcılık', pillLabel: 'Halkla İlişkiler' },
+  ],
+  'DİL': [
+    { id: 'İngilizce Öğretmenliği', label: 'İngilizce Öğretmenliği', pillLabel: 'İngilizce Öğrt.' },
+    { id: 'İngiliz Dili ve Edebiyatı', label: 'İngiliz Dili ve Edebiyatı', pillLabel: 'İngiliz Dili & Ed.' },
+    { id: 'İngilizce Mütercim ve Tercümanlık', label: 'İngilizce Mütercim ve Tercümanlık', pillLabel: 'Mütercim Terc.' },
+    { id: 'Turizm Rehberliği', label: 'Turizm Rehberliği', pillLabel: 'Turizm Rehberliği' },
+    { id: 'Alman Dili ve Edebiyatı', label: 'Alman Dili ve Edebiyatı', pillLabel: 'Alman Dili' },
+    { id: 'Almanca Öğretmenliği', label: 'Almanca Öğretmenliği', pillLabel: 'Almanca Öğrt.' },
+    { id: 'Amerikan Kültürü ve Edebiyatı', label: 'Amerikan Kültürü ve Edebiyatı', pillLabel: 'Amerikan Kültürü' },
+    { id: 'Fransız Dili ve Edebiyatı', label: 'Fransız Dili ve Edebiyatı', pillLabel: 'Fransız Dili' },
+    { id: 'Rus Dili ve Edebiyatı', label: 'Rus Dili ve Edebiyatı', pillLabel: 'Rus Dili' },
+  ],
+};
+
+export function getScoreTypeDeptRibbon(scoreType = 'ALL') {
+  return POPULAR_DEPTS_BY_SCORE_TYPE[scoreType] || POPULAR_DEPTS_BY_SCORE_TYPE.ALL;
+}
+
+export function getScoreTypeAllDepts(atlas, scoreType = 'ALL') {
+  const key = scoreType && scoreType !== 'ALL' ? scoreType : 'ALL';
+  const list = atlas?.deptsByScoreType?.[key];
+  if (Array.isArray(list) && list.length) return list;
+  return getScoreTypeDeptRibbon(key).map((d) => ({ value: d.id, label: d.label, count: 0 }));
+}
 
 export const EA_UNI_TYPE_OPTIONS = [
   { value: 'DEVLET', label: 'Devlet' },
@@ -167,6 +247,20 @@ const UNI_ALIASES = {
   utf: 'uluslararasi ticaret ve finansman',
   ui: 'uluslararasi iliskiler',
   psk: 'psikoloji',
+  pdr: 'rehberlik ve psikolojik danismanlik',
+  ceng: 'bilgisayar muhendisligi',
+  cs: 'bilgisayar muhendisligi',
+  eem: 'elektrik elektronik muhendisligi',
+  ee: 'elektrik elektronik',
+  ie: 'endustri muhendisligi',
+  tip: 'tip',
+  dis: 'dis hekimligi',
+  ecz: 'eczacilik',
+  elt: 'ingilizce ogretmenligi',
+  gtu: 'gebze teknik',
+  iyte: 'izmir yuksek teknoloji',
+  ktu: 'karadeniz teknik',
+  omu: 'ondokuz mayis',
 };
 
 export function foldTrText(str) {
@@ -205,6 +299,7 @@ export function matchEaOptionSearch(label, rawQuery) {
 
 export function createDefaultEaAtlasFilters() {
   return {
+    scoreType: 'ALL', // 'ALL' | 'EA' | 'SAY' | 'SÖZ' | 'DİL'
     depts: [],
     universities: [],
     cities: [],
@@ -231,29 +326,85 @@ export function getCachedEaAtlas() {
   return atlasCache;
 }
 
+function extractBaseDeptName(rawDept) {
+  return String(rawDept || '')
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function mapCatalogUniType(codeChar) {
+  if (codeChar === 'D') return 'DEVLET';
+  if (codeChar === 'V') return 'VAKIF';
+  if (codeChar === 'K') return 'KKTC';
+  if (codeChar === 'Y') return 'YURTDIŞI';
+  return 'DİĞER';
+}
+
+function deriveEducationType(deptName) {
+  const s = String(deptName || '');
+  if (/açıköğretim/i.test(s)) return 'Açık Öğretim';
+  if (/uzaktan\s+öğretim/i.test(s)) return 'Uzaktan Öğretim';
+  return 'Örgün Öğretim';
+}
+
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=130')
-      .then((res) => {
-        if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
+    atlasPromise = Promise.all([
+      fetch('./data/yokatlas-index.json?v=129').then((res) => {
+        if (!res.ok) throw new Error(`YÖK Atlas katalog verisi yüklenemedi (${res.status})`);
         return res.json();
-      })
-      .then((raw) => {
-        const conditionsMap = raw.conditions || {};
+      }),
+      fetch('./data/yokatlas-ea3.json?v=130')
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null),
+    ])
+      .then(([idxRaw, eaRaw]) => {
+        const conditionsMap = eaRaw?.conditions || {};
+        const richByCode = new Map();
+        for (const rp of eaRaw?.programs || []) {
+          if (rp?.code) richByCode.set(String(rp.code), rp);
+        }
+
         const byCode = new Map();
         const uniIdByName = new Map();
+        const scoreTypeCounts = { ALL: 0, EA: 0, SAY: 0, 'SÖZ': 0, 'DİL': 0 };
+        const deptCountsByScoreType = { ALL: {}, EA: {}, SAY: {}, 'SÖZ': {}, 'DİL': {} };
         const deptCounts = { all: 0 };
         const citySet = new Set();
         const uniSet = new Set();
 
-        const programs = (raw.programs || []).map((rawP) => {
+        const normalizeRichNets = (rawNets, fallbackPt) =>
+          Array.isArray(rawNets)
+            ? rawNets
+                .filter((n) => !n.estimated)
+                .map((n) => ({
+                  year: n.year,
+                  estimated: false,
+                  puanTuru: n.puanTuru || fallbackPt || 'EA',
+                  tabanPuan: n.tabanPuan ?? null,
+                  obp: n.obp ?? null,
+                  katsayi: n.katsayi ?? 0.12,
+                  tyt: {
+                    turkce: n.tyt?.turkce ?? null,
+                    sosyal: n.tyt?.sosyal ?? null,
+                    matematik: n.tyt?.matematik ?? null,
+                    fen: n.tyt?.fen ?? null,
+                  },
+                  tytTotal: n.tytTotal ?? null,
+                  ayt: { ...(n.ayt || {}) },
+                  aytTotal: n.aytTotal ?? null,
+                }))
+            : [];
+
+        const buildEnriched = (rawP) => {
           const p = {
             ...rawP,
             district: rawP.district || '',
             scoreType: rawP.scoreType || 'EA',
             language: rawP.language || 'Türkçe',
-            educationType: rawP.educationType || 'Örgün Öğretim',
+            educationType: rawP.educationType || deriveEducationType(rawP.department),
             scholarship: rawP.scholarship || '',
             tuition: rawP.tuition ?? null,
             tuitionEur: rawP.tuitionEur ?? null,
@@ -279,33 +430,8 @@ export async function loadEaAtlas() {
                   rank: h.rank ?? null,
                 }))
               : [],
-            nets: Array.isArray(rawP.nets)
-              ? rawP.nets
-                  .filter((n) => !n.estimated)
-                  .map((n) => ({
-                    year: n.year,
-                    estimated: false,
-                  puanTuru: n.puanTuru || 'EA',
-                  tabanPuan: n.tabanPuan ?? null,
-                  obp: n.obp ?? null,
-                  katsayi: n.katsayi ?? 0.12,
-                  tyt: {
-                    turkce: n.tyt?.turkce ?? null,
-                    sosyal: n.tyt?.sosyal ?? null,
-                    matematik: n.tyt?.matematik ?? null,
-                    fen: n.tyt?.fen ?? null,
-                  },
-                  tytTotal: n.tytTotal ?? null,
-                  ayt: {
-                    matematik: n.ayt?.matematik ?? null,
-                    edebiyat: n.ayt?.edebiyat ?? null,
-                    tarih1: n.ayt?.tarih1 ?? null,
-                    cografya1: n.ayt?.cografya1 ?? null,
-                  },
-                  aytTotal: n.aytTotal ?? null,
-                }))
-              : [],
-            yokAtlasUrl: rawP.yokAtlasUrl || `https://yokatlas.yok.gov.tr/detay/${rawP.code}`,
+            nets: normalizeRichNets(rawP.nets, rawP.scoreType),
+            yokAtlasUrl: rawP.yokAtlasUrl || `https://yokatlas.yok.gov.tr/lisans.php?y=${rawP.code}`,
           };
 
           const latestNet = p.nets.length ? p.nets[0] : null;
@@ -329,7 +455,7 @@ export async function loadEaAtlas() {
           const hasAccreditation = Boolean(p.accreditation);
           const isUolp = /\buolp\b/i.test(p.department || '');
 
-          const enriched = {
+          return {
             ...p,
             _latestNet: latestNet,
             _tytTotal: tytTotal,
@@ -341,9 +467,104 @@ export async function loadEaAtlas() {
             _hasAccreditation: hasAccreditation,
             _isUolp: isUolp,
             _search: foldTrText(
-              `${p.code} ${p.university} ${p.department} ${p.deptGroup} ${p.faculty} ${p.city} ${p.district} ${p.universityType} ${p.language} ${p.scholarship} ${p.educationType}${isUolp ? ' uolp cift diploma suny ortak' : ''}`,
+              `${p.code} ${p.university} ${p.department} ${p.deptGroup} ${p.faculty} ${p.city} ${p.district} ${p.scoreType} ${p.universityType} ${p.language} ${p.scholarship} ${p.educationType}${isUolp ? ' uolp cift diploma suny ortak' : ''}`,
             ),
           };
+        };
+
+        const programs = [];
+        const seenCodes = new Set();
+
+        for (const r of idxRaw.rows || []) {
+          const code = String(r[0] || '').trim();
+          if (!code || seenCodes.has(code)) continue;
+          seenCodes.add(code);
+
+          const uni = idxRaw.unis[r[1]] || [0, '', 'D'];
+          const uniType = mapCatalogUniType(uni[2]);
+          const faculty = idxRaw.faculties[r[3]] || '';
+          const city = idxRaw.cities[r[4]] || '';
+          const scoreType = idxRaw.scoreTypes[r[5]] || 'EA';
+          const language = idxRaw.langs[r[6]] || 'Türkçe';
+          const scholarship = idxRaw.schols[r[7]] || '';
+          const tuition = r[8] || null;
+          const y0 = r[9] || 2026;
+          const accred = idxRaw.accreds[r[27]] || null;
+
+          const rich = richByCode.get(code) || null;
+          const catHistory = [
+            { year: y0, rank: r[10], minScore: r[11], quota: r[12], placed: r[13] },
+            { year: y0 - 1, rank: r[14], minScore: r[15], quota: r[16], placed: null },
+            { year: y0 - 2, rank: r[17], minScore: r[18], quota: r[19], placed: null },
+            { year: y0 - 3, rank: r[20], minScore: r[21], quota: r[22], placed: null },
+          ].filter((h) => h.rank !== null || h.minScore !== null || h.quota !== null);
+
+          const validRanks = catHistory.filter((h) => h.rank !== null);
+          const catTrend =
+            validRanks.length >= 2 ? validRanks[1].rank - validRanks[0].rank : null;
+
+          const catStaff = {
+            prof: r[23] || 0,
+            doc: r[24] || 0,
+            drOgr: r[25] || 0,
+            arGor: r[26] || 0,
+          };
+          const richStaffSum = rich?.academicStaff
+            ? (rich.academicStaff.prof || 0) +
+              (rich.academicStaff.doc || 0) +
+              (rich.academicStaff.drOgr || 0) +
+              (rich.academicStaff.arGor || 0)
+            : 0;
+
+          const deptName = rich?.department || r[2] || '';
+          const deptGroup = rich?.deptGroup || extractBaseDeptName(deptName);
+
+          const mergedRaw = {
+            code,
+            deptGroup,
+            universityId: rich?.universityId || uni[0] || null,
+            university: rich?.university || uni[1] || '',
+            universityType: rich?.universityType || uniType,
+            faculty: rich?.faculty || faculty,
+            department: deptName,
+            city: rich?.city || city,
+            district: rich?.district || '',
+            scoreType: scoreType || rich?.scoreType || 'EA',
+            language: rich?.language || language,
+            educationType: rich?.educationType || deriveEducationType(deptName),
+            scholarship: rich?.scholarship || scholarship,
+            tuition: rich?.tuition ?? tuition,
+            tuitionEur: rich?.tuitionEur ?? null,
+            latestYear: rich?.latestYear || y0,
+            latestRank: rich?.latestRank ?? r[10] ?? null,
+            latestScore: rich?.latestScore ?? r[11] ?? null,
+            quota: rich?.quota ?? r[12] ?? null,
+            quotaSchoolFirst: rich?.quotaSchoolFirst ?? null,
+            placed: rich?.placed ?? r[13] ?? null,
+            placedSchoolFirst: rich?.placedSchoolFirst ?? null,
+            rankTrendDelta: rich?.rankTrendDelta ?? catTrend,
+            history: rich?.history?.length ? rich.history : catHistory,
+            nets: rich?.nets || [],
+            academicStaff: richStaffSum > 0 ? rich.academicStaff : catStaff,
+            accreditation: rich?.accreditation || accred,
+            minRankRequirement: rich?.minRankRequirement || null,
+            conditionCodes: rich?.conditionCodes || [],
+            yokAtlasUrl: rich?.yokAtlasUrl || `https://yokatlas.yok.gov.tr/lisans.php?y=${code}`,
+          };
+
+          const enriched = buildEnriched(mergedRaw);
+          programs.push(enriched);
+        }
+
+        // Preserve any extra rich EA code if absent from catalog
+        for (const [code, rp] of richByCode) {
+          if (!seenCodes.has(code)) {
+            seenCodes.add(code);
+            programs.push(buildEnriched(rp));
+          }
+        }
+
+        for (const enriched of programs) {
           byCode.set(enriched.code, enriched);
           if (enriched.university && enriched.universityId) {
             const normUni = foldTrText(enriched.university);
@@ -351,12 +572,30 @@ export async function loadEaAtlas() {
               uniIdByName.set(normUni, enriched.universityId);
             }
           }
+          const pt = enriched.scoreType;
+          scoreTypeCounts.ALL++;
+          if (pt in scoreTypeCounts) scoreTypeCounts[pt]++;
+
           deptCounts.all++;
-          deptCounts[enriched.deptGroup] = (deptCounts[enriched.deptGroup] || 0) + 1;
+          if (enriched.deptGroup) {
+            deptCounts[enriched.deptGroup] = (deptCounts[enriched.deptGroup] || 0) + 1;
+            deptCountsByScoreType.ALL[enriched.deptGroup] =
+              (deptCountsByScoreType.ALL[enriched.deptGroup] || 0) + 1;
+            if (pt in deptCountsByScoreType) {
+              deptCountsByScoreType[pt][enriched.deptGroup] =
+                (deptCountsByScoreType[pt][enriched.deptGroup] || 0) + 1;
+            }
+          }
           if (enriched.city) citySet.add(enriched.city);
           if (enriched.university) uniSet.add(enriched.university);
-          return enriched;
-        });
+        }
+
+        const deptsByScoreType = {};
+        for (const key of Object.keys(deptCountsByScoreType)) {
+          deptsByScoreType[key] = Object.entries(deptCountsByScoreType[key])
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr'))
+            .map(([name, count]) => ({ value: name, label: name, count }));
+        }
 
         const sortedCities = [...citySet].sort((a, b) => {
           const ia = PRIORITY_CITIES.indexOf(a);
@@ -370,14 +609,17 @@ export async function loadEaAtlas() {
         const sortedUnis = [...uniSet].sort((a, b) => a.localeCompare(b, 'tr'));
 
         atlasCache = {
-          generatedAt: raw.generatedAt,
+          generatedAt: idxRaw.generatedAt || eaRaw?.generatedAt,
           totalPrograms: programs.length,
-          withNetsCount: raw.withNetsCount || 0,
+          withNetsCount: eaRaw?.withNetsCount || 0,
           conditions: conditionsMap,
           programs,
           byCode,
           uniIdByName,
+          scoreTypeCounts,
           deptCounts,
+          deptCountsByScoreType,
+          deptsByScoreType,
           cities: sortedCities,
           universities: sortedUnis,
         };
@@ -497,13 +739,15 @@ function matchesUniTypes(p, typeSet) {
   return false;
 }
 
-export function getEaAtlasUniversities(atlas, { depts = [], cities = [], uniTypes = [] } = {}) {
+export function getEaAtlasUniversities(atlas, { scoreType = 'ALL', depts = [], cities = [], uniTypes = [] } = {}) {
   if (!atlas?.programs) return atlas?.universities || [];
+  const activePt = scoreType && scoreType !== 'ALL' ? scoreType : null;
   const deptSet = depts.length ? new Set(depts) : null;
   const citySet = cities.length ? new Set(cities) : null;
   const typeSet = uniTypes.length ? new Set(uniTypes) : null;
   const set = new Set();
   for (const p of atlas.programs) {
+    if (activePt && p.scoreType !== activePt) continue;
     if (deptSet && !deptSet.has(p.deptGroup)) continue;
     if (citySet && !citySet.has(p.city)) continue;
     if (!matchesUniTypes(p, typeSet)) continue;
@@ -514,6 +758,7 @@ export function getEaAtlasUniversities(atlas, { depts = [], cities = [], uniType
 
 export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = null } = {}) {
   if (!atlas?.programs) return [];
+  const activePt = filters.scoreType && filters.scoreType !== 'ALL' ? filters.scoreType : null;
   const depts = Array.isArray(filters.depts) ? filters.depts : [];
   const universities = Array.isArray(filters.universities) ? filters.universities : [];
   const cities = Array.isArray(filters.cities) ? filters.cities : [];
@@ -543,6 +788,7 @@ export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = n
 
   const out = [];
   for (const p of atlas.programs) {
+    if (activePt && p.scoreType !== activePt) continue;
     if (deptSet && !deptSet.has(p.deptGroup)) continue;
     if (uniSet && !uniSet.has(p.university)) continue;
     if (citySet && !citySet.has(p.city)) continue;
@@ -586,6 +832,7 @@ export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = n
 
 export function countActiveEaFilters(filters = {}) {
   let n = 0;
+  if (filters.scoreType && filters.scoreType !== 'ALL') n++;
   n += (filters.depts || []).length;
   n += (filters.universities || []).length;
   n += (filters.cities || []).length;
@@ -769,42 +1016,39 @@ export function renderEaAtlasWidgetHtml({
   escapeHtml,
 }) {
   const ready = Boolean(atlas);
-  const deptCounts = atlas?.deptCounts || {
-    all: 1733,
-    'İşletme': 382,
-    'İktisat': 193,
-    'Siyaset Bilimi ve Uluslararası İlişkiler': 140,
-    'Yönetim Bilişim Sistemleri': 219,
-    'Hukuk': 172,
-    'Ekonomi': 66,
-    'Uluslararası İlişkiler': 127,
-    'Uluslararası Ticaret ve Finansman': 82,
-    'Psikoloji': 352,
-  };
+  const activeScoreType = filters.scoreType || 'ALL';
+  const scoreTypeCounts = atlas?.scoreTypeCounts || { ALL: 12239, SAY: 5744, EA: 3900, 'SÖZ': 1914, 'DİL': 679 };
+  const deptCounts = atlas?.deptCountsByScoreType?.[activeScoreType] || atlas?.deptCounts || {};
+  const ribbonDepts = getScoreTypeDeptRibbon(activeScoreType);
+  const allDeptOptions = getScoreTypeAllDepts(atlas, activeScoreType);
+
   const cities = atlas?.cities || PRIORITY_CITIES;
   const universities = getEaAtlasUniversities(atlas, {
+    scoreType: activeScoreType,
     depts: filters.depts || [],
     cities: filters.cities || [],
     uniTypes: filters.uniTypes || [],
   });
-  // Ensure already-selected universities always remain visible so user can uncheck them
   const uniMerged = [...new Set([...(filters.universities || []), ...universities])].sort((a, b) =>
     a.localeCompare(b, 'tr'),
   );
 
   const activeFilterCount = countActiveEaFilters(filters);
   const detailedCount = countDetailedEaFilters(filters);
-  const totalCount = ready ? matchCount : deptCounts.all;
+  const totalCount = ready ? matchCount : (scoreTypeCounts[activeScoreType] ?? 12239);
   const deptList = Array.isArray(filters.depts) ? filters.depts : [];
   const selectedDepts = new Set(deptList);
   const allDeptsActive = selectedDepts.size === 0;
   const primaryDept = deptList[0] || null;
 
-  const deptOptions = EA_ATLAS_DEPTS.map((d) => ({
-    value: d.id,
-    label: d.label,
-    count: deptCounts[d.id] ?? 0,
-  }));
+  // Ensure any user-selected department not in the default ribbon still shows in the ribbon
+  const ribbonIds = new Set(ribbonDepts.map((d) => d.id));
+  const extraSelectedRibbon = deptList
+    .filter((id) => !ribbonIds.has(id))
+    .map((id) => ({ id, label: id, pillLabel: id.length > 20 ? `${id.slice(0, 18)}…` : id }));
+  const effectiveRibbon = [...extraSelectedRibbon, ...ribbonDepts];
+
+  const deptOptions = allDeptOptions;
   const uniOptions = uniMerged.map((u) => ({ value: u, label: u }));
   const cityOptions = cities.map((c) => ({ value: c, label: c }));
 
@@ -828,7 +1072,7 @@ export function renderEaAtlasWidgetHtml({
 
   const miniChipsHtml = renderEaMiniActiveChipsHtml(filters, escapeHtml);
 
-  return `<section class="apple-hero apple-hero-home ea-atlas-hero ea-atlas-hero-v3" aria-label="TercihAtlas EA Program Arama">
+  return `<section class="apple-hero apple-hero-home ea-atlas-hero ea-atlas-hero-v3" aria-label="TercihAtlas YKS Program Arama">
     <div class="ea-atlas-head ea-atlas-head-compact">
       <div class="ea-atlas-head-left">
         ${heroLogoBtnHtml}
@@ -839,10 +1083,13 @@ export function renderEaAtlasWidgetHtml({
         </div>
       </div>
       <div class="ea-atlas-head-right ea-atlas-head-actions">
-        <button type="button" class="ea-other-depts-pill" id="eaAtlasOpenGlobalSpotlightBtn" title="Tüm 12.239 YÖK Atlas bölümünde ara (⌘K)">
-          <span>Diğer Bölümler</span>
-          <kbd class="ea-kbd-hint">⌘K</kbd>
-        </button>
+        <div class="segmented ea-scoretype-bar" id="eaScoreTypeBar" role="tablist" aria-label="Puan türü seçimi">
+          ${SCORE_TYPE_OPTIONS.map((pt) => {
+            const active = activeScoreType === pt.id;
+            const cnt = scoreTypeCounts[pt.id];
+            return `<button type="button" class="seg-btn seg-btn-sm ${active ? 'active' : ''}" data-ea-score-type="${pt.id}" role="tab" aria-selected="${active ? 'true' : 'false'}" title="${pt.label}${cnt ? ` (${cnt.toLocaleString('tr-TR')} program)` : ''}">${pt.label}</button>`;
+          }).join('')}
+        </div>
         ${actionsMenuHtml}
       </div>
     </div>
@@ -851,7 +1098,7 @@ export function renderEaAtlasWidgetHtml({
       <div class="analysis-tabs-scroll ea-dept-island-scroll">
         <div class="segmented ea-dept-liquid-island" id="eaDeptIsland" role="tablist" aria-label="Bölüm seçimi">
           <button type="button" class="seg-btn ${allDeptsActive ? 'active' : ''}" data-ea-dept-pill="ALL" role="tab" aria-selected="${allDeptsActive ? 'true' : 'false'}">Tümü</button>
-          ${EA_ATLAS_DEPTS.map((d) => {
+          ${effectiveRibbon.map((d) => {
             const isPrimary = !allDeptsActive && primaryDept === d.id;
             const isMultiExtra = !allDeptsActive && !isPrimary && selectedDepts.has(d.id);
             return `<button type="button" class="seg-btn ${isPrimary ? 'active' : ''} ${isMultiExtra ? 'is-multi-on' : ''}" data-ea-dept-pill="${escapeHtml(d.id)}" title="${escapeHtml(d.label)} (${deptCounts[d.id] ?? 0} program)" role="tab" aria-selected="${selectedDepts.has(d.id) ? 'true' : 'false'}">${escapeHtml(d.pillLabel || d.label)}</button>`;
@@ -867,7 +1114,7 @@ export function renderEaAtlasWidgetHtml({
             type="search"
             class="ea-hero-search-input"
             value="${escapeHtml(filters.q || '')}"
-            placeholder="Üniversite, şehir veya 9 haneli program kodu ara..."
+            placeholder="Bölüm, üniversite, şehir veya 9 haneli kod ara..."
             autocomplete="off"
             autocorrect="off"
             autocapitalize="off"
@@ -909,11 +1156,11 @@ export function renderEaAtlasWidgetHtml({
             fieldKey: 'depts',
             label: 'Bölüm (Çoklu Seçim)',
             fieldClass: 'ea-adv-tri',
-            placeholder: `Tüm Bölümler (9)`,
+            placeholder: `Tüm Bölümler (${deptOptions.length})`,
             options: deptOptions,
             selectedValues: filters.depts || [],
             searchable: true,
-            searchPlaceholder: 'Bölüm ara (İşletme, YBS, Hukuk...)',
+            searchPlaceholder: 'Bölüm ara (Tıp, Bilgisayar, Hukuk, İşletme...)',
             escapeHtml,
           })}
 
@@ -1004,6 +1251,9 @@ export function renderEaAtlasWidgetHtml({
 
 function renderActiveChipsHtml(filters, escapeHtml) {
   const chips = [];
+  if (filters.scoreType && filters.scoreType !== 'ALL') {
+    chips.push({ key: 'scoreType', val: filters.scoreType, label: `Puan: ${filters.scoreType}` });
+  }
   for (const d of filters.depts || []) chips.push({ key: 'depts', val: d, label: d });
   for (const u of filters.universities || []) chips.push({ key: 'universities', val: u, label: u });
   for (const c of filters.cities || []) chips.push({ key: 'cities', val: c, label: c });
@@ -1227,6 +1477,7 @@ export function renderEaAtlasResultsHtml({
                     <div class="ea-uni-info">
                       <div class="ea-uni-name-line">
                         <strong class="ea-uni-name">${escapeHtml(p.university)}</strong>
+                        ${p.scoreType ? `<span class="ea-badge ea-badge-pt is-${escapeHtml(p.scoreType.toLowerCase().replace('ö', 'o').replace('i̇', 'i').replace('İ', 'i'))}">${escapeHtml(p.scoreType)}</span>` : ''}
                         <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
                         ${p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : ''}
                         ${renderOppMicroBadges(p)}
@@ -1314,6 +1565,7 @@ export function renderEaAtlasResultsHtml({
                   <span class="mono">${escapeHtml(p.code)}</span>
                 </div>
                 <div class="ea-rc-pills">
+                  ${p.scoreType ? `<span class="ea-badge ea-badge-pt is-${escapeHtml(p.scoreType.toLowerCase().replace('ö', 'o').replace('i̇', 'i').replace('İ', 'i'))}">${escapeHtml(p.scoreType)}</span>` : ''}
                   <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
                   ${cardFeeHtml}
                   ${cardReachHtml}

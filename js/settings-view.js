@@ -42,7 +42,7 @@ export function renderSettingsViewHtml({
   currentSurface = 'classic',
   hapticsEnabled = true,
   readOnlyShare = false,
-  appVersion = 'v138',
+  appVersion = 'v140',
   escapeHtml = (s) => String(s || ''),
 } = {}) {
   const isSignedIn = Boolean(authUser?.uid);
@@ -376,7 +376,7 @@ export function renderSettingsViewHtml({
           <span class="ios-set-ic" style="background:#8E8E93;">ℹ️</span>
           <div class="ios-set-body">
             <strong>TercihAtlas · YKS 2027</strong>
-            <span>1.733 EA Programı · ${escapeHtml(appVersion)}</span>
+            <span>12.239 Lisans Programı (SAY · EA · SÖZ · DİL) · ${escapeHtml(appVersion)}</span>
           </div>
         </div>
       </div>

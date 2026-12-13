@@ -51,7 +51,7 @@ import {
   renderAuthModalHtml,
   renderMergeConflictModalHtml,
   renderDeleteAccountModalHtml,
-} from './auth-ui.js?v=136';
+} from './auth-ui.js?v=140';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -101,6 +101,7 @@ import {
   EA_EDU_TYPE_OPTIONS,
   EA_QUICK_PRESETS,
   EA_OPPORTUNITY_FLAGS,
+  getScoreTypeAllDepts,
   loadEaAtlas,
   getCachedEaAtlas,
   createDefaultEaAtlasFilters,
@@ -118,7 +119,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=132';
+} from './ea-yokatlas.js?v=140';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -168,7 +169,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=131';
-import { renderSettingsViewHtml } from './settings-view.js?v=138';
+import { renderSettingsViewHtml } from './settings-view.js?v=140';
 import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
   isHapticsEnabled,
@@ -5258,7 +5259,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v139',
+        appVersion: 'v140',
         escapeHtml,
       });
       bindSettingsEvents();
@@ -7637,6 +7638,52 @@ function resolveDrawerProgramByCode(code) {
   return { program: null, isPreview: false };
 }
 
+const liveHydratedCodes = new Set();
+async function hydrateLiveProgramDetailsIfMissing(program) {
+  if (!program?.code) return;
+  const code = String(program.code);
+  const needsNets = !Array.isArray(program.nets) || program.nets.length === 0;
+  const needsConds = !Array.isArray(program.conditions) || program.conditions.length === 0;
+  if ((!needsNets && !needsConds) || liveHydratedCodes.has(code)) return;
+  liveHydratedCodes.add(code);
+  try {
+    const fresh = await fetchProgramFromApi(code);
+    if (!fresh) return;
+    const atlas = getCachedEaAtlas();
+    const atlasItem = atlas?.byCode?.get(code);
+    if (atlasItem) {
+      if (Array.isArray(fresh.nets) && fresh.nets.length && (!atlasItem.nets || !atlasItem.nets.length)) {
+        atlasItem.nets = fresh.nets;
+        atlasItem._latestNet = fresh.nets[0] || null;
+        atlasItem._tytTotal = fresh.nets[0]?.tytTotal ?? null;
+        atlasItem._aytTotal = fresh.nets[0]?.aytTotal ?? null;
+      }
+      if (Array.isArray(fresh.conditions) && fresh.conditions.length) {
+        atlasItem.conditions = fresh.conditions;
+        for (const c of fresh.conditions) {
+          if (c?.code && c?.text && atlas.conditions) {
+            atlas.conditions[c.code] = c.text;
+          }
+        }
+        atlasItem.conditionCodes = fresh.conditions.map((c) => c.code).filter(Boolean);
+      }
+      if (fresh.district && !atlasItem.district) atlasItem.district = fresh.district;
+    }
+    const saved = state.programs.find((x) => x.code === code);
+    if (saved) {
+      if (Array.isArray(fresh.nets) && fresh.nets.length && (!saved.nets || !saved.nets.length)) saved.nets = fresh.nets;
+      if (Array.isArray(fresh.conditions) && fresh.conditions.length && (!saved.conditions || !saved.conditions.length)) saved.conditions = fresh.conditions;
+      saveState({ triggerCloud: false });
+    }
+    if (ui.drawerCode === code) {
+      ui.drawerNetYear = getProgramNetsWith2026(resolveDrawerProgramByCode(code).program)?.[0]?.year || ui.drawerNetYear;
+      renderDrawer();
+    }
+  } catch {
+    /* keep offline catalog data gracefully */
+  }
+}
+
 function openDrawer(code, { previewPool = null } = {}) {
   ui.drawerCode = code;
   ui.drawerTab = 'overview';
@@ -7647,6 +7694,7 @@ function openDrawer(code, { previewPool = null } = {}) {
   if (!isPreview) ui.previewProgram = null;
   ui.drawerNetYear = getProgramNetsWith2026(p)?.[0]?.year || null;
   renderDrawer({ resetScroll: true });
+  hydrateLiveProgramDetailsIfMissing(p);
   document.getElementById('drawerBackdrop').classList.add('open');
   const drawer = document.getElementById('detailDrawer');
   drawer.classList.add('open');
@@ -10705,13 +10753,16 @@ function bindPreferencesEvents() {
     const atlas = getCachedEaAtlas();
     const f = ui.eaAtlasFilters;
     if (fieldKey === 'depts') {
+      const deptOpts = getScoreTypeAllDepts(atlas, f.scoreType || 'ALL');
       return {
-        options: EA_ATLAS_DEPTS.map((d) => ({ value: d.id, label: d.label })),
+        options: deptOpts,
         selected: f.depts || [],
+        placeholder: `Tüm Bölümler (${deptOpts.length})`,
       };
     }
     if (fieldKey === 'universities') {
       const unis = getEaAtlasUniversities(atlas, {
+        scoreType: f.scoreType || 'ALL',
         depts: f.depts || [],
         cities: f.cities || [],
         uniTypes: f.uniTypes || [],
@@ -10912,7 +10963,10 @@ function bindPreferencesEvents() {
       btn.addEventListener('click', () => {
         const key = btn.dataset.eaClearFilter;
         const val = btn.dataset.eaClearVal || '';
-        if (key === 'rank') {
+        if (key === 'scoreType') {
+          ui.eaAtlasFilters.scoreType = 'ALL';
+          ui.eaAtlasFilters.depts = [];
+        } else if (key === 'rank') {
           ui.eaAtlasFilters.minRank = '';
           ui.eaAtlasFilters.maxRank = '';
         } else if (Array.isArray(ui.eaAtlasFilters[key])) {
@@ -11042,6 +11096,19 @@ function bindPreferencesEvents() {
   document.getElementById('eaAtlasSearchForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     runEaAtlasSearch({ scrollToResults: true });
+  });
+
+  // Score Type Liquid Glass Switcher (Tümü | EA | SAY | SÖZ | DİL)
+  document.querySelectorAll('[data-ea-score-type]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pt = btn.dataset.eaScoreType || 'ALL';
+      if (ui.eaAtlasFilters.scoreType === pt) return;
+      ui.eaAtlasFilters.scoreType = pt;
+      ui.eaAtlasFilters.depts = [];
+      ui.eaAtlasFilters.visibleLimit = 30;
+      playHapticTick('step');
+      renderAll();
+    });
   });
 
   // Draggable Liquid Glass department island (Tümü | İşletme | İktisat | ...)
