@@ -150,7 +150,8 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=131';
-import { renderSettingsViewHtml } from './settings-view.js?v=133';
+import { renderSettingsViewHtml } from './settings-view.js?v=134';
+import { launchGlassSplash } from './glass-splash.js?v=134';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -4940,7 +4941,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v133',
+        appVersion: 'v134',
         escapeHtml,
       });
       bindSettingsEvents();
@@ -10395,6 +10396,11 @@ function bindSettingsEvents() {
     showToast(enabled ? 'Dokunsal geri bildirim açıldı.' : 'Dokunsal geri bildirim kapatıldı.', 'info');
   });
 
+  document.getElementById('settingsReplaySplashBtn')?.addEventListener('click', () => {
+    playHapticTick('commit');
+    launchGlassSplash({ force: true });
+  });
+
   document.getElementById('settingsEurRateInput')?.addEventListener('change', (e) => {
     if (ui.readOnlyShare) return;
     const val = Number(e.target.value);
@@ -12791,6 +12797,7 @@ function initOverlayA11yAndScrollLock() {
 }
 
 async function init() {
+  launchGlassSplash();
   initTheme();
   initSheetSwipeDismiss();
   initOverlayA11yAndScrollLock();

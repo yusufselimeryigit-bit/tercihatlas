@@ -42,7 +42,7 @@ export function renderSettingsViewHtml({
   currentSurface = 'classic',
   hapticsEnabled = true,
   readOnlyShare = false,
-  appVersion = 'v133',
+  appVersion = 'v134',
   escapeHtml = (s) => String(s || ''),
 } = {}) {
   const studentName = state?.studentName || activeProfile?.name || 'Öğrenci';
@@ -231,6 +231,15 @@ export function renderSettingsViewHtml({
             <span class="ios-switch-track" aria-hidden="true"></span>
           </span>
         </label>
+
+        <button type="button" class="ios-set-row" id="settingsReplaySplashBtn">
+          <span class="ios-set-ic" style="background:#0E2042;">💎</span>
+          <div class="ios-set-body">
+            <strong>Giriş Animasyonunu Oynat</strong>
+            <span>Liquid Glass açılış logosunu tekrar izle</span>
+          </div>
+          ${CHEVRON_SVG}
+        </button>
 
         <div class="ios-set-row is-static">
           <span class="ios-set-ic" style="background:#16A34A;">💶</span>
