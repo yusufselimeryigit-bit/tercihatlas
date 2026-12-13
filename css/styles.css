@@ -25191,3 +25191,187 @@ body {
     display: none !important;
   }
 }
+
+
+/* ============================================================================
+ * v122 — iPhone UX & Apple HIG Mobile Polish (Zero Auto-Zoom, Compact Mobile
+ *        Drawer Header, Comfortable 36px+ Touch Targets & Instant Tap Feel)
+ * ============================================================================ */
+
+button,
+a.btn,
+[role="button"],
+[role="tab"],
+.seg-btn,
+.filter-pill,
+.quick-chip,
+.ea-adv-toggle-btn {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (max-width: 760px) {
+  /* 1. Eliminate iOS Safari & WKWebView Auto-Zoom on Focus (requires >= 16px) */
+  input[type="text"],
+  input[type="search"],
+  input[type="number"],
+  input[type="email"],
+  input[type="url"],
+  input[type="tel"],
+  textarea,
+  select,
+  .input,
+  .select,
+  .toolbar-select,
+  #eaAtlasQuery,
+  #eaAtlasSortSelect,
+  #sortSelect,
+  #searchInput,
+  #programCodeInput,
+  #spotPuanTuru,
+  #spotUniTuru,
+  #spotMaxRank {
+    font-size: 16px !important;
+  }
+
+  /* Keep select/input visual heights crisp & proportional at 16px */
+  .toolbar-select,
+  #eaAtlasSortSelect,
+  #sortSelect,
+  .spotlight-filters-v2 .select,
+  .spotlight-filters-v2 .input {
+    height: 38px !important;
+    min-height: 38px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* 2. Comfortable Apple HIG Touch Targets (min 36px height for thumb taps) */
+  .segmented .seg-btn,
+  .segmented .seg-btn-sm,
+  .toolbar .btn-sm,
+  .filter-pill,
+  .quick-chip,
+  .ea-adv-toggle-btn,
+  .ea-submit-btn-v3,
+  .mini-action {
+    min-height: 36px !important;
+  }
+
+  .segmented .seg-btn-sm {
+    padding: 0 10px !important;
+    font-size: 12.5px !important;
+  }
+
+  .drawer-slim-close {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  /* 3. Compact Mobile Detail Drawer Header (iPhone SE 375x667: <= 195px vs old 280px) */
+  #drawerContent #drawerHeaderBar.drawer-header-clean {
+    padding: 8px 12px 8px !important;
+    gap: 6px !important;
+  }
+
+  #drawerContent .drawer-topbar {
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+
+  #drawerContent .drawer-topbar-left {
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  #drawerContent .drawer-topbar-left .drawer-code-chip {
+    display: none !important;
+  }
+
+  #drawerContent .drawer-header-actions {
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0;
+  }
+
+  #drawerContent .drawer-header-actions .btn-sm {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 9px !important;
+    font-size: 11.8px !important;
+    white-space: nowrap;
+  }
+
+  #drawerContent .drawer-header-actions a.btn-sm,
+  #drawerContent #drawerPrintBtn,
+  #drawerContent #drawerSplitViewBtn,
+  #drawerContent #drawerAskGeminiBtn {
+    display: none !important;
+  }
+
+  #drawerContent .drawer-identity-row {
+    gap: 9px !important;
+    align-items: center !important;
+  }
+
+  #drawerContent .drawer-avatar-wrap .uni-avatar {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+  }
+
+  #drawerContent .drawer-title-text {
+    font-size: 15px !important;
+    line-height: 1.2 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0 !important;
+  }
+
+  #drawerContent .drawer-subtitle-text {
+    font-size: 11.5px !important;
+    margin-top: 1px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #drawerContent .drawer-meta-pills {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    margin-top: 3px !important;
+    gap: 4px !important;
+  }
+
+  #drawerContent .drawer-meta-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  #drawerContent .drawer-meta-chip {
+    flex-shrink: 0;
+    font-size: 10.5px !important;
+    padding: 2px 6px !important;
+  }
+
+  #drawerContent .drawer-tabs-wrap {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+
+  #drawerContent .drawer-tab-segmented .seg-btn {
+    min-height: 32px !important;
+    height: 32px !important;
+    font-size: 12px !important;
+  }
+
+  /* 4. Spotlight Mobile Spacing */
+  .spotlight-input-v2 {
+    font-size: 16px !important;
+  }
+}

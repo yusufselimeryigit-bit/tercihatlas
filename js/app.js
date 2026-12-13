@@ -1729,12 +1729,18 @@ function renderProfileGate() {
   });
 
   overlay.querySelectorAll('[data-delete-profile]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
+    btn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const id = btn.dataset.deleteProfile;
       const prof = getProfileById(id);
       if (!prof || prof.builtIn) return;
-      if (!confirm(`"${prof.name}" profili seçim ekranından kaldırılsın mı?`)) return;
+      const ok = await appleConfirm({
+        title: 'Profili Kaldır',
+        message: `"${prof.name}" profili seçim ekranından kaldırılsın mı?`,
+        confirmLabel: 'Kaldır',
+        destructive: true,
+      });
+      if (!ok) return;
       removeCustomProfile(id);
       playHapticTick('step');
       renderProfileGate();
@@ -2306,8 +2312,14 @@ function renderGeminiSheet({ focusInput = false, prefill = '' } = {}) {
       );
     });
 
-    drawer.querySelector('#studyPlanClearBtn')?.addEventListener('click', () => {
-      if (!confirm('Haftalık çalışma planındaki tüm görevler silinsin mi?')) return;
+    drawer.querySelector('#studyPlanClearBtn')?.addEventListener('click', async () => {
+      const ok = await appleConfirm({
+        title: 'Çalışma Planını Temizle',
+        message: 'Haftalık çalışma planındaki tüm görevler silinsin mi?',
+        confirmLabel: 'Tümünü Sil',
+        destructive: true,
+      });
+      if (!ok) return;
       geminiUi.studyPlan = saveStudyPlan({
         title: geminiUi.studyPlan?.title || 'YKS 2027 Haftalık Planı',
         updatedAt: new Date().toISOString(),
@@ -8290,7 +8302,25 @@ function syncEditorialPrintState() {
 window.addEventListener('beforeprint', syncEditorialPrintState);
 window.addEventListener('afterprint', () => document.body.classList.remove('printing-drawer'));
 
-function triggerEditorialPrint() {
+async function triggerEditorialPrint() {
+  if (window.Capacitor?.isNativePlatform?.()) {
+    const { program: openP } = ui.drawerCode ? resolveDrawerProgramByCode(ui.drawerCode) : { program: null };
+    const summaryText = openP
+      ? `${openP.university} — ${openP.department}\n2026 Sıralama: #${formatRank(openP.latestRank)} · Taban Puan: ${formatScore(openP.latestScore)}\nÖSYM Kodu: ${openP.code} · Şehir: ${openP.city || '—'} · ${openP.language || 'Türkçe'}`
+      : state.programs
+          .slice(0, 24)
+          .map((item, i) => `${String(i + 1).padStart(2, '0')}. ${item.university} — ${item.department} (#${formatRank(item.latestRank)} · ${item.code})`)
+          .join('\n');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'TercihAtlas Özeti', text: summaryText });
+        return;
+      } catch {}
+    }
+    navigator.clipboard?.writeText(summaryText).catch(() => {});
+    showToast('Tercih özeti panoya kopyalandı.', 'success');
+    return;
+  }
   syncEditorialPrintState();
   window.print();
 }
@@ -8491,178 +8521,6 @@ function bindDrawerEvents(p) {
       ui.drawerNetYear = Number(btn.dataset.netYear);
       renderDrawer();
     });
-  });
-
-  // Live Personal OBP 2026 Controls inside Detail Drawer
-  document.getElementById('drawerObpStandardBtn')?.addEventListener('click', () => {
-    ui.personalObpMode = 'standard';
-    ui.personalObpDiploma = 85;
-    ui.personalObpBroken = false;
-    playHapticTick('step');
-    renderDrawer();
-    if (ui.eaAtlasFilters.searched) renderAll();
-  });
-
-  const obpSlider = document.getElementById('drawerObpSlider');
-  const obpNum = document.getElementById('drawerObpNumInput');
-  obpSlider?.addEventListener('input', () => {
-    const val = Number(obpSlider.value);
-    if (obpNum && Number.isFinite(val)) obpNum.value = val.toFixed(1);
-  });
-  obpSlider?.addEventListener('change', () => {
-    const val = Number(obpSlider.value);
-    if (!Number.isFinite(val)) return;
-    ui.personalObpMode = 'custom';
-    ui.personalObpDiploma = Math.max(50, Math.min(100, val));
-    playHapticTick('step');
-    renderDrawer();
-    if (ui.eaAtlasFilters.searched) renderAll();
-  });
-  obpNum?.addEventListener('change', () => {
-    const raw = Number(String(obpNum.value || '').replace(',', '.'));
-    if (!Number.isFinite(raw)) return;
-    const clamped = Math.max(50, Math.min(100, Math.round(raw * 10) / 10));
-    ui.personalObpMode = 'custom';
-    ui.personalObpDiploma = clamped;
-    playHapticTick('step');
-    renderDrawer();
-    if (ui.eaAtlasFilters.searched) renderAll();
-  });
-
-  const netToOsymDY = (net, maxQ) => {
-    const n = Math.max(0, Math.min(maxQ, Math.round((Number(net) || 0) * 4) / 4));
-    const frac = Math.round((n - Math.floor(n)) * 4);
-    if (frac === 0) return [Math.floor(n), 0];
-    const d = Math.floor(n) + 1;
-    const y = 4 - frac;
-    if (d + y <= maxQ) return [d, y];
-    return [Math.min(maxQ, Math.round(n)), 0];
-  };
-
-  const encodeEssPayload = (obj) => {
-    const bytes = new TextEncoder().encode(JSON.stringify(obj));
-    let bin = '';
-    for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  };
-
-  const buildEssBookmarkletCode = () => {
-    const fn = `(async()=>{const d=(s)=>{const b=s.replace(/-/g,'+').replace(/_/g,'/');const p=b+'='.repeat((4-b.length%4)%4);const r=atob(p);const u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u));};let m=(location.hash||'').match(/ta_nets=([A-Za-z0-9\\-_]+)/);let tok=m?m[1]:'';if(!tok&&navigator.clipboard?.readText){try{const c=await navigator.clipboard.readText();const mc=c.match(/TA_NETS:([A-Za-z0-9\\-_]+)/);if(mc)tok=mc[1];}catch{}}if(!tok){alert('TercihAtlas verisi bulunamadi. Once TercihAtlas icinden "ESŞ\\x27de Kontrol Et" butonuna bas.');return;}const x=d(tok);const st=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;const set=(el,v)=>{if(!el)return;st.call(el,v==null||v===''||v===0?'':String(v));el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};const dip=document.querySelector('input[type="number"][max="100"][step="0.01"]')||[...document.querySelectorAll('label')].find(l=>/diploma/i.test(l.textContent||''))?.querySelector('input');set(dip,x.dip);const sw=[...document.querySelectorAll('label')].find(l=>/önceki sene/i.test(l.textContent||''))?.querySelector('button[role="switch"]');if(sw&&(Boolean(x.broken)!==(sw.getAttribute('aria-checked')==='true')))sw.click();for(const u of ['Fizik','Kimya','Biyoloji','Tarih - 2','Coğrafya - 2','Felsefe Grubu','DKAB / İlave Felsefe','Yabancı Dil Testi']){set(document.querySelector('input[aria-label="'+u+' doğru sayısı"]'),'');set(document.querySelector('input[aria-label="'+u+' yanlış sayısı"]'),'');}for(const [k,lbl] of [['tr','Türkçe'],['sos','Sosyal B.'],['mat','T. Matematik'],['fen','Fen B.'],['amat','Matematik'],['edb','Türk Dili ve Edebiyatı'],['tr1','Tarih - 1'],['cg1','Coğrafya - 1']]){const pr=x[k]||[0,0];set(document.querySelector('input[aria-label="'+lbl+' doğru sayısı"]'),pr[0]||'');set(document.querySelector('input[aria-label="'+lbl+' yanlış sayısı"]'),pr[1]||'');}try{history.replaceState(null,'',location.pathname+location.search);}catch{}const t=document.createElement('div');t.textContent='✓ TercihAtlas netleri dolduruldu (Diploma '+x.dip+')';t.style.cssText='position:fixed;bottom:20px;right:20px;z-index:2147483647;background:#1c1c1e;color:#fff;padding:12px 16px;border-radius:14px;font:600 13px -apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.22)';document.body.appendChild(t);setTimeout(()=>t.remove(),3800);})()`;
-    return `javascript:${encodeURIComponent(fn)}`;
-  };
-
-  const openEssAutofillSetupModal = () => {
-    document.getElementById('essAutofillModalOverlay')?.remove();
-    const bmHref = buildEssBookmarkletCode();
-    const extPath = '/Users/apple/github/tercihatlas/extensions/tercihatlas-ess-autofill';
-    const overlay = document.createElement('div');
-    overlay.id = 'essAutofillModalOverlay';
-    overlay.className = 'modal-overlay open';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.innerHTML = `<div class="modal" style="max-width:560px;padding:22px 24px;border-radius:22px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
-        <div>
-          <h3 style="margin:0;font-size:17px;font-weight:700;">⚡ ESŞ Otomatik Net Doldurma Kurulumu</h3>
-          <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-secondary);">Bir kez kur; sonrasında <strong>ESŞ'de Kontrol Et ↗</strong> deyince tüm kutular otomatik dolsun.</p>
-        </div>
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="essSetupCloseBtn" aria-label="Kapat">${SF.close}</button>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:12px;">
-        <div style="padding:14px 16px;border-radius:16px;background:#f5f7ff;border:1px solid rgba(0,122,255,0.18);">
-          <div style="font-size:13.5px;font-weight:700;color:var(--accent);margin-bottom:6px;">1. Chrome / Brave / Edge — Sıfır Ekstra Tık (Önerilen)</div>
-          <ol style="margin:0 0 10px 18px;padding:0;font-size:12.5px;line-height:1.6;color:var(--text);">
-            <li>Adres çubuğuna <code>chrome://extensions</code> yazıp aç ve sağ üstten <strong>Geliştirici Modu</strong>'nu aç.</li>
-            <li><strong>Paketsiz öğe yükle</strong> butonuna basıp aşağıdaki klasörü seç:</li>
-          </ol>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <code style="flex:1;min-width:200px;padding:7px 10px;border-radius:10px;background:#fff;border:1px solid rgba(60,60,67,0.12);font-size:11.5px;overflow-x:auto;">${escapeHtml(extPath)}</code>
-            <button type="button" class="btn btn-sm btn-primary" id="essCopyExtPathBtn">Klasör Yolunu Kopyala</button>
-          </div>
-          <div style="margin-top:8px;font-size:11.5px;color:var(--text-secondary);">✓ Kurduktan sonra <strong>ESŞ'de Kontrol Et ↗</strong>'e bastığın an Diploma, Kırık OBP ve 8 dersin Doğru/Yanlış kutuları kendiliğinden dolar.</div>
-        </div>
-
-        <div style="padding:14px 16px;border-radius:16px;background:#f6f6fa;border:1px solid rgba(60,60,67,0.1);">
-          <div style="font-size:13.5px;font-weight:700;color:var(--text);margin-bottom:6px;">2. Safari / Firefox — 1-Tık Yer İmi (Eklentisiz)</div>
-          <p style="margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--text-secondary);">Aşağıdaki mavi butonu tarayıcının <strong>Yer İmleri Çubuğu</strong>'na sürükleyip bırak. ESŞ sayfası açıldığında yer imine 1 kez tıklaman yeterli:</p>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <a href="${bmHref}" class="btn btn-sm btn-primary" style="text-decoration:none;cursor:grab;" title="Yer imleri çubuğuna sürükle">⚡ ESŞ Netleri Doldur</a>
-            <button type="button" class="btn btn-sm btn-soft" id="essCopyBmCodeBtn">Yer İmi Kodunu Kopyala</button>
-          </div>
-        </div>
-      </div>
-    </div>`;
-    document.body.appendChild(overlay);
-    const close = () => overlay.remove();
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-    overlay.querySelector('#essSetupCloseBtn')?.addEventListener('click', close);
-    overlay.querySelector('#essCopyExtPathBtn')?.addEventListener('click', () => {
-      navigator.clipboard?.writeText(extPath).catch(() => {});
-      showToast('Eklenti klasör yolu panoya kopyalandı.', 'success');
-    });
-    overlay.querySelector('#essCopyBmCodeBtn')?.addEventListener('click', () => {
-      navigator.clipboard?.writeText(bmHref).catch(() => {});
-      showToast('Yer imi kodu kopyalandı — yeni yer imi URL kısmına yapıştırabilirsin.', 'success');
-    });
-  };
-
-  document.getElementById('drawerEssSetupBtn')?.addEventListener('click', () => {
-    playHapticTick('step');
-    openEssAutofillSetupModal();
-  });
-
-  document.getElementById('drawerCopyForEssBtn')?.addEventListener('click', () => {
-    const nets = getProgramNetsWith2026(p);
-    const raw26 = nets.find((n) => n.year === 2026 && n.estimated) || nets[0];
-    if (!raw26) return;
-    const cfg = getActivePersonalObpConfig();
-    const eff = raw26.estimated ? adjustNetForPersonalObp(raw26, cfg) : raw26;
-    const t = eff.tyt || {};
-    const a = eff.ayt || {};
-
-    const dy = {
-      tr: netToOsymDY(t.turkce, 40),
-      sos: netToOsymDY(t.sosyal, 20),
-      mat: netToOsymDY(t.matematik, 40),
-      fen: netToOsymDY(t.fen, 20),
-      amat: netToOsymDY(a.matematik, 40),
-      edb: netToOsymDY(a.edebiyat, 24),
-      tr1: netToOsymDY(a.tarih1, 10),
-      cg1: netToOsymDY(a.cografya1, 6),
-    };
-    const payload = {
-      dip: Number(Number(cfg.diploma).toFixed(2)),
-      broken: Boolean(cfg.brokenObp),
-      ...dy,
-      t: `${p.university.split(' ')[0]} ${p.deptGroup || ''}`.trim().slice(0, 28),
-    };
-    const token = encodeEssPayload(payload);
-    const fmtDY = (pair) => `${pair[0]}D ${pair[1]}Y`;
-    const txt = [
-      `${p.university} — ${p.department} (2026 Hedef: ${formatScore(p.latestScore)} puan · #${formatRank(p.latestRank)})`,
-      `Diploma: ${Number(cfg.diploma).toFixed(1).replace('.', ',')} (OBP ${formatScore(eff.obp)}${cfg.brokenObp ? ' · Kırık' : ''})`,
-      `TYT (${formatNet(eff.tytTotal)}): Türkçe ${fmtDY(dy.tr)} · Sosyal ${fmtDY(dy.sos)} · Mat ${fmtDY(dy.mat)} · Fen ${fmtDY(dy.fen)}`,
-      `AYT EA (${formatNet(eff.aytTotal)}): Mat ${fmtDY(dy.amat)} · Edebiyat ${fmtDY(dy.edb)} · Tarih-1 ${fmtDY(dy.tr1)} · Coğ-1 ${fmtDY(dy.cg1)}`,
-      `TA_NETS:${token}`,
-    ].join('\n');
-    navigator.clipboard?.writeText(txt).catch(() => {});
-    showToast('ESŞ otomatik doldurma verisiyle açılıyor — eklenti kuruluysa tüm kutular kendiliğinden dolacak.', 'success');
-    window.open(
-      `https://ertansinansahin.com/yks-tyt-ayt-puan-hesaplama-ve-siralama-hesaplama/#ta_nets=${token}`,
-      '_blank',
-      'noopener',
-    );
-  });
-
-  document.getElementById('drawerObpBrokenBtn')?.addEventListener('click', () => {
-    const cur = getActivePersonalObpConfig();
-    ui.personalObpMode = 'custom';
-    ui.personalObpDiploma = cur.diploma;
-    ui.personalObpBroken = !cur.brokenObp;
-    playHapticTick('step');
-    renderDrawer();
-    if (ui.eaAtlasFilters.searched) renderAll();
   });
 
   document.querySelectorAll('[data-set-risk]').forEach((btn) => {
@@ -13457,7 +13315,12 @@ async function init() {
     }
   });
 
-  if ('serviceWorker' in navigator) {
+  const isWebSwOrigin =
+    (window.location.protocol === 'https:' ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1') &&
+    !window.Capacitor?.isNativePlatform?.();
+  if ('serviceWorker' in navigator && isWebSwOrigin) {
     const hadController = Boolean(navigator.serviceWorker.controller);
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
