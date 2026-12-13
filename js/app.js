@@ -4024,6 +4024,8 @@ function addProgramToState(rawProgram, chosenRisk) {
       links: [],
       addedAt: new Date().toISOString(),
     });
+    // Auto-order preference list from best (lowest) to safest (highest) 2026 rank whenever a new program is added
+    state.programs.sort((a, b) => (Number(a.latestRank) || 9e9) - (Number(b.latestRank) || 9e9));
   }
   saveState();
 }
@@ -5534,12 +5536,7 @@ function renderPreferencesView() {
   const newCount = state.programs.filter((p) => isNewProgram(p)).length;
   const quotaUpCount = state.programs.filter((p) => getQuotaChangeInfo(p).increased).length;
 
-  const insuranceReport = computeListInsuranceReport(state.programs, state.targetRank, auditPreferenceOrder);
-  const deadBannerHtml = renderListInsuranceCardHtml(insuranceReport, {
-    expanded: ui.listInsuranceExpanded,
-    readOnlyShare: ui.readOnlyShare,
-    escapeHtml,
-  });
+  const deadBannerHtml = '';
 
   const advFilterCount = countActiveAdvancedFilters(ui);
   const toolbarHtml = `<section class="toolbar">
