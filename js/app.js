@@ -7869,10 +7869,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   const p = hydrateProgramTuition(rawP);
   if (!container || !p) return;
 
-  const prevDrawerBody = container.querySelector('.drawer-body');
-  const savedDrawerScrollTop = !resetScroll && !animateSwap && !animateTab && prevDrawerBody ? prevDrawerBody.scrollTop : 0;
-  const wasHeaderHidden =
-    savedDrawerScrollTop > 80 && Boolean(document.getElementById('drawerHeaderBar')?.classList.contains('is-header-hidden'));
+  const savedDrawerScrollTop = !resetScroll && !animateSwap && !animateTab ? container.scrollTop || 0 : 0;
 
   const pool = getDrawerPool();
   const curIdx = pool.findIndex((item) => item.code === p.code);
@@ -8450,7 +8447,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   `;
 
   container.innerHTML = `
-    <div class="drawer-header drawer-header-clean has-brand-glow ${wasHeaderHidden ? 'is-header-hidden' : ''}" id="drawerHeaderBar" style="--drawer-brand-rgb:${drawerBrandRgb};">
+    <div class="drawer-header drawer-header-clean has-brand-glow" id="drawerHeaderBar" style="--drawer-brand-rgb:${drawerBrandRgb};">
       <div class="drawer-topbar">
         <div class="drawer-topbar-left">
           ${pool.length > 1 && curIdx !== -1
@@ -8529,35 +8526,6 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           <button type="button" class="seg-btn ${drawerTab === 'research' ? 'active' : ''}" data-drawer-tab="research"><span class="tab-lbl-full">Araştırma &amp; Benzerler</span><span class="tab-lbl-short">Benzerler</span></button>
         </div>
       </div>
-
-      <div class="drawer-scroll-progress" id="drawerScrollProgress"></div>
-    </div>
-
-    <div
-      class="drawer-slim-bar ${wasHeaderHidden ? 'visible' : ''}"
-      id="drawerSlimBar"
-      aria-hidden="${wasHeaderHidden ? 'false' : 'true'}"
-    >
-      <button type="button" class="drawer-slim-main" id="drawerSlimExpandBtn" title="En üste dön ve başlığı aç">
-        <span class="drawer-slim-avatar">${renderAvatar(p)}</span>
-        <span class="drawer-slim-title">
-          <strong>${escapeHtml(p.university)}</strong>
-          <span class="drawer-slim-sep" aria-hidden="true">·</span>
-          <span>${escapeHtml(p.department)}</span>
-        </span>
-      </button>
-      <div class="drawer-slim-right tabular">
-        ${p.latestRank ? `<span class="drawer-slim-rank">#${formatRank(p.latestRank)}</span>` : ''}
-        ${p.latestScore ? `<span class="drawer-slim-score">${formatScore(p.latestScore)}</span>` : ''}
-        <button
-          type="button"
-          class="drawer-slim-close"
-          id="drawerFloatCloseBtn"
-          aria-label="Kapat"
-          title="Kapat"
-        >${SF.close}</button>
-      </div>
-      <div class="drawer-slim-progress" id="drawerSlimProgress"></div>
     </div>
 
     <div class="drawer-body drawer-body-clean">
@@ -8583,51 +8551,20 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   bindInteractiveCharts(container);
   initSlidingSegmentedControls();
 
-  // Keep --drawer-hdr-h synced to exact header height so floating auto-hide header has zero reflow
-  const hdrForMeasure = document.getElementById('drawerHeaderBar');
-  const syncDrawerHeaderHeight = () => {
-    if (!hdrForMeasure || !container.isConnected) return;
-    const h = Math.round(hdrForMeasure.getBoundingClientRect().height);
-    if (h > 40) container.style.setProperty('--drawer-hdr-h', `${h}px`);
-  };
-  syncDrawerHeaderHeight();
-  requestAnimationFrame(syncDrawerHeaderHeight);
   if (container._hdrRO) {
     try { container._hdrRO.disconnect(); } catch {}
     container._hdrRO = null;
   }
-  if (hdrForMeasure && typeof ResizeObserver !== 'undefined') {
-    const ro = new ResizeObserver(syncDrawerHeaderHeight);
-    ro.observe(hdrForMeasure);
-    container._hdrRO = ro;
-  }
 
   if (savedDrawerScrollTop > 0) {
-    const newBody = container.querySelector('.drawer-body');
-    if (newBody) {
-      newBody._ignoreScrollSyncUntil = performance.now() + 180;
-      newBody.scrollTop = savedDrawerScrollTop;
-      const syncDrawerScrollUi = () => {
-        const top = newBody.scrollTop;
-        const max = Math.max(1, newBody.scrollHeight - newBody.clientHeight);
-        const pct = Math.min(100, Math.max(0, (top / max) * 100));
-        const hdr = document.getElementById('drawerHeaderBar');
-        const prog = document.getElementById('drawerScrollProgress');
-        const slimProg = document.getElementById('drawerSlimProgress');
-        if (hdr) hdr.classList.toggle('body-scrolled', top > 20);
-        if (prog) prog.style.width = `${pct.toFixed(1)}%`;
-        if (slimProg) slimProg.style.width = `${pct.toFixed(1)}%`;
-        newBody._lastScrollTop = top;
-      };
-      syncDrawerScrollUi();
-      requestAnimationFrame(() => {
-        if (!newBody.isConnected) return;
-        if (Math.abs(newBody.scrollTop - savedDrawerScrollTop) > 2) {
-          newBody.scrollTop = savedDrawerScrollTop;
-        }
-        syncDrawerScrollUi();
-      });
-    }
+    container.scrollTop = savedDrawerScrollTop;
+    requestAnimationFrame(() => {
+      if (container.isConnected && Math.abs(container.scrollTop - savedDrawerScrollTop) > 2) {
+        container.scrollTop = savedDrawerScrollTop;
+      }
+    });
+  } else {
+    container.scrollTop = 0;
   }
 
   // Feature #1: Dynamic University Logo Ambient Glow on Drawer Header (0ms cached)
@@ -8871,58 +8808,7 @@ function bindDrawerEvents(p) {
     playHapticTick('step');
     refreshTuitionShockBody();
   });
-  const drawerBody = document.querySelector('#drawerContent .drawer-body');
-  const drawerHeader = document.getElementById('drawerHeaderBar');
-  const slimBar = document.getElementById('drawerSlimBar');
-  const slimExpandBtn = document.getElementById('drawerSlimExpandBtn');
-  const floatCloseBtn = document.getElementById('drawerFloatCloseBtn');
-  const progressBar = document.getElementById('drawerScrollProgress');
-  const slimProgressBar = document.getElementById('drawerSlimProgress');
-  if (drawerBody) {
-    let isHidden = Boolean(drawerHeader?.classList.contains('is-header-hidden'));
-
-    const setHeaderHidden = (hidden) => {
-      if (isHidden === hidden) return;
-      isHidden = hidden;
-      drawerHeader?.classList.toggle('is-header-hidden', hidden);
-      slimBar?.classList.toggle('visible', hidden);
-      slimBar?.setAttribute('aria-hidden', hidden ? 'false' : 'true');
-    };
-
-    slimExpandBtn?.addEventListener('click', () => {
-      drawerBody.scrollTo({ top: 0, behavior: 'smooth' });
-      playHapticTick('step');
-    });
-
-    drawerBody.addEventListener(
-      'scroll',
-      () => {
-        const rawTop = drawerBody.scrollTop;
-        const max = Math.max(1, drawerBody.scrollHeight - drawerBody.clientHeight);
-        const top = Math.min(max, Math.max(0, rawTop));
-        const pct = Math.min(100, Math.max(0, (top / max) * 100));
-
-        if (drawerHeader) drawerHeader.classList.toggle('body-scrolled', top > 20);
-        if (progressBar) progressBar.style.width = `${pct.toFixed(1)}%`;
-        if (slimProgressBar) slimProgressBar.style.width = `${pct.toFixed(1)}%`;
-
-        if (drawerBody._ignoreScrollSyncUntil && performance.now() < drawerBody._ignoreScrollSyncUntil) {
-          return;
-        }
-
-        // Top-only reveal with clean hysteresis: collapse past 64px, only restore when back at the top (<= 24px)
-        if (!isHidden && top >= 64) {
-          setHeaderHidden(true);
-        } else if (isHidden && top <= 24) {
-          setHeaderHidden(false);
-        }
-      },
-      { passive: true },
-    );
-  }
-
   document.getElementById('closeDrawerBtn')?.addEventListener('click', closeDrawer);
-  floatCloseBtn?.addEventListener('click', closeDrawer);
   document.getElementById('drawerAddFromPreviewBtn')?.addEventListener('click', () => {
     const atlas = getCachedEaAtlas();
     const hit = atlas?.byCode?.get(p.code);
