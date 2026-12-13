@@ -5257,7 +5257,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v136',
+        appVersion: 'v137',
         escapeHtml,
       });
       bindSettingsEvents();

@@ -26363,3 +26363,156 @@ a.ios-set-row {
     border-radius: 24px;
   }
 }
+
+/* ============================================================================
+   v137 — Clean Symmetrical Mobile Preferences Toolbar (iOS 26 HIG)
+   Row 1: Search (flex:1) + Filtrele pill
+   Row 2: Full-width Risk Segmented (4 equal tabs)
+   Row 3: Compact Sort Select (flex:1) + Sırala + Seç
+   Row 4: Full-width View Mode Segmented (3 equal tabs: Kart | Liste | ÖSYM Fişi)
+   ============================================================================ */
+@media (max-width: 720px) {
+  .toolbar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 11px 12px !important;
+    border-radius: 20px !important;
+    margin-bottom: 12px !important;
+    overflow: visible !important;
+  }
+
+  .toolbar-left {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .toolbar-filter-cluster {
+    display: contents !important;
+  }
+
+  .toolbar .search-box {
+    order: 1;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 38px !important;
+  }
+
+  .toolbar .search-box .input {
+    font-size: 15px !important;
+    height: 38px !important;
+  }
+
+  .toolbar .filter-popover-wrap {
+    order: 2;
+    flex: 0 0 auto !important;
+    position: relative;
+  }
+
+  .toolbar #filterPopoverBtn {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+  }
+
+  .toolbar-filter-cluster > .segmented {
+    order: 3;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    display: flex !important;
+    min-width: 0 !important;
+  }
+
+  .toolbar-filter-cluster > .segmented .seg-btn {
+    flex: 1 1 0 !important;
+    justify-content: center !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 4px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+
+  .toolbar #clearCalcFilterChip {
+    order: 4;
+  }
+
+  .toolbar-right {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 7px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .toolbar-right .toolbar-select,
+  .toolbar-right #sortSelect {
+    order: 1;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 28px 0 12px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    border-radius: 999px !important;
+    text-overflow: ellipsis;
+  }
+
+  .toolbar-right #toggleJiggleModeBtn {
+    order: 2;
+    flex: 0 0 auto !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 11px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    border-radius: 999px !important;
+  }
+
+  .toolbar-right #toggleSelectModeBtn {
+    order: 3;
+    flex: 0 0 auto !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    border-radius: 999px !important;
+  }
+
+  .toolbar-right > .segmented {
+    order: 4;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    margin-left: 0 !important;
+    display: flex !important;
+  }
+
+  .toolbar-right > .segmented .seg-btn:not(.md-view-btn) {
+    flex: 1 1 0 !important;
+    justify-content: center !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 6px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+}
