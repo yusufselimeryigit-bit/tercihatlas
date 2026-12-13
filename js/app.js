@@ -214,7 +214,6 @@ import {
   renderStageManagerHtml,
   renderSplitViewHtml,
   bindSplitDivider,
-  renderAndBindScrubber,
   bindSwipeActions,
   closeActiveSwipe,
 } from './apple-os-suite.js?v=94';
@@ -5353,14 +5352,6 @@ function renderAll() {
     if (ui.region === 'TR' && ui.tab === 'preferences' && ui.viewMode === 'master-detail') {
       bindInteractiveCharts(root);
     }
-    const showScrubber =
-      ui.region === 'TR' &&
-      ui.tab === 'preferences' &&
-      ui.viewMode !== 'master-detail' &&
-      !ui.jiggleMode &&
-      !ui.selectMode &&
-      !document.body.classList.contains('presentation-mode');
-    renderAndBindScrubber(showScrubber ? getFilteredPrograms() : [], { visible: showScrubber });
     if (isSameView) {
       restoreInnerScrollers(root, savedInnerScrollers);
     }
