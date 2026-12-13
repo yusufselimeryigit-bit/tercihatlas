@@ -214,7 +214,6 @@ import {
   renderSplitViewHtml,
   bindSplitDivider,
   renderAndBindScrubber,
-  initPullToRefresh,
   bindSwipeActions,
   closeActiveSwipe,
 } from './apple-os-suite.js?v=94';
@@ -13126,11 +13125,6 @@ async function init() {
   document.getElementById('closeEaCompareModalBtn')?.addEventListener('click', closeEaCompareModal);
   document.getElementById('eaCompareModalOverlay')?.addEventListener('click', (e) => {
     if (e.target.id === 'eaCompareModalOverlay') closeEaCompareModal();
-  });
-
-  initPullToRefresh({
-    canRefresh: () => ui.region === 'TR' && ui.tab === 'preferences' && !ui.readOnlyShare && !ui.refreshBusy && state.programs.length > 0,
-    onRefresh: () => refreshAllProgramsLive(),
   });
 
   document.getElementById('closeWalletCardBtn')?.addEventListener('click', closeWalletCardModal);
