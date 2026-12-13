@@ -45,7 +45,7 @@ import {
   updateAuthDisplayName,
   signOutAccount,
   deleteCurrentAccount,
-} from './firebase-auth.js?v=136';
+} from './firebase-auth.js?v=147';
 import {
   renderWelcomeOnboardingHtml,
   renderAuthModalHtml,

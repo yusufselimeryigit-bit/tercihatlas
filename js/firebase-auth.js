@@ -6,6 +6,8 @@
 
 import {
   getAuth,
+  initializeAuth,
+  browserLocalPersistence,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -22,9 +24,35 @@ import { getFirebaseApp } from './firebase-sync.js?v=136';
 let authInstance = null;
 let currentUser = null;
 
+function withAuthTimeout(promise, ms = 18000) {
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error('Sunucu yanıt vermedi. İnternet bağlantını kontrol edip tekrar dene.');
+      err.code = 'auth/timeout';
+      reject(err);
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 function ensureAuth() {
   if (!authInstance) {
-    authInstance = getAuth(getFirebaseApp());
+    const app = getFirebaseApp();
+    const isNative = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+    if (isNative) {
+      // Capacitor iOS WKWebView (capacitor://localhost) deadlocks on default IndexedDB persistence;
+      // browserLocalPersistence persists sessions cleanly in localStorage with zero hangs.
+      try {
+        authInstance = initializeAuth(app, { persistence: browserLocalPersistence });
+      } catch {
+        authInstance = getAuth(app);
+      }
+    } else {
+      authInstance = getAuth(app);
+    }
     authInstance.languageCode = 'tr';
   }
   return authInstance;
@@ -50,7 +78,8 @@ export function translateAuthError(err) {
     case 'auth/too-many-requests':
       return 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar dene.';
     case 'auth/network-request-failed':
-      return 'İnternet bağlantısı kurulamadı. Bağlantını kontrol et.';
+    case 'auth/timeout':
+      return 'İnternet bağlantısı kurulamadı veya sunucu zaman aşımına uğradı. Bağlantını kontrol edip tekrar dene.';
     case 'auth/requires-recent-login':
       return 'Güvenlik nedeniyle mevcut şifreni doğrulaman gerekiyor.';
     case 'auth/operation-not-allowed':
@@ -86,7 +115,7 @@ export async function signUpWithEmail({ email, password, displayName = '' }) {
   const auth = ensureAuth();
   const cleanEmail = String(email || '').trim();
   const cleanName = String(displayName || '').trim().slice(0, 48);
-  const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+  const cred = await withAuthTimeout(createUserWithEmailAndPassword(auth, cleanEmail, password));
   if (cleanName) {
     await updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
   }
@@ -98,7 +127,7 @@ export async function signUpWithEmail({ email, password, displayName = '' }) {
 export async function signInWithEmail({ email, password }) {
   const auth = ensureAuth();
   const cleanEmail = String(email || '').trim();
-  const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+  const cred = await withAuthTimeout(signInWithEmailAndPassword(auth, cleanEmail, password));
   currentUser = cred.user;
   return cred.user;
 }
@@ -107,7 +136,7 @@ export async function sendPasswordReset(email) {
   const auth = ensureAuth();
   const cleanEmail = String(email || '').trim();
   if (!cleanEmail) throw new Error('E-posta adresi gir.');
-  await sendPasswordResetEmail(auth, cleanEmail);
+  await withAuthTimeout(sendPasswordResetEmail(auth, cleanEmail));
 }
 
 export async function resendVerificationEmail() {
