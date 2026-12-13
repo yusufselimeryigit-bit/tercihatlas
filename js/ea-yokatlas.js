@@ -234,7 +234,7 @@ export function getCachedEaAtlas() {
 export async function loadEaAtlas() {
   if (atlasCache) return atlasCache;
   if (!atlasPromise) {
-    atlasPromise = fetch('./data/yokatlas-ea3.json?v=129')
+    atlasPromise = fetch('./data/yokatlas-ea3.json?v=130')
       .then((res) => {
         if (!res.ok) throw new Error(`YÖK Atlas veri seti yüklenemedi (${res.status})`);
         return res.json();

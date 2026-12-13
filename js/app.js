@@ -100,7 +100,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=129';
+} from './ea-yokatlas.js?v=130';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -150,7 +150,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=124';
-import { renderSettingsViewHtml } from './settings-view.js?v=129';
+import { renderSettingsViewHtml } from './settings-view.js?v=130';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -727,8 +727,13 @@ async function syncPushNow({ silent = false } = {}) {
   }
 }
 
-function healMissingProgramUniversityIds() {
+function healMissingProgramUniversityIds({ pushIfHealed = false } = {}) {
+  const atlas = getCachedEaAtlas();
+  if (!atlas) return false;
   let healed = false;
+  const codeRemap = new Map();
+  const staffSum = (s) => (s?.prof || 0) + (s?.doc || 0) + (s?.drOgr || 0) + (s?.arGor || 0);
+
   const patchList = (arr) => {
     if (!Array.isArray(arr)) return;
     for (const p of arr) {
@@ -741,31 +746,103 @@ function healMissingProgramUniversityIds() {
           healed = true;
         }
       }
-      if (official) {
-        if (official.universityType && p.universityType !== official.universityType) {
-          p.universityType = official.universityType;
-          healed = true;
-        }
-        if (Number.isFinite(Number(official.tuition)) && Number(official.tuition) > 0 && Number(p.tuition) !== Number(official.tuition)) {
-          p.tuition = official.tuition;
-          healed = true;
-        }
-        if (official.tuitionEur && p.tuitionEur !== official.tuitionEur) {
-          p.tuitionEur = official.tuitionEur;
+      if (!official) continue;
+
+      const full = eaAtlasProgramToFullProgram(official, atlas.conditions || {});
+      if (!full) continue;
+
+      // Fix invalid/legacy code (not found in official byCode) to the real 9-digit ÖSYM code
+      if (p.code && !atlas.byCode?.has(String(p.code)) && full.code && full.code !== p.code) {
+        codeRemap.set(String(p.code), full.code);
+        p.code = full.code;
+        healed = true;
+      }
+
+      if (full.universityType && p.universityType !== full.universityType) {
+        p.universityType = full.universityType;
+        healed = true;
+      }
+      if (full.faculty && !p.faculty) {
+        p.faculty = full.faculty;
+        healed = true;
+      }
+      if (full.district && !p.district) {
+        p.district = full.district;
+        healed = true;
+      }
+      if (Number.isFinite(Number(full.tuition)) && Number(full.tuition) > 0 && Number(p.tuition) !== Number(full.tuition)) {
+        p.tuition = full.tuition;
+        healed = true;
+      }
+      if (full.tuitionEur && p.tuitionEur !== full.tuitionEur) {
+        p.tuitionEur = full.tuitionEur;
+        healed = true;
+      }
+      if (!Array.isArray(p.history) || p.history.length === 0) {
+        if (full.history?.length) {
+          p.history = full.history;
+          p.latestYear = full.latestYear;
+          p.latestRank = full.latestRank;
+          p.latestScore = full.latestScore;
+          p.quota = full.quota;
+          p.placed = full.placed;
+          p.rankTrendDelta = full.rankTrendDelta;
           healed = true;
         }
       }
+      if (p.placed == null && full.placed != null) {
+        p.placed = full.placed;
+        healed = true;
+      }
+      if (!Array.isArray(p.nets) || p.nets.length === 0) {
+        if (full.nets?.length) {
+          p.nets = full.nets;
+          healed = true;
+        }
+      }
+      if (staffSum(p.academicStaff) === 0 && staffSum(full.academicStaff) > 0) {
+        p.academicStaff = { ...full.academicStaff };
+        healed = true;
+      }
+      if (!Array.isArray(p.conditions) || p.conditions.length === 0) {
+        if (full.conditions?.length) {
+          p.conditions = full.conditions;
+          healed = true;
+        }
+      }
+      if (!p.accreditation && full.accreditation) {
+        p.accreditation = full.accreditation;
+        healed = true;
+      }
+      if (!p.yokAtlasUrl && full.yokAtlasUrl) {
+        p.yokAtlasUrl = full.yokAtlasUrl;
+        healed = true;
+      }
     }
   };
+
   patchList(state.programs);
   if (Array.isArray(state.scenarios)) {
     for (const sc of state.scenarios) patchList(sc?.programs);
   }
+  if (codeRemap.size) {
+    if (Array.isArray(state.compareCodes)) {
+      state.compareCodes = [...new Set(state.compareCodes.map((c) => codeRemap.get(String(c)) || c))];
+    }
+    if (ui.drawerCode && codeRemap.has(String(ui.drawerCode))) {
+      ui.drawerCode = codeRemap.get(String(ui.drawerCode));
+    }
+  }
+
   if (healed) {
+    state.updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
     } catch {
       /* ignore quota */
+    }
+    if (pushIfHealed && !ui.readOnlyShare && !isFirebaseSyncBlockedLocally()) {
+      scheduleCloudSync();
     }
   }
   return healed;
@@ -787,7 +864,7 @@ function startRealtimeFirebaseSync() {
     isLocalMeaningful: isStateMeaningful,
     onRemoteState: (remoteData, meta) => {
       state = normalizeState(remoteData);
-      healMissingProgramUniversityIds();
+      healMissingProgramUniversityIds({ pushIfHealed: true });
       localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
       ui.lastSyncedAt = meta?.updatedAt || new Date().toISOString();
       renderAll();
@@ -4863,7 +4940,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v129',
+        appVersion: 'v130',
         escapeHtml,
       });
       bindSettingsEvents();
@@ -7703,20 +7780,26 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
     escapeHtml,
   });
   const drawerHasTuitionCard = Boolean(drawerTuitionCardHtml && drawerTuitionCardHtml.trim());
-  const drawerStaffCardHtml = `<section class="drawer-section">
+  const staffTotal = (staff.prof || 0) + (staff.doc || 0) + (staff.drOgr || 0) + (staff.arGor || 0);
+  const drawerStaffCardHtml =
+    staffTotal > 0 || p.accreditation || p.minRankRequirement
+      ? `<section class="drawer-section">
     <div class="section-heading">
       <span>Akademik Kadro</span>
       ${p.accreditation ? `<span class="pill pill-accent">${escapeHtml(p.accreditation)}</span>` : ''}
     </div>
-    <div class="staff-grid tabular">
+    ${staffTotal > 0
+      ? `<div class="staff-grid tabular">
       <div class="staff-tile"><strong>${staff.prof || 0}</strong><span>Prof. Dr.</span></div>
       <div class="staff-tile"><strong>${staff.doc || 0}</strong><span>Doç. Dr.</span></div>
       <div class="staff-tile"><strong>${staff.drOgr || 0}</strong><span>Dr. Öğr. Üyesi</span></div>
       <div class="staff-tile"><strong>${staff.arGor || 0}</strong><span>Ar. Gör.</span></div>
-    </div>
+    </div>`
+      : ''}
     ${p.accreditationDesc ? `<div style="font-size:12px;color:var(--text-secondary);padding:0 4px;">Akreditasyon: ${escapeHtml(p.accreditationDesc)}</div>` : ''}
     ${p.minRankRequirement ? `<div style="font-size:12px;color:var(--amber);font-weight:500;padding:0 4px;">Baraj: ${escapeHtml(p.minRankRequirement)}</div>` : ''}
-  </section>`;
+  </section>`
+      : '';
   const drawerUniLifeCardHtml = renderUniLifeGuideCardHtml(p, { escapeHtml });
   const drawerOutcomeCardHtml = renderProgramOutcomeCardHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml });
 
@@ -13267,7 +13350,7 @@ async function init() {
 
   loadEaAtlas()
     .then(() => {
-      const healed = healMissingProgramUniversityIds();
+      const healed = healMissingProgramUniversityIds({ pushIfHealed: true });
       if (healed || (ui.region === 'TR' && ui.tab === 'preferences')) {
         renderAll();
         if (ui.drawerCode) renderDrawer();
