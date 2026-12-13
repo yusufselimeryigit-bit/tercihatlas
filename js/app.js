@@ -264,7 +264,7 @@ import {
   buildInterviewPrompt,
   parseInterviewMatrixResult,
   renderInterviewModalHtml,
-} from './study-topics-interview.js?v=51';
+} from './study-topics-interview.js?v=142';
 import {
   summarizeMemoriesForAi,
   stopAiSpeech,
@@ -5259,7 +5259,7 @@ function renderAll() {
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
         readOnlyShare: ui.readOnlyShare,
-        appVersion: 'v141',
+        appVersion: 'v142',
         escapeHtml,
       });
       bindSettingsEvents();

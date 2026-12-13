@@ -278,10 +278,6 @@ export function renderTopicTrackerViewHtml(
             <strong>%${stats.pct}</strong> tamamlandı (${stats.done}/${stats.total}) · TYT <strong>%${stats.tytPct}</strong> · AYT <strong>%${stats.aytPct}</strong> · Tekrar Gerekli: <strong style="color:var(--amber);">${stats.review}</strong>
           </p>
         </div>
-        <button class="ai-ink-btn" type="button" id="topicsBuildAiPlanBtn">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
-          <span>Eksik Konularıma Göre AI Planı Oluştur</span>
-        </button>
       </div>
 
       <div class="study-progress-track" style="margin:10px 0 14px;">
