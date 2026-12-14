@@ -43,8 +43,9 @@ export function renderSettingsViewHtml({
   currentAccent = 'blue',
   currentSurface = 'classic',
   hapticsEnabled = true,
+  yksNotificationsEnabled = false,
   readOnlyShare = false,
-  appVersion = 'v143',
+  appVersion = '1.0.0',
   escapeHtml = (s) => String(s || ''),
 } = {}) {
   const isSignedIn = Boolean(authUser?.uid);
@@ -322,6 +323,29 @@ export function renderSettingsViewHtml({
             <span class="ios-switch-track" aria-hidden="true"></span>
           </span>
         </label>
+
+        <label class="ios-set-row" for="settingsYksNotifToggle">
+          <span class="ios-set-ic" style="background:#FF3B30;">🔔</span>
+          <div class="ios-set-body">
+            <strong>YKS 2027 Hatırlatıcı Bildirimleri</strong>
+            <span>Başvuru, sınav, tercih haftası ve haftalık net hatırlatıcısı</span>
+          </div>
+          <span class="ios-switch-wrap">
+            <input type="checkbox" id="settingsYksNotifToggle" ${yksNotificationsEnabled ? 'checked' : ''} />
+            <span class="ios-switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+
+        ${yksNotificationsEnabled
+          ? `<button type="button" class="ios-set-row" id="settingsTestNotifBtn">
+              <span class="ios-set-ic" style="background:#FF9500;">⏱️</span>
+              <div class="ios-set-body">
+                <strong>Test Bildirimi Gönder (5 sn)</strong>
+                <span>iPhone bildirimlerinin çalıştığını anında doğrula</span>
+              </div>
+              ${CHEVRON_SVG}
+            </button>`
+          : ''}
 
         <button type="button" class="ios-set-row" id="settingsReplaySplashBtn">
           <span class="ios-set-ic" style="background:#0E2042;">💎</span>

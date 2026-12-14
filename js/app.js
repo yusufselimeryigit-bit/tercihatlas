@@ -177,7 +177,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=151';
+import { renderSettingsViewHtml } from './settings-view.js?v=159';
 import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
   isHapticsEnabled,
@@ -188,7 +188,14 @@ import {
   initDesktopGlassPhysics,
   triggerCelebrationSpark,
 } from './apple-craft.js?v=145';
-import { initIosNativeBridge, shareNativeContent } from './ios-native-bridge.js?v=149';
+import {
+  initIosNativeBridge,
+  shareNativeContent,
+  isYksNotificationsEnabled,
+  scheduleYks2027Reminders,
+  cancelYks2027Reminders,
+  sendTestYksNotification,
+} from './ios-native-bridge.js?v=159';
 import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=151';
 import {
   isLiveActivityEnabled,
@@ -5370,7 +5377,9 @@ function renderAll() {
         currentAccent: localStorage.getItem(ACCENT_STORAGE) || 'blue',
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
+        yksNotificationsEnabled: isYksNotificationsEnabled(),
         readOnlyShare: ui.readOnlyShare,
+        appVersion: 'v1.0.0',
         appVersion: 'v143',
         escapeHtml,
       });
@@ -10517,6 +10526,38 @@ function bindSettingsEvents() {
     setHapticsEnabled(enabled);
     if (enabled) playHapticTick('commit');
     showToast(enabled ? 'Dokunsal geri bildirim açıldı.' : 'Dokunsal geri bildirim kapatıldı.', 'info');
+  });
+
+  document.getElementById('settingsYksNotifToggle')?.addEventListener('change', async (e) => {
+    const enabled = Boolean(e.target.checked);
+    if (enabled) {
+      const res = await scheduleYks2027Reminders();
+      if (res.ok) {
+        playHapticTick('success');
+        showToast('YKS 2027 hatırlatıcı bildirimleri kuruldu.', 'success');
+      } else {
+        e.target.checked = false;
+        showToast('Bildirim izni verilmedi. iPhone Ayarlar → TercihAtlas → Bildirimler’den açabilirsin.', 'error');
+      }
+      renderAll();
+    } else {
+      await cancelYks2027Reminders();
+      playHapticTick('step');
+      showToast('YKS hatırlatıcı bildirimleri kapatıldı.', 'info');
+      renderAll();
+    }
+  });
+
+  document.getElementById('settingsTestNotifBtn')?.addEventListener('click', async () => {
+    playHapticTick('step');
+    const res = await sendTestYksNotification();
+    if (res.ok) {
+      showToast('5 saniye içinde test bildirimi gelecek — ekranı kilitleyip veya ana ekrana dönüp görebilirsin.', 'success');
+    } else if (res.reason === 'web') {
+      showToast('Yerel iOS bildirimi iPhone uygulamasında çalışır.', 'info');
+    } else {
+      showToast('Bildirim izni kapalı görünüyor.', 'error');
+    }
   });
 
   document.getElementById('settingsReplaySplashBtn')?.addEventListener('click', () => {

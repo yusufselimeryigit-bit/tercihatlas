@@ -1,0 +1,442 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+
+const REPO = '/Users/apple/github/tercihatlas';
+const OUT_IPHONE = path.join(REPO, 'appstore-assets', 'iphone-6.9');
+const OUT_IPAD = path.join(REPO, 'appstore-assets', 'ipad-13');
+fs.mkdirSync(OUT_IPHONE, { recursive: true });
+fs.mkdirSync(OUT_IPAD, { recursive: true });
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+};
+
+const server = http.createServer((req, res) => {
+  const u = (req.url || '/').split('?')[0];
+  const fp = path.join(REPO, u === '/' ? 'index.html' : u);
+  if (!fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
+    res.writeHead(404);
+    res.end();
+    return;
+  }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
+  fs.createReadStream(fp).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+
+const chrome = spawn(
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-sandbox',
+    '--remote-debugging-port=0',
+    '--window-size=1400,1600',
+    '--user-data-dir=' + fs.mkdtempSync('/tmp/ta-store-'),
+    'about:blank',
+  ],
+  { stdio: ['ignore', 'pipe', 'pipe'] },
+);
+
+const wsUrl = await new Promise((resolve, reject) => {
+  let buf = '';
+  const t = setTimeout(() => reject(new Error('chrome timeout')), 20000);
+  chrome.stderr.on('data', (c) => {
+    buf += c.toString();
+    const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+    if (m) {
+      clearTimeout(t);
+      resolve(m[1]);
+    }
+  });
+});
+
+const targets = await (await fetch(`http://${new URL(wsUrl).host}/json`)).json();
+const pageWs = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
+await new Promise((r) => pageWs.addEventListener('open', r, { once: true }));
+let seq = 0;
+const pending = new Map();
+pageWs.addEventListener('message', (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) {
+    pending.get(m.id)(m);
+    pending.delete(m.id);
+  }
+});
+const cdp = (method, params = {}) =>
+  new Promise((res, rej) => {
+    const id = ++seq;
+    pending.set(id, (m) => (m.error ? rej(new Error(m.error.message)) : res(m.result)));
+    pageWs.send(JSON.stringify({ id, method, params }));
+  });
+const evalJs = async (expression) => {
+  const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.text);
+  return r.result.value;
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Build rich 6-program guest seed from real yokatlas-ea3.json (ea.programs)
+const ea = JSON.parse(fs.readFileSync(path.join(REPO, 'data/yokatlas-ea3.json'), 'utf8'));
+const targetUnis = [
+  /BOĞAZİÇİ ÜNİVERSİTESİ/i,
+  /GALATASARAY ÜNİVERSİTESİ/i,
+  /İSTANBUL TEKNİK ÜNİVERSİTESİ/i,
+  /ORTA DOĞU TEKNİK ÜNİVERSİTESİ/i,
+  /KOÇ ÜNİVERSİTESİ/i,
+  /TÜRK-ALMAN ÜNİVERSİTESİ/i,
+];
+const seedPrograms = [];
+for (const re of targetUnis) {
+  const match = (ea.programs || []).find((p) => {
+    if (!re.test(p.university || '')) return false;
+    if (!p.latestRank || p.latestRank < 400 || p.latestRank > 25000) return false;
+    return Array.isArray(p.history) && p.history.length >= 4;
+  });
+  if (!match) continue;
+  const isVakif = /VAKIF/i.test(String(match.universityType || ''));
+  const rank = match.latestRank;
+  seedPrograms.push({
+    ...match,
+    code: String(match.code),
+    universityType: isVakif ? 'Vakıf' : 'Devlet',
+    scoreType: 'EA',
+    latestYear: 2026,
+    risk: rank < 2000 ? 'hayal' : rank <= 5000 ? 'hedef' : 'guvenli',
+    yokAtlasUrl: `https://yokatlas.yok.gov.tr/lisans.php?y=${match.code}`,
+    addedAt: new Date().toISOString(),
+  });
+}
+seedPrograms.sort((a, b) => a.latestRank - b.latestRank);
+console.log('Seeded programs for showcase:', seedPrograms.map((p) => `${p.university} — ${p.department} (#${p.latestRank})`));
+
+const demoState = {
+  studentName: 'Deniz Yılmaz',
+  preferredScoreType: 'EA',
+  homeCity: 'İstanbul',
+  targetRank: 12000,
+  programs: seedPrograms,
+  scenarios: [{ id: 'sc-main', name: 'Ana Plan', programs: seedPrograms, createdAt: new Date().toISOString() }],
+  activeScenarioId: 'sc-main',
+  compareCodes: seedPrograms.slice(0, 2).map((p) => p.code),
+  myNets: {
+    obp: 442.5,
+    tyt: { turkce: 35, sosyal: 16, matematik: 27, fen: 11 },
+    ayt: { matematik: 27, edebiyat: 20, tarih1: 8.5, cografya1: 5 },
+  },
+  yksCalculator: {
+    diploma: 88.5,
+    obpBroken: false,
+    selectedType: 'EA',
+    selectedYear: 2026,
+    tyt: { turkce: { d: 35, y: 3 }, sosyal: { d: 16, y: 2 }, matematik: { d: 28, y: 3 }, fen: { d: 11, y: 2 } },
+    ayt: {
+      matematik: { d: 28, y: 2 }, fizik: { d: 0, y: 0 }, kimya: { d: 0, y: 0 }, biyoloji: { d: 0, y: 0 },
+      edebiyat: { d: 20, y: 2 }, tarih1: { d: 9, y: 1 }, cografya1: { d: 5, y: 1 },
+      tarih2: { d: 0, y: 0 }, cografya2: { d: 0, y: 0 }, felsefe: { d: 0, y: 0 }, din: { d: 0, y: 0 }, ydt: { d: 0, y: 0 },
+    },
+  },
+  updatedAt: new Date().toISOString(),
+};
+
+const SLIDES = [
+  {
+    file: '01_atlas_ve_tercihler.png',
+    badge: '21.493 PROGRAM · ÇEVRİMDIŞI',
+    title: 'Tüm YKS Bölümleri\nTek Ekranda',
+    subtitle: 'SAY, EA, SÖZ, DİL ve TYT programlarını anında ara, filtrele ve tercih listeni otomatik sırala.',
+    accent: '#007AFF',
+    bgA: '#F3F7FF',
+    bgB: '#E4EEFF',
+  },
+  {
+    file: '02_bolum_detay_ve_trend.png',
+    badge: '4 YILLIK VERİ & BARAJ KALKANI',
+    title: 'Taban Trendi, Ücret\nve ÖSYM Koşulları',
+    subtitle: '2023–2026 sıralama grafikleri, 2027 tahmini bandı, burs ve yurt maliyetleri bir arada.',
+    accent: '#5856D6',
+    bgA: '#F5F4FF',
+    bgB: '#E9E7FF',
+  },
+  {
+    file: '03_turkiye_haritasi.png',
+    badge: '81 İL + KKTC HARİTASI',
+    title: 'Türkiye Sıralama\nHaritasını Keşfet',
+    subtitle: 'İllere göre taban sıralamalarını, ev şehrinden uzaklığını ve şehir dışı bütçe farkını gör.',
+    accent: '#007AFF',
+    bgA: '#F2F8FF',
+    bgB: '#E2F1FF',
+  },
+  {
+    file: '04_24lu_sihirbaz.png',
+    badge: 'OTOMATİK TERCİH MOTORU',
+    title: '24’lü Resmi ÖSYM\nTaslak Sihirbazı',
+    subtitle: 'Sıralamana göre Sürpriz, Hedef ve Garanti dengesinde baraj korumalı taslak üret.',
+    accent: '#34C759',
+    bgA: '#F2FBF5',
+    bgB: '#E2F6E9',
+  },
+  {
+    file: '05_puan_hesapla.png',
+    badge: '2023–2026 KALİBRE MOTOR',
+    title: 'Gerçek YKS Puan\nve Sıralama Hesabı',
+    subtitle: '16 derslik ÖSYM katsayılarıyla son 4 yılın sıralamasını ve OBP etkisini anında gör.',
+    accent: '#FF9500',
+    bgA: '#FFF9F2',
+    bgB: '#FFEFDB',
+  },
+  {
+    file: '06_karsilastir_ve_bulut.png',
+    badge: 'YAN YANA KIYASLA',
+    title: 'Bölümleri Karşılaştır,\nGüvenle Karar Ver',
+    subtitle: 'Sıralama, dil, burs ve şehir avantajlarını yan yana incele; tüm cihazlarında eşitle.',
+    accent: '#007AFF',
+    bgA: '#F4F6FB',
+    bgB: '#E6ECF8',
+  },
+];
+
+async function captureAppViews({ width, height, scale, mobile }) {
+  await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile });
+  await cdp('Page.enable');
+  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=159` });
+  await sleep(700);
+  // Inject seeded guest state + mark welcome done + reload cleanly
+  await evalJs(`(() => {
+    localStorage.setItem('tercihatlas_onboarded_v2', '1');
+    localStorage.setItem('tercihatlas_guest_state_v2', ${JSON.stringify(JSON.stringify(demoState))});
+    sessionStorage.setItem('ta_glass_splash_played', '1');
+  })()`);
+  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=159` });
+  await sleep(1700);
+  await evalJs(`(() => {
+    document.getElementById('taGlassSplash')?.remove();
+    document.getElementById('welcomeModalOverlay')?.classList.remove('open');
+    document.querySelectorAll('.toast').forEach(t => t.remove());
+  })()`);
+  await sleep(300);
+
+  const tapTab = async (tabId) => {
+    const rect = await evalJs(`(() => {
+      const el = [...document.querySelectorAll('[data-lg-tab="' + ${JSON.stringify(tabId)} + '"]')].find(e => e.getBoundingClientRect().width > 0);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+    })()`);
+    if (!rect) return;
+    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
+    await sleep(40);
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
+    await sleep(550);
+  };
+
+  const rawShots = [];
+
+  // 1. Home Preferences + Atlas
+  rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
+
+  // 2. Program Detail Drawer (open a card with full 4-year trend chart!)
+  await evalJs(`(() => {
+    const cards = [...document.querySelectorAll('.prog-card[data-code]')];
+    const target = cards[0];
+    target?.click();
+  })()`);
+  await sleep(750);
+  rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
+  await evalJs(`(() => document.getElementById('closeDrawerBtn')?.click())()`);
+  await sleep(400);
+
+  // 3. Turkey 81-Province Ranking Heatmap (Analiz -> Harita, tap Ankara with İstanbul Home arc!)
+  await tapTab('analysis');
+  await evalJs(`(() => {
+    for (const p of document.querySelectorAll('[data-analysis-pillar]')) {
+      p.click();
+      const s = document.querySelector('[data-analysis-sub="map"]');
+      if (s) { s.click(); return; }
+    }
+  })()`);
+  await sleep(550);
+  await evalJs(`(() => {
+    document.querySelector('[data-trmap-city="ANKARA"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  })()`);
+  await sleep(450);
+  rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
+
+  // 4. 24-Slot Official ÖSYM Draft Wizard (open + generate 24 results!)
+  await tapTab('preferences');
+  await sleep(350);
+  await evalJs(`(() => {
+    document.querySelector('[data-view="osym-slip"]')?.click();
+  })()`);
+  await sleep(450);
+  await evalJs(`(() => {
+    document.getElementById('osymSlipWizardBtn')?.click();
+  })()`);
+  await sleep(450);
+  await evalJs(`(() => {
+    document.querySelector('#draft24Form button[type="submit"]')?.click();
+  })()`);
+  await sleep(850);
+  rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
+  await evalJs(`(() => document.getElementById('closeWizardModalBtn')?.click())()`);
+  await sleep(300);
+
+  // 5. Puan Hesapla (Analiz -> Puan Hesapla)
+  await tapTab('analysis');
+  await evalJs(`(() => {
+    for (const p of document.querySelectorAll('[data-analysis-pillar]')) {
+      p.click();
+      const s = document.querySelector('[data-analysis-sub="calculator"]');
+      if (s) { s.click(); return; }
+    }
+  })()`);
+  await sleep(550);
+  rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
+
+  // 6. Compare Tab (Yan Yana Kıyasla — click İlk 2 Tercihi Kıyasla for rich Boğaziçi vs Galatasaray comparison!)
+  await tapTab('compare');
+  await sleep(450);
+  await evalJs(`(() => document.getElementById('cmpPickFirstTwoBtn')?.click())()`);
+  await sleep(600);
+  rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
+
+  return rawShots;
+}
+
+async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, isIpad }) {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: canvasW, height: canvasH, deviceScaleFactor: 1, mobile: false });
+  const titleHtml = slide.title.replace(/\n/g, '<br/>');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: ${canvasW}px; height: ${canvasH}px; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      background:
+        radial-gradient(circle at 50% 8%, ${slide.accent}1f 0%, transparent 52%),
+        linear-gradient(180deg, ${slide.bgA} 0%, ${slide.bgB} 100%);
+      display: flex; flex-direction: column; align-items: center;
+      padding: ${isIpad ? '92px 96px 0' : '118px 72px 0'};
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: ${isIpad ? '12px 26px' : '11px 24px'};
+      border-radius: 999px;
+      background: #ffffff;
+      color: ${slide.accent};
+      font-size: ${isIpad ? '24px' : '22px'};
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.05);
+      margin-bottom: ${isIpad ? '34px' : '32px'};
+    }
+    h1 {
+      text-align: center;
+      font-size: ${isIpad ? '92px' : '82px'};
+      font-weight: 800;
+      line-height: 1.07;
+      letter-spacing: -0.035em;
+      color: #0F172A;
+      margin-bottom: ${isIpad ? '24px' : '24px'};
+    }
+    p {
+      text-align: center;
+      max-width: ${isIpad ? '1440px' : '1060px'};
+      font-size: ${isIpad ? '38px' : '34px'};
+      font-weight: 500;
+      line-height: 1.38;
+      color: #475569;
+      margin-bottom: ${isIpad ? '66px' : '64px'};
+    }
+    .bezel {
+      position: relative;
+      width: ${isIpad ? '1640px' : '990px'};
+      flex: 1;
+      background: #1C1C1E;
+      border-radius: ${isIpad ? '62px 62px 0 0' : '116px 116px 0 0'};
+      padding: ${isIpad ? '30px 30px 0' : '28px 28px 0'};
+      box-shadow:
+        0 40px 100px rgba(15, 23, 42, 0.22),
+        0 12px 32px rgba(15, 23, 42, 0.12),
+        0 0 0 3px rgba(255, 255, 255, 0.65) inset;
+      display: flex; flex-direction: column;
+    }
+    .screen {
+      position: relative;
+      width: 100%; height: 100%;
+      background: #F2F2F7;
+      border-radius: ${isIpad ? '40px 40px 0 0' : '90px 90px 0 0'};
+      overflow: hidden;
+      padding-top: ${isIpad ? '0px' : '96px'};
+    }
+    .island {
+      display: ${isIpad ? 'none' : 'block'};
+      position: absolute;
+      top: 22px; left: 50%; transform: translateX(-50%);
+      width: 246px; height: 64px; border-radius: 999px;
+      background: #0B0B0D;
+      z-index: 5;
+    }
+    .screen img {
+      width: 100%; height: 100%; display: block;
+      object-fit: cover; object-position: top center;
+    }
+  </style></head><body>
+    <div class="badge">${slide.badge}</div>
+    <h1>${titleHtml}</h1>
+    <p>${slide.subtitle}</p>
+    <div class="bezel">
+      <div class="screen">
+        <div class="island"></div>
+        <img src="data:image/png;base64,${rawBase64}" />
+      </div>
+    </div>
+  </body></html>`;
+
+  await cdp('Page.setDocumentContent', {
+    frameId: (await cdp('Page.getFrameTree')).frameTree.frame.id,
+    html,
+  });
+  await sleep(220);
+  const shot = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: canvasW, height: canvasH, scale: 1 } });
+  fs.writeFileSync(outPath, Buffer.from(shot.data, 'base64'));
+}
+
+console.log('Capturing 6 iPhone screens...');
+const iphoneRaw = await captureAppViews({ width: 393, height: 852, scale: 3, mobile: true });
+for (let i = 0; i < SLIDES.length; i += 1) {
+  await composeShowcase({
+    rawBase64: iphoneRaw[i],
+    slide: SLIDES[i],
+    outPath: path.join(OUT_IPHONE, SLIDES[i].file),
+    canvasW: 1320,
+    canvasH: 2868,
+    isIpad: false,
+  });
+}
+
+console.log('Capturing 6 iPad screens...');
+const ipadRaw = await captureAppViews({ width: 1024, height: 1366, scale: 2, mobile: false });
+for (let i = 0; i < SLIDES.length; i += 1) {
+  await composeShowcase({
+    rawBase64: ipadRaw[i],
+    slide: SLIDES[i],
+    outPath: path.join(OUT_IPAD, SLIDES[i].file),
+    canvasW: 2064,
+    canvasH: 2752,
+    isIpad: true,
+  });
+}
+
+console.log('DONE: 6 iPhone (1320x2868) + 6 iPad (2064x2752) showcase PNGs generated.');
+chrome.kill();
+server.close();

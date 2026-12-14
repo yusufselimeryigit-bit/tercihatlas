@@ -1,8 +1,17 @@
 /**
- * TercihAtlas — Native iOS Capacitor Bridge & Apple Feel Engine (v149)
- * Zero-dependency: activates native plugins when Capacitor injects `window.Capacitor.Plugins`,
- * and provides graceful Web/Safari fallbacks for Share, Pull-to-Dismiss Sheet & Offline Pill.
+ * TercihAtlas — Native iOS Capacitor Bridge & Apple Feel Engine (v159 · App Store Release)
+ * Zero-dependency: activates native iOS plugins when Capacitor injects `window.Capacitor.Plugins`:
+ * - StatusBar (Apple HIG Light Mode dark icons)
+ * - Keyboard (clean light accessory bar)
+ * - SplashScreen (seamless #F2F2F7 handoff)
+ * - Share (UIActivityViewController)
+ * - Browser (SFSafariViewController for external YÖK Atlas / university / legal links)
+ * - LocalNotifications (100% on-device YKS 2027 milestone & weekly study reminders)
  */
+
+const YKS_NOTIF_STORAGE_KEY = 'tercihatlas_yks_notif_v1';
+const YKS_NOTIF_IDS = [1001, 1002, 1003, 1004, 1005];
+const PUBLIC_SITE_BASE = 'https://yusufselimeryigit-bit.github.io/tercihatlas/';
 
 export function isNativeIosApp() {
   try {
@@ -13,6 +22,187 @@ export function isNativeIosApp() {
   }
 }
 
+export function isYksNotificationsEnabled() {
+  try {
+    return localStorage.getItem(YKS_NOTIF_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setYksNotifStored(enabled) {
+  try {
+    localStorage.setItem(YKS_NOTIF_STORAGE_KEY, enabled ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Opens an external URL cleanly inside iOS SFSafariViewController on native iOS,
+ * or opens a new tab on web browsers.
+ */
+export async function openExternalUrlNative(rawUrl) {
+  let url = String(rawUrl || '').trim();
+  if (!url) return false;
+  if (url === 'privacy.html' || url === './privacy.html') url = `${PUBLIC_SITE_BASE}privacy.html`;
+  if (url === 'support.html' || url === './support.html') url = `${PUBLIC_SITE_BASE}support.html`;
+  if (!/^https?:\/\//i.test(url)) return false;
+
+  const browser = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.Browser : null;
+  if (isNativeIosApp() && browser && typeof browser.open === 'function') {
+    try {
+      await browser.open({ url, presentationStyle: 'popover', toolbarColor: '#F2F2F7' });
+      return true;
+    } catch {
+      /* fallback */
+    }
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+  return true;
+}
+
+let externalLinksBound = false;
+function initNativeExternalLinkHandler() {
+  if (externalLinksBound || !isNativeIosApp()) return;
+  externalLinksBound = true;
+  document.addEventListener(
+    'click',
+    (e) => {
+      const a = e.target?.closest?.('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+      const isExternal = /^https?:\/\//i.test(href) || href.endsWith('privacy.html') || href.endsWith('support.html');
+      if (!isExternal) return;
+      e.preventDefault();
+      openExternalUrlNative(href);
+    },
+    true,
+  );
+}
+
+/**
+ * Schedules 100% on-device local iPhone reminders for YKS 2027 key dates + weekly net check.
+ */
+export async function scheduleYks2027Reminders() {
+  const ln = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.LocalNotifications : null;
+  if (isNativeIosApp() && ln) {
+    try {
+      const perm = await ln.requestPermissions();
+      if (perm?.display !== 'granted') {
+        setYksNotifStored(false);
+        return { ok: false, reason: 'denied' };
+      }
+
+      await ln.cancel({ notifications: YKS_NOTIF_IDS.map((id) => ({ id })) }).catch(() => {});
+
+      const now = Date.now();
+      const milestones = [
+        {
+          id: 1001,
+          title: 'YKS 2027 Başvuru Dönemi',
+          body: 'ÖSYM YKS 2027 başvuru takvimini kontrol etmeyi unutma.',
+          at: new Date('2027-02-05T10:00:00+03:00'),
+        },
+        {
+          id: 1002,
+          title: 'YKS 2027’ye 1 Ay Kaldı',
+          body: 'Son deneme netlerini TercihAtlas’a ekleyip hedef bölümlere mesafeni gör.',
+          at: new Date('2027-05-20T09:30:00+03:00'),
+        },
+        {
+          id: 1003,
+          title: 'YKS 2027 Sınav Haftası',
+          body: 'Sınav giriş belgeni kontrol et — başarılar, TercihAtlas yanında!',
+          at: new Date('2027-06-15T10:00:00+03:00'),
+        },
+        {
+          id: 1004,
+          title: 'YKS 2027 Tercih Haftası',
+          body: '24’lü ÖSYM tercih listeni baraj ve taban sıralamalara göre son kez gözden geçir.',
+          at: new Date('2027-07-28T10:00:00+03:00'),
+        },
+      ];
+
+      const notifications = milestones
+        .filter((m) => m.at.getTime() > now + 60000)
+        .map((m) => ({
+          id: m.id,
+          title: m.title,
+          body: m.body,
+          schedule: { at: m.at, allowWhileIdle: true },
+        }));
+
+      // Weekly Sunday 18:00 study/exam check-in reminder (weekday 1 = Sunday in Apple Calendar)
+      notifications.push({
+        id: 1005,
+        title: 'Haftalık YKS Net Kontrolü',
+        body: 'Bu haftaki deneme netlerini ekleyip sıralama trendini güncelle.',
+        schedule: { on: { weekday: 1, hour: 18, minute: 0 }, repeats: true },
+      });
+
+      await ln.schedule({ notifications });
+      setYksNotifStored(true);
+      return { ok: true, count: notifications.length, native: true };
+    } catch (err) {
+      return { ok: false, reason: err?.message || 'error' };
+    }
+  }
+
+  // Web/Browser fallback
+  if (typeof Notification !== 'undefined') {
+    try {
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') {
+        setYksNotifStored(false);
+        return { ok: false, reason: 'denied' };
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  setYksNotifStored(true);
+  return { ok: true, count: 5, native: false };
+}
+
+export async function cancelYks2027Reminders() {
+  const ln = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.LocalNotifications : null;
+  if (isNativeIosApp() && ln) {
+    try {
+      await ln.cancel({ notifications: YKS_NOTIF_IDS.map((id) => ({ id })) });
+    } catch {
+      /* ignore */
+    }
+  }
+  setYksNotifStored(false);
+  return { ok: true };
+}
+
+export async function sendTestYksNotification() {
+  const ln = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.LocalNotifications : null;
+  if (isNativeIosApp() && ln) {
+    try {
+      const perm = await ln.requestPermissions();
+      if (perm?.display !== 'granted') return { ok: false, reason: 'denied' };
+      await ln.schedule({
+        notifications: [
+          {
+            id: 1099,
+            title: 'TercihAtlas Bildirimleri Aktif',
+            body: 'YKS 2027 başvuru, sınav ve tercih tarihleri zamanında hatırlatılacak.',
+            schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
+          },
+        ],
+      });
+      return { ok: true, native: true };
+    } catch (err) {
+      return { ok: false, reason: err?.message || 'error' };
+    }
+  }
+  return { ok: false, reason: 'web' };
+}
+
 export function initIosNativeBridge() {
   initOfflineStatusPill();
 
@@ -20,6 +210,7 @@ export function initIosNativeBridge() {
   const plugins = window.Capacitor?.Plugins || {};
 
   document.documentElement.classList.add('is-capacitor-ios');
+  initNativeExternalLinkHandler();
 
   // 1. Native iOS Status Bar: crisp dark text/icons over Apple HIG Light Mode (#F2F2F7)
   if (plugins.StatusBar) {
@@ -101,162 +292,6 @@ export async function shareNativeContent({ title = 'TercihAtlas', text = '', url
   }
 
   return { ok: false, method: 'none' };
-}
-
-/**
- * Attaches an authentic iOS Sheet interactive pull-down-to-dismiss gesture to #detailDrawer.
- * Activates only when pulling downward from the top grabber/header OR when the sheet scroll body is at top (scrollTop <= 2).
- */
-export function attachNativeSheetPullToDismiss({
-  drawerEl,
-  backdropEl,
-  onDismiss,
-  onHaptic = null,
-} = {}) {
-  if (!drawerEl || drawerEl._taSheetPullBound) return;
-  drawerEl._taSheetPullBound = true;
-
-  let active = false;
-  let dragging = false;
-  let startY = 0;
-  let startX = 0;
-  let lastY = 0;
-  let lastT = 0;
-  let velocity = 0;
-  let currentDy = 0;
-  let armedHaptic = false;
-
-  const isInteractiveControl = (target) =>
-    Boolean(target?.closest('input, textarea, select, [type="range"], .lg-slider-wrap, .segmented, button.drawer-close-circle'));
-
-  const resetStyles = (animate = true) => {
-    drawerEl.classList.remove('is-sheet-dragging');
-    if (animate) {
-      drawerEl.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
-      if (backdropEl) backdropEl.style.transition = 'opacity 260ms ease';
-    } else {
-      drawerEl.style.transition = '';
-      if (backdropEl) backdropEl.style.transition = '';
-    }
-    drawerEl.style.transform = '';
-    if (backdropEl) backdropEl.style.opacity = '';
-    if (animate) {
-      window.setTimeout(() => {
-        if (!dragging) {
-          drawerEl.style.transition = '';
-          if (backdropEl) backdropEl.style.transition = '';
-        }
-      }, 300);
-    }
-  };
-
-  drawerEl.addEventListener(
-    'touchstart',
-    (e) => {
-      if (!drawerEl.classList.contains('open')) return;
-      if (e.touches.length !== 1) return;
-      const target = e.target;
-      if (isInteractiveControl(target)) return;
-
-      const onHeader = Boolean(target?.closest('.drawer-topbar, .drawer-header, .drawer-sheet-grabber, .drawer-compact-bar'));
-      const bodyEl = drawerEl.querySelector('.drawer-body');
-      const atScrollTop = !bodyEl || bodyEl.scrollTop <= 2;
-      if (!onHeader && !atScrollTop) return;
-
-      active = true;
-      dragging = false;
-      armedHaptic = false;
-      currentDy = 0;
-      velocity = 0;
-      startY = e.touches[0].clientY;
-      startX = e.touches[0].clientX;
-      lastY = startY;
-      lastT = performance.now();
-    },
-    { passive: true },
-  );
-
-  drawerEl.addEventListener(
-    'touchmove',
-    (e) => {
-      if (!active || e.touches.length !== 1) return;
-      const y = e.touches[0].clientY;
-      const x = e.touches[0].clientX;
-      const dy = y - startY;
-      const dx = x - startX;
-
-      if (!dragging) {
-        // Ignore horizontal swipes or upward scrolling
-        if (dy < 10 || Math.abs(dx) > Math.abs(dy) * 0.85) {
-          if (dy < -8 || Math.abs(dx) > 14) active = false;
-          return;
-        }
-        const bodyEl = drawerEl.querySelector('.drawer-body');
-        const onHeader = Boolean(e.target?.closest('.drawer-topbar, .drawer-header, .drawer-sheet-grabber, .drawer-compact-bar'));
-        if (!onHeader && bodyEl && bodyEl.scrollTop > 2) {
-          active = false;
-          return;
-        }
-        dragging = true;
-        drawerEl.classList.add('is-sheet-dragging');
-        drawerEl.style.transition = 'none';
-        if (backdropEl) backdropEl.style.transition = 'none';
-      }
-
-      if (e.cancelable) e.preventDefault();
-
-      const now = performance.now();
-      const dt = Math.max(1, now - lastT);
-      velocity = (y - lastY) / dt;
-      lastY = y;
-      lastT = now;
-
-      const clampedDy = Math.max(0, dy);
-      currentDy = clampedDy;
-      drawerEl.style.transform = `translate3d(0, ${clampedDy.toFixed(1)}px, 0)`;
-
-      if (backdropEl) {
-        const progress = Math.min(1, clampedDy / 360);
-        backdropEl.style.opacity = String(Math.max(0.15, 1 - progress * 0.78).toFixed(3));
-      }
-
-      if (clampedDy >= 112 && !armedHaptic) {
-        armedHaptic = true;
-        onHaptic?.('step');
-      } else if (clampedDy < 96 && armedHaptic) {
-        armedHaptic = false;
-      }
-    },
-    { passive: false },
-  );
-
-  const finishDrag = () => {
-    if (!active) return;
-    active = false;
-    if (!dragging) return;
-    dragging = false;
-
-    const shouldDismiss = currentDy >= 112 || (currentDy >= 48 && velocity > 0.55);
-    if (shouldDismiss) {
-      onHaptic?.('commit');
-      drawerEl.classList.remove('is-sheet-dragging');
-      drawerEl.style.transition = 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1)';
-      drawerEl.style.transform = 'translate3d(0, 100%, 0)';
-      if (backdropEl) {
-        backdropEl.style.transition = 'opacity 200ms ease';
-        backdropEl.style.opacity = '0';
-      }
-      window.setTimeout(() => {
-        onDismiss?.();
-        resetStyles(false);
-      }, 210);
-    } else {
-      resetStyles(true);
-    }
-  };
-
-  drawerEl.addEventListener('touchend', finishDrag, { passive: true });
-  drawerEl.addEventListener('touchcancel', finishDrag, { passive: true });
 }
 
 /**
