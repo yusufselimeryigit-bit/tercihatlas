@@ -28213,22 +28213,26 @@ html.is-capacitor-ios textarea {
     padding: 10px 11px !important;
   }
 
-  .toolbar-left {
+  .toolbar .toolbar-left {
     display: flex !important;
     flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
     gap: 8px !important;
     width: 100% !important;
   }
 
-  .toolbar-left .search-box {
+  .toolbar .toolbar-left .search-box {
     flex: 1 1 auto !important;
+    width: auto !important;
     min-width: 0 !important;
+    max-width: none !important;
   }
 
-  .toolbar-filter-cluster {
+  .toolbar .toolbar-filter-cluster {
     flex: 0 0 auto !important;
     width: auto !important;
+    justify-content: flex-end !important;
   }
 
   .toolbar-right {
@@ -28406,6 +28410,22 @@ html.is-capacitor-ios textarea {
   color: #f5f5f7 !important;
 }
 
+/* True OLED black top & bottom edge scrims (zero white haze behind floating tab bar!) */
+[data-theme="dark"] body::before {
+  background:
+    radial-gradient(62% 34% at 18% -6%, rgba(10, 132, 255, 0.14) 0%, transparent 68%),
+    radial-gradient(50% 30% at 86% -4%, rgba(94, 92, 230, 0.12) 0%, transparent 68%) !important;
+}
+
+[data-theme="dark"] body::after {
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.98) 0%,
+    rgba(0, 0, 0, 0.78) 54%,
+    rgba(0, 0, 0, 0) 100%
+  ) !important;
+}
+
 [data-theme="dark"] .apple-hero,
 [data-theme="dark"] .ea-atlas-hero,
 [data-theme="dark"] .ea-results-panel,
@@ -28415,6 +28435,9 @@ html.is-capacitor-ios textarea {
 [data-theme="dark"] .osym-slip-sheet,
 [data-theme="dark"] .panel,
 [data-theme="dark"] .ios-settings-group,
+[data-theme="dark"] .ios-settings-card,
+[data-theme="dark"] .ios-settings-hero,
+[data-theme="dark"] .ios-guest-cta-card,
 [data-theme="dark"] .empty-state,
 [data-theme="dark"] .career-transfer-card,
 [data-theme="dark"] .detail-metric-tile,
@@ -28422,10 +28445,129 @@ html.is-capacitor-ios textarea {
 [data-theme="dark"] .filter-popover,
 [data-theme="dark"] .cmp-table-wrap,
 [data-theme="dark"] .trmap-card,
-[data-theme="dark"] .trmap-city-detail {
+[data-theme="dark"] .trmap-city-detail,
+[data-theme="dark"] .trmap-svg-wrap,
+[data-theme="dark"] .ta-welcome-card,
+[data-theme="dark"] .ta-auth-card,
+[data-theme="dark"] .d24-preview-card,
+[data-theme="dark"] .d24-row,
+[data-theme="dark"] .calc-hero-card,
+[data-theme="dark"] .calc-result-card,
+[data-theme="dark"] .tuition-card,
+[data-theme="dark"] .tshock-card,
+[data-theme="dark"] .dgs-card,
+[data-theme="dark"] .net-box,
+[data-theme="dark"] .cl-campus-box,
+[data-theme="dark"] .cl-dorm-box,
+[data-theme="dark"] .cl-calc-box,
+[data-theme="dark"] .drawer-alt-card {
   background: #1c1c1e !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
   color: #f5f5f7 !important;
+}
+
+/* Detail & Analytics secondary subtle tiles in OLED dark mode */
+[data-theme="dark"] .proj-banner,
+[data-theme="dark"] .outcome-tile,
+[data-theme="dark"] .outcome-tile-wide,
+[data-theme="dark"] .outcome-budget-split,
+[data-theme="dark"] .cl-room-row,
+[data-theme="dark"] .cl-bk-tile,
+[data-theme="dark"] .cl-summary-bar,
+[data-theme="dark"] .cl-insight,
+[data-theme="dark"] .uni-life-tile,
+[data-theme="dark"] .drawer-mob-act,
+[data-theme="dark"] .osym-slot-copy,
+[data-theme="dark"] .trmap-prog-row,
+[data-theme="dark"] .trmap-city-pill,
+[data-theme="dark"] .calc-obp-box,
+[data-theme="dark"] .topic-row {
+  background: #2c2c2e !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f5f7 !important;
+}
+
+/* Liquid Glass active pill internals in OLED dark mode (no blinding white pill!) */
+[data-theme="dark"] .seg-lg-rest-fill {
+  background: #3a3a3c !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 0.5px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
+[data-theme="dark"] .seg-lg-specular {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+}
+
+[data-theme="dark"] .lg-bubble,
+[data-theme="dark"] .lg-tab-bubble {
+  background: rgba(58, 58, 60, 0.92) !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45), inset 0 0.5px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+[data-theme="dark"] .ios-settings-hero h2,
+[data-theme="dark"] .ios-settings-hero strong,
+[data-theme="dark"] .ios-guest-cta-card h3,
+[data-theme="dark"] .ios-guest-cta-card strong,
+[data-theme="dark"] .ios-guest-cta-copy strong,
+[data-theme="dark"] .ios-guest-cta-copy h3,
+[data-theme="dark"] .ios-field-group label,
+[data-theme="dark"] .ios-field-group span {
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ios-settings-hero .ios-hero-meta span,
+[data-theme="dark"] .ios-guest-cta-copy p,
+[data-theme="dark"] .ios-field-group small {
+  color: rgba(235, 235, 245, 0.68) !important;
+}
+
+/* Final 100% OLED dark coverage for Compare, Calculator, Topics, Turkey Map & Settings pills */
+[data-theme="dark"] .ta-pt-pill,
+[data-theme="dark"] .trmap-pt-btn,
+[data-theme="dark"] .trmap-city-chip,
+[data-theme="dark"] .topic-q-btn,
+[data-theme="dark"] .cmp-diff-toggle,
+[data-theme="dark"] .cmp-dock-sq,
+[data-theme="dark"] .compare-table th,
+[data-theme="dark"] .compare-table td.compare-row-label,
+[data-theme="dark"] .compare-table th.compare-row-label,
+[data-theme="dark"] input[type="number"],
+[data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="email"],
+[data-theme="dark"] input[type="password"] {
+  background: #2c2c2e !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme="dark"] .ea-hero-search-input,
+[data-theme="dark"] .search-box .input,
+[data-theme="dark"] .spotlight-input-v2 {
+  background: transparent !important;
+  border: none !important;
+}
+
+[data-theme="dark"] .ta-pt-pill.active,
+[data-theme="dark"] .trmap-pt-btn.active {
+  background: #3a3a3c !important;
+  color: #0a84ff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-theme="dark"] .yks-hero-result {
+  background: linear-gradient(135deg, rgba(10, 132, 255, 0.22) 0%, rgba(94, 92, 230, 0.16) 100%) !important;
+  border-color: rgba(10, 132, 255, 0.35) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .trmap-city-chip.active {
+  background: #0a84ff !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .trmap-svg-wrap svg path {
+  fill: #242426;
+  stroke: rgba(255, 255, 255, 0.14);
 }
 
 [data-theme="dark"] .drawer,
