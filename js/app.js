@@ -6360,7 +6360,7 @@ function renderSimulatorPanel() {
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
         <span>ÖSYM Yerleştirme Simülasyonu ("Sıralamam Bu Gelirse Nereye Girerim?")</span>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <input id="simPlacementRankInput" class="input tabular" type="number" min="1" max="3000000" step="500"
+          <input id="simPlacementRankInput" class="input tabular" type="number" inputmode="numeric" min="1" max="3000000" step="1"
             value="${escapeHtml(placementRank)}" placeholder="Sıralaman..." style="width:145px;height:32px;padding:0 12px;font-weight:700;" />
           ${estRank ? `<button class="btn btn-sm" id="useEstRankSimBtn" type="button">Net Tahminimi Kullan (${formatRank(estRank)})</button>` : ''}
           <button class="btn btn-soft btn-sm" id="simExportPngBtn" type="button">${SF.share} Sonucu PNG İndir</button>
@@ -7142,7 +7142,7 @@ async function runDiscoverSearch() {
   const est = estimateYksRankFromNets(state.myNets);
   const pt = ui.discover.puanTuru || 'SAY';
   const defaultRank = est?.[pt]?.rank || state.targetRank || 20000;
-  const rank = Math.max(100, Number(ui.discover.rank) || defaultRank);
+  const rank = Math.max(1, Math.round(Number(ui.discover.rank) || defaultRank));
   ui.discover.rank = rank;
   ui.discover.loading = true;
   ui.discover.error = '';
@@ -7243,19 +7243,19 @@ function renderDiscoverPanel() {
         ${est?.[pt] ? `<span class="pill pill-accent tabular">Netlerinden tahmini ${pt}: ${formatRank(est[pt].rank)}</span>` : ''}
       </div>
 
-      <form id="discoverForm" class="discover-form-grid">
+      <form id="discoverForm" class="discover-form-grid" novalidate>
         <div>
           <label class="field-label" for="discQuery">Bölüm veya Şehir</label>
           <input id="discQuery" class="input" type="text" value="${escapeHtml(ui.discover.q)}" placeholder="Örn: Bilgisayar, Tıp, İstanbul Endüstri..." />
         </div>
         <div>
           <label class="field-label" for="discRank">Baz Sıralama</label>
-          <input id="discRank" class="input tabular" type="number" min="100" step="500" value="${escapeHtml(suggestedRank)}" />
+          <input id="discRank" class="input tabular" type="number" inputmode="numeric" min="1" max="3500000" step="1" value="${escapeHtml(suggestedRank)}" />
         </div>
         <div>
           <label class="field-label" for="discPuan">Puan Türü</label>
           <select id="discPuan" class="select">
-            ${['SAY', 'EA', 'SÖZ', 'DİL'].map((t) => `<option value="${t}" ${pt === t ? 'selected' : ''}>${t}</option>`).join('')}
+            ${['SAY', 'EA', 'SÖZ', 'DİL', 'TYT'].map((t) => `<option value="${t}" ${pt === t ? 'selected' : ''}>${t}</option>`).join('')}
           </select>
         </div>
         <div>
@@ -9741,7 +9741,7 @@ function renderMyNetsModal() {
   const field = (id, label, max, val) => `
     <div>
       <label class="field-label" for="${id}">${label} <span style="color:var(--text-tertiary);font-weight:400;">/ ${max}</span></label>
-      <input id="${id}" class="input tabular" type="number" step="0.25" min="-10" max="${max}" ${valAttr(val)} placeholder="—" />
+      <input id="${id}" class="input tabular" type="number" inputmode="decimal" step="any" min="-10" max="${max}" ${valAttr(val)} placeholder="—" />
     </div>`;
 
   const html = `
@@ -9851,7 +9851,7 @@ function renderMyNetsModal() {
     <form id="myNetsForm" style="display:flex;flex-direction:column;gap:14px;">
       <div>
         <label class="field-label" for="mn_obp">Tahmini OBP Puanın (300 – 500)</label>
-        <input id="mn_obp" class="input tabular" type="number" step="0.5" min="250" max="500" ${valAttr(mn.obp)} placeholder="Örn: 475" style="max-width:200px;" />
+        <input id="mn_obp" class="input tabular" type="number" inputmode="decimal" step="any" min="250" max="500" ${valAttr(mn.obp)} placeholder="Örn: 475" style="max-width:200px;" />
       </div>
 
       <div>
@@ -12281,7 +12281,8 @@ function bindAnalysisEvents() {
   document.getElementById('discoverForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     ui.discover.q = document.getElementById('discQuery')?.value || '';
-    ui.discover.rank = Number(document.getElementById('discRank')?.value) || state.targetRank || 15000;
+    const rawRank = String(document.getElementById('discRank')?.value || '').replace(/[^\d]/g, '');
+    ui.discover.rank = Number(rawRank) || state.targetRank || 15000;
     ui.discover.puanTuru = document.getElementById('discPuan')?.value || 'SAY';
     ui.discover.uniTuru = document.getElementById('discUniType')?.value || '';
     runDiscoverSearch();
@@ -12291,6 +12292,8 @@ function bindAnalysisEvents() {
     btn.addEventListener('click', () => {
       const q = btn.dataset.discChip;
       ui.discover.q = q;
+      const rawRank = String(document.getElementById('discRank')?.value || '').replace(/[^\d]/g, '');
+      if (Number(rawRank) > 0) ui.discover.rank = Number(rawRank);
       if (q === 'Ekonomi' || q === 'Hukuk') ui.discover.puanTuru = 'EA';
       else ui.discover.puanTuru = 'SAY';
       runDiscoverSearch();

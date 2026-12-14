@@ -91,7 +91,7 @@ export function renderFilterPopoverHtml(ui, programs, { est, reachableCount, new
 
       <label class="fp-field">
         <span>Max Taban Sıralama</span>
-        <input class="input tabular" id="fpMaxRankInput" type="number" min="1" step="1000" placeholder="Örn. 25000" value="${ui.filterMaxRank || ''}" />
+        <input class="input tabular" id="fpMaxRankInput" type="number" inputmode="numeric" min="1" step="1" placeholder="Örn. 25000" value="${ui.filterMaxRank || ''}" />
       </label>
     </div>
   `;
@@ -327,7 +327,7 @@ export function renderWizardModalHtml(formState, previewItems = null, busy = fal
           </label>
           <label class="fp-field">
             <span>Hedef Sıralama</span>
-            <input class="input tabular" id="wizRank" type="number" min="500" step="500" value="${formState.targetRank || 15000}" required />
+            <input class="input tabular" id="wizRank" type="number" inputmode="numeric" min="1" step="1" value="${formState.targetRank || 15000}" required />
           </label>
           <label class="fp-field">
             <span>Üniversite Türü</span>
@@ -600,7 +600,7 @@ export function renderQuickExamBarHtml(examType = 'TYT', pace = null) {
     <div class="quick-exam-wrap">
       <form class="quick-exam-form" id="quickExamAddForm">
         <input class="input" id="qeNameInput" type="text" placeholder="Hızlı deneme adı (ör. Özdebir 5)" required />
-        <input class="input tabular" id="qeNetInput" type="number" step="0.25" min="0" max="${maxVal}" placeholder="${examType} Net (0-${maxVal})" required style="width:138px;" />
+        <input class="input tabular" id="qeNetInput" type="number" inputmode="decimal" step="any" min="0" max="${maxVal}" placeholder="${examType} Net (0-${maxVal})" required style="width:138px;" />
         <input class="input" id="qeDateInput" type="text" value="${escapeHtml(todayStr)}" placeholder="Tarih" style="width:105px;" />
         <button class="btn btn-primary btn-sm" type="submit">+ Hızlı Kaydet</button>
       </form>

@@ -156,7 +156,7 @@ export function renderBentoCockpitHtml(
         <!-- Inline Editable Target Rank -->
         <label class="summary-target-field" for="targetRankInput">
           <span class="summary-label">Hedef</span>
-          <input id="targetRankInput" class="summary-target-input tabular" type="number" min="1" max="3000000" step="500"
+          <input id="targetRankInput" class="summary-target-input tabular" type="number" inputmode="numeric" min="1" max="3000000" step="1"
             value="${state.targetRank || ''}" placeholder="15000" aria-label="Hedef sıralama" ${readOnlyShare ? 'disabled' : ''} />
         </label>
 

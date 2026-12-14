@@ -914,7 +914,7 @@ export function renderYksCalculatorPanel(calcInput, { hasMyNets = false } = {}) 
           <div class="yks-obp-input-wrap">
             <label for="calcDiplomaInput" class="field-label" style="margin-bottom:4px;">Diploma Notu (50 – 100)</label>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <input id="calcDiplomaInput" class="input tabular" type="number" inputmode="decimal" min="50" max="100" step="0.5"
+              <input id="calcDiplomaInput" class="input tabular" type="number" inputmode="decimal" min="50" max="100" step="any"
                 value="${results.diploma}" style="width:110px;font-weight:700;font-size:16px;" />
               <div class="yks-obp-pills tabular" id="calcObpSummary">
                 <span class="pill">OBP: <strong>${results.obp.toFixed(1)}</strong></span>

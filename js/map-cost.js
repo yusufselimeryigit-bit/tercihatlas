@@ -206,15 +206,15 @@ export function renderCostCalculator(programs, _abroadPrograms, costSettings) {
       <div class="cost-controls">
         <div>
           <label class="field-label" for="costIst">İstanbul Aylık (₺)</label>
-          <input id="costIst" class="input tabular" type="number" step="1000" value="${cfg.monthlyIstanbul}" />
+          <input id="costIst" class="input tabular" type="number" inputmode="numeric" min="0" step="1" value="${cfg.monthlyIstanbul}" />
         </div>
         <div>
           <label class="field-label" for="costMetro">Ankara / İzmir Aylık (₺)</label>
-          <input id="costMetro" class="input tabular" type="number" step="1000" value="${cfg.monthlyMetro}" />
+          <input id="costMetro" class="input tabular" type="number" inputmode="numeric" min="0" step="1" value="${cfg.monthlyMetro}" />
         </div>
         <div>
           <label class="field-label" for="costOther">Diğer Şehirler Aylık (₺)</label>
-          <input id="costOther" class="input tabular" type="number" step="1000" value="${cfg.monthlyOther}" />
+          <input id="costOther" class="input tabular" type="number" inputmode="numeric" min="0" step="1" value="${cfg.monthlyOther}" />
         </div>
         <div>
           <label class="field-label" for="costMonths">Yıllık Eğitim Ayı</label>
