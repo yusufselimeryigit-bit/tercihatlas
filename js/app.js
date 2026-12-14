@@ -208,6 +208,7 @@ import {
   updateExamTimerLiveDom,
 } from './exam-timer.js?v=163';
 import { shareParentReportCard } from './parent-report-card.js?v=163';
+import { renderCareerAndTransferCardHtml } from './career-transfer-guide.js?v=164';
 import {
   isLiveActivityEnabled,
   setLiveActivityEnabled,
@@ -8292,6 +8293,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 
           ${drawerHasTuitionCard ? drawerStaffCardHtml : ''}
           ${renderDgsTransitionCardHtml(p, { escapeHtml })}
+          ${renderCareerAndTransferCardHtml(p, { escapeHtml, formatScore })}
           ${drawerOutcomeCardHtml}
           ${drawerHasTuitionCard ? drawerUniLifeCardHtml : ''}
         </div>
@@ -8980,6 +8982,18 @@ function bindDrawerEvents(p) {
       renderDrawer();
     });
   });
+
+  const ctCard = document.getElementById('careerTransferCard');
+  if (ctCard) {
+    ctCard.querySelectorAll('[data-ct-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.ctTab;
+        ctCard.querySelectorAll('[data-ct-tab]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        ctCard.querySelectorAll('[data-ct-pane]').forEach((pane) => pane.classList.toggle('is-active', pane.dataset.ctPane === key));
+        playHapticTick('tick');
+      });
+    });
+  }
 
   const bindCampusLivingEvents = () => {
     const card = document.getElementById('campusLivingCard');
