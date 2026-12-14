@@ -68,7 +68,7 @@ import {
   renderMiniNetSparkline,
   renderAppleActivityRings,
   renderCompareRadarChart,
-} from './charts.js?v=72';
+} from './charts.js?v=169';
 import {
   compute2027Projection,
   compareWithMyNets,
@@ -128,7 +128,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=167';
+} from './ea-yokatlas.js?v=169';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -4582,6 +4582,7 @@ function bindInteractiveCharts(container = document) {
 
     const vbW = Number(wrap.dataset.vbW) || 560;
 
+    let lastShownTitle = null;
     const showNearest = (clientX) => {
       const rect = svg.getBoundingClientRect();
       if (!rect.width) return;
@@ -4596,10 +4597,15 @@ function bindInteractiveCharts(container = document) {
         }
       }
 
+      if (nearest.title !== lastShownTitle) {
+        if (lastShownTitle !== null) playHapticTick('tick');
+        lastShownTitle = nearest.title;
+      }
+
       if (crosshair) {
         crosshair.setAttribute('x1', String(nearest.cx));
         crosshair.setAttribute('x2', String(nearest.cx));
-        crosshair.setAttribute('opacity', '0.75');
+        crosshair.setAttribute('opacity', '0.85');
       }
       if (ring) {
         ring.setAttribute('cx', String(nearest.cx));
@@ -4613,13 +4619,14 @@ function bindInteractiveCharts(container = document) {
         ${nearest.sub ? `<div class="chart-tooltip-sub tabular">${escapeHtml(nearest.sub)}</div>` : ''}
       `;
       const pctX = (nearest.cx / vbW) * 100;
-      const clampedPct = Math.min(82, Math.max(18, pctX));
+      const clampedPct = Math.min(80, Math.max(20, pctX));
       tip.style.left = `${clampedPct.toFixed(1)}%`;
       tip.classList.add('open');
       tip.setAttribute('aria-hidden', 'false');
     };
 
     const hide = () => {
+      lastShownTitle = null;
       if (crosshair) crosshair.setAttribute('opacity', '0');
       if (ring) ring.setAttribute('opacity', '0');
       tip.classList.remove('open');
@@ -4629,6 +4636,12 @@ function bindInteractiveCharts(container = document) {
     svg.addEventListener('pointermove', (e) => showNearest(e.clientX));
     svg.addEventListener('pointerdown', (e) => showNearest(e.clientX));
     svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('touchstart', (e) => {
+      if (e.touches?.[0]) showNearest(e.touches[0].clientX);
+    }, { passive: true });
+    svg.addEventListener('touchmove', (e) => {
+      if (e.touches?.[0]) showNearest(e.touches[0].clientX);
+    }, { passive: true });
   });
 }
 
@@ -5764,10 +5777,19 @@ function renderOsymSlipView(programs, cached = {}) {
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>
     </div>
-    <div class="osym-slip-balance-bar" title="Hayal: ${hayalCnt} · Hedef: ${hedefCnt} · Garanti: ${guvenliCnt}">
-      <span style="width:${pctH.toFixed(1)}%;background:#AF52DE;"></span>
-      <span style="width:${pctT.toFixed(1)}%;background:#007AFF;"></span>
-      <span style="width:${pctG.toFixed(1)}%;background:#34C759;"></span>
+    <div class="osym-strategy-strip" role="group" aria-label="24 slotluk canlı strateji şeridi">
+      ${Array.from({ length: totalSlots }, (_, idx) => {
+        const item = filled[idx] || null;
+        const rk = item ? (item.risk || 'hedef') : 'empty';
+        const title = item ? `#${String(idx + 1).padStart(2, '0')} · ${item.university} (${RISK_META[rk]?.label || 'Hedef'})` : `#${String(idx + 1).padStart(2, '0')} · Boş Slot`;
+        return `<button type="button" class="osym-sd-cell is-${rk}" data-osym-jump="${idx}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"></button>`;
+      }).join('')}
+    </div>
+    <div class="osym-strategy-legend">
+      <span><i class="is-hayal"></i> Sürpriz (${hayalCnt})</span>
+      <span><i class="is-hedef"></i> Hedef (${hedefCnt})</span>
+      <span><i class="is-guvenli"></i> Garanti (${guvenliCnt})</span>
+      <span><i class="is-empty"></i> Boş (${totalSlots - filled.length})</span>
     </div>
     <div class="osym-slip-grid">${slotsHtml}</div>
   </section>`;
@@ -5880,7 +5902,7 @@ function renderCardsView(programs, cached = {}) {
               ${p.notes ? `<span class="card-note-ic" title="Kişisel not var">${SF.note}</span>` : ''}
             </div>
             <div class="card-footer-actions" data-stop-card="1">
-              ${manualMode
+              ${manualMode && ui.jiggleMode
                 ? `<span class="card-reorder-btns">
                      <button class="mini-action mini-action-icon" data-move-up="${escapeHtml(p.code)}" title="Yukarı taşı">${SF.up}</button>
                      <button class="mini-action mini-action-icon" data-move-down="${escapeHtml(p.code)}" title="Aşağı taşı">${SF.down}</button>
@@ -11995,6 +12017,27 @@ function bindPreferencesEvents() {
       nativeShareFn: shareNativeContent,
       showToast,
       openPrintFn: triggerEditorialPrint,
+    });
+  });
+
+  document.getElementById('eaYksCountdownPill')?.addEventListener('click', () => {
+    playHapticTick('step');
+    ui.tab = 'analysis';
+    ui.analysisSubTab = 'timer';
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-osym-jump]').forEach((dot) => {
+    dot.addEventListener('click', () => {
+      const idx = Number(dot.dataset.osymJump);
+      const cards = document.querySelectorAll('.osym-slip-grid .osym-slot-card');
+      const target = cards[idx];
+      if (target) {
+        playHapticTick('tick');
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('is-jump-flash');
+        setTimeout(() => target.classList.remove('is-jump-flash'), 900);
+      }
     });
   });
 

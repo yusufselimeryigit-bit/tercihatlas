@@ -1174,6 +1174,7 @@ export function renderEaAtlasWidgetHtml({
   ];
 
   const miniChipsHtml = renderEaMiniActiveChipsHtml(filters, escapeHtml);
+  const yksDaysLeft = Math.max(0, Math.ceil((Date.UTC(2027, 5, 19, 7, 15, 0) - Date.now()) / 86400000));
 
   return `<section class="apple-hero apple-hero-home ea-atlas-hero ea-atlas-hero-v3" aria-label="TercihAtlas YKS Program Arama">
     <div class="ea-atlas-head ea-atlas-head-compact">
@@ -1182,6 +1183,11 @@ export function renderEaAtlasWidgetHtml({
         <div class="ea-atlas-title-wrap">
           <div class="ea-atlas-title-row">
             <h2 class="ea-atlas-title">TercihAtlas</h2>
+            <button type="button" class="ea-yks-countdown-pill tabular" id="eaYksCountdownPill" title="YKS 2027 geri sayımı · ÖSYM Deneme Sayacını aç">
+              <span class="ea-yks-cd-dot" aria-hidden="true"></span>
+              <strong>${yksDaysLeft}g</strong>
+              <span>YKS</span>
+            </button>
           </div>
         </div>
       </div>

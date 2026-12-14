@@ -134,11 +134,23 @@ export function renderDetailTrendChart(history, mode = 'rank') {
       const label = mode === 'rank' ? formatRank(c.p[key]) : formatScore(c.p[key]);
       const labelY = c.y < padT + 14 ? c.y + 19 : Math.max(16, c.y - 13);
       const isLatest = idx === coords.length - 1;
+      const prevPt = idx > 0 ? coords[idx - 1].p : null;
+      let deltaTxt = '';
+      if (prevPt && mode === 'rank' && prevPt.rank && c.p.rank) {
+        const diff = prevPt.rank - c.p.rank;
+        if (diff > 0) deltaTxt = `↗ +${formatRank(diff)} sıra öne`;
+        else if (diff < 0) deltaTxt = `↘ ${formatRank(Math.abs(diff))} sıra geri`;
+        else deltaTxt = 'Sabit sıra';
+      } else if (prevPt && mode === 'score' && prevPt.minScore && c.p.minScore) {
+        const diff = c.p.minScore - prevPt.minScore;
+        deltaTxt = `${diff >= 0 ? '↗ +' : '↘ '}${diff.toFixed(2).replace('.', ',')} puan`;
+      }
       const tipMain =
         mode === 'rank'
           ? `Sıra: ${formatRank(c.p.rank)}${c.p.minScore ? ` · ${formatScore(c.p.minScore)} p` : ''}`
           : `Puan: ${formatScore(c.p.minScore)}${c.p.rank ? ` · Sıra ${formatRank(c.p.rank)}` : ''}`;
-      const tipSub = c.p.quota ? `Kontenjan: ${c.p.quota}${c.p.placed ? ` / Yerleşen: ${c.p.placed}` : ''}` : '';
+      const quotaTxt = c.p.quota ? `Kont: ${c.p.quota}${c.p.placed ? `/${c.p.placed}` : ''}` : '';
+      const tipSub = [deltaTxt, quotaTxt].filter(Boolean).join(' · ');
       return `
         <g class="chart-node chart-hit-pt" data-cx="${c.x.toFixed(1)}" data-cy="${c.y.toFixed(1)}" data-tip-title="${escAttr(c.p.year)}" data-tip-main="${escAttr(tipMain)}" data-tip-sub="${escAttr(tipSub)}">
           ${isLatest ? `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="9" fill="${color}" fill-opacity="0.16"/>` : ''}

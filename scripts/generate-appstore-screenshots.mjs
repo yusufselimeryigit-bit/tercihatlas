@@ -159,12 +159,13 @@ const SLIDES = [
   },
   {
     file: '02_bolum_detay_ve_trend.png',
-    badge: '4 YILLIK VERİ & BARAJ KALKANI',
+    badge: '4 YILLIK VERİ & OLED KOYU MOD',
     title: 'Taban Trendi, Ücret\nve ÖSYM Koşulları',
-    subtitle: '2023–2026 sıralama grafikleri, 2027 tahmini bandı, burs ve yurt maliyetleri bir arada.',
-    accent: '#5856D6',
-    bgA: '#F5F4FF',
-    bgB: '#E9E7FF',
+    subtitle: '2023–2026 sıralama grafikleri, 2027 tahmini bandı, ÇAP/Yatay Geçiş ve OLED Koyu Mod.',
+    accent: '#0A84FF',
+    bgA: '#090D16',
+    bgB: '#121826',
+    dark: true,
   },
   {
     file: '03_turkiye_haritasi.png',
@@ -195,12 +196,13 @@ const SLIDES = [
   },
   {
     file: '06_karsilastir_ve_bulut.png',
-    badge: 'YAN YANA KIYASLA',
+    badge: 'YAN YANA KIYASLA · KOYU MOD',
     title: 'Bölümleri Karşılaştır,\nGüvenle Karar Ver',
     subtitle: 'Sıralama, dil, burs ve şehir avantajlarını yan yana incele; tüm cihazlarında eşitle.',
-    accent: '#007AFF',
-    bgA: '#F4F6FB',
-    bgB: '#E6ECF8',
+    accent: '#64B5FF',
+    bgA: '#0A0E17',
+    bgB: '#141B29',
+    dark: true,
   },
 ];
 
@@ -243,15 +245,19 @@ async function captureAppViews({ width, height, scale, mobile }) {
   // 1. Home Preferences + Atlas
   rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
 
-  // 2. Program Detail Drawer (open a card with full 4-year trend chart!)
+  // 2. Program Detail Drawer in OLED Dark Mode (shows 4-yr chart + ambient university glow!)
   await evalJs(`(() => {
+    document.documentElement.setAttribute('data-theme', 'dark');
     const cards = [...document.querySelectorAll('.prog-card[data-code]')];
     const target = cards[0];
     target?.click();
   })()`);
   await sleep(750);
   rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
-  await evalJs(`(() => document.getElementById('closeDrawerBtn')?.click())()`);
+  await evalJs(`(() => {
+    document.getElementById('closeDrawerBtn')?.click();
+    document.documentElement.setAttribute('data-theme', 'light');
+  })()`);
   await sleep(400);
 
   // 3. Turkey 81-Province Ranking Heatmap (Analiz -> Harita, tap Ankara with İstanbul Home arc!)
@@ -301,12 +307,14 @@ async function captureAppViews({ width, height, scale, mobile }) {
   await sleep(550);
   rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
 
-  // 6. Compare Tab (Yan Yana Kıyasla — click İlk 2 Tercihi Kıyasla for rich Boğaziçi vs Galatasaray comparison!)
+  // 6. Compare Tab in OLED Dark Mode (Yan Yana Kıyasla — Boğaziçi vs Galatasaray!)
+  await evalJs(`document.documentElement.setAttribute('data-theme', 'dark')`);
   await tapTab('compare');
   await sleep(450);
   await evalJs(`(() => document.getElementById('cmpPickFirstTwoBtn')?.click())()`);
   await sleep(600);
   rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
+  await evalJs(`document.documentElement.setAttribute('data-theme', 'light')`);
 
   return rawShots;
 }
@@ -314,30 +322,31 @@ async function captureAppViews({ width, height, scale, mobile }) {
 async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, isIpad }) {
   await cdp('Emulation.setDeviceMetricsOverride', { width: canvasW, height: canvasH, deviceScaleFactor: 1, mobile: false });
   const titleHtml = slide.title.replace(/\n/g, '<br/>');
+  const isDark = !!slide.dark;
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: ${canvasW}px; height: ${canvasH}px; overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
       background:
-        radial-gradient(circle at 50% 8%, ${slide.accent}1f 0%, transparent 50%),
-        radial-gradient(ellipse at 50% 94%, rgba(15, 23, 42, 0.06) 0%, transparent 55%),
+        radial-gradient(circle at 50% 8%, ${slide.accent}${isDark ? '33' : '1f'} 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 94%, rgba(15, 23, 42, ${isDark ? '0.45' : '0.06'}) 0%, transparent 55%),
         linear-gradient(180deg, ${slide.bgA} 0%, ${slide.bgB} 100%);
       display: flex; flex-direction: column; align-items: center;
       padding: ${isIpad ? '92px 96px 120px' : '116px 72px 140px'};
-      color: #111827;
+      color: ${isDark ? '#F5F5F7' : '#111827'};
       -webkit-font-smoothing: antialiased;
     }
     .badge {
       display: inline-flex; align-items: center; gap: 10px;
       padding: ${isIpad ? '12px 26px' : '11px 24px'};
       border-radius: 999px;
-      background: #ffffff;
-      color: ${slide.accent};
+      background: ${isDark ? 'rgba(255, 255, 255, 0.1)' : '#ffffff'};
+      color: ${isDark ? '#64B5FF' : slide.accent};
       font-size: ${isIpad ? '24px' : '22px'};
       font-weight: 750;
       letter-spacing: 0.06em;
-      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.05);
+      box-shadow: ${isDark ? '0 0 0 1px rgba(255, 255, 255, 0.14)' : '0 6px 24px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.05)'};
       margin-bottom: ${isIpad ? '28px' : '28px'};
       flex-shrink: 0;
     }
@@ -347,7 +356,7 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
       font-weight: 800;
       line-height: 1.06;
       letter-spacing: -0.035em;
-      color: #0F172A;
+      color: ${isDark ? '#FFFFFF' : '#0F172A'};
       margin-bottom: ${isIpad ? '22px' : '20px'};
       flex-shrink: 0;
     }
@@ -357,7 +366,7 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
       font-size: ${isIpad ? '36px' : '33px'};
       font-weight: 500;
       line-height: 1.36;
-      color: #475569;
+      color: ${isDark ? 'rgba(235, 235, 245, 0.72)' : '#475569'};
       margin-bottom: ${isIpad ? '58px' : '62px'};
       flex-shrink: 0;
     }
@@ -372,13 +381,13 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
       position: relative;
       width: ${isIpad ? '1478px' : '936px'};
       height: ${isIpad ? '1948px' : '1968px'};
-      background: linear-gradient(145deg, #2C2C2E 0%, #161618 52%, #232326 100%);
+      background: linear-gradient(145deg, ${isDark ? '#3A3A3E 0%, #1C1C1F 52%, #2C2C30 100%' : '#2C2C2E 0%, #161618 52%, #232326 100%'});
       border-radius: ${isIpad ? '66px' : '120px'};
       padding: ${isIpad ? '34px' : '26px'};
       box-shadow:
-        0 54px 110px rgba(15, 23, 42, 0.26),
-        0 20px 44px rgba(15, 23, 42, 0.14),
-        0 0 0 3px rgba(255, 255, 255, 0.55) inset,
+        0 54px 110px rgba(0, 0, 0, ${isDark ? '0.62' : '0.26'}),
+        0 20px 44px rgba(0, 0, 0, ${isDark ? '0.4' : '0.14'}),
+        0 0 0 3px rgba(255, 255, 255, ${isDark ? '0.26' : '0.55'}) inset,
         0 0 0 5px rgba(0, 0, 0, 0.55) inset;
       display: flex;
       flex-direction: column;
@@ -394,7 +403,7 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
     .screen {
       position: relative;
       width: 100%; height: 100%;
-      background: #F2F2F7;
+      background: ${isDark ? '#000000' : '#F2F2F7'};
       border-radius: ${isIpad ? '36px' : '96px'};
       overflow: hidden;
       display: flex;
@@ -406,7 +415,7 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
       justify-content: space-between;
       height: 112px;
       padding: 0 64px;
-      background: #F2F2F7;
+      background: ${isDark ? '#000000' : '#F2F2F7'};
       flex-shrink: 0;
       position: relative;
       z-index: 4;
@@ -415,20 +424,20 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
       font-size: 36px;
       font-weight: 700;
       letter-spacing: -0.02em;
-      color: #111827;
+      color: ${isDark ? '#FFFFFF' : '#111827'};
     }
     .island {
       position: absolute;
       top: 24px; left: 50%; transform: translateX(-50%);
       width: 242px; height: 64px; border-radius: 999px;
       background: #09090B;
-      box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.08) inset;
     }
     .sb-icons {
       display: inline-flex;
       align-items: center;
       gap: 14px;
-      color: #111827;
+      color: ${isDark ? '#FFFFFF' : '#111827'};
     }
     .screen-body {
       position: relative;
@@ -436,7 +445,7 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
       min-height: 0;
       width: 100%;
       overflow: hidden;
-      background: #F2F2F7;
+      background: ${isDark ? '#000000' : '#F2F2F7'};
     }
     .screen-body img {
       width: 100%; height: 100%; display: block;
@@ -450,7 +459,7 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
       width: ${isIpad ? '360px' : '296px'};
       height: ${isIpad ? '10px' : '11px'};
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.28);
+      background: ${isDark ? 'rgba(255, 255, 255, 0.36)' : 'rgba(15, 23, 42, 0.28)'};
       z-index: 6;
     }
   </style></head><body>
