@@ -12201,15 +12201,20 @@ body.overlay-scroll-locked {
   z-index: 145;
 }
 
-/* 3. Authentic Apple Keyboard Accessibility Focus Ring (zero mouse ring) */
+/* 3. Authentic Apple Keyboard Accessibility Focus Ring (buttons/links only — never boxy blue ring inside text inputs) */
 button:focus-visible,
 a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
 [role="button"]:focus-visible {
-  outline: 2.5px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
 }
 
 /* 4. Expanded 3x2 Bento Control Center Grid (6 Signature Tools in Same Footprint) */
@@ -21483,8 +21488,8 @@ body {
 
 .ea-search-input-shell:focus-within {
   background: #ffffff;
-  border-color: var(--accent, #007aff);
-  box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.13);
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
 }
 
 .ea-hero-search-ico {
@@ -21493,7 +21498,7 @@ body {
 }
 
 .ea-search-input-shell:focus-within .ea-hero-search-ico {
-  color: var(--accent, #007aff);
+  color: var(--text-secondary);
 }
 
 .ea-hero-search-input {
@@ -21505,7 +21510,16 @@ body {
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+}
+
+.ea-hero-search-input:focus,
+.ea-hero-search-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
 }
 
 .ea-hero-search-input::placeholder {
