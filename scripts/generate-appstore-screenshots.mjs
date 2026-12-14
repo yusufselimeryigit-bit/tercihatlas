@@ -211,13 +211,15 @@ async function captureAppViews({ width, height, scale, mobile }) {
   await cdp('Page.enable');
   await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=159` });
   await sleep(700);
-  // Inject seeded guest state + mark welcome done + reload cleanly
+  // Inject seeded guest state + mark welcome done + reset view/theme + reload cleanly
   await evalJs(`(() => {
     localStorage.setItem('tercihatlas_onboarded_v2', '1');
     localStorage.setItem('tercihatlas_guest_state_v2', ${JSON.stringify(JSON.stringify(demoState))});
+    localStorage.setItem('tercihatlas_view_mode', 'cards');
+    localStorage.setItem('tercihatlas_theme_v2', 'light');
     sessionStorage.setItem('ta_glass_splash_played', '1');
   })()`);
-  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=159` });
+  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=170` });
   await sleep(1700);
   await evalJs(`(() => {
     document.getElementById('taGlassSplash')?.remove();

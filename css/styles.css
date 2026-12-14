@@ -28643,6 +28643,16 @@ html.is-capacitor-ios textarea {
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6) !important;
 }
 
+/* iPad / Desktop progressive edge blur behind topbar floating island in OLED Dark Mode */
+[data-theme="dark"] .topbar::before {
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.72) 55%,
+    rgba(0, 0, 0, 0) 100%
+  ) !important;
+}
+
 [data-theme="dark"] .lg-bar .lg-tab,
 [data-theme="dark"] .seg-btn {
   color: rgba(235, 235, 245, 0.68);
