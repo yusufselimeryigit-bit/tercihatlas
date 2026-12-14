@@ -9178,6 +9178,8 @@ function openAddModal(prefillText = '') {
   }
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
+  const spotBody = overlay.querySelector('.spotlight-body-v2');
+  if (spotBody) spotBody.scrollTop = 0;
   if (!getCachedEaAtlas()) {
     loadEaAtlas()
       .then(() => {
