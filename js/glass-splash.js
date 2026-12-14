@@ -762,7 +762,24 @@ export function launchGlassSplash({ speed = 1.32, force = false, onFinish = null
 
   const stage = host.querySelector('#taGlassSplashStage');
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  const P = { ...DEFAULT_SETTINGS };
+  const savedTheme = localStorage.getItem('tercihatlas_theme_v2');
+  const sysDark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches;
+  const isDarkSplash = savedTheme === 'dark' || (savedTheme === 'system' && sysDark) || document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDarkSplash) host.style.backgroundColor = '#000000';
+  const P = isDarkSplash
+    ? {
+        ...DEFAULT_SETTINGS,
+        background: '#000000',
+        plateColor: '#05070b',
+        iconPlate: true,
+        halo: 1,
+        shadow: 0,
+        ripple: 0.5,
+        opticalDepth: 0.78,
+        dispersion: 1.0,
+        colorBleed: 0.55,
+      }
+    : { ...DEFAULT_SETTINGS };
   const endTime = P.present + TAIL;
 
   let disposed = false;

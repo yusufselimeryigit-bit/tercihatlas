@@ -28183,3 +28183,422 @@ html.is-capacitor-ios textarea {
 .ct-badge-blue { background: rgba(0, 122, 255, 0.12); color: #0066d6; }
 .ct-badge-amber { background: rgba(255, 149, 0, 0.15); color: #b45309; }
 .ct-badge-purple { background: rgba(88, 86, 214, 0.13); color: #4f46e5; }
+
+
+/* ============================================================================
+ * v167 — Apple Design Award Polish Pack
+ * 1) iPhone 2-Row Compact Toolbar + Filter Sheet Mobile Controls
+ * 2) Search Results Pill Diet Typographic Meta
+ * 3) Native iOS Navigation Push & Edge-Swipe Back + Tab Micro-Motion
+ * 4) University Brand Ambient Glow in Program Detail Header
+ * 5) Apple Medallion Empty States
+ * 6) True Apple OLED Dark Mode ([data-theme="dark"])
+ * ============================================================================ */
+
+/* --- 1. iPhone Kontrol Diyeti --- */
+.fp-mobile-controls {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .toolbar-mobile-hide,
+  .toolbar-mobile-hide.lg-seg,
+  .toolbar-filter-cluster > .segmented,
+  .toolbar-filter-cluster > .lg-seg {
+    display: none !important;
+  }
+
+  .toolbar {
+    gap: 8px !important;
+    padding: 10px 11px !important;
+  }
+
+  .toolbar-left {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .toolbar-left .search-box {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .toolbar-filter-cluster {
+    flex: 0 0 auto !important;
+    width: auto !important;
+  }
+
+  .toolbar-right {
+    width: 100% !important;
+    display: flex !important;
+  }
+
+  .toolbar-right > .segmented {
+    width: 100% !important;
+  }
+
+  .fp-mobile-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 10px;
+    border-bottom: 0.5px solid var(--separator);
+  }
+
+  .fp-section-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-tertiary);
+  }
+
+  .fp-risk-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .fp-risk-grid .filter-pill {
+    justify-content: center;
+    padding: 6px 4px;
+    font-size: 12px;
+  }
+
+  .fp-mobile-sort-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .fp-mobile-act-btns {
+    display: inline-flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+}
+
+/* --- 2. Rozet Diyeti Tipografik Meta --- */
+.ea-meta-strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* --- 3. Native iOS Push & Edge Swipe Back + Micro-Motion --- */
+@keyframes taTabFadeLift {
+  from {
+    opacity: 0.45;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+#appMain > section,
+#appMain > .ios-settings-wrap,
+#appMain > .analysis-grid {
+  animation: taTabFadeLift 190ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 680px) {
+  .drawer {
+    transform: translate3d(100%, 0, 0) !important;
+    transition: transform 310ms cubic-bezier(0.32, 0.72, 0, 1), visibility 310ms ease !important;
+    will-change: transform;
+  }
+
+  .drawer.open {
+    transform: translate3d(0, 0, 0) !important;
+  }
+
+  .drawer.is-edge-swiping {
+    transition: none !important;
+  }
+}
+
+/* --- 4. University Brand Ambient Glow in Detail Header --- */
+#detailDrawer .drawer-head,
+#detailDrawer .drawer-topbar {
+  position: relative;
+}
+
+#detailDrawer .drawer-head {
+  background:
+    radial-gradient(ellipse 85% 95% at 22% 0%, rgba(var(--uni-ambient, 0, 122, 255), 0.11) 0%, rgba(var(--uni-ambient, 0, 122, 255), 0.03) 56%, transparent 100%) !important;
+}
+
+[data-theme="dark"] #detailDrawer .drawer-head {
+  background:
+    radial-gradient(ellipse 90% 100% at 22% 0%, rgba(var(--uni-ambient, 10, 132, 255), 0.24) 0%, rgba(var(--uni-ambient, 10, 132, 255), 0.06) 58%, transparent 100%) !important;
+}
+
+/* --- 5. Apple Medallion Empty States --- */
+.empty-state-apple {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 40px 24px !important;
+  margin-top: 14px;
+  border-radius: 22px;
+}
+
+.empty-state-apple h2 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.empty-state-apple p {
+  margin: 0 0 6px;
+  max-width: 420px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.empty-medallion {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--accent, #007aff);
+  box-shadow: 0 4px 16px rgba(0, 122, 255, 0.1);
+}
+
+/* --- 6. True Apple OLED Dark Mode ([data-theme="dark"]) --- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-elevated: #1c1c1e;
+  --surface: #1c1c1e;
+  --surface-secondary: #2c2c2e;
+  --surface-tertiary: #3a3a3c;
+  --card: #1c1c1e;
+  --glass: rgba(28, 28, 30, 0.82);
+  --glass-strong: rgba(28, 28, 30, 0.94);
+  --text: #f5f5f7;
+  --text-primary: #f5f5f7;
+  --text-secondary: rgba(235, 235, 245, 0.68);
+  --text-tertiary: rgba(235, 235, 245, 0.44);
+  --separator: rgba(255, 255, 255, 0.12);
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #0a84ff;
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+[data-theme="dark"] html,
+[data-theme="dark"] body {
+  background: #000000 !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .apple-hero,
+[data-theme="dark"] .ea-atlas-hero,
+[data-theme="dark"] .ea-results-panel,
+[data-theme="dark"] .ea-result-card,
+[data-theme="dark"] .toolbar,
+[data-theme="dark"] .prog-card,
+[data-theme="dark"] .osym-slip-sheet,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .ios-settings-group,
+[data-theme="dark"] .empty-state,
+[data-theme="dark"] .career-transfer-card,
+[data-theme="dark"] .detail-metric-tile,
+[data-theme="dark"] .modal,
+[data-theme="dark"] .filter-popover,
+[data-theme="dark"] .cmp-table-wrap,
+[data-theme="dark"] .trmap-card,
+[data-theme="dark"] .trmap-city-detail {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .drawer,
+[data-theme="dark"] #detailDrawer,
+[data-theme="dark"] #drawerContent {
+  background: #000000 !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .drawer-topbar {
+  background: rgba(18, 18, 20, 0.88) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-theme="dark"] .detail-section,
+[data-theme="dark"] .detail-card,
+[data-theme="dark"] .osym-slot-card,
+[data-theme="dark"] .et-lap-row,
+[data-theme="dark"] .discover-item,
+[data-theme="dark"] .sim-slider-card,
+[data-theme="dark"] .sim-unlock-row,
+[data-theme="dark"] .yks-calc-card,
+[data-theme="dark"] .calc-subject-card {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-search-input-shell,
+[data-theme="dark"] .search-box,
+[data-theme="dark"] .input,
+[data-theme="dark"] .select,
+[data-theme="dark"] .segmented,
+[data-theme="dark"] .ct-tabs,
+[data-theme="dark"] .et-preset-btn,
+[data-theme="dark"] .et-pace-card,
+[data-theme="dark"] .et-laps-card,
+[data-theme="dark"] .ct-info-row,
+[data-theme="dark"] .ct-rule-note,
+[data-theme="dark"] .ct-chip,
+[data-theme="dark"] .quick-chip,
+[data-theme="dark"] .filter-pill,
+[data-theme="dark"] .ea-rc-metric,
+[data-theme="dark"] .card-stat-tile,
+[data-theme="dark"] .staff-tile,
+[data-theme="dark"] .osym-slot-num,
+[data-theme="dark"] .spotlight-adv-drawer,
+[data-theme="dark"] .spotlight-footer-v2,
+[data-theme="dark"] .spot-quick-strip .quick-chip {
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-search-input-shell:focus-within {
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+[data-theme="dark"] .seg-btn.active,
+[data-theme="dark"] .ct-tab-btn.is-active,
+[data-theme="dark"] .lg-pill-indicator {
+  background: #3a3a3c !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-theme="dark"] .lg-bar,
+[data-theme="dark"] .mobile-nav,
+[data-theme="dark"] .topbar .nav-tabs {
+  background: rgba(28, 28, 30, 0.84) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6) !important;
+}
+
+[data-theme="dark"] .lg-bar .lg-tab,
+[data-theme="dark"] .seg-btn {
+  color: rgba(235, 235, 245, 0.68);
+}
+
+[data-theme="dark"] .lg-bar .lg-tab.is-active,
+[data-theme="dark"] .lg-bar .lg-tab.active {
+  color: #0a84ff !important;
+}
+
+[data-theme="dark"] .btn:not(.btn-primary):not(.btn-danger),
+[data-theme="dark"] .ea-adv-toggle-btn,
+[data-theme="dark"] .card-mini-btn {
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-dept-ribbon,
+[data-theme="dark"] .ea-score-ribbon,
+[data-theme="dark"] .ea-dept-ribbon-wrap,
+[data-theme="dark"] .ea-dept-liquid-island,
+[data-theme="dark"] .ea-score-island,
+[data-theme="dark"] .lg-seg {
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .ea-dept-pill,
+[data-theme="dark"] .ea-score-pill,
+[data-theme="dark"] .ea-dept-liquid-island .seg-btn,
+[data-theme="dark"] .ea-score-island .seg-btn,
+[data-theme="dark"] .lg-seg .seg-btn {
+  color: rgba(235, 235, 245, 0.78) !important;
+}
+
+[data-theme="dark"] .ea-dept-pill.active,
+[data-theme="dark"] .ea-dept-pill.is-active,
+[data-theme="dark"] .ea-score-pill.active,
+[data-theme="dark"] .ea-score-pill.is-active,
+[data-theme="dark"] .ea-dept-liquid-island .seg-btn.active,
+[data-theme="dark"] .ea-score-island .seg-btn.active,
+[data-theme="dark"] .lg-seg .seg-btn.active {
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .ea-dept-ribbon-wrap::after,
+[data-theme="dark"] .ea-dept-island-scroll::after {
+  background: linear-gradient(90deg, transparent, #1c1c1e 85%) !important;
+}
+
+[data-theme="dark"] .card-stat-tile,
+[data-theme="dark"] .prog-card .card-stat,
+[data-theme="dark"] .prog-card-metrics > div {
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .btn-soft {
+  background: rgba(10, 132, 255, 0.18) !important;
+  color: #64b5ff !important;
+}
+
+[data-theme="dark"] .spotlight-modal-v2,
+[data-theme="dark"] .spot-group-list {
+  background: rgba(28, 28, 30, 0.96) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+[data-theme="dark"] .ea-yok-table th,
+[data-theme="dark"] .cmp-table th {
+  background: #242426 !important;
+  color: rgba(235, 235, 245, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-theme="dark"] .ea-yok-table td,
+[data-theme="dark"] .cmp-table td,
+[data-theme="dark"] .ios-set-row {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-yok-row:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+[data-theme="dark"] .drawer-close-circle {
+  background: #2c2c2e !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-uni-logo-box,
+[data-theme="dark"] .prog-avatar-wrap {
+  background: #ffffff !important;
+}
+
+[data-theme="dark"] .ios-switch-track {
+  background: #3a3a3c;
+}

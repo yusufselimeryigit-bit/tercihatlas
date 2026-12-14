@@ -128,7 +128,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=156';
+} from './ea-yokatlas.js?v=167';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -178,8 +178,8 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=163';
-import { launchGlassSplash } from './glass-splash.js?v=136';
+import { renderSettingsViewHtml } from './settings-view.js?v=167';
+import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
   isHapticsEnabled,
   setHapticsEnabled,
@@ -192,11 +192,12 @@ import {
 import {
   initIosNativeBridge,
   shareNativeContent,
+  setNativeStatusBarTheme,
   isYksNotificationsEnabled,
   scheduleYks2027Reminders,
   cancelYks2027Reminders,
   sendTestYksNotification,
-} from './ios-native-bridge.js?v=159';
+} from './ios-native-bridge.js?v=167';
 import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=151';
 import {
   EXAM_TIMER_PRESETS,
@@ -264,7 +265,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=163';
+} from './apple-v39.js?v=167';
 import {
   getStoredGeminiKey,
   setStoredGeminiKey,
@@ -965,23 +966,42 @@ function startRealtimeFirebaseSync({ skipInitialReconcile = false } = {}) {
 }
 
 // ============================================================================
-// Theme (Light Mode Only), macOS Accent Color & Floating Pill Toast
+// Theme (Light / OLED Dark / System), macOS Accent Color & Floating Pill Toast
 // ============================================================================
-function initTheme() {
-  const savedAccent = localStorage.getItem(ACCENT_STORAGE) || 'blue';
-  const savedSurface = localStorage.getItem(SURFACE_STORAGE) || 'classic';
-  applyThemeMode();
-  applyAccent(savedAccent);
-  applySurfaceStyle(savedSurface);
+let systemDarkMq = null;
+
+function getSavedThemePref() {
+  const saved = localStorage.getItem(THEME_STORAGE);
+  return saved === 'dark' || saved === 'system' || saved === 'light' ? saved : 'light';
 }
 
-function applyThemeMode() {
-  localStorage.setItem(THEME_STORAGE, 'light');
-  document.documentElement.setAttribute('data-theme', 'light');
+function initTheme() {
+  const savedTheme = getSavedThemePref();
+  const savedAccent = localStorage.getItem(ACCENT_STORAGE) || 'blue';
+  const savedSurface = localStorage.getItem(SURFACE_STORAGE) || 'classic';
+  applyThemeMode(savedTheme);
+  applyAccent(savedAccent);
+  applySurfaceStyle(savedSurface);
+  if (!systemDarkMq && typeof window !== 'undefined' && window.matchMedia) {
+    systemDarkMq = window.matchMedia('(prefers-color-scheme: dark)');
+    systemDarkMq.addEventListener?.('change', () => {
+      if (getSavedThemePref() === 'system') applyThemeMode('system');
+    });
+  }
+}
+
+function applyThemeMode(mode = getSavedThemePref()) {
+  const pref = mode === 'dark' || mode === 'system' ? mode : 'light';
+  localStorage.setItem(THEME_STORAGE, pref);
+  const sysDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const effective = pref === 'system' ? (sysDark ? 'dark' : 'light') : pref;
+  const isDark = effective === 'dark';
+  document.documentElement.setAttribute('data-theme', effective);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', '#F2F2F7');
+  if (meta) meta.setAttribute('content', isDark ? '#000000' : '#F2F2F7');
   const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-  if (statusMeta) statusMeta.setAttribute('content', 'default');
+  if (statusMeta) statusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
+  setNativeStatusBarTheme(isDark);
   initSlidingSegmentedControls();
 }
 
@@ -5388,6 +5408,7 @@ function renderAll() {
         authUser,
         syncStatus: ui.syncStatus,
         syncMessage: ui.syncMessage || (authUser?.uid ? 'Bulut Aktif' : 'Yalnızca Cihazda'),
+        currentTheme: getSavedThemePref(),
         currentAccent: localStorage.getItem(ACCENT_STORAGE) || 'blue',
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
         hapticsEnabled: isHapticsEnabled(),
@@ -5550,9 +5571,13 @@ function renderPreferencesView() {
 
   if (state.programs.length === 0) {
     return `${diffBannerHtml}${homeAddHeroHtml}
-    <div class="empty-state" style="padding:26px 20px;margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:12px;">
-      <p style="margin:0;font-size:13.5px;color:var(--text-secondary);">Yukarıdaki YÖK Atlas filtresinden bölüm arayıp tek dokunuşla listene ekleyebilir veya sıralamana göre otomatik 24’lü taslak oluşturabilirsin.</p>
-      ${!ui.readOnlyShare ? `<button type="button" class="btn btn-soft btn-sm" id="emptyOpenDraft24Btn">🪄 24’lü ÖSYM Taslağı Oluştur</button>` : ''}
+    <div class="empty-state empty-state-apple">
+      <div class="empty-medallion" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <h2>Tercih listen henüz boş</h2>
+      <p>Yukarıdaki 21.493 resmi YÖK Atlas programı içinden bölüm ekleyebilir veya sıralamana göre otomatik 24’lü taslak oluşturabilirsin.</p>
+      ${!ui.readOnlyShare ? `<button type="button" class="btn btn-primary btn-sm" id="emptyOpenDraft24Btn">🪄 24’lü ÖSYM Taslağı Oluştur</button>` : ''}
     </div>`;
   }
 
@@ -5562,6 +5587,7 @@ function renderPreferencesView() {
   const deadBannerHtml = '';
 
   const advFilterCount = countActiveAdvancedFilters(ui);
+  const mobileFilterTotal = advFilterCount + (ui.filterRisk !== 'all' ? 1 : 0) + (ui.sortBy !== 'manual' ? 1 : 0);
   const toolbarHtml = `<section class="toolbar">
     <div class="toolbar-left">
       <div class="search-box">
@@ -5570,7 +5596,7 @@ function renderPreferencesView() {
       </div>
 
       <div class="toolbar-filter-cluster">
-        <div class="segmented" role="tablist" aria-label="Risk filtresi">
+        <div class="segmented toolbar-mobile-hide" role="tablist" aria-label="Risk filtresi">
           ${['all', 'hayal', 'hedef', 'guvenli']
             .map((rk) => {
               const label = rk === 'all' ? 'Tümü' : RISK_META[rk].label;
@@ -5580,9 +5606,9 @@ function renderPreferencesView() {
         </div>
 
         <div class="filter-popover-wrap">
-          <button class="btn btn-sm ${advFilterCount ? 'btn-soft' : ''}" id="filterPopoverBtn" type="button" aria-haspopup="dialog" aria-expanded="${ui.filterPopoverOpen ? 'true' : 'false'}">
+          <button class="btn btn-sm ${mobileFilterTotal ? 'btn-soft' : ''}" id="filterPopoverBtn" type="button" aria-haspopup="dialog" aria-expanded="${ui.filterPopoverOpen ? 'true' : 'false'}">
             <svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-            <span>Filtrele${advFilterCount ? ` (${advFilterCount})` : ''}</span>
+            <span>Filtrele${mobileFilterTotal ? ` (${mobileFilterTotal})` : ''}</span>
           </button>
           <div class="filter-popover ${ui.filterPopoverOpen ? 'open' : ''}" id="filterPopover" role="dialog" aria-label="Akıllı filtreler">
             ${renderFilterPopoverHtml(ui, state.programs, { est, reachableCount, newCount, quotaUpCount, scoreTypes })}
@@ -5599,12 +5625,12 @@ function renderPreferencesView() {
 
     <div class="toolbar-right">
       ${!ui.readOnlyShare && state.programs.length >= 2
-        ? `<button class="btn btn-sm ${ui.jiggleMode ? 'btn-primary' : ''}" id="toggleJiggleModeBtn" type="button" title="Kartları sürükleyerek sırala (iPhone Jiggle Modu)">${ui.jiggleMode ? `${SF.check} Bitir` : `${SF.grip} Sırala`}</button>`
+        ? `<button class="btn btn-sm toolbar-mobile-hide ${ui.jiggleMode ? 'btn-primary' : ''}" id="toggleJiggleModeBtn" type="button" title="Kartları sürükleyerek sırala (iPhone Jiggle Modu)">${ui.jiggleMode ? `${SF.check} Bitir` : `${SF.grip} Sırala`}</button>`
         : ''}
       ${!ui.readOnlyShare
-        ? `<button class="btn btn-sm ${ui.selectMode ? 'btn-primary' : ''}" id="toggleSelectModeBtn" type="button" title="Çoklu seçim modu (S)">${ui.selectMode ? `${SF.check} Bitti` : 'Seç'}</button>`
+        ? `<button class="btn btn-sm toolbar-mobile-hide ${ui.selectMode ? 'btn-primary' : ''}" id="toggleSelectModeBtn" type="button" title="Çoklu seçim modu (S)">${ui.selectMode ? `${SF.check} Bitti` : 'Seç'}</button>`
         : ''}
-      <select id="sortSelect" class="select toolbar-select" aria-label="Sıralama">
+      <select id="sortSelect" class="select toolbar-select toolbar-mobile-hide" aria-label="Sıralama">
         <option value="manual" ${ui.sortBy === 'manual' ? 'selected' : ''}>Tercih Sıram</option>
         <option value="rank-asc" ${ui.sortBy === 'rank-asc' ? 'selected' : ''}>Sıralama (En Yüksek)</option>
         <option value="rank-desc" ${ui.sortBy === 'rank-desc' ? 'selected' : ''}>Sıralama (En Düşük)</option>
@@ -6069,7 +6095,10 @@ function renderCompareView() {
   }
 
   if (state.programs.length < 2) {
-    return `${headerHtml}<div class="empty-state">
+    return `${headerHtml}<div class="empty-state empty-state-apple">
+      <div class="empty-medallion" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg>
+      </div>
       <h2>En az 2 program ekle</h2>
       <p>Tercih listene en az iki bölüm ekledikten sonra sıralama, 4 yıllık trend ve yerleşen netlerini yan yana kıyaslayabilirsin.</p>
       <button class="btn btn-primary" id="cmpOpenAddBtn">${SF.plus} Program Ekle</button>
@@ -6077,7 +6106,10 @@ function renderCompareView() {
   }
 
   if (!selected.length) {
-    return `${headerHtml}<div class="empty-state" style="padding:44px 24px;">
+    return `${headerHtml}<div class="empty-state empty-state-apple">
+      <div class="empty-medallion" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+      </div>
       <h2>Karşılaştırma seçimi boş</h2>
       <p>Yukarıdan bölüm seçebilir veya kartların üzerindeki <strong>Kıyasla</strong> butonunu kullanabilirsin.</p>
       <button class="btn btn-primary" id="cmpPickFirstTwoBtn">İlk 2 Tercihi Kıyasla</button>
@@ -7967,7 +7999,117 @@ function stepDrawerProgram(delta) {
   renderDrawer({ animateSwap: true, slideDir: delta > 0 ? 'next' : 'prev' });
 }
 
+const UNI_BRAND_COLORS = [
+  [/boğaziçi/i, '0, 91, 172'],
+  [/orta doğu|odtü/i, '185, 28, 28'],
+  [/istanbul teknik|itü/i, '0, 75, 135'],
+  [/koç/i, '153, 27, 27'],
+  [/galatasaray/i, '200, 16, 46'],
+  [/sabancı/i, '0, 51, 160'],
+  [/bilkent/i, '0, 61, 165'],
+  [/türk-alman/i, '0, 139, 155'],
+  [/hacettepe/i, '190, 18, 60'],
+  [/istanbul üniversitesi/i, '14, 116, 78'],
+  [/yıldız teknik/i, '30, 58, 138'],
+  [/marmara/i, '29, 78, 216'],
+  [/ankara üniversitesi/i, '3, 105, 161'],
+  [/ege üniversitesi/i, '2, 132, 199'],
+  [/dokuz eylül/i, '0, 102, 204'],
+  [/tobb/i, '15, 118, 110'],
+  [/bahçeşehir/i, '23, 56, 128'],
+  [/özyeğin/i, '217, 70, 39'],
+  [/bilgi/i, '219, 39, 119'],
+  [/gazi/i, '0, 95, 153'],
+];
+
+function resolveUniBrandRgb(uniName) {
+  const name = String(uniName || '');
+  for (const [re, rgb] of UNI_BRAND_COLORS) {
+    if (re.test(name)) return rgb;
+  }
+  const palette = ['0, 122, 255', '88, 86, 214', '15, 118, 110', '29, 78, 216', '180, 83, 9', '124, 58, 237'];
+  let h = 0;
+  for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return palette[h % palette.length];
+}
+
+let drawerEdgeSwipeBound = false;
+function initDrawerEdgeSwipeBack() {
+  if (drawerEdgeSwipeBound) return;
+  const drawer = document.getElementById('detailDrawer');
+  if (!drawer) return;
+  drawerEdgeSwipeBound = true;
+
+  let tracking = false;
+  let active = false;
+  let startX = 0;
+  let startY = 0;
+  let lastDx = 0;
+  let startTime = 0;
+
+  drawer.addEventListener(
+    'touchstart',
+    (e) => {
+      if (window.innerWidth > 680 || !drawer.classList.contains('open')) return;
+      const t = e.touches?.[0];
+      if (!t || t.clientX > 30) return;
+      tracking = true;
+      active = false;
+      startX = t.clientX;
+      startY = t.clientY;
+      lastDx = 0;
+      startTime = Date.now();
+    },
+    { passive: true },
+  );
+
+  drawer.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!tracking) return;
+      const t = e.touches?.[0];
+      if (!t) return;
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      if (!active) {
+        if (Math.abs(dy) > Math.abs(dx) * 1.15 && Math.abs(dy) > 10) {
+          tracking = false;
+          return;
+        }
+        if (dx > 12) {
+          active = true;
+          drawer.classList.add('is-edge-swiping');
+        }
+      }
+      if (active && dx >= 0) {
+        lastDx = dx;
+        drawer.style.transform = `translate3d(${Math.round(dx)}px, 0, 0)`;
+      }
+    },
+    { passive: true },
+  );
+
+  const finish = () => {
+    if (!tracking) return;
+    const wasActive = active;
+    tracking = false;
+    active = false;
+    drawer.classList.remove('is-edge-swiping');
+    drawer.style.transform = '';
+    if (!wasActive) return;
+    const velocity = lastDx / Math.max(1, Date.now() - startTime);
+    if (lastDx > 95 || (lastDx > 48 && velocity > 0.45)) {
+      playHapticTick('step');
+      closeDrawer();
+    }
+  };
+
+  drawer.addEventListener('touchend', finish, { passive: true });
+  drawer.addEventListener('touchcancel', finish, { passive: true });
+}
+
 function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null, resetScroll = false } = {}) {
+  initDrawerEdgeSwipeBack();
   const container = document.getElementById('drawerContent');
   const { program: rawP, isPreview } = resolveDrawerProgramByCode(ui.drawerCode);
   const p = hydrateProgramTuition(rawP);
@@ -7978,7 +8120,9 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   const pool = getDrawerPool();
   const curIdx = pool.findIndex((item) => item.code === p.code);
 
-  document.getElementById('detailDrawer')?.setAttribute('data-risk', p.risk || 'hedef');
+  const drawerEl = document.getElementById('detailDrawer');
+  drawerEl?.setAttribute('data-risk', p.risk || 'hedef');
+  drawerEl?.style.setProperty('--uni-ambient', resolveUniBrandRgb(p.university));
 
   const drawerNets = getProgramNetsWith2026(p);
   const activeNet = drawerNets.find((n) => n.year === ui.drawerNetYear) || drawerNets[0] || null;
@@ -10626,6 +10770,18 @@ function bindSettingsEvents() {
     });
   });
 
+  document.querySelectorAll('[data-settings-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.settingsTheme;
+      if (!mode) return;
+      applyThemeMode(mode);
+      playHapticTick('step');
+      document.querySelectorAll('[data-settings-theme]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.settingsTheme === mode);
+      });
+    });
+  });
+
   document.querySelectorAll('[data-settings-surface]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const surf = btn.dataset.settingsSurface;
@@ -11719,6 +11875,32 @@ function bindPreferencesEvents() {
 
   document.getElementById('fpLangSelect')?.addEventListener('change', (e) => {
     ui.filterLanguage = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('fpMobileSortSelect')?.addEventListener('change', (e) => {
+    ui.sortBy = e.target.value || 'manual';
+    playHapticTick('tick');
+    renderAll();
+  });
+
+  document.querySelector('[data-fp-jiggle]')?.addEventListener('click', () => {
+    ui.jiggleMode = !ui.jiggleMode;
+    if (ui.jiggleMode) {
+      ui.sortBy = 'manual';
+      ui.selectMode = false;
+    }
+    ui.filterPopoverOpen = false;
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.querySelector('[data-fp-select]')?.addEventListener('click', () => {
+    ui.selectMode = !ui.selectMode;
+    if (ui.selectMode) ui.jiggleMode = false;
+    else ui.selectedCodes.clear();
+    ui.filterPopoverOpen = false;
+    playHapticTick('step');
     renderAll();
   });
 

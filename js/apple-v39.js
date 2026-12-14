@@ -45,6 +45,39 @@ export function renderFilterPopoverHtml(ui, programs, { est, reachableCount, new
       ${activeCount ? `<button class="fp-clear-link" type="button" id="fpResetAllBtn">Sıfırla (${activeCount})</button>` : '<span style="font-size:11px;color:var(--text-tertiary);">Tümü açık</span>'}
     </div>
 
+    <div class="fp-mobile-controls">
+      <div class="fp-section-lbl">Risk Kategorisi</div>
+      <div class="fp-risk-grid">
+        ${[
+          { k: 'all', l: 'Tümü' },
+          { k: 'hayal', l: 'Sürpriz' },
+          { k: 'hedef', l: 'Hedef' },
+          { k: 'guvenli', l: 'Garanti' },
+        ]
+          .map(
+            (r) =>
+              `<button class="filter-pill ${ui.filterRisk === r.k ? 'active' : ''}" type="button" data-filter-risk="${r.k}">${r.l}</button>`,
+          )
+          .join('')}
+      </div>
+      <div class="fp-mobile-sort-row">
+        <label class="fp-field" style="flex:1;">
+          <span>Sıralama</span>
+          <select class="select" id="fpMobileSortSelect">
+            <option value="manual" ${ui.sortBy === 'manual' ? 'selected' : ''}>Tercih Sıram</option>
+            <option value="rank-asc" ${ui.sortBy === 'rank-asc' ? 'selected' : ''}>Sıralama (En Yüksek)</option>
+            <option value="rank-desc" ${ui.sortBy === 'rank-desc' ? 'selected' : ''}>Sıralama (En Düşük)</option>
+            <option value="rating-desc" ${ui.sortBy === 'rating-desc' ? 'selected' : ''}>Yıldız Puanım</option>
+            <option value="trend-up" ${ui.sortBy === 'trend-up' ? 'selected' : ''}>En Çok Yükselen</option>
+          </select>
+        </label>
+        <div class="fp-mobile-act-btns">
+          <button type="button" class="btn btn-sm ${ui.jiggleMode ? 'btn-primary' : 'btn-soft'}" data-fp-jiggle="1">${ui.jiggleMode ? 'Bitir' : 'Diz'}</button>
+          <button type="button" class="btn btn-sm ${ui.selectMode ? 'btn-primary' : 'btn-soft'}" data-fp-select="1">${ui.selectMode ? 'Bitti' : 'Seç'}</button>
+        </div>
+      </div>
+    </div>
+
     <div class="fp-chips-row">
       ${est
         ? `<button class="filter-pill ${ui.filterReachable ? 'active' : ''}" type="button" data-filter-reachable="1">✓ Şu An Giriyorsun (${reachableCount})</button>`

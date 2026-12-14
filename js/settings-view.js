@@ -23,6 +23,12 @@ const SURFACE_OPTIONS = [
   { id: 'contrast', label: 'Kontrast' },
 ];
 
+const THEME_OPTIONS = [
+  { id: 'light', label: 'Açık' },
+  { id: 'dark', label: 'Koyu' },
+  { id: 'system', label: 'Sistem' },
+];
+
 const CHEVRON_SVG = `<svg class="ios-set-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
 
 function getInitials(name) {
@@ -40,6 +46,7 @@ export function renderSettingsViewHtml({
   authUser = null,
   syncStatus = 'local',
   syncMessage = 'Yalnızca Cihazda',
+  currentTheme = 'light',
   currentAccent = 'blue',
   currentSurface = 'classic',
   hapticsEnabled = true,
@@ -284,6 +291,21 @@ export function renderSettingsViewHtml({
     <section class="ios-settings-section">
       <div class="ios-settings-label">Görünüm &amp; Deneyim</div>
       <div class="ios-settings-group">
+        <div class="ios-set-row is-static ios-set-row-wrap">
+          <div class="ios-set-row-lead">
+            <span class="ios-set-ic" style="background:#1C1C1E;">🌙</span>
+            <div class="ios-set-body">
+              <strong>Görünüm Modu</strong>
+              <span>Açık, OLED Koyu veya iOS sistem teması</span>
+            </div>
+          </div>
+          <div class="segmented" role="group" aria-label="Görünüm modu">
+            ${THEME_OPTIONS.map(
+              (t) => `<button type="button" class="seg-btn seg-btn-sm ${currentTheme === t.id ? 'active' : ''}" data-settings-theme="${t.id}">${t.label}</button>`,
+            ).join('')}
+          </div>
+        </div>
+
         <div class="ios-set-row is-static ios-set-row-wrap">
           <div class="ios-set-row-lead">
             <span class="ios-set-ic" style="background:#FF2D55;">🎨</span>

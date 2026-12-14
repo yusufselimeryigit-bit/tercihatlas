@@ -1581,20 +1581,18 @@ export function renderEaAtlasResultsHtml({
                     <div class="ea-uni-info">
                       <div class="ea-uni-name-line">
                         <strong class="ea-uni-name">${escapeHtml(p.university)}</strong>
-                        ${p.scoreType ? `<span class="ea-badge ea-badge-pt is-${escapeHtml(p.scoreType.toLowerCase().replace('ö', 'o').replace('i̇', 'i').replace('İ', 'i'))}">${escapeHtml(p.scoreType)}</span>` : ''}
-                        <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
-                        ${p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : ''}
-                        ${renderOppMicroBadges(p)}
                         ${reachBadgeHtml}
                       </div>
                       <div class="ea-dept-name">${escapeHtml(p.department)}</div>
                       <div class="ea-meta-line">
-                        <span class="ea-code-tag mono">${escapeHtml(p.code)}</span>
-                        <span>${escapeHtml(p.city)}${p.district ? ` / ${escapeHtml(p.district)}` : ''}</span>
+                        ${p.scoreType ? `<span class="ea-meta-strong">${escapeHtml(p.scoreType)}</span><span>·</span>` : ''}
+                        <span>${escapeHtml(uMeta.label)}</span>
+                        <span>· ${escapeHtml(p.city)}${p.district ? ` / ${escapeHtml(p.district)}` : ''}</span>
                         <span>· ${escapeHtml(p.language)}</span>
-                        ${p.scholarship ? `<span>· ${escapeHtml(p.scholarship)}</span>` : ''}
-                        ${feeBadgeHtml}
+                        ${p.accreditation ? `<span>· ${escapeHtml(p.accreditation)}</span>` : ''}
                         ${condCount ? `<span class="ea-cond-tag">· ${condCount} koşul</span>` : ''}
+                        <span class="ea-code-tag mono">${escapeHtml(p.code)}</span>
+                        ${feeBadgeHtml}
                       </div>
                     </div>
                   </div>
@@ -1661,21 +1659,20 @@ export function renderEaAtlasResultsHtml({
                 </div>
                 <div class="ea-rc-dept">${escapeHtml(p.department)}</div>
                 <div class="ea-rc-editorial-meta">
+                  ${p.scoreType ? `<strong>${escapeHtml(p.scoreType)}</strong><span aria-hidden="true">·</span>` : ''}
+                  <span>${escapeHtml(uMeta.label)}</span>
+                  <span aria-hidden="true">·</span>
                   <span>${escapeHtml(p.city)}</span>
                   <span aria-hidden="true">·</span>
                   <span>${escapeHtml(p.language)}</span>
-                  ${p.scholarship ? `<span aria-hidden="true">·</span><span>${escapeHtml(p.scholarship)}</span>` : ''}
-                  <span aria-hidden="true">·</span>
-                  <span class="mono">${escapeHtml(p.code)}</span>
+                  ${p.accreditation ? `<span aria-hidden="true">·</span><span>${escapeHtml(p.accreditation)}</span>` : ''}
                 </div>
-                <div class="ea-rc-pills">
-                  ${p.scoreType ? `<span class="ea-badge ea-badge-pt is-${escapeHtml(p.scoreType.toLowerCase().replace('ö', 'o').replace('i̇', 'i').replace('İ', 'i'))}">${escapeHtml(p.scoreType)}</span>` : ''}
-                  <span class="ea-badge ${uMeta.cls}">${uMeta.label}</span>
-                  ${cardFeeHtml}
-                  ${cardReachHtml}
-                  ${p.accreditation ? `<span class="ea-badge ea-badge-acc">${escapeHtml(p.accreditation)}</span>` : ''}
-                  ${renderOppMicroBadges(p)}
-                </div>
+                ${cardFeeHtml || cardReachHtml
+                  ? `<div class="ea-rc-pills">
+                      ${cardFeeHtml}
+                      ${cardReachHtml}
+                    </div>`
+                  : ''}
               </div>
             </div>
 

@@ -22,6 +22,21 @@ export function isNativeIosApp() {
   }
 }
 
+export function setNativeStatusBarTheme(isDark) {
+  if (!isNativeIosApp()) return;
+  try {
+    const sb = window.Capacitor?.Plugins?.StatusBar;
+    if (sb && typeof sb.setStyle === 'function') {
+      sb.setStyle({ style: isDark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
+    }
+    if (sb && typeof sb.setBackgroundColor === 'function') {
+      sb.setBackgroundColor({ color: isDark ? '#000000' : '#F2F2F7' }).catch?.(() => {});
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export function isYksNotificationsEnabled() {
   try {
     return localStorage.getItem(YKS_NOTIF_STORAGE_KEY) === '1';
