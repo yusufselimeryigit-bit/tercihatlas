@@ -28653,6 +28653,36 @@ html.is-capacitor-ios textarea {
   ) !important;
 }
 
+/* v171: WebKit / Safari CoreAnimation layer-order fix for Liquid Glass segmented controls.
+   In Safari/WKWebView inside overflow/backdrop-filter modals (#detailDrawer), a GPU-promoted
+   translate3d() .seg-thumb paints ABOVE non-composited .seg-btn siblings even with higher z-index.
+   Promoting .seg-btn to translate3d(0, 0, 1px) at z-index: 5 strictly above .seg-thumb (z-index: 1)
+   guarantees active pill labels ("Veriler & Netler", "Sıralama", etc.) are ALWAYS visible. */
+.segmented.lg-draggable-seg {
+  isolation: isolate;
+}
+
+.segmented.lg-draggable-seg .seg-thumb.seg-lg-thumb {
+  z-index: 1 !important;
+}
+
+.segmented.lg-draggable-seg .seg-btn {
+  position: relative !important;
+  z-index: 5 !important;
+  transform: translate3d(0, 0, 1px);
+  -webkit-transform: translate3d(0, 0, 1px);
+}
+
+.segmented.lg-draggable-seg .seg-btn:active {
+  transform: translate3d(0, 0, 1px) scale(0.96);
+  -webkit-transform: translate3d(0, 0, 1px) scale(0.96);
+}
+
+.segmented.lg-draggable-seg .seg-btn.lg-hover-target {
+  transform: translate3d(0, 0, 1px) scale(1.05);
+  -webkit-transform: translate3d(0, 0, 1px) scale(1.05);
+}
+
 [data-theme="dark"] .lg-bar .lg-tab,
 [data-theme="dark"] .seg-btn {
   color: rgba(235, 235, 245, 0.68);
