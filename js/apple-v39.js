@@ -105,9 +105,10 @@ export const ANALYSIS_PILLARS = [
     id: 'scores',
     label: 'Deneme & Net',
     subs: [
-      { key: 'progression', label: 'Deneme Analizi' },
+      { key: 'progression', label: 'Deneme' },
       { key: 'calculator', label: 'Puan Hesapla' },
-      { key: 'topics', label: 'Konu Haritası' },
+      { key: 'topics', label: 'Konular' },
+      { key: 'timer', label: 'Sayaç' },
     ],
   },
   {

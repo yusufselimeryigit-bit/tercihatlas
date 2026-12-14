@@ -8,7 +8,7 @@ Yarın amcanın Apple Developer hesabıyla App Store Connect’e girerken **kopy
 
 - [x] **Bundle ID:** `com.tercihatlas.app` *(App Store Connect’te meşgulse `com.tercihatlas.yks` yapabilirsin)*
 - [x] **Sürüm / Build:** `1.0.0` (Build `1`) · `CAPACITOR_DEBUG = false` (Release)
-- [x] **Native iOS Özellikleri (Guideline 4.2):** 21.493 bölüm cihaz içi çevrimdışı veritabanı, gerçek Taptic Engine (`@capacitor/haptics`), Native iOS Paylaşım Ekranı (`@capacitor/share`), `SFSafariViewController` (`@capacitor/browser`), Yerel YKS 2027 Bildirimleri (`@capacitor/local-notifications`), StatusBar & Keyboard.
+- [x] **Native iOS Özellikleri (Guideline 4.2):** 21.493 bölüm cihaz içi çevrimdışı veritabanı, **Native Swift `WidgetKit` Ana Ekran & Kilit Ekranı YKS 2027 Geri Sayım Widget'ı**, gerçek Taptic Engine (`@capacitor/haptics`), Native iOS Paylaşım Ekranı (`@capacitor/share`), `SFSafariViewController` (`@capacitor/browser`), Yerel YKS 2027 Bildirimleri (`@capacitor/local-notifications`), ÖSYM Deneme Kronometresi, Tek Tıkla Veli & Rehberlik Karnesi.
 - [x] **Hesap & Gizlilik (Guideline 5.1.1 & 5.1.1(v)):** Misafir Modu (kayıt zorunlu değil) + E-posta/Şifre Bulut Eşitleme + Şifre doğrulamalı Uygulama İçi Kalıcı Hesap Silme.
 - [x] **Resmi Kurum Uyarısı:** "ÖSYM veya YÖK’ün resmi uygulaması değildir" uyarısı hem uygulama içinde hem gizlilik/destek sayfalarında mevcut.
 - [x] **İkon & Görseller:** `1024×1024` şeffaflıksız AppIcon + **6 adet iPhone 6.9" (`1320×2868`)** + **6 adet iPad 13" (`2064×2752`)** vitrin görseli (`appstore-assets/` klasöründe).
@@ -135,7 +135,7 @@ App Store Connect → **Previews and Screenshots** bölümüne şu iki klasörde
    - Ya da Xcode → **Settings → Accounts → `+`** ile amcanın Apple Developer hesabını ekle.
 2. **Xcode’da Projeyi Aç:**
    - `/Users/apple/github/tercihatlas/ios/App/App.xcodeproj`
-   - Sol sütunda mavi **App → Signing & Capabilities → Team** kısmından **amcanın ücretli Apple Developer ekibini** seç.
+   - Sol sütunda mavi **App** projesine tıkla → **TARGETS** altında sırasıyla hem **`App`** hem de **`TercihAtlasWidget`** için **Signing & Capabilities → Team** kısmından **amcanın ücretli Apple Developer ekibini** seç *(ikisinde de aynı Team seçili olmalı)*.
 3. **App Store Connect’te Uygulama Kaydı Aç:**
    - https://appstoreconnect.apple.com → **Apps → `+` → New App**
    - Platform: **iOS**, Name: `TercihAtlas — YKS Tercih`, Primary Language: `Turkish`, Bundle ID: `com.tercihatlas.app`, SKU: `tercihatlas-ios-2026`.

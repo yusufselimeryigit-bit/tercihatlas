@@ -178,7 +178,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=159';
+import { renderSettingsViewHtml } from './settings-view.js?v=163';
 import { launchGlassSplash } from './glass-splash.js?v=136';
 import {
   isHapticsEnabled,
@@ -198,6 +198,16 @@ import {
   sendTestYksNotification,
 } from './ios-native-bridge.js?v=159';
 import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=151';
+import {
+  EXAM_TIMER_PRESETS,
+  loadExamTimerState,
+  saveExamTimerState,
+  getEffectiveRemainingSec,
+  playTimerCompletionTone,
+  renderExamTimerPanelHtml,
+  updateExamTimerLiveDom,
+} from './exam-timer.js?v=163';
+import { shareParentReportCard } from './parent-report-card.js?v=163';
 import {
   isLiveActivityEnabled,
   setLiveActivityEnabled,
@@ -253,7 +263,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=136';
+} from './apple-v39.js?v=163';
 import {
   getStoredGeminiKey,
   setStoredGeminiKey,
@@ -5722,6 +5732,7 @@ function renderOsymSlipView(programs, cached = {}) {
       <div class="osym-slip-head-right">
         <span class="osym-safety-pill ${safetyStatus.cls}">${safetyStatus.text}</span>
         ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">🪄 24’lü Sihirbaz</button>` : ''}
+        <button type="button" class="btn btn-sm btn-primary" id="osymSlipParentCardBtn" title="Veli ve rehberlik için tek sayfalık görsel karne paylaş">📄 Veli Karnesi</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipShareBtn" title="Tercih listesini paylaş">${SF.share} Paylaş</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>
@@ -7408,12 +7419,43 @@ function renderDecisionScorePanel() {
   `;
 }
 
+const examTimerState = loadExamTimerState();
+let examTimerInterval = null;
+
+function ensureExamTimerTicker() {
+  if (examTimerInterval) return;
+  examTimerInterval = setInterval(() => {
+    if (!examTimerState.running) return;
+    const rem = getEffectiveRemainingSec(examTimerState);
+    if (rem <= 0) {
+      examTimerState.running = false;
+      examTimerState.endsAt = 0;
+      examTimerState.remainingSec = 0;
+      examTimerState.completed = true;
+      saveExamTimerState(examTimerState);
+      playTimerCompletionTone();
+      playHapticTick('success');
+      showToast('Sınav süresi doldu! Netlerini kaydedebilirsin.', 'success');
+      if (ui.tab === 'analysis' && ui.analysisSubTab === 'timer') renderAll();
+      return;
+    }
+    if (ui.tab === 'analysis' && ui.analysisSubTab === 'timer') {
+      updateExamTimerLiveDom(examTimerState);
+    }
+  }, 1000);
+}
+
 function renderAnalysisView() {
   const headerHtml = renderGroupedAnalysisHeaderHtml(ui.analysisSubTab, state.programs.length);
 
   if (ui.analysisSubTab === 'calculator') {
     const hasMyNets = Boolean(estimateYksRankFromNets(state.myNets));
     return `${headerHtml}<section class="analysis-grid">${renderYksCalculatorPanel(state.yksCalculator, { hasMyNets })}</section>`;
+  }
+
+  if (ui.analysisSubTab === 'timer') {
+    ensureExamTimerTicker();
+    return `${headerHtml}<section class="analysis-grid">${renderExamTimerPanelHtml(examTimerState, escapeHtml)}</section>`;
   }
 
   if (ui.analysisSubTab === 'progression') {
@@ -10537,6 +10579,15 @@ function bindSettingsEvents() {
     });
   });
 
+  document.getElementById('settingsParentReportBtn')?.addEventListener('click', async () => {
+    playHapticTick('step');
+    await shareParentReportCard(state, {
+      nativeShareFn: shareNativeContent,
+      showToast,
+      openPrintFn: triggerEditorialPrint,
+    });
+  });
+
   document.getElementById('settingsOpenScenariosBtn')?.addEventListener('click', () => {
     playHapticTick('step');
     openStageManagerModal();
@@ -11742,6 +11793,15 @@ function bindPreferencesEvents() {
     });
   });
 
+  document.getElementById('osymSlipParentCardBtn')?.addEventListener('click', async () => {
+    playHapticTick('step');
+    await shareParentReportCard(state, {
+      nativeShareFn: shareNativeContent,
+      showToast,
+      openPrintFn: triggerEditorialPrint,
+    });
+  });
+
   document.getElementById('osymSlipPrintBtn')?.addEventListener('click', () => {
     playHapticTick('step');
     triggerEditorialPrint();
@@ -12387,6 +12447,83 @@ function bindAnalysisEvents() {
         showToast(err.message || 'Eklenemedi.', 'error');
       }
     });
+  });
+
+  // Official ÖSYM Exam Timer bindings (v163)
+  document.querySelectorAll('[data-et-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.etPreset;
+      const preset = EXAM_TIMER_PRESETS.find((p) => p.id === id);
+      if (!preset) return;
+      examTimerState.presetId = preset.id;
+      examTimerState.running = false;
+      examTimerState.endsAt = 0;
+      examTimerState.remainingSec = preset.durationSec;
+      examTimerState.laps = [];
+      examTimerState.completed = false;
+      saveExamTimerState(examTimerState);
+      playHapticTick('tick');
+      renderAll();
+    });
+  });
+
+  document.getElementById('etToggleBtn')?.addEventListener('click', () => {
+    const preset = EXAM_TIMER_PRESETS.find((p) => p.id === examTimerState.presetId) || EXAM_TIMER_PRESETS[0];
+    if (examTimerState.running) {
+      examTimerState.remainingSec = getEffectiveRemainingSec(examTimerState);
+      examTimerState.running = false;
+      examTimerState.endsAt = 0;
+      playHapticTick('step');
+    } else {
+      let rem = getEffectiveRemainingSec(examTimerState);
+      if (rem <= 0) {
+        rem = preset.durationSec;
+        examTimerState.laps = [];
+        examTimerState.completed = false;
+      }
+      examTimerState.remainingSec = rem;
+      examTimerState.endsAt = Date.now() + rem * 1000;
+      examTimerState.running = true;
+      ensureExamTimerTicker();
+      playHapticTick('commit');
+    }
+    saveExamTimerState(examTimerState);
+    renderAll();
+  });
+
+  document.getElementById('etLapBtn')?.addEventListener('click', () => {
+    const preset = EXAM_TIMER_PRESETS.find((p) => p.id === examTimerState.presetId) || EXAM_TIMER_PRESETS[0];
+    const rem = getEffectiveRemainingSec(examTimerState);
+    const elapsedSec = Math.max(1, preset.durationSec - rem);
+    const prevElapsed = examTimerState.laps.length ? examTimerState.laps[examTimerState.laps.length - 1].elapsedSec : 0;
+    const splitSec = Math.max(1, elapsedSec - prevElapsed);
+    const cp = preset.checkpoints[examTimerState.laps.length];
+    const label = cp ? cp.name : `Bölüm ${examTimerState.laps.length + 1}`;
+    examTimerState.laps.push({ label, elapsedSec, splitSec });
+    saveExamTimerState(examTimerState);
+    playHapticTick('tick');
+    renderAll();
+  });
+
+  document.getElementById('etResetBtn')?.addEventListener('click', () => {
+    const preset = EXAM_TIMER_PRESETS.find((p) => p.id === examTimerState.presetId) || EXAM_TIMER_PRESETS[0];
+    examTimerState.running = false;
+    examTimerState.endsAt = 0;
+    examTimerState.remainingSec = preset.durationSec;
+    examTimerState.laps = [];
+    examTimerState.completed = false;
+    saveExamTimerState(examTimerState);
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.getElementById('etLogScoreBtn')?.addEventListener('click', (e) => {
+    const t = e.currentTarget.dataset.etLogType || 'TYT';
+    ui.progressionType = t === 'AYT' ? 'AYT' : 'TYT';
+    ui.analysisSubTab = 'progression';
+    playHapticTick('commit');
+    renderAll();
+    showToast(`${t} deneme sonucunu aşağıdan hızlıca ekleyebilirsin.`, 'info');
   });
 
   document.querySelectorAll('[data-prog-type]').forEach((btn) => {

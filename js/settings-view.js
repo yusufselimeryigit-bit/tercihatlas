@@ -248,6 +248,16 @@ export function renderSettingsViewHtml({
           ${CHEVRON_SVG}
         </button>
 
+        <button type="button" class="ios-set-row" id="settingsParentReportBtn">
+          <span class="ios-set-ic" style="background:#007AFF;">📄</span>
+          <div class="ios-set-body">
+            <strong>Veli &amp; Rehberlik Karnesi</strong>
+            <span>24’lü tercih özetini WhatsApp / PDF kartı olarak paylaş</span>
+          </div>
+          <span class="ios-set-val tabular">${programCount} tercih</span>
+          ${CHEVRON_SVG}
+        </button>
+
         <button type="button" class="ios-set-row" id="settingsOpenScenariosBtn">
           <span class="ios-set-ic" style="background:#AF52DE;">🗂️</span>
           <div class="ios-set-body">
