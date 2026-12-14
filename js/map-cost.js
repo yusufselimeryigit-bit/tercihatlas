@@ -307,46 +307,98 @@ export function buildTimelineEvents() {
       tone: 'green',
       desc: 'Gençlik ve Spor Bakanlığı KYK yurt yerleştirme ve burs/kredi başvurularının açılması.',
     },
+    {
+      id: 'yks-ek-tercih',
+      date: '2027-09-09',
+      title: 'YKS 2027 Ek Yerleştirme Tercihleri (Tahmini)',
+      category: 'TR · ÖSYM',
+      tone: 'amber',
+      desc: 'Boş kontenjanlar için ikinci şans olan ÖSYM ek yerleştirme kılavuzu ve tercih başvuruları.',
+    },
   ];
 
   return baseEvents.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function renderTimelineView() {
+export function renderTimelineView(reminderMap = {}) {
   const events = buildTimelineEvents();
+  const nowMs = Date.now();
 
-  const daysUntil = (iso) => {
-    const diff = Math.ceil((new Date(`${iso}T10:00:00`).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-    if (diff < 0) return 'Geçti';
+  const daysDiff = (iso) => Math.ceil((new Date(`${iso}T10:00:00+03:00`).getTime() - nowMs) / (1000 * 60 * 60 * 24));
+  const daysUntil = (diff) => {
+    if (diff < 0) return 'Tamamlandı';
     if (diff === 0) return 'Bugün';
     return `${diff} gün kaldı`;
   };
 
+  const enriched = events.map((ev, idx) => ({
+    ...ev,
+    stepNum: idx + 1,
+    diff: daysDiff(ev.date),
+  }));
+  const nextEvent = enriched.find((ev) => ev.diff >= 0) || enriched[enriched.length - 1];
+  const passedCount = enriched.filter((ev) => ev.diff < 0).length;
+  const activeRemindersCount = enriched.filter((ev) => ev.diff >= 0 && reminderMap?.[ev.id]).length;
+  const upcomingCount = enriched.filter((ev) => ev.diff >= 0).length;
+  const progressPct = Math.max(8, Math.min(100, Math.round(((passedCount + 0.5) / enriched.length) * 100)));
+
+  const bellSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
+  const bellFilledSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" fill="none"/></svg>`;
+
   return `
-    <div class="panel panel-full">
-      <div class="panel-title">
-        <span>YKS 2027 Başvuru & Tercih Takvimi</span>
-        <button class="btn btn-primary btn-sm" id="exportIcsBtn">Apple Takvim'e Aktar (.ics)</button>
+    <div class="panel panel-full tl-panel-shell">
+      <div class="tl-hero-card">
+        <div class="tl-hero-top">
+          <div>
+            <span class="tl-hero-eyebrow">YKS 2027 Resmî Yol Haritası · ${enriched.length} Aşama</span>
+            <h3 class="tl-hero-title">Sıradaki: ${escapeHtml(nextEvent?.title || 'YKS 2027')}</h3>
+            <p class="tl-hero-sub">Her aşamanın yanındaki zil ikonuna dokunarak 1 gün öncesi için anında iPhone bildirimi kurabilirsin.</p>
+          </div>
+          <div class="tl-hero-actions">
+            <span class="tl-hero-days-pill tabular">${escapeHtml(daysUntil(nextEvent?.diff ?? 0))}</span>
+            <button class="btn btn-soft btn-sm" type="button" id="timelineRemindAllBtn">
+              ${bellFilledSvg} ${activeRemindersCount >= upcomingCount && upcomingCount > 0 ? 'Tümü Kuruldu ✓' : 'Tümünü Hatırlat'}
+            </button>
+            <button class="btn btn-primary btn-sm" type="button" id="exportIcsBtn">Apple Takvim (.ics)</button>
+          </div>
+        </div>
+        <div class="tl-progress-bar" aria-label="YKS 2027 ilerleme çubuğu">
+          <i style="width:${progressPct}%;"></i>
+        </div>
       </div>
-      <div class="timeline-list">
-        ${events
+
+      <div class="timeline-list tl-vertical-list">
+        ${enriched
           .map((ev) => {
+            const isPast = ev.diff < 0;
+            const isNext = nextEvent && ev.id === nextEvent.id;
+            const isOn = Boolean(reminderMap?.[ev.id]);
             const dStr = new Date(`${ev.date}T12:00:00`).toLocaleDateString('tr-TR', {
               day: 'numeric',
               month: 'long',
               year: 'numeric',
             });
-            return `<div class="timeline-item">
-              <div class="timeline-dot" style="background:var(--${ev.tone})"></div>
-              <div class="timeline-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            return `<div class="timeline-item ${isNext ? 'is-next' : ''} ${isPast ? 'is-past' : ''}">
+              <div class="timeline-dot ${isNext ? 'tl-dot-next' : ''}" style="background:var(--${ev.tone})"></div>
+              <div class="timeline-card tl-milestone-card">
+                <div class="tl-card-head">
+                  <div class="tl-card-title-row">
+                    <span class="tl-step-badge tabular">${ev.stepNum}/${enriched.length}</span>
                     <span class="pill" style="background:var(--${ev.tone}-soft);color:var(--${ev.tone});">${escapeHtml(ev.category)}</span>
-                    <strong style="font-size:14.5px;">${escapeHtml(ev.title)}</strong>
+                    ${isNext ? `<span class="tl-next-chip">Sıradaki</span>` : ''}
+                    <strong class="tl-card-title">${escapeHtml(ev.title)}</strong>
                   </div>
-                  <span class="pill tabular" style="font-weight:650;">${escapeHtml(dStr)} · ${escapeHtml(daysUntil(ev.date))}</span>
+                  <div class="tl-card-right">
+                    <span class="pill tabular tl-date-pill">${escapeHtml(dStr)} · <strong>${escapeHtml(daysUntil(ev.diff))}</strong></span>
+                    ${!isPast
+                      ? `<button type="button" class="tl-remind-btn ${isOn ? 'is-on' : ''}" data-tl-remind="${escapeHtml(ev.id)}" aria-pressed="${isOn ? 'true' : 'false'}" title="${isOn ? 'Hatırlatıcıyı kapat' : '1 gün önce bildirim gönder'}">
+                          ${isOn ? bellFilledSvg : bellSvg}
+                          <span>${isOn ? 'Hatırlatıcı Açık' : 'Hatırlat'}</span>
+                        </button>`
+                      : `<span class="tl-done-chip">Geçti</span>`}
+                  </div>
                 </div>
-                ${ev.desc ? `<div style="font-size:12.5px;color:var(--text-secondary);margin-top:5px;">${escapeHtml(ev.desc)}</div>` : ''}
+                ${ev.desc ? `<div class="tl-card-desc">${escapeHtml(ev.desc)}</div>` : ''}
               </div>
             </div>`;
           })

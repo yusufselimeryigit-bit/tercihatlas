@@ -620,12 +620,21 @@ export function calculateYksResults(rawInput = {}) {
     const rawByYear = {};
     const placementByYear = {};
     const ranks = {};
+    const fullObpRanks = {};
+    const brokenObpRanks = {};
+    const avgObpRanks = {};
+    const fullObpAdd = Number((obp * 0.12).toFixed(3));
+    const brokenObpAdd = Number((obp * 0.06).toFixed(3));
+    const avgObpAdd = 51; // 85 diploma = 425 OBP * 0.12 = 51.000
     for (const yr of CALC_YEARS) {
       const rScore = computeOsymStandardRawScore(netMap, type, yr);
       const pScore = clampPlace(rScore + obpAdd);
       rawByYear[yr] = rScore;
       placementByYear[yr] = pScore;
       ranks[yr] = interpolateRankLinear(pScore, YKS_RANK_TABLES[type][yr]);
+      fullObpRanks[yr] = interpolateRankLinear(clampPlace(rScore + fullObpAdd), YKS_RANK_TABLES[type][yr]);
+      brokenObpRanks[yr] = interpolateRankLinear(clampPlace(rScore + brokenObpAdd), YKS_RANK_TABLES[type][yr]);
+      avgObpRanks[yr] = interpolateRankLinear(clampPlace(rScore + avgObpAdd), YKS_RANK_TABLES[type][yr]);
     }
     const rankVals = CALC_YEARS.map((yr) => ranks[yr]).filter(Boolean);
     return {
@@ -635,6 +644,9 @@ export function calculateYksResults(rawInput = {}) {
       rawByYear,
       placementByYear,
       ranks,
+      fullObpRanks,
+      brokenObpRanks,
+      avgObpRanks,
       bestYearRank: rankVals.length ? Math.min(...rankVals) : null,
       worstYearRank: rankVals.length ? Math.max(...rankVals) : null,
       active,
@@ -830,6 +842,79 @@ export function renderYksResultsBlockHtml(results, { selectedType = 'SAY', selec
         </button>
       </div>
     </div>
+
+    ${(() => {
+      const fullR = activeBranch.fullObpRanks?.[yr];
+      const brokenR = activeBranch.brokenObpRanks?.[yr];
+      const avgR = activeBranch.avgObpRanks?.[yr];
+      const obpPenaltyPts = Number((results.obp * 0.06).toFixed(2));
+      const primaryKey = st === 'SAY' ? 'ayt_mat' : st === 'EA' ? 'ayt_mat' : st === 'SÖZ' ? 'ayt_edb' : st === 'DİL' ? 'ydt' : 'tyt_mat';
+      const primaryName = st === 'SAY' || st === 'EA' ? 'AYT Mat' : st === 'SÖZ' ? 'Edebiyat' : st === 'DİL' ? 'YDT' : 'TYT Mat';
+      const primaryCoeff = Number(coeffs[primaryKey]) || 3.0;
+      const tytMatCoeff = Number(coeffs.tyt_mat) || 1.32;
+      const compPrimaryNets = (obpPenaltyPts / primaryCoeff).toFixed(1).replace('.', ',');
+      const compTytNets = (obpPenaltyPts / tytMatCoeff).toFixed(1).replace('.', ',');
+      const vsAvgDelta = activeBranch.active && fullR && avgR ? avgR - fullR : 0;
+      const brokenPenaltyRanks = activeBranch.active && fullR && brokenR ? Math.max(0, brokenR - fullR) : 0;
+      const vsAvgText = !activeBranch.active
+        ? 'Net girdikçe hesaplanır'
+        : Math.abs(vsAvgDelta) < 25
+          ? '85 diploma ortalamasıyla başa baş'
+          : vsAvgDelta > 0
+            ? `↗ 85 ort. göre ${formatRank(vsAvgDelta)} sıra ileri taşıyor`
+            : `↘ 85 ort. göre ${formatRank(Math.abs(vsAvgDelta))} sıra geri çekiyor`;
+      const vsAvgTone = !activeBranch.active ? '' : vsAvgDelta > 25 ? 'good' : vsAvgDelta < -25 ? 'warn' : '';
+      const dipPct = Math.max(0, Math.min(100, ((results.diploma - 50) / 50) * 100));
+      return `<div class="yks-obp-impact-card ${results.obpBroken ? 'is-broken-active' : ''}">
+        <div class="yks-obp-impact-head">
+          <div>
+            <span class="yks-obp-impact-eyebrow">OBP Sıralama Etkisi &amp; Mezun (Kırık OBP) Simülatörü</span>
+            <div class="yks-obp-impact-sub">Diploma <strong>${results.diploma.toFixed(1).replace('.', ',')}</strong> · ${st} ${yr} ölçeğinde tam ve kırık OBP farkı</div>
+          </div>
+          <button type="button" class="yks-obp-mode-btn ${results.obpBroken ? 'is-broken' : ''}" data-calc-toggle-broken>
+            ${results.obpBroken ? 'Kırık OBP Aktif (×0,06) · Kapat' : 'Kırık OBP’yi Dene (Mezun)'}
+          </button>
+        </div>
+
+        <div class="yks-obp-impact-grid tabular">
+          <div class="yks-obp-tile ${!results.obpBroken ? 'is-selected' : ''}">
+            <div class="yks-obp-tile-lbl">Tam OBP (×0,12) ${!results.obpBroken ? '<span class="yks-obp-live-dot">Aktif</span>' : ''}</div>
+            <strong class="yks-obp-tile-val">${activeBranch.active ? formatRank(fullR) : '—'}</strong>
+            <div class="yks-obp-tile-note ${vsAvgTone}">${vsAvgText}</div>
+          </div>
+          <div class="yks-obp-tile ${results.obpBroken ? 'is-selected is-danger' : ''}">
+            <div class="yks-obp-tile-lbl">Kırık OBP (×0,06 · Mezun) ${results.obpBroken ? '<span class="yks-obp-live-dot danger">Aktif</span>' : ''}</div>
+            <strong class="yks-obp-tile-val">${activeBranch.active ? formatRank(brokenR) : '—'}</strong>
+            <div class="yks-obp-tile-note ${brokenPenaltyRanks > 0 ? 'danger' : ''}">
+              ${activeBranch.active
+                ? brokenPenaltyRanks > 0
+                  ? `↘ ${formatRank(brokenPenaltyRanks)} sıra geriye atar (-${obpPenaltyPts.toFixed(2).replace('.', ',')} puan)`
+                  : `-${obpPenaltyPts.toFixed(2).replace('.', ',')} puan kaybı`
+                : 'Geçen yıl yerleşen adaylarda uygulanır'}
+            </div>
+          </div>
+          <div class="yks-obp-tile">
+            <div class="yks-obp-tile-lbl">Kırık OBP Telafi Neti</div>
+            <strong class="yks-obp-tile-val">+${compPrimaryNets} ${primaryName}</strong>
+            <div class="yks-obp-tile-note">
+              ${st !== 'TYT' ? `veya ~+${compTytNets} TYT Mat neti ile kapanır` : `-${obpPenaltyPts.toFixed(2).replace('.', ',')} puan farkını kapatır`}
+            </div>
+          </div>
+        </div>
+
+        <div class="yks-obp-meter" aria-label="Diploma notu ölçeği">
+          <div class="yks-obp-meter-track">
+            <span class="yks-obp-meter-avg" style="left:70%;" title="Türkiye ortalaması ~85 diploma"></span>
+            <i class="yks-obp-meter-fill ${results.obpBroken ? 'broken' : ''}" style="width:${dipPct.toFixed(1)}%;"></i>
+          </div>
+          <div class="yks-obp-meter-labels tabular">
+            <span>50</span>
+            <span>Türkiye Ort. (~85)</span>
+            <span>100</span>
+          </div>
+        </div>
+      </div>`;
+    })()}
 
     <div class="yks-table-wrap">
       <table class="yks-result-table">

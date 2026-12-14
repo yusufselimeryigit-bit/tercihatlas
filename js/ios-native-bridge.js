@@ -218,6 +218,127 @@ export async function sendTestYksNotification() {
   return { ok: false, reason: 'web' };
 }
 
+// ============================================================================
+// v172: Per-Milestone YKS 2027 Timeline Reminder Manager (Native iOS + Web)
+// ============================================================================
+const TIMELINE_REM_KEY = 'tercihatlas_timeline_rem_v1';
+
+export function getTimelineReminderMap() {
+  try {
+    const raw = localStorage.getItem(TIMELINE_REM_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveTimelineReminderMap(map) {
+  try {
+    localStorage.setItem(TIMELINE_REM_KEY, JSON.stringify(map || {}));
+  } catch {
+    /* ignore */
+  }
+}
+
+function timelineNotifIdFor(eventId) {
+  let h = 0;
+  const s = String(eventId || 'ev');
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) % 700;
+  return 1100 + Math.abs(h);
+}
+
+export async function toggleTimelineMilestoneReminder(ev) {
+  if (!ev?.id || !ev?.date) return { ok: false, enabled: false };
+  const map = getTimelineReminderMap();
+  const willEnable = !map[ev.id];
+  const notifId = timelineNotifIdFor(ev.id);
+  const ln = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.LocalNotifications : null;
+
+  if (willEnable) {
+    const targetMs = new Date(`${ev.date}T09:30:00+03:00`).getTime();
+    const dayBeforeMs = targetMs - 24 * 60 * 60 * 1000;
+    const scheduleAt = new Date(dayBeforeMs > Date.now() + 60000 ? dayBeforeMs : Math.max(Date.now() + 60000, targetMs));
+
+    if (isNativeIosApp() && ln) {
+      try {
+        const perm = await ln.requestPermissions();
+        if (perm?.display !== 'granted') return { ok: false, enabled: false, reason: 'denied' };
+        await ln.cancel({ notifications: [{ id: notifId }] }).catch(() => {});
+        await ln.schedule({
+          notifications: [
+            {
+              id: notifId,
+              title: ev.title || 'YKS 2027 Hatırlatma',
+              body: ev.desc || 'YKS 2027 takvim aşaması yaklaşıyor.',
+              schedule: { at: scheduleAt, allowWhileIdle: true },
+            },
+          ],
+        });
+      } catch (err) {
+        return { ok: false, enabled: false, reason: err?.message || 'error' };
+      }
+    } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      try {
+        await Notification.requestPermission();
+      } catch {
+        /* ignore */
+      }
+    }
+    map[ev.id] = true;
+    saveTimelineReminderMap(map);
+    return { ok: true, enabled: true, native: isNativeIosApp() && Boolean(ln) };
+  }
+
+  if (isNativeIosApp() && ln) {
+    try {
+      await ln.cancel({ notifications: [{ id: notifId }] });
+    } catch {
+      /* ignore */
+    }
+  }
+  delete map[ev.id];
+  saveTimelineReminderMap(map);
+  return { ok: true, enabled: false, native: isNativeIosApp() && Boolean(ln) };
+}
+
+export async function scheduleAllTimelineMilestones(events = []) {
+  const upcoming = (events || []).filter((ev) => new Date(`${ev.date}T10:00:00+03:00`).getTime() > Date.now() + 60000);
+  const map = getTimelineReminderMap();
+  const ln = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.LocalNotifications : null;
+
+  if (isNativeIosApp() && ln) {
+    try {
+      const perm = await ln.requestPermissions();
+      if (perm?.display !== 'granted') return { ok: false, count: 0, reason: 'denied' };
+      const notifications = upcoming.map((ev) => {
+        const targetMs = new Date(`${ev.date}T09:30:00+03:00`).getTime();
+        const dayBeforeMs = targetMs - 24 * 60 * 60 * 1000;
+        return {
+          id: timelineNotifIdFor(ev.id),
+          title: ev.title || 'YKS 2027 Hatırlatma',
+          body: ev.desc || 'YKS 2027 takvim aşaması yaklaşıyor.',
+          schedule: { at: new Date(dayBeforeMs > Date.now() + 60000 ? dayBeforeMs : targetMs), allowWhileIdle: true },
+        };
+      });
+      await ln.cancel({ notifications: notifications.map((n) => ({ id: n.id })) }).catch(() => {});
+      if (notifications.length) await ln.schedule({ notifications });
+    } catch (err) {
+      return { ok: false, count: 0, reason: err?.message || 'error' };
+    }
+  } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+    try {
+      await Notification.requestPermission();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  for (const ev of upcoming) map[ev.id] = true;
+  saveTimelineReminderMap(map);
+  return { ok: true, count: upcoming.length, native: isNativeIosApp() && Boolean(ln) };
+}
+
 export function initIosNativeBridge() {
   initOfflineStatusPill();
 

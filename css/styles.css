@@ -28964,3 +28964,576 @@ html.is-capacitor-ios textarea {
   box-shadow: 0 0 0 2.5px var(--accent) !important;
   transition: box-shadow 220ms ease;
 }
+
+/* ============================================================================
+ * v172 — Feature #3 (Kırık OBP & OBP Etki), #4 (Karşılaştırma Özet Karar Bandı),
+ *        #5 (YKS 2027 Resmî Takvim Zaman Çizelgesi + Tek Tıkla Hatırlatıcı)
+ * ============================================================================ */
+
+/* --- #3: OBP Sıralama Etkisi & Kırık OBP (Mezun) Simülatörü --- */
+.yks-obp-impact-card {
+  margin: 14px 0 16px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.yks-obp-impact-card.is-broken-active {
+  border-color: rgba(255, 59, 48, 0.28);
+  background: linear-gradient(180deg, rgba(255, 59, 48, 0.04) 0%, rgba(255, 255, 255, 0.96) 100%);
+}
+
+.yks-obp-impact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.yks-obp-impact-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.yks-obp-impact-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.yks-obp-mode-btn {
+  border: 0.5px solid rgba(0, 122, 255, 0.24);
+  background: rgba(0, 122, 255, 0.09);
+  color: #0066d6;
+  font-size: 12px;
+  font-weight: 660;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 140ms ease, background 160ms ease;
+}
+
+.yks-obp-mode-btn:active {
+  transform: scale(0.96);
+}
+
+.yks-obp-mode-btn.is-broken {
+  background: rgba(255, 59, 48, 0.13);
+  border-color: rgba(255, 59, 48, 0.34);
+  color: #d70015;
+}
+
+.yks-obp-impact-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.yks-obp-tile {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.yks-obp-tile.is-selected {
+  background: rgba(0, 122, 255, 0.07);
+  border-color: rgba(0, 122, 255, 0.28);
+}
+
+.yks-obp-tile.is-selected.is-danger {
+  background: rgba(255, 59, 48, 0.08);
+  border-color: rgba(255, 59, 48, 0.32);
+}
+
+.yks-obp-tile-lbl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.yks-obp-live-dot {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.14);
+  color: #0066d6;
+}
+
+.yks-obp-live-dot.danger {
+  background: rgba(255, 59, 48, 0.16);
+  color: #d70015;
+}
+
+.yks-obp-tile-val {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.yks-obp-tile-note {
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.yks-obp-tile-note.good { color: #15803d; }
+.yks-obp-tile-note.warn { color: #b45309; }
+.yks-obp-tile-note.danger { color: #d70015; }
+
+.yks-obp-meter {
+  margin-top: 12px;
+}
+
+.yks-obp-meter-track {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  overflow: visible;
+}
+
+.yks-obp-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #34c759, #007aff);
+  transition: width 220ms ease;
+}
+
+.yks-obp-meter-fill.broken {
+  background: linear-gradient(90deg, #ff9500, #ff3b30);
+}
+
+.yks-obp-meter-avg {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 2;
+}
+
+.yks-obp-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  margin-top: 5px;
+}
+
+@media (max-width: 720px) {
+  .yks-obp-impact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- #4: Karşılaştırma Özet Karar Bandı --- */
+.cmp-verdict-card {
+  margin: 0 0 14px;
+  padding: 15px 16px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(0, 122, 255, 0.06) 0%, rgba(255, 255, 255, 0.96) 65%);
+  border: 0.5px solid rgba(0, 122, 255, 0.16);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.cmp-verdict-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.cmp-verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 720;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.12);
+  color: #0066d6;
+}
+
+.cmp-verdict-lead {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.cmp-verdict-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 9px;
+}
+
+.cmp-verdict-pill {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cmp-vp-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+}
+
+.cmp-verdict-pill.tone-blue .cmp-vp-tag { color: #0066d6; }
+.cmp-verdict-pill.tone-green .cmp-vp-tag { color: #15803d; }
+.cmp-verdict-pill.tone-purple .cmp-vp-tag { color: #5856d6; }
+.cmp-verdict-pill.tone-amber .cmp-vp-tag { color: #b45309; }
+
+.cmp-vp-val {
+  font-size: 13.5px;
+  font-weight: 720;
+  color: var(--text);
+}
+
+.cmp-vp-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.cmp-verdict-bars {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 0.5px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cmp-vbar-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 130px) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.cmp-vbar-name {
+  font-weight: 620;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmp-vbar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.07);
+  overflow: hidden;
+}
+
+.cmp-vbar-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.45);
+}
+
+.cmp-vbar-track i.best {
+  background: linear-gradient(90deg, #34c759, #10b981);
+}
+
+.cmp-vbar-val {
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* --- #5: YKS 2027 Resmî Takvim Zaman Çizelgesi + Tek Tıkla Hatırlatıcı --- */
+.tl-hero-card {
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(0, 122, 255, 0.08) 0%, rgba(255, 255, 255, 0.94) 68%);
+  border: 0.5px solid rgba(0, 122, 255, 0.16);
+  margin-bottom: 18px;
+}
+
+.tl-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tl-hero-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 720;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.tl-hero-title {
+  margin: 3px 0 4px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 740;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.tl-hero-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.tl-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tl-hero-days-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.12);
+  color: #0066d6;
+  font-size: 12.5px;
+  font-weight: 740;
+}
+
+.tl-progress-bar {
+  margin-top: 13px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.tl-progress-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #007aff, #34c759);
+}
+
+.tl-dot-next {
+  box-shadow: 0 0 0 5px rgba(0, 122, 255, 0.22);
+}
+
+.timeline-item.is-next .tl-milestone-card {
+  border-color: rgba(0, 122, 255, 0.28) !important;
+  box-shadow: 0 4px 16px rgba(0, 122, 255, 0.08);
+}
+
+.timeline-item.is-past {
+  opacity: 0.62;
+}
+
+.tl-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tl-card-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tl-step-badge {
+  font-size: 10.5px;
+  font-weight: 750;
+  color: var(--text-tertiary);
+  background: rgba(15, 23, 42, 0.06);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.tl-next-chip {
+  font-size: 10.5px;
+  font-weight: 740;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #007aff;
+  color: #ffffff;
+}
+
+.tl-card-title {
+  font-size: 14.5px;
+  font-weight: 680;
+  color: var(--text);
+}
+
+.tl-card-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tl-date-pill {
+  font-size: 12px;
+  font-weight: 560;
+}
+
+.tl-remind-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 140ms ease, background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.tl-remind-btn:active {
+  transform: scale(0.95);
+}
+
+.tl-remind-btn.is-on {
+  background: rgba(52, 199, 89, 0.14);
+  border-color: rgba(52, 199, 89, 0.36);
+  color: #15803d;
+}
+
+.tl-done-chip {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text-tertiary);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.tl-card-desc {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+/* --- True Apple OLED Dark Mode support for v172 features --- */
+[data-theme="dark"] .yks-obp-impact-card,
+[data-theme="dark"] .cmp-verdict-card,
+[data-theme="dark"] .tl-hero-card {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .yks-obp-impact-card.is-broken-active {
+  border-color: rgba(255, 69, 58, 0.42) !important;
+  background: linear-gradient(180deg, rgba(255, 69, 58, 0.1) 0%, #1c1c1e 100%) !important;
+}
+
+[data-theme="dark"] .yks-obp-tile,
+[data-theme="dark"] .cmp-verdict-pill {
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-theme="dark"] .yks-obp-tile.is-selected {
+  background: rgba(10, 132, 255, 0.16) !important;
+  border-color: rgba(10, 132, 255, 0.42) !important;
+}
+
+[data-theme="dark"] .yks-obp-tile.is-selected.is-danger {
+  background: rgba(255, 69, 58, 0.16) !important;
+  border-color: rgba(255, 69, 58, 0.45) !important;
+}
+
+[data-theme="dark"] .yks-obp-mode-btn {
+  background: rgba(10, 132, 255, 0.18);
+  border-color: rgba(10, 132, 255, 0.36);
+  color: #64b5ff;
+}
+
+[data-theme="dark"] .yks-obp-mode-btn.is-broken {
+  background: rgba(255, 69, 58, 0.22);
+  border-color: rgba(255, 69, 58, 0.45);
+  color: #ff6961;
+}
+
+[data-theme="dark"] .yks-obp-tile-note.good { color: #30d158; }
+[data-theme="dark"] .yks-obp-tile-note.warn { color: #ffd60a; }
+[data-theme="dark"] .yks-obp-tile-note.danger { color: #ff6961; }
+
+[data-theme="dark"] .yks-obp-meter-track,
+[data-theme="dark"] .cmp-vbar-track,
+[data-theme="dark"] .tl-progress-bar {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"] .yks-obp-meter-avg {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+[data-theme="dark"] .cmp-verdict-badge,
+[data-theme="dark"] .tl-hero-days-pill {
+  background: rgba(10, 132, 255, 0.2);
+  color: #64b5ff;
+}
+
+[data-theme="dark"] .cmp-verdict-bars {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .tl-step-badge,
+[data-theme="dark"] .tl-done-chip {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(235, 235, 245, 0.72);
+}
+
+[data-theme="dark"] .tl-remind-btn {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f5f5f7;
+}
+
+[data-theme="dark"] .tl-remind-btn.is-on {
+  background: rgba(48, 209, 88, 0.18);
+  border-color: rgba(48, 209, 88, 0.42);
+  color: #30d158;
+}
