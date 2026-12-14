@@ -110,6 +110,7 @@ import {
   EA_QUICK_PRESETS,
   EA_OPPORTUNITY_FLAGS,
   getScoreTypeAllDepts,
+  getScoreTypeDeptRibbon,
   loadEaAtlas,
   getCachedEaAtlas,
   createDefaultEaAtlasFilters,
@@ -489,9 +490,11 @@ const ui = {
   aiDoctorCollapsed: true,
   masterDetailCode: null,
   discover: {
-    q: 'Bilgisayar',
+    dept: '',
+    city: '',
+    q: '',
     rank: null,
-    puanTuru: 'SAY',
+    puanTuru: '',
     uniTuru: '',
     loading: false,
     error: '',
@@ -7140,45 +7143,42 @@ function renderProgressionPanel() {
 // ============================================================================
 async function runDiscoverSearch() {
   const est = estimateYksRankFromNets(state.myNets);
-  const pt = ui.discover.puanTuru || 'SAY';
+  const pt = ui.discover.puanTuru || state.preferredScoreType || 'EA';
   const defaultRank = est?.[pt]?.rank || state.targetRank || 20000;
   const rank = Math.max(1, Math.round(Number(ui.discover.rank) || defaultRank));
+  ui.discover.puanTuru = pt;
   ui.discover.rank = rank;
   ui.discover.loading = true;
   ui.discover.error = '';
   renderAll();
 
   try {
-    const common = {
-      q: ui.discover.q.trim(),
-      puanTuru: pt,
-      uniTuru: ui.discover.uniTuru || '',
-      size: 12,
+    const atlas = getCachedEaAtlas() || (await loadEaAtlas());
+    const baseFilters = {
+      scoreType: pt,
+      depts: ui.discover.dept ? [ui.discover.dept] : [],
+      cities: ui.discover.city ? [ui.discover.city] : [],
+      uniTypes: ui.discover.uniTuru ? [ui.discover.uniTuru] : [],
+      q: (ui.discover.q || '').trim(),
+      sort: 'rank-asc',
     };
 
-    const [hayalRes, hedefRes, guvRes] = await Promise.all([
-      searchProgramsFromApi({
-        ...common,
-        minRank: Math.max(1, Math.round(rank * 0.45)),
-        maxRank: Math.max(50, Math.round(rank * 0.82)),
-      }),
-      searchProgramsFromApi({
-        ...common,
-        minRank: Math.max(1, Math.round(rank * 0.82)),
-        maxRank: Math.round(rank * 1.25),
-      }),
-      searchProgramsFromApi({
-        ...common,
-        minRank: Math.round(rank * 1.25),
-        maxRank: Math.round(rank * 2.15),
-      }),
-    ]);
+    const hayalMin = Math.max(1, Math.round(rank * 0.45));
+    const hayalMax = Math.max(hayalMin + 1, Math.round(rank * 0.82));
+    const hedefMin = Math.max(1, Math.round(rank * 0.82));
+    const hedefMax = Math.max(hedefMin + 1, Math.round(rank * 1.25));
+    const guvMin = Math.max(1, Math.round(rank * 1.25));
+    const guvMax = Math.max(guvMin + 1, Math.round(rank * 2.15));
+
+    const hayal = filterEaAtlasPrograms(atlas, { ...baseFilters, minRank: hayalMin, maxRank: hayalMax }).slice(0, 14);
+    const hedef = filterEaAtlasPrograms(atlas, { ...baseFilters, minRank: hedefMin, maxRank: hedefMax }).slice(0, 14);
+    const guvenli = filterEaAtlasPrograms(atlas, { ...baseFilters, minRank: guvMin, maxRank: guvMax }).slice(0, 14);
 
     ui.discover.bands = {
       usedRank: rank,
-      hayal: hayalRes.items || [],
-      hedef: hedefRes.items || [],
-      guvenli: guvRes.items || [],
+      hayal,
+      hedef,
+      guvenli,
     };
   } catch (err) {
     ui.discover.error = err.message || 'YÖK Atlas keşif sorgusu başarısız oldu.';
@@ -7189,11 +7189,36 @@ async function runDiscoverSearch() {
   }
 }
 
+function formatDiscoverCityLabel(cityUpper) {
+  return String(cityUpper || '')
+    .toLocaleLowerCase('tr')
+    .replace(/(^|\s|[-/])(\S)/g, (_, p1, p2) => p1 + p2.toLocaleUpperCase('tr'));
+}
+
 function renderDiscoverPanel() {
   const est = estimateYksRankFromNets(state.myNets);
-  const pt = ui.discover.puanTuru || 'SAY';
+  const pt = ui.discover.puanTuru || state.preferredScoreType || 'EA';
   const suggestedRank = ui.discover.rank || est?.[pt]?.rank || state.targetRank || 15000;
   const bands = ui.discover.bands;
+  const atlas = getCachedEaAtlas();
+  if (!atlas) {
+    loadEaAtlas()
+      .then(() => {
+        if (ui.tab === 'analysis' && ui.analysisSubTab === 'discover') renderAll();
+      })
+      .catch(() => {});
+  }
+
+  const deptOptions = getScoreTypeAllDepts(atlas, pt);
+  const cityOptions = atlas?.cities || ['İSTANBUL', 'ANKARA', 'İZMİR', 'BURSA', 'ESKİŞEHİR', 'ANTALYA', 'KOCAELİ', 'ADANA', 'KONYA', 'MERSİN'];
+  const quickChips = getScoreTypeDeptRibbon(pt).filter((c) => c.id && c.id !== 'ALL').slice(0, 8);
+  const scoreChoices = [
+    { value: 'SAY', label: 'SAY' },
+    { value: 'EA', label: 'EA' },
+    { value: 'SÖZ', label: 'SÖZ' },
+    { value: 'DİL', label: 'DİL' },
+    { value: 'TYT', label: 'TYT (Önlisans)' },
+  ];
 
   const renderBandCol = (title, riskKey, items, hint) => `
     <div class="discover-band-col">
@@ -7219,7 +7244,7 @@ function renderDiscoverPanel() {
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                   <div class="tabular" style="font-size:12px;">
                     <strong>${formatRank(item.latestRank)}</strong>
-                    <span style="color:var(--text-tertiary);"> · ${escapeHtml(item.city)} · ${escapeHtml(item.language)}</span>
+                    <span style="color:var(--text-tertiary);"> · ${escapeHtml(formatDiscoverCityLabel(item.city))} · ${escapeHtml(item.language || 'Türkçe')}</span>
                   </div>
                   <button class="btn btn-sm ${exists ? 'btn-soft' : 'btn-primary'}" data-disc-add="${escapeHtml(item.code)}" data-disc-risk="${riskKey}" style="height:27px;padding:0 10px;font-size:11.5px;">
                     ${exists ? `${SF.check} Var` : `${SF.plus} Ekle`}
@@ -7235,9 +7260,9 @@ function renderDiscoverPanel() {
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:8px;">
         <div>
-          <span>"Sıralamamla Nereye Girerim?" Canlı YÖK Atlas Keşif Sihirbazı</span>
+          <span>"Sıralamamla Nereye Girerim?" Bölüm Keşif Sihirbazı</span>
           <div style="font-size:12.5px;font-weight:400;color:var(--text-secondary);margin-top:2px;">
-            Sıralamana göre canlı YÖK Atlas'tan otomatik <strong>Hayal / Hedef / Güvenli</strong> öneri bantları oluşturur.
+            21.493 resmi YÖK Atlas programı içinden sıralamana göre otomatik <strong>Hayal / Hedef / Güvenli</strong> bantları oluşturur.
           </div>
         </div>
         ${est?.[pt] ? `<span class="pill pill-accent tabular">Netlerinden tahmini ${pt}: ${formatRank(est[pt].rank)}</span>` : ''}
@@ -7245,18 +7270,38 @@ function renderDiscoverPanel() {
 
       <form id="discoverForm" class="discover-form-grid" novalidate>
         <div>
-          <label class="field-label" for="discQuery">Bölüm veya Şehir</label>
-          <input id="discQuery" class="input" type="text" value="${escapeHtml(ui.discover.q)}" placeholder="Örn: Bilgisayar, Tıp, İstanbul Endüstri..." />
+          <label class="field-label" for="discPuan">Puan Türü</label>
+          <select id="discPuan" class="select">
+            ${scoreChoices.map((t) => `<option value="${t.value}" ${pt === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="discDept">Bölüm</label>
+          <select id="discDept" class="select">
+            <option value="" ${!ui.discover.dept ? 'selected' : ''}>Tüm ${escapeHtml(pt)} Bölümleri</option>
+            ${deptOptions
+              .map(
+                (d) =>
+                  `<option value="${escapeHtml(d.value)}" ${ui.discover.dept === d.value ? 'selected' : ''}>${escapeHtml(d.label)}${d.count ? ` (${d.count})` : ''}</option>`,
+              )
+              .join('')}
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="discCity">Şehir</label>
+          <select id="discCity" class="select">
+            <option value="" ${!ui.discover.city ? 'selected' : ''}>Tüm Şehirler (81 İl + KKTC)</option>
+            ${cityOptions
+              .map(
+                (c) =>
+                  `<option value="${escapeHtml(c)}" ${ui.discover.city === c ? 'selected' : ''}>${escapeHtml(formatDiscoverCityLabel(c))}</option>`,
+              )
+              .join('')}
+          </select>
         </div>
         <div>
           <label class="field-label" for="discRank">Baz Sıralama</label>
           <input id="discRank" class="input tabular" type="number" inputmode="numeric" min="1" max="3500000" step="1" value="${escapeHtml(suggestedRank)}" />
-        </div>
-        <div>
-          <label class="field-label" for="discPuan">Puan Türü</label>
-          <select id="discPuan" class="select">
-            ${['SAY', 'EA', 'SÖZ', 'DİL', 'TYT'].map((t) => `<option value="${t}" ${pt === t ? 'selected' : ''}>${t}</option>`).join('')}
-          </select>
         </div>
         <div>
           <label class="field-label" for="discUniType">Üniversite</label>
@@ -7271,11 +7316,16 @@ function renderDiscoverPanel() {
         </button>
       </form>
 
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
-        ${['Bilgisayar', 'Elektrik-Elektronik', 'Endüstri', 'Makine', 'Tıp', 'Yapay Zeka', 'Ekonomi', 'Hukuk']
-          .map((chip) => `<button type="button" class="quick-chip" data-disc-chip="${chip}">${chip}</button>`)
-          .join('')}
-      </div>
+      ${quickChips.length
+        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+            ${quickChips
+              .map(
+                (chip) =>
+                  `<button type="button" class="quick-chip ${ui.discover.dept === chip.id ? 'is-active' : ''}" data-disc-chip="${escapeHtml(chip.id)}">${escapeHtml(chip.label)}</button>`,
+              )
+              .join('')}
+          </div>`
+        : ''}
 
       ${ui.discover.error ? `<div class="error-banner" style="margin-top:14px;">${escapeHtml(ui.discover.error)}</div>` : ''}
       ${ui.discover.loading ? `<div style="margin-top:16px;">${renderShimmerSkeleton(4)}</div>` : ''}
@@ -12278,24 +12328,42 @@ function bindAnalysisEvents() {
   });
 
   // Feature 2: Discover Wizard bindings
+  document.getElementById('discPuan')?.addEventListener('change', (e) => {
+    const nextPt = e.target.value || 'EA';
+    ui.discover.puanTuru = nextPt;
+    ui.discover.dept = '';
+    const rawRank = String(document.getElementById('discRank')?.value || '').replace(/[^\d]/g, '');
+    if (Number(rawRank) > 0) ui.discover.rank = Number(rawRank);
+    ui.discover.city = document.getElementById('discCity')?.value || '';
+    ui.discover.uniTuru = document.getElementById('discUniType')?.value || '';
+    ui.discover.bands = null;
+    playHapticTick('tick');
+    renderAll();
+  });
+
   document.getElementById('discoverForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    ui.discover.q = document.getElementById('discQuery')?.value || '';
+    ui.discover.puanTuru = document.getElementById('discPuan')?.value || state.preferredScoreType || 'EA';
+    ui.discover.dept = document.getElementById('discDept')?.value || '';
+    ui.discover.city = document.getElementById('discCity')?.value || '';
     const rawRank = String(document.getElementById('discRank')?.value || '').replace(/[^\d]/g, '');
     ui.discover.rank = Number(rawRank) || state.targetRank || 15000;
-    ui.discover.puanTuru = document.getElementById('discPuan')?.value || 'SAY';
     ui.discover.uniTuru = document.getElementById('discUniType')?.value || '';
+    ui.discover.q = '';
     runDiscoverSearch();
   });
 
   document.querySelectorAll('[data-disc-chip]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const q = btn.dataset.discChip;
-      ui.discover.q = q;
+      const deptId = btn.dataset.discChip || '';
+      ui.discover.dept = ui.discover.dept === deptId ? '' : deptId;
+      ui.discover.puanTuru = document.getElementById('discPuan')?.value || ui.discover.puanTuru || state.preferredScoreType || 'EA';
+      ui.discover.city = document.getElementById('discCity')?.value || '';
+      ui.discover.uniTuru = document.getElementById('discUniType')?.value || '';
       const rawRank = String(document.getElementById('discRank')?.value || '').replace(/[^\d]/g, '');
       if (Number(rawRank) > 0) ui.discover.rank = Number(rawRank);
-      if (q === 'Ekonomi' || q === 'Hukuk') ui.discover.puanTuru = 'EA';
-      else ui.discover.puanTuru = 'SAY';
+      ui.discover.q = '';
+      playHapticTick('tick');
       runDiscoverSearch();
     });
   });
@@ -12307,7 +12375,9 @@ function bindAnalysisEvents() {
       btn.disabled = true;
       btn.textContent = '...';
       try {
-        const full = await fetchProgramFromApi(code);
+        const atlas = getCachedEaAtlas() || (await loadEaAtlas());
+        const hit = atlas?.byCode?.get(String(code));
+        const full = hit ? eaAtlasProgramToFullProgram(hit, atlas.conditions || {}) : await fetchProgramFromApi(code);
         addProgramToState(full, risk);
         renderAll();
         showToast(`${full.university} — ${full.department} eklendi.`, 'success');
