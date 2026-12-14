@@ -320,10 +320,11 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
       width: ${canvasW}px; height: ${canvasH}px; overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
       background:
-        radial-gradient(circle at 50% 8%, ${slide.accent}1f 0%, transparent 52%),
+        radial-gradient(circle at 50% 8%, ${slide.accent}1f 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 94%, rgba(15, 23, 42, 0.06) 0%, transparent 55%),
         linear-gradient(180deg, ${slide.bgA} 0%, ${slide.bgB} 100%);
       display: flex; flex-direction: column; align-items: center;
-      padding: ${isIpad ? '92px 96px 0' : '118px 72px 0'};
+      padding: ${isIpad ? '92px 96px 120px' : '116px 72px 140px'};
       color: #111827;
       -webkit-font-smoothing: antialiased;
     }
@@ -337,67 +338,143 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
       font-weight: 750;
       letter-spacing: 0.06em;
       box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.05);
-      margin-bottom: ${isIpad ? '34px' : '32px'};
+      margin-bottom: ${isIpad ? '28px' : '28px'};
+      flex-shrink: 0;
     }
     h1 {
       text-align: center;
-      font-size: ${isIpad ? '92px' : '82px'};
+      font-size: ${isIpad ? '88px' : '80px'};
       font-weight: 800;
-      line-height: 1.07;
+      line-height: 1.06;
       letter-spacing: -0.035em;
       color: #0F172A;
-      margin-bottom: ${isIpad ? '24px' : '24px'};
+      margin-bottom: ${isIpad ? '22px' : '20px'};
+      flex-shrink: 0;
     }
     p {
       text-align: center;
       max-width: ${isIpad ? '1440px' : '1060px'};
-      font-size: ${isIpad ? '38px' : '34px'};
+      font-size: ${isIpad ? '36px' : '33px'};
       font-weight: 500;
-      line-height: 1.38;
+      line-height: 1.36;
       color: #475569;
-      margin-bottom: ${isIpad ? '66px' : '64px'};
+      margin-bottom: ${isIpad ? '58px' : '62px'};
+      flex-shrink: 0;
+    }
+    .device-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
     .bezel {
       position: relative;
-      width: ${isIpad ? '1640px' : '990px'};
-      flex: 1;
-      background: #1C1C1E;
-      border-radius: ${isIpad ? '62px 62px 0 0' : '116px 116px 0 0'};
-      padding: ${isIpad ? '30px 30px 0' : '28px 28px 0'};
+      width: ${isIpad ? '1478px' : '936px'};
+      height: ${isIpad ? '1948px' : '1968px'};
+      background: linear-gradient(145deg, #2C2C2E 0%, #161618 52%, #232326 100%);
+      border-radius: ${isIpad ? '66px' : '120px'};
+      padding: ${isIpad ? '34px' : '26px'};
       box-shadow:
-        0 40px 100px rgba(15, 23, 42, 0.22),
-        0 12px 32px rgba(15, 23, 42, 0.12),
-        0 0 0 3px rgba(255, 255, 255, 0.65) inset;
-      display: flex; flex-direction: column;
+        0 54px 110px rgba(15, 23, 42, 0.26),
+        0 20px 44px rgba(15, 23, 42, 0.14),
+        0 0 0 3px rgba(255, 255, 255, 0.55) inset,
+        0 0 0 5px rgba(0, 0, 0, 0.55) inset;
+      display: flex;
+      flex-direction: column;
+    }
+    .ipad-cam {
+      display: ${isIpad ? 'block' : 'none'};
+      position: absolute;
+      top: 12px; left: 50%; transform: translateX(-50%);
+      width: 12px; height: 12px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #3B4968, #0A0C12 70%);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
     }
     .screen {
       position: relative;
       width: 100%; height: 100%;
       background: #F2F2F7;
-      border-radius: ${isIpad ? '40px 40px 0 0' : '90px 90px 0 0'};
+      border-radius: ${isIpad ? '36px' : '96px'};
       overflow: hidden;
-      padding-top: ${isIpad ? '0px' : '96px'};
+      display: flex;
+      flex-direction: column;
+    }
+    .ios-statusbar {
+      display: ${isIpad ? 'none' : 'flex'};
+      align-items: center;
+      justify-content: space-between;
+      height: 112px;
+      padding: 0 64px;
+      background: #F2F2F7;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 4;
+    }
+    .sb-time {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #111827;
     }
     .island {
-      display: ${isIpad ? 'none' : 'block'};
       position: absolute;
-      top: 22px; left: 50%; transform: translateX(-50%);
-      width: 246px; height: 64px; border-radius: 999px;
-      background: #0B0B0D;
-      z-index: 5;
+      top: 24px; left: 50%; transform: translateX(-50%);
+      width: 242px; height: 64px; border-radius: 999px;
+      background: #09090B;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset;
     }
-    .screen img {
+    .sb-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      color: #111827;
+    }
+    .screen-body {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      background: #F2F2F7;
+    }
+    .screen-body img {
       width: 100%; height: 100%; display: block;
       object-fit: cover; object-position: top center;
+    }
+    .home-indicator {
+      position: absolute;
+      left: 50%;
+      bottom: ${isIpad ? '16px' : '22px'};
+      transform: translateX(-50%);
+      width: ${isIpad ? '360px' : '296px'};
+      height: ${isIpad ? '10px' : '11px'};
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.28);
+      z-index: 6;
     }
   </style></head><body>
     <div class="badge">${slide.badge}</div>
     <h1>${titleHtml}</h1>
     <p>${slide.subtitle}</p>
-    <div class="bezel">
-      <div class="screen">
-        <div class="island"></div>
-        <img src="data:image/png;base64,${rawBase64}" />
+    <div class="device-stage">
+      <div class="bezel">
+        <div class="ipad-cam"></div>
+        <div class="screen">
+          <div class="ios-statusbar">
+            <span class="sb-time">9:41</span>
+            <div class="island"></div>
+            <div class="sb-icons">
+              <svg width="38" height="26" viewBox="0 0 19 13" fill="currentColor"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="5" y="6.5" width="3" height="6.5" rx="1"/><rect x="10" y="3.5" width="3" height="9.5" rx="1"/><rect x="15" y="0.5" width="3" height="12.5" rx="1"/></svg>
+              <svg width="34" height="26" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1.5 5.2C5.6 1.6 12.4 1.6 16.5 5.2"/><path d="M4.5 8.5C7 6.3 11 6.3 13.5 8.5"/><circle cx="9" cy="11.8" r="1.4" fill="currentColor" stroke="none"/></svg>
+              <svg width="54" height="26" viewBox="0 0 28 14" fill="none"><rect x="1" y="1.5" width="22" height="11" rx="3.2" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="4" width="17" height="6" rx="1.4" fill="currentColor"/><path d="M25.5 5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+          <div class="screen-body">
+            <img src="data:image/png;base64,${rawBase64}" />
+          </div>
+          <div class="home-indicator"></div>
+        </div>
       </div>
     </div>
   </body></html>`;
@@ -412,7 +489,7 @@ async function composeShowcase({ rawBase64, slide, outPath, canvasW, canvasH, is
 }
 
 console.log('Capturing 6 iPhone screens...');
-const iphoneRaw = await captureAppViews({ width: 393, height: 852, scale: 3, mobile: true });
+const iphoneRaw = await captureAppViews({ width: 393, height: 802, scale: 3, mobile: true });
 for (let i = 0; i < SLIDES.length; i += 1) {
   await composeShowcase({
     rawBase64: iphoneRaw[i],
