@@ -207,7 +207,7 @@ import {
   renderExamTimerPanelHtml,
   updateExamTimerLiveDom,
 } from './exam-timer.js?v=163';
-import { shareParentReportCard } from './parent-report-card.js?v=163';
+import { shareParentReportCard } from './parent-report-card.js?v=165';
 import { renderCareerAndTransferCardHtml } from './career-transfer-guide.js?v=164';
 import {
   isLiveActivityEnabled,
