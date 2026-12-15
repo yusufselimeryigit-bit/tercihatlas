@@ -1,3 +1,5 @@
+import { SF_SYM } from './sf-symbols.js?v=176';
+
 /**
  * TercihAtlas — Interactive 81-Province Turkey Ranking Heatmap & Home City Budget Engine (v149)
  * Covers all 81 Turkish provinces + KKTC with real GPS coordinates, Haversine road-distance
@@ -231,7 +233,7 @@ export function renderHomeCityImpactBannerHtml(program, homeCityName, escapeHtml
   if (imp.isHomeCity) {
     return `<div class="home-city-impact is-home">
       <div class="hci-head">
-        <span class="hci-badge is-home">🏠 Ev Şehrinde · ${escapeHtml(imp.homeName)}</span>
+        <span class="hci-badge is-home sf-inline-lbl">${SF_SYM.home} Ev Şehrinde · ${escapeHtml(imp.homeName)}</span>
         <strong class="tabular">~${Math.round(imp.yearlySavedLow / 1000)}K–${Math.round(imp.yearlySavedHigh / 1000)}K ₺/yıl avantaj</strong>
       </div>
       <div class="hci-text">${escapeHtml(imp.summary)}</div>
@@ -239,7 +241,7 @@ export function renderHomeCityImpactBannerHtml(program, homeCityName, escapeHtml
   }
   return `<div class="home-city-impact is-away">
     <div class="hci-head">
-      <span class="hci-badge is-away">${imp.isFlight ? '✈️' : '🚌'} Şehir Dışı · ${escapeHtml(imp.homeName)} → ${escapeHtml(imp.destName)} (~${imp.roadKm.toLocaleString('tr-TR')} km)</span>
+      <span class="hci-badge is-away sf-inline-lbl">${imp.isFlight ? SF_SYM.plane : SF_SYM.bus} Şehir Dışı · ${escapeHtml(imp.homeName)} → ${escapeHtml(imp.destName)} (~${imp.roadKm.toLocaleString('tr-TR')} km)</span>
       <strong class="tabular">+~${imp.annualTravelTry.toLocaleString('tr-TR')} ₺/yıl yol</strong>
     </div>
     <div class="hci-text">${escapeHtml(imp.summary)}</div>

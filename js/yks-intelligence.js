@@ -6,6 +6,7 @@
  */
 
 import { foldTrText, getScoreTypeDeptRibbon } from './ea-yokatlas.js?v=175';
+import { SF_SYM } from './sf-symbols.js?v=176';
 
 export const USER_SCORE_TYPES = [
   { id: 'EA', label: 'EA', desc: 'Eşit Ağırlık' },
@@ -129,7 +130,7 @@ export function renderOsymGuardMiniPillsHtml(guard, escapeHtml, { excludeKeys = 
     .slice(0, 2)
     .map(
       (a) =>
-        `<span class="osym-guard-pill is-${a.severity}" title="${escapeHtml(a.title)}">${a.severity === 'danger' ? '⚠ ' : '🛡️ '}${escapeHtml(a.short)}</span>`,
+        `<span class="osym-guard-pill is-${a.severity} sf-inline-lbl" title="${escapeHtml(a.title)}">${a.severity === 'danger' ? SF_SYM.warning : SF_SYM.shield} ${escapeHtml(a.short)}</span>`,
     )
     .join('');
 }
@@ -140,7 +141,7 @@ export function renderOsymGuardBannerHtml(guard, escapeHtml) {
   if (!items.length) return '';
   return `<section class="osym-guard-banner ${guard.barajBreached ? 'has-danger' : ''}" aria-label="ÖSYM Baraj ve Kritik Koşul Kalkanı">
     <div class="osym-guard-banner-head">
-      <strong>${guard.barajBreached ? '⚠️ ÖSYM Baraj &amp; Koşul Uyarısı' : '🛡️ ÖSYM Baraj &amp; Kritik Koşul Kalkanı'}</strong>
+      <strong class="sf-inline-lbl">${guard.barajBreached ? `${SF_SYM.warning} ÖSYM Baraj &amp; Koşul Uyarısı` : `${SF_SYM.shield} ÖSYM Baraj &amp; Kritik Koşul Kalkanı`}</strong>
     </div>
     <div class="osym-guard-banner-list">
       ${items
@@ -215,7 +216,7 @@ export function renderDgsTransitionCardHtml(program, { escapeHtml } = {}) {
   if (!dgs) return '';
   return `<section class="drawer-section dgs-transition-section">
     <div class="section-heading">
-      <span>🎓 DGS ile Geçilebilecek Lisans Bölümleri</span>
+      <span class="sf-inline-lbl">${SF_SYM.gradCap} DGS ile Geçilebilecek Lisans Bölümleri</span>
       <span class="pill" style="background:rgba(175,82,222,0.12);color:#8944ab;font-weight:650;">DGS · ${escapeHtml(dgs.pt)}</span>
     </div>
     <div class="sheet-card dgs-card">
@@ -442,7 +443,7 @@ export function renderDraft24ModalHtml(form, previewItems, selectedCodesSet, bus
         </div>
 
         <button type="submit" class="btn btn-primary d24-submit-btn" ${busy ? 'disabled' : ''}>
-          ${busy ? '21.493 Program Taranıyor...' : '🪄 24’lü ÖSYM Taslak Liste Oluştur'}
+          ${busy ? '21.493 Program Taranıyor...' : `${SF_SYM.wand} 24’lü ÖSYM Taslak Liste Oluştur`}
         </button>
       </form>
 

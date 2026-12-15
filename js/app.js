@@ -59,7 +59,7 @@ import {
   renderDgsTransitionCardHtml,
   generate24OsymDraftPlan,
   renderDraft24ModalHtml,
-} from './yks-intelligence.js?v=175';
+} from './yks-intelligence.js?v=176';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -145,7 +145,8 @@ import {
   renderTuitionAndUolpDetailHtml,
   renderTuitionShockSimBodyHtml,
 } from './uolp-tuition-guide.js?v=143';
-import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=129';
+import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=176';
+import { SF_SYM } from './sf-symbols.js?v=176';
 import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
 import {
   extractLogoAmbientColor,
@@ -179,7 +180,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=167';
+import { renderSettingsViewHtml } from './settings-view.js?v=176';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
   isHapticsEnabled,
@@ -202,7 +203,7 @@ import {
   toggleTimelineMilestoneReminder,
   scheduleAllTimelineMilestones,
 } from './ios-native-bridge.js?v=173';
-import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=151';
+import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=176';
 import {
   EXAM_TIMER_PRESETS,
   loadExamTimerState,
@@ -5652,7 +5653,7 @@ function renderPreferencesView() {
       </div>
       <h2>Tercih listen henüz boş</h2>
       <p>Yukarıdaki 21.493 resmi YÖK Atlas programı içinden bölüm ekleyebilir veya sıralamana göre otomatik 24’lü taslak oluşturabilirsin.</p>
-      ${!ui.readOnlyShare ? `<button type="button" class="btn btn-primary btn-sm" id="emptyOpenDraft24Btn">🪄 24’lü ÖSYM Taslağı Oluştur</button>` : ''}
+      ${!ui.readOnlyShare ? `<button type="button" class="btn btn-primary btn-sm" id="emptyOpenDraft24Btn">${SF_SYM.wand} 24’lü ÖSYM Taslağı Oluştur</button>` : ''}
     </div>`;
   }
 
@@ -5834,8 +5835,8 @@ function renderOsymSlipView(programs, cached = {}) {
       </div>
       <div class="osym-slip-head-right">
         <span class="osym-safety-pill ${safetyStatus.cls}">${safetyStatus.text}</span>
-        ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">🪄 24’lü Sihirbaz</button>` : ''}
-        <button type="button" class="btn btn-sm btn-primary" id="osymSlipParentCardBtn" title="Veli ve rehberlik için tek sayfalık görsel karne paylaş">📄 Veli Karnesi</button>
+        ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">${SF_SYM.wand} 24’lü Sihirbaz</button>` : ''}
+        <button type="button" class="btn btn-sm btn-primary" id="osymSlipParentCardBtn" title="Veli ve rehberlik için tek sayfalık görsel karne paylaş">${SF_SYM.doc} Veli Karnesi</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipShareBtn" title="Tercih listesini paylaş">${SF.share} Paylaş</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>
@@ -6324,7 +6325,7 @@ function renderCompareView() {
       },
       render: (p) => {
         const d = getCompactDormSummary(p);
-        return `<div class="tabular"><strong>${escapeHtml(d.dormLine)}</strong><div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">📍 ${escapeHtml(d.campus)}</div><div style="font-size:11px;color:var(--text-tertiary);margin-top:1px;">${escapeHtml(d.tier)}</div></div>`;
+        return `<div class="tabular"><strong>${escapeHtml(d.dormLine)}</strong><div class="sf-inline-lbl" style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">${SF_SYM.pin} ${escapeHtml(d.campus)}</div><div style="font-size:11px;color:var(--text-tertiary);margin-top:1px;">${escapeHtml(d.tier)}</div></div>`;
       },
     },
     {
@@ -10278,17 +10279,17 @@ function renderMyNetsModal() {
       if (!prs.bestTyt && !prs.bestAyt && !prs.bestInstRank) return '';
       return `<div class="pr-strip tabular">
         <div class="pr-tile">
-          <span>🏆 En Yüksek TYT</span>
+          <span class="sf-inline-lbl">${SF_SYM.trophy} En Yüksek TYT</span>
           <strong>${prs.bestTyt ? `${formatNet(prs.bestTyt.total)} net` : '—'}</strong>
           <small>${escapeHtml(prs.bestTyt?.examName || '—')}</small>
         </div>
         <div class="pr-tile">
-          <span>🏆 En Yüksek AYT</span>
+          <span class="sf-inline-lbl">${SF_SYM.trophy} En Yüksek AYT</span>
           <strong>${prs.bestAyt ? `${formatNet(prs.bestAyt.total)} net` : '—'}</strong>
           <small>${escapeHtml(prs.bestAyt?.examName || '—')}</small>
         </div>
         <div class="pr-tile">
-          <span>🏆 En İyi Kurum Sırası</span>
+          <span class="sf-inline-lbl">${SF_SYM.trophy} En İyi Kurum Sırası</span>
           <strong>${prs.bestInstRank ? `#${prs.bestInstRank.rank}${prs.bestInstRank.totalParticipants ? ` / ${prs.bestInstRank.totalParticipants}` : ''}` : '—'}</strong>
           <small>${escapeHtml(prs.bestInstRank?.examName || '—')}</small>
         </div>

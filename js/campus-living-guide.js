@@ -1,3 +1,5 @@
+import { SF_SYM } from './sf-symbols.js?v=176';
+
 /**
  * TercihAtlas — v107 Kampüs Konumu, Resmi Üniversite Yurt Tarifeleri & Gerçek Aylık Öğrenci Yaşam Maliyeti
  * 2025–2026 / 2026–2027 resmi üniversite yurt sayfaları, KYK Tip 1–6 tarifeleri,
@@ -1130,21 +1132,21 @@ export function renderCampusAndLivingCardHtml(program, { mode = 'dorm', includeP
 
     <div class="cl-campus-box">
       <div class="cl-campus-head">
-        <div class="cl-campus-title">📍 ${esc(campus.campusName)}</div>
+        <div class="cl-campus-title sf-inline-lbl">${SF_SYM.pin} ${esc(campus.campusName)}</div>
         ${campus.officialUrl
           ? `<a class="cl-ext-link" href="${esc(campus.officialUrl)}" target="_blank" rel="noopener">Resmi Yurt Sayfası ↗</a>`
           : ''}
       </div>
       <div class="cl-campus-commute">${esc(campus.commute)}</div>
       <div class="cl-quick-meta">
-        <span>🚌 ${esc(city.transitLabel)}: <strong>${fmtTl(city.transitMonthly)}/ay</strong></span>
-        <span>🍽️ Yemekhane: <strong>${esc(String(program?.universityType || '').toUpperCase() === 'VAKIF' ? city.cafeteriaVakif : city.cafeteriaState)}</strong></span>
+        <span class="sf-inline-lbl">${SF_SYM.bus} ${esc(city.transitLabel)}: <strong>${fmtTl(city.transitMonthly)}/ay</strong></span>
+        <span class="sf-inline-lbl">${SF_SYM.utensils} Yemekhane: <strong>${esc(String(program?.universityType || '').toUpperCase() === 'VAKIF' ? city.cafeteriaVakif : city.cafeteriaState)}</strong></span>
       </div>
     </div>
 
     <div class="cl-dorm-box">
       <div class="cl-dorm-head">
-        <strong>🛏️ ${esc(campus.dormYear)}</strong>
+        <strong class="sf-inline-lbl">${SF_SYM.bed} ${esc(campus.dormYear)}</strong>
         ${campus.hasOwnDorm
           ? `<span class="cl-dorm-badge is-own">Üniversite Yurdu Var</span>`
           : `<span class="cl-dorm-badge">KYK / Anlaşmalı Yurt</span>`}
@@ -1159,9 +1161,9 @@ export function renderCampusAndLivingCardHtml(program, { mode = 'dorm', includeP
     <div class="cl-calc-box">
       <div class="cl-calc-controls">
         <div class="segmented cl-mode-seg" role="tablist" aria-label="Barınma tercihi">
-          <button type="button" class="seg-btn seg-btn-sm ${mode === 'family' ? 'active' : ''}" data-cl-mode="family">🏠 Aile Evi</button>
-          <button type="button" class="seg-btn seg-btn-sm ${mode === 'dorm' ? 'active' : ''}" data-cl-mode="dorm">🛏️ ${campus.hasOwnDorm ? 'Üni Yurdu' : 'KYK / Yurt'}</button>
-          <button type="button" class="seg-btn seg-btn-sm ${mode === 'private' ? 'active' : ''}" data-cl-mode="private">🏢 Özel Yurt / Ev</button>
+          <button type="button" class="seg-btn seg-btn-sm ${mode === 'family' ? 'active' : ''}" data-cl-mode="family">${SF_SYM.home} Aile Evi</button>
+          <button type="button" class="seg-btn seg-btn-sm ${mode === 'dorm' ? 'active' : ''}" data-cl-mode="dorm">${SF_SYM.bed} ${campus.hasOwnDorm ? 'Üni Yurdu' : 'KYK / Yurt'}</button>
+          <button type="button" class="seg-btn seg-btn-sm ${mode === 'private' ? 'active' : ''}" data-cl-mode="private">${SF_SYM.building} Özel Yurt / Ev</button>
         </div>
         <div class="segmented cl-years-seg" role="tablist" aria-label="Eğitim süresi">
           <button type="button" class="seg-btn seg-btn-sm ${calc.years === 4 ? 'active' : ''}" data-cl-prep="0">4 Yıl</button>
@@ -1205,7 +1207,7 @@ export function renderCampusAndLivingCardHtml(program, { mode = 'dorm', includeP
         </div>
       </div>
 
-      <div class="cl-insight">💡 ${esc(calc.strategicInsight)}</div>
+      <div class="cl-insight sf-inline-lbl">${SF_SYM.bulb} <span>${esc(calc.strategicInsight)}</span></div>
     </div>
   </section>`;
 }

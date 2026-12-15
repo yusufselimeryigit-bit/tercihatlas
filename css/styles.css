@@ -30058,3 +30058,35 @@ input[type="search"]::-webkit-search-cancel-button {
     display: inline-flex;
   }
 }
+
+/* ============================================================================
+ * v176a (#1) — 100% SF Symbols Monochrome Vector Alignment & iOS Settings Tiles
+ * ============================================================================ */
+.sf-sym {
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+}
+
+.sf-inline-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ios-set-ic {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 29px !important;
+  height: 29px !important;
+  border-radius: 7.5px !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.ios-set-ic .sf-sym {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}

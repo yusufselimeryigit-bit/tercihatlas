@@ -5,7 +5,8 @@
  * YKS Tools, Appearance/Haptics, Data Backup/Restore, and App Store Legal & Privacy.
  */
 
-import { TR_PROVINCES } from './turkey-map-guide.js?v=151';
+import { TR_PROVINCES } from './turkey-map-guide.js?v=176';
+import { SF_SYM } from './sf-symbols.js?v=176';
 
 const ACCENT_OPTIONS = [
   { id: 'blue', label: 'Apple Mavi', hex: '#007AFF' },
@@ -150,7 +151,7 @@ export function renderSettingsViewHtml({
           />
         </label>
         <label class="ios-field-group ios-field-full">
-          <span>🏠 Ev Şehrim (Şehir dışı yol &amp; yurt farkı + Türkiye Haritası için)</span>
+          <span class="sf-inline-lbl">${SF_SYM.home} Ev Şehrim (Şehir dışı yol &amp; yurt farkı + Türkiye Haritası için)</span>
           <select id="settingsHomeCitySelect" class="select" ${readOnlyShare ? 'disabled' : ''}>
             <option value="">Belirtilmedi</option>
             ${TR_PROVINCES.filter((pr) => pr.key !== 'KKTC')
@@ -173,7 +174,7 @@ export function renderSettingsViewHtml({
       <div class="ios-settings-group">
         ${isSignedIn
           ? `<button type="button" class="ios-set-row" id="settingsSyncNowBtn">
-              <span class="ios-set-ic" style="background:#007AFF;">☁️</span>
+              <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.cloud}</span>
               <div class="ios-set-body">
                 <strong>Şifreli Bulut Senkronizasyonu</strong>
                 <span>Hesabın tüm cihazlarında gerçek zamanlı eşitlenir</span>
@@ -183,7 +184,7 @@ export function renderSettingsViewHtml({
 
             ${!authUser.emailVerified
               ? `<button type="button" class="ios-set-row" id="settingsVerifyEmailBtn">
-                  <span class="ios-set-ic" style="background:#FF9500;">✉️</span>
+                  <span class="ios-set-ic" style="background:#FF9500;">${SF_SYM.mail}</span>
                   <div class="ios-set-body">
                     <strong>E-posta Adresini Doğrula</strong>
                     <span>Doğrulama bağlantısını tekrar gönder</span>
@@ -193,7 +194,7 @@ export function renderSettingsViewHtml({
               : ''}
 
             <button type="button" class="ios-set-row" id="settingsResetPasswordBtn">
-              <span class="ios-set-ic" style="background:#5856D6;">🔑</span>
+              <span class="ios-set-ic" style="background:#5856D6;">${SF_SYM.key}</span>
               <div class="ios-set-body">
                 <strong>Şifre Değiştir / Sıfırla</strong>
                 <span>${escapeHtml(authUser.email || '')} adresine bağlantı gönder</span>
@@ -202,7 +203,7 @@ export function renderSettingsViewHtml({
             </button>
 
             <button type="button" class="ios-set-row" id="settingsSignOutBtn">
-              <span class="ios-set-ic" style="background:#8E8E93;">🚪</span>
+              <span class="ios-set-ic" style="background:#8E8E93;">${SF_SYM.signOut}</span>
               <div class="ios-set-body">
                 <strong>Oturumu Kapat</strong>
                 <span>Bulut bağlantısını kapatıp Misafir Moduna dön</span>
@@ -211,7 +212,7 @@ export function renderSettingsViewHtml({
             </button>
 
             <button type="button" class="ios-set-row is-destructive" id="settingsDeleteAccountBtn">
-              <span class="ios-set-ic" style="background:#FF3B30;">⚠️</span>
+              <span class="ios-set-ic" style="background:#FF3B30;">${SF_SYM.warning}</span>
               <div class="ios-set-body">
                 <strong>Hesabımı Kalıcı Olarak Sil</strong>
                 <span>Hesabını ve buluttaki tüm verilerini geri alınamaz biçimde siler</span>
@@ -219,7 +220,7 @@ export function renderSettingsViewHtml({
               ${CHEVRON_SVG}
             </button>`
           : `<button type="button" class="ios-set-row" id="settingsOpenAuthRowBtn">
-              <span class="ios-set-ic" style="background:#007AFF;">☁️</span>
+              <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.cloud}</span>
               <div class="ios-set-body">
                 <strong>Bulut Senkronizasyonu</strong>
                 <span>Hesap oluşturarak Mac, iPad ve iPhone’da otomatik eşitle</span>
@@ -236,7 +237,7 @@ export function renderSettingsViewHtml({
       <div class="ios-settings-group">
         ${!readOnlyShare
           ? `<button type="button" class="ios-set-row" id="settingsOpenDraft24Btn">
-              <span class="ios-set-ic" style="background:#5856D6;">🪄</span>
+              <span class="ios-set-ic" style="background:#5856D6;">${SF_SYM.wand}</span>
               <div class="ios-set-body">
                 <strong>24’lü ÖSYM Taslak Sihirbazı</strong>
                 <span>Sıralamana göre dengeli, baraj kontrollü 24’lü liste kur</span>
@@ -246,7 +247,7 @@ export function renderSettingsViewHtml({
           : ''}
 
         <button type="button" class="ios-set-row" id="settingsOpenMyNetsBtn">
-          <span class="ios-set-ic" style="background:#34C759;">📊</span>
+          <span class="ios-set-ic" style="background:#34C759;">${SF_SYM.chart}</span>
           <div class="ios-set-body">
             <strong>Netlerim &amp; Deneme PDF</strong>
             <span>TYT/AYT netlerini ve OBP puanını düzenle</span>
@@ -256,7 +257,7 @@ export function renderSettingsViewHtml({
         </button>
 
         <button type="button" class="ios-set-row" id="settingsParentReportBtn">
-          <span class="ios-set-ic" style="background:#007AFF;">📄</span>
+          <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.doc}</span>
           <div class="ios-set-body">
             <strong>Veli &amp; Rehberlik Karnesi</strong>
             <span>24’lü tercih özetini WhatsApp / PDF kartı olarak paylaş</span>
@@ -266,7 +267,7 @@ export function renderSettingsViewHtml({
         </button>
 
         <button type="button" class="ios-set-row" id="settingsOpenScenariosBtn">
-          <span class="ios-set-ic" style="background:#AF52DE;">🗂️</span>
+          <span class="ios-set-ic" style="background:#AF52DE;">${SF_SYM.layers}</span>
           <div class="ios-set-body">
             <strong>Senaryo Planları</strong>
             <span>Aktif plan: ${escapeHtml(activeScenario)}</span>
@@ -276,7 +277,7 @@ export function renderSettingsViewHtml({
         </button>
 
         <button type="button" class="ios-set-row" id="settingsOpenSnapshotsBtn">
-          <span class="ios-set-ic" style="background:#FF9500;">⏱️</span>
+          <span class="ios-set-ic" style="background:#FF9500;">${SF_SYM.clock}</span>
           <div class="ios-set-body">
             <strong>Zaman Makinesi</strong>
             <span>Eski tercih listesi anlık görüntülerine dön</span>
@@ -293,7 +294,7 @@ export function renderSettingsViewHtml({
       <div class="ios-settings-group">
         <div class="ios-set-row is-static ios-set-row-wrap">
           <div class="ios-set-row-lead">
-            <span class="ios-set-ic" style="background:#1C1C1E;">🌙</span>
+            <span class="ios-set-ic" style="background:#1C1C1E;">${SF_SYM.moon}</span>
             <div class="ios-set-body">
               <strong>Görünüm Modu</strong>
               <span>Açık, OLED Koyu veya iOS sistem teması</span>
@@ -308,7 +309,7 @@ export function renderSettingsViewHtml({
 
         <div class="ios-set-row is-static ios-set-row-wrap">
           <div class="ios-set-row-lead">
-            <span class="ios-set-ic" style="background:#FF2D55;">🎨</span>
+            <span class="ios-set-ic" style="background:#FF2D55;">${SF_SYM.palette}</span>
             <div class="ios-set-body">
               <strong>Vurgu Rengi</strong>
               <span>Buton ve seçim vurguları</span>
@@ -331,7 +332,7 @@ export function renderSettingsViewHtml({
 
         <div class="ios-set-row is-static ios-set-row-wrap">
           <div class="ios-set-row-lead">
-            <span class="ios-set-ic" style="background:#636366;">✨</span>
+            <span class="ios-set-ic" style="background:#636366;">${SF_SYM.sparkles}</span>
             <div class="ios-set-body">
               <strong>Yüzey Stili</strong>
               <span>Cam ve kart kontrast yoğunluğu</span>
@@ -345,7 +346,7 @@ export function renderSettingsViewHtml({
         </div>
 
         <label class="ios-set-row" for="settingsHapticsToggle">
-          <span class="ios-set-ic" style="background:#30B0C7;">📳</span>
+          <span class="ios-set-ic" style="background:#30B0C7;">${SF_SYM.haptics}</span>
           <div class="ios-set-body">
             <strong>Dokunsal Geri Bildirim</strong>
             <span>Seçim ve geçişlerde hafif titreşim hissi</span>
@@ -357,7 +358,7 @@ export function renderSettingsViewHtml({
         </label>
 
         <label class="ios-set-row" for="settingsYksNotifToggle">
-          <span class="ios-set-ic" style="background:#FF3B30;">🔔</span>
+          <span class="ios-set-ic" style="background:#FF3B30;">${SF_SYM.bell}</span>
           <div class="ios-set-body">
             <strong>YKS 2027 Hatırlatıcı Bildirimleri</strong>
             <span>Başvuru, sınav, tercih haftası ve haftalık net hatırlatıcısı</span>
@@ -370,7 +371,7 @@ export function renderSettingsViewHtml({
 
         ${yksNotificationsEnabled
           ? `<button type="button" class="ios-set-row" id="settingsTestNotifBtn">
-              <span class="ios-set-ic" style="background:#FF9500;">⏱️</span>
+              <span class="ios-set-ic" style="background:#FF9500;">${SF_SYM.clock}</span>
               <div class="ios-set-body">
                 <strong>Test Bildirimi Gönder (5 sn)</strong>
                 <span>iPhone bildirimlerinin çalıştığını anında doğrula</span>
@@ -380,7 +381,7 @@ export function renderSettingsViewHtml({
           : ''}
 
         <button type="button" class="ios-set-row" id="settingsReplaySplashBtn">
-          <span class="ios-set-ic" style="background:#0E2042;">💎</span>
+          <span class="ios-set-ic" style="background:#0E2042;">${SF_SYM.gem}</span>
           <div class="ios-set-body">
             <strong>Giriş Animasyonunu Oynat</strong>
             <span>Liquid Glass açılış logosunu tekrar izle</span>
@@ -389,7 +390,7 @@ export function renderSettingsViewHtml({
         </button>
 
         <div class="ios-set-row is-static">
-          <span class="ios-set-ic" style="background:#16A34A;">💵</span>
+          <span class="ios-set-ic" style="background:#16A34A;">${SF_SYM.dollar}</span>
           <div class="ios-set-body">
             <strong>Bütçe Dolar Kuru (USD / ₺)</strong>
             <span>UOLP ve 4–5 yıllık bütçe hesaplarında baz kur</span>
@@ -414,7 +415,7 @@ export function renderSettingsViewHtml({
       <div class="ios-settings-label">Veri Yönetimi</div>
       <div class="ios-settings-group">
         <button type="button" class="ios-set-row" id="settingsExportJsonBtn">
-          <span class="ios-set-ic" style="background:#007AFF;">📤</span>
+          <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.upload}</span>
           <div class="ios-set-body">
             <strong>JSON Yedeği İndir</strong>
             <span>Tüm tercihlerini ve netlerini dosya olarak sakla</span>
@@ -424,7 +425,7 @@ export function renderSettingsViewHtml({
 
         ${!readOnlyShare
           ? `<button type="button" class="ios-set-row" id="settingsImportJsonBtn">
-              <span class="ios-set-ic" style="background:#34C759;">📥</span>
+              <span class="ios-set-ic" style="background:#34C759;">${SF_SYM.download}</span>
               <div class="ios-set-body">
                 <strong>JSON Yedeğinden Geri Yükle</strong>
                 <span>Daha önce kaydettiğin yedek dosyasını içe aktar</span>
@@ -434,7 +435,7 @@ export function renderSettingsViewHtml({
             <input type="file" id="settingsImportJsonInput" accept=".json,application/json" style="display:none;" />
 
             <button type="button" class="ios-set-row is-destructive" id="settingsClearListBtn">
-              <span class="ios-set-ic" style="background:#FF3B30;">🗑️</span>
+              <span class="ios-set-ic" style="background:#FF3B30;">${SF_SYM.trash}</span>
               <div class="ios-set-body">
                 <strong>Tercih Listesini Temizle</strong>
                 <span>Aktif plandaki ${programCount} tercih programını kaldırır</span>
@@ -450,7 +451,7 @@ export function renderSettingsViewHtml({
       <div class="ios-settings-label">Hakkında &amp; Yasal</div>
       <div class="ios-settings-group">
         <button type="button" class="ios-set-row" id="settingsPrivacyBtn">
-          <span class="ios-set-ic" style="background:#007AFF;">🛡️</span>
+          <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.shield}</span>
           <div class="ios-set-body">
             <strong>Gizlilik Politikası</strong>
             <span>Verilerin nasıl saklanır, üçüncü taraflarla paylaşılmaz</span>
@@ -459,7 +460,7 @@ export function renderSettingsViewHtml({
         </button>
 
         <a class="ios-set-row" href="support.html" target="_blank" rel="noopener">
-          <span class="ios-set-ic" style="background:#34C759;">💬</span>
+          <span class="ios-set-ic" style="background:#34C759;">${SF_SYM.chat}</span>
           <div class="ios-set-body">
             <strong>Destek &amp; Sık Sorulan Sorular</strong>
             <span>Yardım merkezi ve iletişim bilgileri</span>
