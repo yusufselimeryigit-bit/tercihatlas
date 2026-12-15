@@ -180,7 +180,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=179';
+import { renderSettingsViewHtml } from './settings-view.js?v=180';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
   isHapticsEnabled,
@@ -4535,30 +4535,8 @@ function renderIosLargeTitleHtml(title) {
 }
 
 function syncIosInlineNavBar() {
-  let bar = document.getElementById('iosInlineNavBar');
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.id = 'iosInlineNavBar';
-    bar.className = 'ios-inline-navbar';
-    bar.setAttribute('aria-hidden', 'true');
-    bar.innerHTML = `<span class="ios-inline-navbar-title"></span>`;
-    document.body.appendChild(bar);
-  }
-  const titleEl = bar.querySelector('.ios-inline-navbar-title');
-  const nextTitle = getIosTabTitle();
-  if (titleEl && titleEl.textContent !== nextTitle) titleEl.textContent = nextTitle;
-
-  const y = window.scrollY || 0;
-  const threshold = ui.tab === 'preferences' ? 76 : 36;
-  const hasOverlayOpen = Boolean(
-    ui.drawerCode || document.querySelector('#detailDrawer.open, .modal-overlay.open, .ta-auth-overlay.open'),
-  );
-  const visible = window.innerWidth <= 760 && y > threshold && !hasOverlayOpen;
-  bar.classList.toggle('is-visible', visible);
-  const largeTitle = document.querySelector('.ios-large-title-bar');
-  if (largeTitle) {
-    largeTitle.classList.toggle('is-collapsed', visible);
-  }
+  // v180: Large titles & floating inline title bar disabled per user preference
+  document.getElementById('iosInlineNavBar')?.remove();
 }
 
 let lastTopbarScrolled = null;
@@ -5562,7 +5540,7 @@ function renderAll() {
 
   const renderBody = () => {
     if (ui.tab === 'settings') {
-      root.innerHTML = `${renderIosLargeTitleHtml('Ayarlar')}${renderSettingsViewHtml({
+      root.innerHTML = renderSettingsViewHtml({
         state,
         authUser,
         syncStatus: ui.syncStatus,
@@ -5575,34 +5553,30 @@ function renderAll() {
         readOnlyShare: ui.readOnlyShare,
         appVersion: 'v1.0.0',
         escapeHtml,
-      })}`;
+      });
       bindSettingsEvents();
       finishRender();
-      syncIosInlineNavBar();
       return;
     }
 
     if (ui.tab === 'compare') {
-      root.innerHTML = `${renderIosLargeTitleHtml('Karşılaştır')}${renderCompareView()}`;
+      root.innerHTML = renderCompareView();
       bindCompareEvents();
       finishRender();
-      syncIosInlineNavBar();
       return;
     }
 
     if (ui.tab === 'analysis') {
-      root.innerHTML = `${renderIosLargeTitleHtml('Analiz')}${renderAnalysisView()}`;
+      root.innerHTML = renderAnalysisView();
       bindAnalysisEvents();
       bindInteractiveCharts(root);
       finishRender();
-      syncIosInlineNavBar();
       return;
     }
 
     root.innerHTML = renderPreferencesView();
     bindPreferencesEvents();
     finishRender();
-    syncIosInlineNavBar();
   };
 
   if (isSameView) {
@@ -11230,6 +11204,56 @@ function bindSettingsEvents() {
       confirmLabel: 'Anladım',
       cancelLabel: '',
     });
+  });
+
+  document.getElementById('settingsSupportBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    const overlay = document.getElementById('appleDialogOverlay');
+    const box = document.getElementById('appleDialogBox');
+    if (!overlay || !box) return;
+    box.innerHTML = `
+      <div class="apple-dialog-body ta-support-dialog">
+        <h3 class="apple-dialog-title">Destek &amp; Sık Sorulan Sorular</h3>
+        <div class="ta-faq-list">
+          <details class="ta-faq-item" open>
+            <summary>Hesap açmadan kullanabilir miyim?</summary>
+            <p>Evet. Hesap oluşturmadan tüm 21.493 bölüm aramasını, tercih listesini, karşılaştırmayı ve puan hesaplamayı cihazında tamamen internetsiz kullanabilirsin.</p>
+          </details>
+          <details class="ta-faq-item">
+            <summary>Cihazlarım arasında verilerimi nasıl eşitlerim?</summary>
+            <p>Ayarlar → Bulut Senkronizasyonu üzerinden ücretsiz hesabınla giriş yaptığında tercihlerin, netlerin ve senaryoların tüm cihazlarında otomatik eşitlenir.</p>
+          </details>
+          <details class="ta-faq-item">
+            <summary>İnternetsiz (Çevrimdışı) çalışır mı?</summary>
+            <p>Evet. Tüm 21.493 Lisans ve Önlisans programı cihaz içinde hazırdır. İnternet yokken arama kutusundaki nokta kırmızıya döner, internet gelince yaptığın değişiklikler otomatik buluta aktarılır.</p>
+          </details>
+          <details class="ta-faq-item">
+            <summary>Hesabımı ve verilerimi nasıl silerim?</summary>
+            <p>Ayarlar → Hesap &amp; Bulut Eşitleme → Hesabımı Kalıcı Olarak Sil adımıyla hesabını ve tüm bulut/cihaz verilerini tek seferde kalıcı olarak silebilirsin.</p>
+          </details>
+          <details class="ta-faq-item">
+            <summary>Veri kaynağı ve resmî kurum bildirimi</summary>
+            <p>TercihAtlas bağımsız bir YKS tercih yardımcısıdır; ÖSYM veya YÖK’ün resmî uygulaması değildir. Bölüm verileri kamuya açık YÖK Atlas kayıtlarından derlenir.</p>
+          </details>
+          <div class="ta-faq-contact">
+            <span>Hata bildirimi veya öneri için:</span>
+            <a href="mailto:ysfslmery58@icloud.com">E-posta Gönder</a>
+          </div>
+        </div>
+      </div>
+      <div class="apple-dialog-actions">
+        <button type="button" class="apple-dialog-btn primary" id="taSupportCloseBtn">Kapat</button>
+      </div>
+    `;
+    const closeSupport = () => {
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      activeDialogClose = null;
+    };
+    activeDialogClose = closeSupport;
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.getElementById('taSupportCloseBtn')?.addEventListener('click', closeSupport);
   });
 }
 

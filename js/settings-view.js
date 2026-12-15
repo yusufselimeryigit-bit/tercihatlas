@@ -459,14 +459,14 @@ export function renderSettingsViewHtml({
           ${CHEVRON_SVG}
         </button>
 
-        <a class="ios-set-row" href="support.html" target="_blank" rel="noopener">
+        <button type="button" class="ios-set-row" id="settingsSupportBtn">
           <span class="ios-set-ic" style="background:#34C759;">${SF_SYM.chat}</span>
           <div class="ios-set-body">
             <strong>Destek &amp; Sık Sorulan Sorular</strong>
-            <span>Yardım merkezi ve iletişim bilgileri</span>
+            <span>Yardım merkezi, sık sorulanlar ve iletişim</span>
           </div>
           ${CHEVRON_SVG}
-        </a>
+        </button>
 
         <div class="ios-set-row is-static">
           <span class="ios-set-ic" style="background:#8E8E93;">ℹ️</span>
