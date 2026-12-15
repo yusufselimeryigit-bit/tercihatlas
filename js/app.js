@@ -11410,6 +11410,30 @@ function bindPreferencesEvents() {
     if (!openPrintableReport(state)) showToast('Tarayıcı açılır pencereyi engelledi.', 'error');
   });
 
+  const syncMobileSheetBackdrop = (show) => {
+    let bd = document.getElementById('taSheetBackdrop');
+    if (!bd && show) {
+      bd = document.createElement('div');
+      bd.id = 'taSheetBackdrop';
+      bd.className = 'ta-sheet-backdrop';
+      bd.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        closeAllEaMultiSelects();
+        if (ui.filterPopoverOpen) {
+          ui.filterPopoverOpen = false;
+          document.getElementById('filterPopover')?.classList.remove('open');
+          document.getElementById('filterPopoverBtn')?.setAttribute('aria-expanded', 'false');
+        }
+        bd.classList.remove('open');
+      });
+      document.body.appendChild(bd);
+    }
+    if (bd) {
+      const shouldShow = Boolean(show) && window.innerWidth <= 760;
+      bd.classList.toggle('open', shouldShow);
+    }
+  };
+
   // Mini YÖK Atlas (9 EA Bölümü — YÖK Atlas tarzı aranabilir çoklu seçim)
   const closeAllEaMultiSelects = (exceptEl = null) => {
     document.querySelectorAll('.ea-ms.open').forEach((ms) => {
@@ -11417,6 +11441,7 @@ function bindPreferencesEvents() {
       ms.classList.remove('open');
       ms.querySelector('.ea-ms-btn')?.setAttribute('aria-expanded', 'false');
     });
+    if (!exceptEl && !ui.filterPopoverOpen) syncMobileSheetBackdrop(false);
   };
 
   const getEaFieldOptionsAndSelected = (fieldKey) => {
@@ -11895,30 +11920,25 @@ function bindPreferencesEvents() {
     const vh = window.innerHeight;
     const isNarrow = vw <= 760;
 
-    // Horizontal alignment: on mobile span the full .ea-adv-grid width directly anchored to msEl
-    if (isNarrow && gridEl) {
-      const gridRect = gridEl.getBoundingClientRect();
-      const targetWidth = Math.max(220, Math.min(gridRect.width, vw - 24));
-      const targetLeft = Math.round(gridRect.left - msRect.left);
-      panel.style.left = `${targetLeft}px`;
-      panel.style.right = 'auto';
-      panel.style.width = `${Math.round(targetWidth)}px`;
-    } else if (!isNarrow) {
-      const panelRect = panel.getBoundingClientRect();
-      if (panelRect.right > vw - 12) {
-        panel.style.left = 'auto';
-        panel.style.right = '0px';
-      }
-      const panelRect2 = panel.getBoundingClientRect();
-      if (panelRect2.left < 12) {
-        panel.style.left = `${Math.round(12 - msRect.left)}px`;
-        panel.style.right = 'auto';
-      }
+    // On iPhone (<=760px), render as a true native iOS Bottom Sheet with dimmed backdrop
+    if (isNarrow) {
+      syncMobileSheetBackdrop(true);
+      return;
     }
 
-    // Vertical alignment: tightly hug 6px below button; flip above only if very close to bottom
-    const bottomReserve = isNarrow ? 94 : 20;
-    const availBelow = Math.floor(vh - btnRect.bottom - bottomReserve);
+    const panelRect = panel.getBoundingClientRect();
+    if (panelRect.right > vw - 12) {
+      panel.style.left = 'auto';
+      panel.style.right = '0px';
+    }
+    const panelRect2 = panel.getBoundingClientRect();
+    if (panelRect2.left < 12) {
+      panel.style.left = `${Math.round(12 - msRect.left)}px`;
+      panel.style.right = 'auto';
+    }
+
+    // Desktop/iPad vertical alignment: tightly hug 6px below button; flip above only if near bottom
+    const availBelow = Math.floor(vh - btnRect.bottom - 20);
     const availAbove = Math.floor(btnRect.top - 72);
     if (availBelow < 175 && availAbove > availBelow) {
       panel.style.top = 'auto';
@@ -12057,9 +12077,11 @@ function bindPreferencesEvents() {
       if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
     });
 
-    msEl.querySelector('[data-ms-done]')?.addEventListener('click', () => {
-      closeAllEaMultiSelects();
-      playHapticTick('step');
+    msEl.querySelectorAll('[data-ms-done]').forEach((doneBtn) => {
+      doneBtn.addEventListener('click', () => {
+        closeAllEaMultiSelects();
+        playHapticTick('step');
+      });
     });
   });
 
@@ -12168,21 +12190,8 @@ function bindPreferencesEvents() {
         pop.style.right = `${-shift}px`;
       }
     } else {
-      // Mobile: anchor tightly 8px directly below the tapped Filtrele button (never far at the bottom)
-      const btnRect = btn.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const bottomSafe = 90;
-      const availBelow = Math.floor(vh - btnRect.bottom - bottomSafe);
-      const availAbove = Math.floor(btnRect.top - 72);
-      if (availBelow < 200 && availAbove > availBelow) {
-        pop.style.top = 'auto';
-        pop.style.bottom = `${Math.max(12, Math.round(vh - btnRect.top + 8))}px`;
-        pop.style.maxHeight = `${Math.max(200, Math.min(460, availAbove))}px`;
-      } else {
-        pop.style.top = `${Math.round(btnRect.bottom + 8)}px`;
-        pop.style.bottom = 'auto';
-        pop.style.maxHeight = `${Math.max(220, Math.min(480, availBelow))}px`;
-      }
+      // Mobile: native iOS Bottom Sheet with dimmed backdrop
+      syncMobileSheetBackdrop(true);
     }
   };
 
@@ -12197,6 +12206,7 @@ function bindPreferencesEvents() {
     if (pop) {
       pop.classList.toggle('open', ui.filterPopoverOpen);
       if (ui.filterPopoverOpen) positionFilterPopover();
+      else syncMobileSheetBackdrop(false);
     }
     e.currentTarget.setAttribute('aria-expanded', ui.filterPopoverOpen ? 'true' : 'false');
   });
@@ -14222,6 +14232,7 @@ async function init() {
       ui.filterPopoverOpen = false;
       document.getElementById('filterPopover')?.classList.remove('open');
     }
+    document.getElementById('taSheetBackdrop')?.classList.remove('open');
   });
 
   document.getElementById('bkPopover')?.addEventListener('click', (e) => e.stopPropagation());

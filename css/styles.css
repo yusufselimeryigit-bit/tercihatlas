@@ -29768,3 +29768,197 @@ input[type="search"]::-webkit-search-cancel-button {
   padding: 13px 14px !important;
   border-radius: 16px !important;
 }
+
+/* ============================================================================
+ * v175b (#4) — iOS Inset Grouped Cards, 0.5px Hairlines & Native Bottom Sheets
+ * ============================================================================ */
+
+/* Crisp iOS Inset Grouped elevation: clean 0.5px hairlines instead of heavy web drop shadows */
+.prog-card,
+.toolbar,
+.ea-atlas-hero-v3,
+.panel,
+.apple-list-wrap {
+  border: 0.5px solid rgba(60, 60, 67, 0.1) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 14px rgba(15, 23, 42, 0.025) !important;
+}
+
+[data-theme="dark"] .prog-card,
+[data-theme="dark"] .toolbar,
+[data-theme="dark"] .ea-atlas-hero-v3,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .apple-list-wrap {
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: none !important;
+}
+
+/* Indented 0.5px iOS Settings-style inner hairlines + disclosure chevrons on list rows */
+.apple-list-row {
+  position: relative;
+  border-bottom: none !important;
+}
+
+.apple-list-row + .apple-list-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 56px;
+  right: 16px;
+  height: 0.5px;
+  background: rgba(60, 60, 67, 0.14);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .apple-list-row + .apple-list-row::before {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Mobile Sheet Chrome hidden on desktop/iPad */
+.ea-ms-sheet-chrome {
+  display: none;
+}
+
+/* Dimmed fullscreen backdrop for mobile iOS Bottom Sheets */
+.ta-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1180;
+  background: rgba(0, 0, 0, 0.38);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.ta-sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@keyframes taIosSheetSlideUp {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (max-width: 760px) {
+  /* Native iOS Bottom Sheet for Detaylı Filtre multi-select pickers */
+  .ea-ms.open .ea-ms-panel,
+  .ea-adv-panel .ea-ms.open .ea-ms-panel {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 76dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    border: none !important;
+    border-top: 0.5px solid rgba(60, 60, 67, 0.16) !important;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 1220 !important;
+    box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.22) !important;
+    background: #ffffff !important;
+    animation: taIosSheetSlideUp 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+  }
+
+  [data-theme="dark"] .ea-ms.open .ea-ms-panel,
+  [data-theme="dark"] .ea-adv-panel .ea-ms.open .ea-ms-panel {
+    background: #1c1c1e !important;
+    border-top-color: rgba(255, 255, 255, 0.14) !important;
+  }
+
+  .ea-ms-sheet-chrome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 16px 8px;
+    border-bottom: 0.5px solid rgba(60, 60, 67, 0.12);
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .ea-ms-sheet-chrome {
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .ea-ms-sheet-grabber {
+    width: 36px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: rgba(60, 60, 67, 0.24);
+    margin-bottom: 10px;
+  }
+
+  [data-theme="dark"] .ea-ms-sheet-grabber {
+    background: rgba(235, 235, 245, 0.3);
+  }
+
+  .ea-ms-sheet-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ea-ms-sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .ea-ms-sheet-done {
+    border: none;
+    background: transparent;
+    color: var(--accent, #007aff);
+    font-size: 15px;
+    font-weight: 660;
+    padding: 4px 2px;
+    cursor: pointer;
+  }
+
+  .ea-ms.open .ea-ms-opt {
+    min-height: 44px !important;
+    padding: 10px 16px !important;
+    font-size: 15px !important;
+    border-bottom: 0.5px solid rgba(60, 60, 67, 0.08);
+  }
+
+  [data-theme="dark"] .ea-ms.open .ea-ms-opt {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Native iOS Bottom Sheet for Filtrele popover */
+  .filter-popover.open {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 78dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 1220 !important;
+    box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.22) !important;
+    animation: taIosSheetSlideUp 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+  }
+
+  .filter-popover.open::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: rgba(60, 60, 67, 0.24);
+    margin: -6px auto 14px;
+  }
+
+  [data-theme="dark"] .filter-popover.open::before {
+    background: rgba(235, 235, 245, 0.3);
+  }
+}

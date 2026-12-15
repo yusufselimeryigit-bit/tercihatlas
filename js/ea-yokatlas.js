@@ -1090,6 +1090,13 @@ function renderMultiSelectFieldHtml({
         <svg class="ea-ms-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
       </button>
       <div class="ea-ms-panel" role="dialog" aria-label="${escapeHtml(label)} seçimi">
+        <div class="ea-ms-sheet-chrome" aria-hidden="true">
+          <span class="ea-ms-sheet-grabber"></span>
+          <div class="ea-ms-sheet-header">
+            <strong class="ea-ms-sheet-title">${escapeHtml(label)}</strong>
+            <button type="button" class="ea-ms-sheet-done" data-ms-done>Bitti</button>
+          </div>
+        </div>
         ${searchable
           ? `<div class="ea-ms-search-wrap">
               <svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
