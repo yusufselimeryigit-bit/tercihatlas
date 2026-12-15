@@ -446,11 +446,11 @@ export function renderTurkeyRankMapViewHtml({
                 .join('')}
             </select>
             <select class="select trmap-home-select" id="trMapHomeCitySelect" aria-label="Ev şehrim">
-              <option value="">🏠 Ev Şehri Seç…</option>
+              <option value="">Ev Şehri Seç…</option>
               ${TR_PROVINCES.filter((p) => p.key !== 'KKTC')
                 .map(
                   (p) =>
-                    `<option value="${escapeHtml(p.name)}" ${homeProv?.key === p.key ? 'selected' : ''}>🏠 ${escapeHtml(p.name)}</option>`,
+                    `<option value="${escapeHtml(p.name)}" ${homeProv?.key === p.key ? 'selected' : ''}>Ev: ${escapeHtml(p.name)}</option>`,
                 )
                 .join('')}
             </select>
@@ -486,7 +486,7 @@ export function renderTurkeyRankMapViewHtml({
               if (!b) {
                 return `<g class="trmap-node is-empty ${isHome ? 'is-home' : ''}" data-trmap-city="${prov.key}">
                   <circle cx="${prov.x}" cy="${prov.y}" r="${isHome ? 5.5 : 3}" fill="${isHome ? '#ff9500' : '#cbd5e1'}" />
-                  ${isHome ? `<text class="trmap-lbl is-home" x="${prov.x}" y="${prov.y - 9}" text-anchor="middle">🏠 ${escapeHtml(prov.name)}</text>` : ''}
+                  ${isHome ? `<text class="trmap-lbl is-home" x="${prov.x}" y="${prov.y - 9}" text-anchor="middle">${escapeHtml(prov.name)} (Ev)</text>` : ''}
                 </g>`;
               }
               const norm = Math.sqrt(b.count / maxCityCount);
@@ -496,7 +496,7 @@ export function renderTurkeyRankMapViewHtml({
               return `<g class="trmap-node ${isSelected ? 'is-selected' : ''} ${isHome ? 'is-home' : ''}" data-trmap-city="${prov.key}" role="button" tabindex="0" aria-label="${escapeHtml(prov.name)}: ${b.count} program">
                 ${isSelected ? `<circle class="trmap-pulse" cx="${prov.x}" cy="${prov.y}" r="${(Number(r) + 6).toFixed(1)}" fill="${color}" opacity="0.22" />` : ''}
                 <circle cx="${prov.x}" cy="${prov.y}" r="${r}" fill="${color}" fill-opacity="${isSelected ? '1' : '0.84'}" stroke="${isHome ? '#ff9500' : '#ffffff'}" stroke-width="${isSelected ? '2.6' : isHome ? '2.2' : '1.4'}" ${isSelected ? 'filter="url(#trNodeGlow)"' : ''} />
-                ${showLabel ? `<text class="trmap-lbl ${isSelected ? 'is-selected' : ''}" x="${prov.x}" y="${(prov.y - Number(r) - 4).toFixed(1)}" text-anchor="middle">${isHome ? '🏠 ' : ''}${escapeHtml(prov.name)}</text>` : ''}
+                ${showLabel ? `<text class="trmap-lbl ${isSelected ? 'is-selected' : ''}" x="${prov.x}" y="${(prov.y - Number(r) - 4).toFixed(1)}" text-anchor="middle">${escapeHtml(prov.name)}${isHome ? ' · Ev' : ''}</text>` : ''}
               </g>`;
             }).join('')}
           </g>
@@ -516,7 +516,7 @@ export function renderTurkeyRankMapViewHtml({
           .slice(0, 16)
           .map(
             (b) => `<button type="button" class="trmap-city-chip ${b.province.key === resolvedSelectedKey ? 'active' : ''}" data-trmap-city="${b.province.key}">
-              <span>${homeProv?.key === b.province.key ? '🏠 ' : ''}${escapeHtml(b.province.name)}</span>
+              <span class="sf-inline-lbl">${homeProv?.key === b.province.key ? SF_SYM.home : ''}${escapeHtml(b.province.name)}</span>
               <strong class="tabular">${b.count}</strong>
             </button>`,
           )

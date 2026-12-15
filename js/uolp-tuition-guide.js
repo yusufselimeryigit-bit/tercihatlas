@@ -1,3 +1,5 @@
+import { SF_SYM } from './sf-symbols.js?v=176';
+
 /**
  * TercihAtlas — Official UOLP (Çift Diploma) & Vakıf Tuition Guide Engine (v102)
  * Contains verified 2025–2026 / 2026–2027 TR + Abroad partner tuition fees,
@@ -837,7 +839,7 @@ function renderTuitionShockSimBoxHtml(program, opts = {}) {
   return `<div class="tuition-shock-sim" id="tuitionShockSimBox">
     <div class="tshock-head">
       <div>
-        <div class="tshock-title">📈 ${sim.rows.length} Yıllık Enflasyon${isUolp ? ' &amp; Kur Şoku' : ' Maliyet'} Simülatörü</div>
+        <div class="tshock-title sf-inline-lbl">${SF_SYM.chart} ${sim.rows.length} Yıllık Enflasyon${isUolp ? ' &amp; Kur Şoku' : ' Maliyet'} Simülatörü</div>
         <div class="tshock-sub">${isUolp ? 'Türkiye yılları enflasyonla, yurt dışı yılları seçili ortalama kur ile yıl yıl hesaplanır.' : 'Yıllık vakıf artış oranını oynatarak mezuniyete kadar ödeyeceğin gerçek tutarı gör.'}</div>
       </div>
       <div class="tshock-presets" role="group" aria-label="Enflasyon senaryoları">

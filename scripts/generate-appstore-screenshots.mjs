@@ -219,7 +219,7 @@ async function captureAppViews({ width, height, scale, mobile }) {
     localStorage.setItem('tercihatlas_theme_v2', 'light');
     sessionStorage.setItem('ta_glass_splash_played', '1');
   })()`);
-  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=170` });
+  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=179` });
   await sleep(1700);
   await evalJs(`(() => {
     document.getElementById('taGlassSplash')?.remove();

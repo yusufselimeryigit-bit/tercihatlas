@@ -144,7 +144,7 @@ import {
   getCompactTuitionBadge,
   renderTuitionAndUolpDetailHtml,
   renderTuitionShockSimBodyHtml,
-} from './uolp-tuition-guide.js?v=143';
+} from './uolp-tuition-guide.js?v=179';
 import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=176';
 import { SF_SYM } from './sf-symbols.js?v=176';
 import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
@@ -180,7 +180,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=176';
+import { renderSettingsViewHtml } from './settings-view.js?v=179';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
   isHapticsEnabled,
@@ -203,7 +203,7 @@ import {
   toggleTimelineMilestoneReminder,
   scheduleAllTimelineMilestones,
 } from './ios-native-bridge.js?v=173';
-import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=176';
+import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=179';
 import {
   EXAM_TIMER_PRESETS,
   loadExamTimerState,

@@ -5,7 +5,7 @@
  * YKS Tools, Appearance/Haptics, Data Backup/Restore, and App Store Legal & Privacy.
  */
 
-import { TR_PROVINCES } from './turkey-map-guide.js?v=176';
+import { TR_PROVINCES } from './turkey-map-guide.js?v=179';
 import { SF_SYM } from './sf-symbols.js?v=176';
 
 const ACCENT_OPTIONS = [
