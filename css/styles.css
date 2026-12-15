@@ -3782,11 +3782,10 @@ body.presentation-mode .prog-card {
   transition: transform 180ms ease !important;
 }
 
-/* 5. Keyboard Focus Ring & Shortcuts Modal */
+/* 5. Keyboard Focus Ring & Shortcuts Modal (clean — no persistent blue card outline on tap) */
 .prog-card.kbd-focused,
 .apple-list-row.kbd-focused {
-  outline: 2.5px solid var(--accent);
-  outline-offset: 2px;
+  outline: none !important;
 }
 
 .shortcuts-grid {

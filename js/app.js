@@ -12762,7 +12762,6 @@ function bindPreferencesEvents() {
         renderAll();
         return;
       }
-      ui.kbdFocusCode = code;
       openDrawer(code);
     });
     item.addEventListener('contextmenu', (e) => {
