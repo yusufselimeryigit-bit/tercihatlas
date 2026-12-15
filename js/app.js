@@ -4523,9 +4523,45 @@ function renderShareBanner() {
 // ============================================================================
 // Scroll-Aware Topbar, Sliding Segmented Thumbs, Swipe-to-Dismiss, Context Menu
 // ============================================================================
+function getIosTabTitle() {
+  if (ui.tab === 'settings') return 'Ayarlar';
+  if (ui.tab === 'compare') return 'Karşılaştır';
+  if (ui.tab === 'analysis') return 'Analiz';
+  return 'Tercihler';
+}
+
+function renderIosLargeTitleHtml(title) {
+  return `<header class="ios-large-title-bar" aria-label="${escapeHtml(title)}"><h1>${escapeHtml(title)}</h1></header>`;
+}
+
+function syncIosInlineNavBar() {
+  let bar = document.getElementById('iosInlineNavBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'iosInlineNavBar';
+    bar.className = 'ios-inline-navbar';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = `<span class="ios-inline-navbar-title"></span>`;
+    document.body.appendChild(bar);
+  }
+  const titleEl = bar.querySelector('.ios-inline-navbar-title');
+  const nextTitle = getIosTabTitle();
+  if (titleEl && titleEl.textContent !== nextTitle) titleEl.textContent = nextTitle;
+
+  const y = window.scrollY || 0;
+  const threshold = ui.tab === 'preferences' ? 76 : 36;
+  const visible = window.innerWidth <= 760 && y > threshold;
+  bar.classList.toggle('is-visible', visible);
+  const largeTitle = document.querySelector('.ios-large-title-bar');
+  if (largeTitle) {
+    largeTitle.classList.toggle('is-collapsed', visible);
+  }
+}
+
 let lastTopbarScrolled = null;
 let lastTitleCollapsed = null;
 function updateCollapsingHeader() {
+  syncIosInlineNavBar();
   const topbar = document.getElementById('mainTopbar');
   if (!topbar) return;
   const y = window.scrollY;
@@ -5478,7 +5514,7 @@ function renderAll() {
 
   const renderBody = () => {
     if (ui.tab === 'settings') {
-      root.innerHTML = renderSettingsViewHtml({
+      root.innerHTML = `${renderIosLargeTitleHtml('Ayarlar')}${renderSettingsViewHtml({
         state,
         authUser,
         syncStatus: ui.syncStatus,
@@ -5490,32 +5526,35 @@ function renderAll() {
         yksNotificationsEnabled: isYksNotificationsEnabled(),
         readOnlyShare: ui.readOnlyShare,
         appVersion: 'v1.0.0',
-        appVersion: 'v143',
         escapeHtml,
-      });
+      })}`;
       bindSettingsEvents();
       finishRender();
+      syncIosInlineNavBar();
       return;
     }
 
     if (ui.tab === 'compare') {
-      root.innerHTML = renderCompareView();
+      root.innerHTML = `${renderIosLargeTitleHtml('Karşılaştır')}${renderCompareView()}`;
       bindCompareEvents();
       finishRender();
+      syncIosInlineNavBar();
       return;
     }
 
     if (ui.tab === 'analysis') {
-      root.innerHTML = renderAnalysisView();
+      root.innerHTML = `${renderIosLargeTitleHtml('Analiz')}${renderAnalysisView()}`;
       bindAnalysisEvents();
       bindInteractiveCharts(root);
       finishRender();
+      syncIosInlineNavBar();
       return;
     }
 
     root.innerHTML = renderPreferencesView();
     bindPreferencesEvents();
     finishRender();
+    syncIosInlineNavBar();
   };
 
   if (isSameView) {
