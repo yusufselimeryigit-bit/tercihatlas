@@ -4550,7 +4550,10 @@ function syncIosInlineNavBar() {
 
   const y = window.scrollY || 0;
   const threshold = ui.tab === 'preferences' ? 76 : 36;
-  const visible = window.innerWidth <= 760 && y > threshold;
+  const hasOverlayOpen = Boolean(
+    ui.drawerCode || document.querySelector('#detailDrawer.open, .modal-overlay.open, .ta-auth-overlay.open'),
+  );
+  const visible = window.innerWidth <= 760 && y > threshold && !hasOverlayOpen;
   bar.classList.toggle('is-visible', visible);
   const largeTitle = document.querySelector('.ios-large-title-bar');
   if (largeTitle) {
@@ -8282,6 +8285,7 @@ function openDrawer(code, { previewPool = null } = {}) {
   drawer.setAttribute('aria-hidden', 'false');
   document.body.classList.add('drawer-depth-open');
   document.documentElement.style.setProperty('--sheet-depth', '1');
+  syncIosInlineNavBar();
 }
 
 function closeDrawer() {
@@ -8291,6 +8295,7 @@ function closeDrawer() {
   document.getElementById('drawerBackdrop').classList.remove('open');
   const drawer = document.getElementById('detailDrawer');
   drawer.classList.remove('open');
+  syncIosInlineNavBar();
   drawer.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('drawer-depth-open', 'drawer-depth-dragging');
   document.documentElement.style.setProperty('--sheet-depth', '0');

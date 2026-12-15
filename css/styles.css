@@ -30129,7 +30129,7 @@ input[type="search"]::-webkit-search-cancel-button {
     top: 0;
     left: 0;
     right: 0;
-    z-index: 90;
+    z-index: 35;
     padding-top: env(safe-area-inset-top, 0px);
     height: calc(44px + env(safe-area-inset-top, 0px));
     background: rgba(242, 242, 247, 0.84);
@@ -30140,6 +30140,11 @@ input[type="search"]::-webkit-search-cancel-button {
     transform: translate3d(0, -8px, 0);
     pointer-events: none;
     transition: opacity 190ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.drawer-depth-open .ios-inline-navbar {
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
 
   .ios-inline-navbar.is-visible {
