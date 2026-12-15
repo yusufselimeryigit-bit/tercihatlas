@@ -4871,12 +4871,17 @@ function openRiskQuickPopover(anchorEl, code) {
 
 function closeContextMenu() {
   const menu = document.getElementById('contextMenu');
-  if (!menu) return;
-  menu.classList.remove('open');
-  menu.setAttribute('aria-hidden', 'true');
+  if (menu) {
+    menu.classList.remove('open', 'is-ios-haptic');
+    menu.setAttribute('aria-hidden', 'true');
+  }
+  document.getElementById('taCtxBackdrop')?.classList.remove('open');
+  document.querySelectorAll('.prog-card.haptic-lifted, .apple-list-row.haptic-lifted').forEach((el) => {
+    el.classList.remove('haptic-lifted');
+  });
 }
 
-function openContextMenu(e, code) {
+function openContextMenu(e, code, anchorEl = null) {
   e.preventDefault?.();
   e.stopPropagation?.();
   const p = state.programs.find((item) => item.code === code);
@@ -4885,32 +4890,71 @@ function openContextMenu(e, code) {
 
   const isCmp = state.compareCodes.includes(code);
   const idx = state.programs.findIndex((item) => item.code === code);
+  const isMobile = window.innerWidth <= 760;
+
+  let ctxBd = document.getElementById('taCtxBackdrop');
+  if (!ctxBd && isMobile) {
+    ctxBd = document.createElement('div');
+    ctxBd.id = 'taCtxBackdrop';
+    ctxBd.className = 'ta-ctx-backdrop';
+    ctxBd.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeContextMenu();
+    });
+    document.body.appendChild(ctxBd);
+  }
+
+  const previewHtml = isMobile
+    ? `<div class="ctx-ios-preview">
+        ${renderAvatar(p)}
+        <div class="ctx-ios-preview-copy">
+          <strong>${escapeHtml(p.department)}</strong>
+          <span>${escapeHtml(p.university)} · #${formatRank(p.latestRank)}</span>
+        </div>
+      </div>
+      <div class="ctx-ios-risk-row" role="group" aria-label="Risk kategorisi">
+        <button type="button" class="ctx-risk-chip is-hayal ${p.risk === 'hayal' ? 'active' : ''}" data-ctx="risk-hayal">Sürpriz</button>
+        <button type="button" class="ctx-risk-chip is-hedef ${!p.risk || p.risk === 'hedef' ? 'active' : ''}" data-ctx="risk-hedef">Hedef</button>
+        <button type="button" class="ctx-risk-chip is-guvenli ${p.risk === 'guvenli' ? 'active' : ''}" data-ctx="risk-guvenli">Garanti</button>
+      </div>
+      <div class="ctx-sep"></div>`
+    : '';
+
   menu.innerHTML = `
-    <button class="ctx-item" data-ctx="quicklook">${SF.sparkles} Hızlı Bakış (Quick Look)</button>
+    ${previewHtml}
     <button class="ctx-item" data-ctx="open">${SF.external} Detayı Aç</button>
     <button class="ctx-item" data-ctx="compare">${isCmp ? SF.check : SF.plus} ${isCmp ? 'Karşılaştırmadan Çıkar' : 'Karşılaştır'}</button>
     ${!ui.readOnlyShare && idx > 0 ? `<button class="ctx-item" data-ctx="move-top">${SF.up} En Üste Taşı (#01)</button>` : ''}
     ${!ui.readOnlyShare && idx > 0 ? `<button class="ctx-item" data-ctx="move-up">${SF.up} Bir Yukarı Taşı</button>` : ''}
     ${!ui.readOnlyShare && idx !== -1 && idx < state.programs.length - 1 ? `<button class="ctx-item" data-ctx="move-down">${SF.down} Bir Aşağı Taşı</button>` : ''}
-    <div class="ctx-sep"></div>
-    <button class="ctx-item" data-ctx="risk-hayal"><span class="dot" style="background:var(--rose)"></span> Hayal Yap</button>
-    <button class="ctx-item" data-ctx="risk-hedef"><span class="dot" style="background:var(--accent)"></span> Hedef Yap</button>
-    <button class="ctx-item" data-ctx="risk-guvenli"><span class="dot" style="background:var(--green-bright)"></span> Güvenli Yap</button>
+    ${!isMobile
+      ? `<div class="ctx-sep"></div>
+         <button class="ctx-item" data-ctx="risk-hayal"><span class="dot" style="background:var(--rose)"></span> Sürpriz Yap</button>
+         <button class="ctx-item" data-ctx="risk-hedef"><span class="dot" style="background:var(--accent)"></span> Hedef Yap</button>
+         <button class="ctx-item" data-ctx="risk-guvenli"><span class="dot" style="background:var(--green-bright)"></span> Garanti Yap</button>`
+      : ''}
     <div class="ctx-sep"></div>
     <button class="ctx-item" data-ctx="copy">${SF.copy} Kodu Kopyala (${escapeHtml(p.code)})</button>
     <button class="ctx-item" data-ctx="yokatlas">${SF.external} YÖK Atlas'ta Aç</button>
-    ${!ui.readOnlyShare ? `<button class="ctx-item" data-ctx="refresh">${SF.refresh} Canlı Güncelle</button>` : ''}
     ${!ui.readOnlyShare ? `<div class="ctx-sep"></div><button class="ctx-item danger" data-ctx="delete">${SF.trash} Listeden Çıkar</button>` : ''}
   `;
 
-  const menuW = 232;
-  const menuH = 410;
-  const clientX = Number(e.clientX) || window.innerWidth / 2;
-  const clientY = Number(e.clientY) || window.innerHeight / 2;
-  const left = Math.min(clientX, window.innerWidth - menuW - 12);
-  const top = Math.min(clientY, window.innerHeight - menuH - 12);
-  menu.style.left = `${Math.max(10, left)}px`;
-  menu.style.top = `${Math.max(10, top)}px`;
+  menu.classList.toggle('is-ios-haptic', isMobile);
+  if (isMobile) {
+    menu.style.left = '';
+    menu.style.top = '';
+    ctxBd?.classList.add('open');
+    anchorEl?.classList.add('haptic-lifted');
+  } else {
+    const menuW = 232;
+    const menuH = 410;
+    const clientX = Number(e.clientX) || window.innerWidth / 2;
+    const clientY = Number(e.clientY) || window.innerHeight / 2;
+    const left = Math.min(clientX, window.innerWidth - menuW - 12);
+    const top = Math.min(clientY, window.innerHeight - menuH - 12);
+    menu.style.left = `${Math.max(10, left)}px`;
+    menu.style.top = `${Math.max(10, top)}px`;
+  }
   menu.classList.add('open');
   menu.setAttribute('aria-hidden', 'false');
 
@@ -4926,6 +4970,7 @@ function openContextMenu(e, code) {
       else if (act === 'move-down') moveProgramStep(code, 1);
       else if (act.startsWith('risk-')) {
         p.risk = act.replace('risk-', '');
+        playHapticTick('tick');
         saveState();
         renderAll();
       } else if (act === 'copy') {
@@ -12744,13 +12789,13 @@ function bindPreferencesEvents() {
         if (!ui.selectMode) {
           longPressTimer = setTimeout(() => {
             if (!longPressCancelled && !item.classList.contains('swiping-active')) {
-              suppressClickUntil = Date.now() + 500;
+              suppressClickUntil = Date.now() + 550;
               item.classList.add('long-press-armed');
               setTimeout(() => item.classList.remove('long-press-armed'), 220);
-              navigator.vibrate?.(12);
-              openContextMenu({ clientX: touchStartX, clientY: touchStartY }, code);
+              playHapticTick('commit');
+              openContextMenu({ clientX: touchStartX, clientY: touchStartY }, code, item);
             }
-          }, 520);
+          }, 420);
         }
       },
       { passive: true },
