@@ -18494,13 +18494,11 @@ body {
     position: fixed !important;
     left: 12px !important;
     right: 12px !important;
-    top: auto !important;
-    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
     width: auto !important;
-    max-height: 68dvh !important;
+    max-height: 64dvh;
     overflow-y: auto !important;
-    border-radius: 22px !important;
-    transform-origin: bottom center !important;
+    border-radius: 20px !important;
+    transform-origin: top center !important;
   }
 
   .toast-container {
@@ -19782,6 +19780,18 @@ body {
   border-radius: 50%;
   background: #34c759;
   box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.18);
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+
+/* v173: Silent offline indicator — red dot next to 21.493 instead of persistent top banner */
+html.is-offline .ea-live-dot {
+  background: #ff3b30 !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.24) !important;
+}
+
+#taNetStatusPill,
+.ta-net-pill {
+  display: none !important;
 }
 
 .ea-other-depts-btn {
@@ -21846,15 +21856,19 @@ body {
     position: relative;
   }
 
-  .ea-adv-qtr .ea-ms {
-    position: static;
+  /* v173: Keep every .ea-ms relative so .ea-ms-panel opens right below the tapped button (6px),
+     never jumping down below the entire filter grid! */
+  .ea-adv-qtr .ea-ms,
+  .ea-adv-tri .ea-ms,
+  .ea-adv-wide .ea-ms {
+    position: relative !important;
   }
 
   .ea-adv-panel .ea-ms-panel {
-    left: 0 !important;
-    right: 0 !important;
-    width: 100%;
-    max-width: none;
+    top: calc(100% + 6px);
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 24px);
     max-height: min(320px, 50dvh);
   }
 }

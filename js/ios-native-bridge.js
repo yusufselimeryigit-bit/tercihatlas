@@ -431,42 +431,31 @@ export async function shareNativeContent({ title = 'TercihAtlas', text = '', url
 }
 
 /**
- * Mounts a sleek Apple Dynamic Island-inspired offline / reconnected status pill.
- * Stays completely invisible during normal online operation.
+ * Tracks online/offline status silently via `html.is-offline` (v173):
+ * - No persistent top warning banner blocking the screen.
+ * - Turns the home search bar's `.ea-live-dot` next to `21.493` red when offline,
+ *   green when online, while keeping all 21,493 programs working 100% offline.
  */
 let offlinePillBound = false;
 export function initOfflineStatusPill() {
   if (offlinePillBound || typeof window === 'undefined' || typeof document === 'undefined') return;
   offlinePillBound = true;
 
-  let pill = document.getElementById('taNetStatusPill');
-  if (!pill) {
-    pill = document.createElement('div');
-    pill.id = 'taNetStatusPill';
-    pill.className = 'ta-net-pill';
-    pill.setAttribute('role', 'status');
-    pill.setAttribute('aria-live', 'polite');
-    document.body.appendChild(pill);
-  }
+  // Remove any legacy floating top offline pill if present
+  document.getElementById('taNetStatusPill')?.remove();
 
-  let hideTimer = null;
-  const showOffline = () => {
-    if (hideTimer) clearTimeout(hideTimer);
-    pill.className = 'ta-net-pill is-visible is-offline';
-    pill.innerHTML = `<span class="ta-net-dot" aria-hidden="true"></span><span>Çevrimdışı Mod · 21.493 bölüm cihazda hazır</span>`;
-  };
-  const showOnlineBack = () => {
-    if (hideTimer) clearTimeout(hideTimer);
-    pill.className = 'ta-net-pill is-visible is-online';
-    pill.innerHTML = `<span class="ta-net-dot" aria-hidden="true"></span><span>Bağlantı sağlandı · Bulut eşitleniyor</span>`;
-    hideTimer = window.setTimeout(() => {
-      pill.classList.remove('is-visible');
-    }, 2600);
+  const syncOfflineState = () => {
+    const offline = navigator.onLine === false;
+    document.documentElement.classList.toggle('is-offline', offline);
+    const pill = document.getElementById('eaLiveCountPill');
+    if (pill) {
+      pill.title = offline
+        ? 'Çevrimdışı mod — 21.493 program cihazda hazır, internetsiz arama yapabilirsin'
+        : 'Çevrimiçi — 21.493 YKS programı hazır';
+    }
   };
 
-  if (navigator.onLine === false) {
-    showOffline();
-  }
-  window.addEventListener('offline', showOffline);
-  window.addEventListener('online', showOnlineBack);
+  syncOfflineState();
+  window.addEventListener('offline', syncOfflineState);
+  window.addEventListener('online', syncOfflineState);
 }

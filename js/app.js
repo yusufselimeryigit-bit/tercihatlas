@@ -201,7 +201,7 @@ import {
   getTimelineReminderMap,
   toggleTimelineMilestoneReminder,
   scheduleAllTimelineMilestones,
-} from './ios-native-bridge.js?v=172';
+} from './ios-native-bridge.js?v=173';
 import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=151';
 import {
   EXAM_TIMER_PRESETS,
@@ -11798,6 +11798,60 @@ function bindPreferencesEvents() {
     if (isMobileTouchDevice()) eaQueryEl.blur();
   });
 
+  // v173: Position searchable multi-select dropdowns (.ea-ms-panel) tightly right under
+  // the tapped button (6px gap) on both iPhone & Desktop without clipping off-screen.
+  const positionEaMultiSelectPanel = (msEl, btn, panel) => {
+    if (!msEl || !btn || !panel) return;
+    panel.style.left = '';
+    panel.style.right = '';
+    panel.style.top = '';
+    panel.style.bottom = '';
+    panel.style.width = '';
+    panel.style.maxHeight = '';
+
+    const btnRect = btn.getBoundingClientRect();
+    const msRect = msEl.getBoundingClientRect();
+    const gridEl = msEl.closest('.ea-adv-grid');
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isNarrow = vw <= 760;
+
+    // Horizontal alignment: on mobile span the full .ea-adv-grid width directly anchored to msEl
+    if (isNarrow && gridEl) {
+      const gridRect = gridEl.getBoundingClientRect();
+      const targetWidth = Math.max(220, Math.min(gridRect.width, vw - 24));
+      const targetLeft = Math.round(gridRect.left - msRect.left);
+      panel.style.left = `${targetLeft}px`;
+      panel.style.right = 'auto';
+      panel.style.width = `${Math.round(targetWidth)}px`;
+    } else if (!isNarrow) {
+      const panelRect = panel.getBoundingClientRect();
+      if (panelRect.right > vw - 12) {
+        panel.style.left = 'auto';
+        panel.style.right = '0px';
+      }
+      const panelRect2 = panel.getBoundingClientRect();
+      if (panelRect2.left < 12) {
+        panel.style.left = `${Math.round(12 - msRect.left)}px`;
+        panel.style.right = 'auto';
+      }
+    }
+
+    // Vertical alignment: tightly hug 6px below button; flip above only if very close to bottom
+    const bottomReserve = isNarrow ? 94 : 20;
+    const availBelow = Math.floor(vh - btnRect.bottom - bottomReserve);
+    const availAbove = Math.floor(btnRect.top - 72);
+    if (availBelow < 175 && availAbove > availBelow) {
+      panel.style.top = 'auto';
+      panel.style.bottom = 'calc(100% + 6px)';
+      panel.style.maxHeight = `${Math.max(170, Math.min(300, availAbove))}px`;
+    } else {
+      panel.style.top = 'calc(100% + 6px)';
+      panel.style.bottom = 'auto';
+      panel.style.maxHeight = `${Math.max(185, Math.min(320, availBelow))}px`;
+    }
+  };
+
   // Bind all searchable multi-select popovers (.ea-ms)
   document.querySelectorAll('.ea-ms[data-ea-ms]').forEach((msEl) => {
     const fieldKey = msEl.dataset.eaMs;
@@ -11823,6 +11877,7 @@ function bindPreferencesEvents() {
       msEl.classList.toggle('open', willOpen);
       btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
       if (willOpen) {
+        positionEaMultiSelectPanel(msEl, btn, panel);
         playHapticTick('step');
         if (searchInp && !isMobileTouchDevice()) {
           requestAnimationFrame(() => searchInp.focus());
@@ -11992,26 +12047,56 @@ function bindPreferencesEvents() {
     if (isMobileTouchDevice()) searchInput.blur();
   });
 
+  const positionFilterPopover = () => {
+    const pop = document.getElementById('filterPopover');
+    const btn = document.getElementById('filterPopoverBtn');
+    if (!pop || !btn || !ui.filterPopoverOpen) return;
+    pop.style.left = '';
+    pop.style.right = '';
+    pop.style.top = '';
+    pop.style.bottom = '';
+    pop.style.maxHeight = '';
+    if (window.innerWidth > 760) {
+      const r = pop.getBoundingClientRect();
+      if (r.right > window.innerWidth - 12) {
+        pop.style.left = 'auto';
+        pop.style.right = '0';
+      }
+      const r2 = pop.getBoundingClientRect();
+      if (r2.left < 12) {
+        const shift = Math.round(12 - r2.left);
+        pop.style.right = `${-shift}px`;
+      }
+    } else {
+      // Mobile: anchor tightly 8px directly below the tapped Filtrele button (never far at the bottom)
+      const btnRect = btn.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const bottomSafe = 90;
+      const availBelow = Math.floor(vh - btnRect.bottom - bottomSafe);
+      const availAbove = Math.floor(btnRect.top - 72);
+      if (availBelow < 200 && availAbove > availBelow) {
+        pop.style.top = 'auto';
+        pop.style.bottom = `${Math.max(12, Math.round(vh - btnRect.top + 8))}px`;
+        pop.style.maxHeight = `${Math.max(200, Math.min(460, availAbove))}px`;
+      } else {
+        pop.style.top = `${Math.round(btnRect.bottom + 8)}px`;
+        pop.style.bottom = 'auto';
+        pop.style.maxHeight = `${Math.max(220, Math.min(480, availBelow))}px`;
+      }
+    }
+  };
+
+  if (ui.filterPopoverOpen) {
+    requestAnimationFrame(positionFilterPopover);
+  }
+
   document.getElementById('filterPopoverBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     ui.filterPopoverOpen = !ui.filterPopoverOpen;
     const pop = document.getElementById('filterPopover');
     if (pop) {
       pop.classList.toggle('open', ui.filterPopoverOpen);
-      if (ui.filterPopoverOpen && window.innerWidth > 760) {
-        pop.style.left = '';
-        pop.style.right = '';
-        const r = pop.getBoundingClientRect();
-        if (r.right > window.innerWidth - 12) {
-          pop.style.left = 'auto';
-          pop.style.right = '0';
-        }
-        const r2 = pop.getBoundingClientRect();
-        if (r2.left < 12) {
-          const shift = Math.round(12 - r2.left);
-          pop.style.right = `${-shift}px`;
-        }
-      }
+      if (ui.filterPopoverOpen) positionFilterPopover();
     }
     e.currentTarget.setAttribute('aria-expanded', ui.filterPopoverOpen ? 'true' : 'false');
   });
