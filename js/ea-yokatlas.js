@@ -1123,6 +1123,7 @@ export function renderEaAtlasWidgetHtml({
   filters,
   matchCount,
   filtersOpen = false,
+  searchExpanded = false,
   actionsMenuHtml = '',
   heroLogoBtnHtml = '',
   escapeHtml,
@@ -1184,8 +1185,9 @@ export function renderEaAtlasWidgetHtml({
 
   const miniChipsHtml = renderEaMiniActiveChipsHtml(filters, escapeHtml);
   const yksDaysLeft = Math.max(0, Math.ceil((Date.UTC(2027, 5, 19, 7, 15, 0) - Date.now()) / 86400000));
+  const isExpanded = Boolean(searchExpanded || filtersOpen || filters?.searched || activeFilterCount > 0);
 
-  return `<section class="apple-hero apple-hero-home ea-atlas-hero ea-atlas-hero-v3" aria-label="TercihAtlas YKS Program Arama">
+  return `<section class="apple-hero apple-hero-home ea-atlas-hero ea-atlas-hero-v3 ${isExpanded ? 'is-apple-expanded' : 'is-apple-compact'}" id="eaAtlasHeroSection" aria-label="TercihAtlas YKS Program Arama">
     <div class="ea-atlas-head ea-atlas-head-compact">
       <div class="ea-atlas-head-left">
         ${heroLogoBtnHtml}
@@ -1199,6 +1201,10 @@ export function renderEaAtlasWidgetHtml({
             </button>
           </div>
         </div>
+        <button type="button" class="ea-mobile-compact-btn" id="eaCompactExpandBtn" aria-label="Arama filtrelerini aç" title="Puan türü, bölüm ve detaylı filtreler">
+          <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        </button>
+        <button type="button" class="ea-mobile-cancel-btn" id="eaCompactCollapseBtn" aria-label="Arama seçeneklerini gizle">Vazgeç</button>
       </div>
       <div class="ea-atlas-head-right ea-atlas-head-actions">
         <div class="segmented ea-scoretype-bar" id="eaScoreTypeBar" role="tablist" aria-label="Puan türü seçimi">

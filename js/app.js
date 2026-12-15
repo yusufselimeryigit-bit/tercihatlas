@@ -59,7 +59,7 @@ import {
   renderDgsTransitionCardHtml,
   generate24OsymDraftPlan,
   renderDraft24ModalHtml,
-} from './yks-intelligence.js?v=174';
+} from './yks-intelligence.js?v=175';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -129,7 +129,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=174';
+} from './ea-yokatlas.js?v=175';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -5577,6 +5577,7 @@ function renderPreferencesView() {
         filters: ui.eaAtlasFilters,
         matchCount: eaLiveMatches.length,
         filtersOpen: ui.eaFiltersPanelOpen,
+        searchExpanded: Boolean(ui.eaSearchExpanded),
         actionsMenuHtml,
         heroLogoBtnHtml,
         escapeHtml,
@@ -11410,6 +11411,23 @@ function bindPreferencesEvents() {
     if (!openPrintableReport(state)) showToast('Tarayıcı açılır pencereyi engelledi.', 'error');
   });
 
+  const restorePortaledSheet = (panel) => {
+    if (!panel) return;
+    panel.classList.remove('is-mobile-sheet-open');
+    if (panel._sheetHomeParent && panel.parentElement === document.body) {
+      panel._sheetHomeParent.appendChild(panel);
+    }
+  };
+
+  const portalSheetToBody = (panel, homeParent) => {
+    if (!panel) return;
+    if (!panel._sheetHomeParent) panel._sheetHomeParent = homeParent || panel.parentElement;
+    if (panel.parentElement !== document.body) {
+      document.body.appendChild(panel);
+    }
+    panel.classList.add('is-mobile-sheet-open');
+  };
+
   const syncMobileSheetBackdrop = (show) => {
     let bd = document.getElementById('taSheetBackdrop');
     if (!bd && show) {
@@ -11421,7 +11439,9 @@ function bindPreferencesEvents() {
         closeAllEaMultiSelects();
         if (ui.filterPopoverOpen) {
           ui.filterPopoverOpen = false;
-          document.getElementById('filterPopover')?.classList.remove('open');
+          const fp = document.getElementById('filterPopover');
+          fp?.classList.remove('open');
+          restorePortaledSheet(fp);
           document.getElementById('filterPopoverBtn')?.setAttribute('aria-expanded', 'false');
         }
         bd.classList.remove('open');
@@ -11440,6 +11460,10 @@ function bindPreferencesEvents() {
       if (ms === exceptEl) return;
       ms.classList.remove('open');
       ms.querySelector('.ea-ms-btn')?.setAttribute('aria-expanded', 'false');
+    });
+    document.querySelectorAll('body > .ea-ms-panel.is-mobile-sheet-open').forEach((p) => {
+      if (exceptEl && p._sheetHomeParent === exceptEl) return;
+      restorePortaledSheet(p);
     });
     if (!exceptEl && !ui.filterPopoverOpen) syncMobileSheetBackdrop(false);
   };
@@ -11519,7 +11543,8 @@ function bindPreferencesEvents() {
       }
     }
 
-    msEl.querySelectorAll('[data-ms-opt]').forEach((optBtn) => {
+    const panelEl = msEl._eaPanel || msEl.querySelector('.ea-ms-panel') || msEl;
+    panelEl.querySelectorAll('[data-ms-opt]').forEach((optBtn) => {
       const checked = selSet.has(optBtn.dataset.msOpt);
       optBtn.classList.toggle('selected', checked);
       optBtn.setAttribute('aria-selected', checked ? 'true' : 'false');
@@ -11527,9 +11552,9 @@ function bindPreferencesEvents() {
       if (chk) chk.textContent = checked ? '✓' : '';
     });
 
-    const clearBtn = msEl.querySelector('[data-ms-clear]');
+    const clearBtn = panelEl.querySelector('[data-ms-clear]');
     if (clearBtn) clearBtn.style.visibility = selected.length ? 'visible' : 'hidden';
-    const footCnt = msEl.querySelector('.ea-ms-foot-cnt');
+    const footCnt = panelEl.querySelector('.ea-ms-foot-cnt');
     if (footCnt) footCnt.textContent = selected.length ? `${selected.length} seçili` : 'Çoklu seçim';
   };
 
@@ -11861,6 +11886,42 @@ function bindPreferencesEvents() {
     if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
   });
 
+  const expandCompactMobileHero = ({ openAdv = false } = {}) => {
+    const hero = document.getElementById('eaAtlasHeroSection');
+    const wasCompact = hero?.classList.contains('is-apple-compact');
+    ui.eaSearchExpanded = true;
+    if (hero) {
+      hero.classList.remove('is-apple-compact');
+      hero.classList.add('is-apple-expanded');
+    }
+    if (openAdv && !ui.eaFiltersPanelOpen) {
+      ui.eaFiltersPanelOpen = true;
+      syncDetailedFilterUi();
+    }
+    if (wasCompact) {
+      requestAnimationFrame(() => initSlidingSegmentedControls());
+    }
+  };
+
+  document.getElementById('eaCompactExpandBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    expandCompactMobileHero({ openAdv: true });
+  });
+
+  document.getElementById('eaCompactCollapseBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    ui.eaSearchExpanded = false;
+    ui.eaFiltersPanelOpen = false;
+    closeAllEaMultiSelects();
+    syncDetailedFilterUi();
+    const hero = document.getElementById('eaAtlasHeroSection');
+    if (hero) {
+      hero.classList.add('is-apple-compact');
+      hero.classList.remove('is-apple-expanded');
+    }
+    document.getElementById('eaAtlasQuery')?.blur();
+  });
+
   const eaQueryEl = document.getElementById('eaAtlasQuery');
   const eaQueryClearBtn = document.getElementById('eaAtlasQueryClear');
   let eaQueryDebounce = null;
@@ -11868,6 +11929,9 @@ function bindPreferencesEvents() {
     eaQueryClearBtn?.classList.toggle('is-visible', Boolean(eaQueryEl?.value));
   };
   syncEaQueryClear();
+  eaQueryEl?.addEventListener('focus', () => {
+    if (window.innerWidth <= 760) expandCompactMobileHero({ openAdv: false });
+  });
   eaQueryEl?.addEventListener('input', () => {
     ui.eaAtlasFilters.q = eaQueryEl.value;
     syncEaQueryClear();
@@ -11920,8 +11984,9 @@ function bindPreferencesEvents() {
     const vh = window.innerHeight;
     const isNarrow = vw <= 760;
 
-    // On iPhone (<=760px), render as a true native iOS Bottom Sheet with dimmed backdrop
+    // On iPhone (<=760px), portal directly onto document.body as a true native iOS Bottom Sheet
     if (isNarrow) {
+      portalSheetToBody(panel, msEl);
       syncMobileSheetBackdrop(true);
       return;
     }
@@ -11951,12 +12016,17 @@ function bindPreferencesEvents() {
     }
   };
 
+  // Clean up any orphaned portaled mobile bottom sheets from previous renderAll()
+  document.querySelectorAll('body > .ea-ms-panel, body > #filterPopover').forEach((el) => el.remove());
+  document.getElementById('taSheetBackdrop')?.classList.remove('open');
+
   // Bind all searchable multi-select popovers (.ea-ms)
   document.querySelectorAll('.ea-ms[data-ea-ms]').forEach((msEl) => {
     const fieldKey = msEl.dataset.eaMs;
     const btn = msEl.querySelector('.ea-ms-btn');
     const panel = msEl.querySelector('.ea-ms-panel');
-    const searchInp = msEl.querySelector('.ea-ms-search-input');
+    msEl._eaPanel = panel;
+    const searchInp = panel?.querySelector('.ea-ms-search-input');
 
     panel?.addEventListener('click', (e) => e.stopPropagation());
 
@@ -11981,21 +12051,24 @@ function bindPreferencesEvents() {
         if (searchInp && !isMobileTouchDevice()) {
           requestAnimationFrame(() => searchInp.focus());
         }
+      } else {
+        restorePortaledSheet(panel);
+        if (!ui.filterPopoverOpen) syncMobileSheetBackdrop(false);
       }
     });
 
-    const msClearBtn = msEl.querySelector('.ea-ms-search-clear');
+    const msClearBtn = panel?.querySelector('.ea-ms-search-clear');
     searchInp?.addEventListener('input', () => {
       const q = searchInp.value;
       msClearBtn?.classList.toggle('is-visible', Boolean(q));
       let visibleCount = 0;
-      msEl.querySelectorAll('[data-ms-opt]').forEach((optBtn) => {
+      panel?.querySelectorAll('[data-ms-opt]').forEach((optBtn) => {
         const lbl = optBtn.dataset.msSearchLabel || optBtn.textContent || '';
         const show = matchEaOptionSearch(lbl, q);
         optBtn.style.display = show ? '' : 'none';
         if (show) visibleCount++;
       });
-      const emptyEl = msEl.querySelector('.ea-ms-empty');
+      const emptyEl = panel?.querySelector('.ea-ms-empty');
       if (emptyEl) emptyEl.style.display = visibleCount === 0 ? 'block' : 'none';
     });
     msClearBtn?.addEventListener('click', (e) => {
@@ -12190,7 +12263,8 @@ function bindPreferencesEvents() {
         pop.style.right = `${-shift}px`;
       }
     } else {
-      // Mobile: native iOS Bottom Sheet with dimmed backdrop
+      // Mobile: portal directly onto document.body as a true native iOS Bottom Sheet
+      portalSheetToBody(pop, btn.closest('.filter-popover-wrap'));
       syncMobileSheetBackdrop(true);
     }
   };
@@ -12206,7 +12280,10 @@ function bindPreferencesEvents() {
     if (pop) {
       pop.classList.toggle('open', ui.filterPopoverOpen);
       if (ui.filterPopoverOpen) positionFilterPopover();
-      else syncMobileSheetBackdrop(false);
+      else {
+        restorePortaledSheet(pop);
+        syncMobileSheetBackdrop(false);
+      }
     }
     e.currentTarget.setAttribute('aria-expanded', ui.filterPopoverOpen ? 'true' : 'false');
   });
@@ -14227,6 +14304,10 @@ async function init() {
     document.querySelectorAll('.ea-ms.open').forEach((ms) => {
       ms.classList.remove('open');
       ms.querySelector('.ea-ms-btn')?.setAttribute('aria-expanded', 'false');
+    });
+    document.querySelectorAll('body > .ea-ms-panel.is-mobile-sheet-open, body > #filterPopover.is-mobile-sheet-open').forEach((p) => {
+      p.classList.remove('is-mobile-sheet-open', 'open');
+      if (p._sheetHomeParent) p._sheetHomeParent.appendChild(p);
     });
     if (ui.filterPopoverOpen) {
       ui.filterPopoverOpen = false;
