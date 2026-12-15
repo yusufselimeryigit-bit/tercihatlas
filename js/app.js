@@ -11454,18 +11454,130 @@ function bindPreferencesEvents() {
   const restorePortaledSheet = (panel) => {
     if (!panel) return;
     panel.classList.remove('is-mobile-sheet-open');
+    panel.style.transform = '';
+    panel.style.transition = '';
     if (panel._sheetHomeParent && panel.parentElement === document.body) {
       panel._sheetHomeParent.appendChild(panel);
     }
   };
 
-  const portalSheetToBody = (panel, homeParent) => {
+  // v176c (#3): Interactive 1:1 finger-tracking Swipe-Down to Dismiss for iOS Bottom Sheets
+  const attachMobileSheetDrag = (panel, onDismiss) => {
+    if (!panel || panel._taSheetDragBound) return;
+    panel._taSheetDragBound = true;
+    let startY = 0;
+    let startT = 0;
+    let curDy = 0;
+    let tracking = false;
+
+    const getScrollContainer = () => panel.querySelector('.ea-ms-list') || panel;
+
+    panel.addEventListener(
+      'touchstart',
+      (e) => {
+        if (!panel.classList.contains('is-mobile-sheet-open') || e.touches.length !== 1) return;
+        const inHeader = Boolean(e.target.closest('.ea-ms-sheet-chrome, .ea-ms-sheet-grabber'));
+        const scroller = getScrollContainer();
+        const atTop = !scroller || scroller.scrollTop <= 1;
+        if (!inHeader && !atTop) return;
+        startY = e.touches[0].clientY;
+        startT = performance.now();
+        curDy = 0;
+        tracking = true;
+      },
+      { passive: true },
+    );
+
+    panel.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!tracking || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy <= 4) {
+          if (curDy > 0) {
+            curDy = 0;
+            panel.style.transform = '';
+          }
+          return;
+        }
+        const scroller = getScrollContainer();
+        if (scroller && scroller.scrollTop > 1 && !e.target.closest('.ea-ms-sheet-chrome')) {
+          tracking = false;
+          return;
+        }
+        curDy = dy;
+        panel.style.transition = 'none';
+        panel.style.transform = `translate3d(0, ${Math.round(dy)}px, 0)`;
+        const bd = document.getElementById('taSheetBackdrop');
+        if (bd) {
+          bd.style.transition = 'none';
+          bd.style.opacity = String(Math.max(0.05, 1 - dy / 340));
+        }
+      },
+      { passive: true },
+    );
+
+    const finishDrag = () => {
+      if (!tracking) return;
+      tracking = false;
+      const bd = document.getElementById('taSheetBackdrop');
+      if (curDy <= 0) {
+        panel.style.transition = '';
+        panel.style.transform = '';
+        if (bd) {
+          bd.style.transition = '';
+          bd.style.opacity = '';
+        }
+        return;
+      }
+      const elapsed = Math.max(16, performance.now() - startT);
+      const vy = curDy / elapsed;
+      const shouldDismiss = curDy > 95 || (curDy > 38 && vy > 0.45);
+      if (shouldDismiss) {
+        playHapticTick('step');
+        panel.style.transition = 'transform 190ms cubic-bezier(0.32, 0.72, 0, 1)';
+        panel.style.transform = 'translate3d(0, 100%, 0)';
+        if (bd) {
+          bd.style.transition = 'opacity 190ms ease';
+          bd.style.opacity = '0';
+        }
+        setTimeout(() => {
+          panel.style.transition = '';
+          panel.style.transform = '';
+          if (bd) {
+            bd.style.transition = '';
+            bd.style.opacity = '';
+          }
+          onDismiss?.();
+        }, 190);
+      } else {
+        panel.style.transition = 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1)';
+        panel.style.transform = 'translate3d(0, 0, 0)';
+        if (bd) {
+          bd.style.transition = 'opacity 200ms ease';
+          bd.style.opacity = '';
+        }
+        setTimeout(() => {
+          panel.style.transition = '';
+          panel.style.transform = '';
+          if (bd) bd.style.transition = '';
+        }, 245);
+      }
+      curDy = 0;
+    };
+
+    panel.addEventListener('touchend', finishDrag, { passive: true });
+    panel.addEventListener('touchcancel', finishDrag, { passive: true });
+  };
+
+  const portalSheetToBody = (panel, homeParent, onDismiss) => {
     if (!panel) return;
     if (!panel._sheetHomeParent) panel._sheetHomeParent = homeParent || panel.parentElement;
     if (panel.parentElement !== document.body) {
       document.body.appendChild(panel);
     }
     panel.classList.add('is-mobile-sheet-open');
+    attachMobileSheetDrag(panel, onDismiss);
   };
 
   const syncMobileSheetBackdrop = (show) => {
@@ -12026,7 +12138,7 @@ function bindPreferencesEvents() {
 
     // On iPhone (<=760px), portal directly onto document.body as a true native iOS Bottom Sheet
     if (isNarrow) {
-      portalSheetToBody(panel, msEl);
+      portalSheetToBody(panel, msEl, () => closeAllEaMultiSelects());
       syncMobileSheetBackdrop(true);
       return;
     }
@@ -12304,7 +12416,13 @@ function bindPreferencesEvents() {
       }
     } else {
       // Mobile: portal directly onto document.body as a true native iOS Bottom Sheet
-      portalSheetToBody(pop, btn.closest('.filter-popover-wrap'));
+      portalSheetToBody(pop, btn.closest('.filter-popover-wrap'), () => {
+        ui.filterPopoverOpen = false;
+        pop.classList.remove('open');
+        restorePortaledSheet(pop);
+        syncMobileSheetBackdrop(false);
+        btn.setAttribute('aria-expanded', 'false');
+      });
       syncMobileSheetBackdrop(true);
     }
   };
