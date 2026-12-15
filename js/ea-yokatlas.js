@@ -1019,6 +1019,7 @@ export function countDetailedEaFilters(filters) {
 export function renderEaMiniActiveChipsHtml(filters, escapeHtml) {
   if (!filters) return '';
   const chips = [];
+  for (const d of filters.depts || []) chips.push({ key: 'depts', val: d, label: d });
   for (const u of filters.universities || []) chips.push({ key: 'universities', val: u, label: u });
   for (const c of filters.cities || []) chips.push({ key: 'cities', val: c, label: c });
   for (const t of filters.uniTypes || []) chips.push({ key: 'uniTypes', val: t, label: getUniTypeMeta(t).label });
@@ -1093,6 +1094,7 @@ function renderMultiSelectFieldHtml({
           ? `<div class="ea-ms-search-wrap">
               <svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
               <input type="search" class="ea-ms-search-input" placeholder="${escapeHtml(searchPlaceholder)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" class="ta-input-clear-btn ea-ms-search-clear" aria-label="Aramayı temizle">×</button>
             </div>`
           : ''}
         <div class="ea-ms-list" role="listbox" aria-multiselectable="true">
@@ -1231,7 +1233,8 @@ export function renderEaAtlasWidgetHtml({
             spellcheck="false"
             enterkeyhint="search"
           />
-          <span class="ea-inline-count tabular" title="Mevcut filtrelere uyan program sayısı">
+          <button type="button" class="ta-input-clear-btn ${filters.q ? 'is-visible' : ''}" id="eaAtlasQueryClear" aria-label="Aramayı temizle">×</button>
+          <span class="ea-inline-count tabular" id="eaLiveCountPill" title="Mevcut filtrelere uyan program sayısı">
             <span class="ea-live-dot" aria-hidden="true"></span>
             <strong id="eaAtlasLiveCount">${totalCount.toLocaleString('tr-TR')}</strong>
           </span>
@@ -1256,7 +1259,7 @@ export function renderEaAtlasWidgetHtml({
         </div>
       </div>
 
-      <div class="ea-mini-active-strip" id="eaMiniActiveStrip" ${!filtersOpen && miniChipsHtml ? '' : 'style="display:none;"'}>
+      <div class="ea-mini-active-strip" id="eaMiniActiveStrip" ${miniChipsHtml ? '' : 'style="display:none;"'}>
         ${miniChipsHtml}
       </div>
 
@@ -1473,6 +1476,26 @@ export function renderEaAtlasResultsHtml({
     </svg>`;
   };
 
+  const UNI_MONO_PALETTES = [
+    ['#0A84FF', '#0055D4'],
+    ['#5856D6', '#3634A3'],
+    ['#0F766E', '#0D9488'],
+    ['#B91C1C', '#7F1D1D'],
+    ['#1D4ED8', '#1E3A8A'],
+    ['#C2410C', '#9A3412'],
+    ['#6D28D9', '#4C1D95'],
+    ['#15803D', '#166534'],
+    ['#BE123C', '#881337'],
+    ['#334155', '#1E293B'],
+  ];
+  const getMonoStyle = (name) => {
+    const s = String(name || 'U');
+    let h = 0;
+    for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0;
+    const [a, b] = UNI_MONO_PALETTES[Math.abs(h) % UNI_MONO_PALETTES.length];
+    return `--mono-a:${a};--mono-b:${b};`;
+  };
+
   const renderLogoImg = (p) => {
     const src = getLogoUrl ? getLogoUrl(p.universityId) : '';
     const initials = (p.university || 'Ü')
@@ -1481,8 +1504,9 @@ export function renderEaAtlasResultsHtml({
       .map((w) => w[0] || '')
       .join('')
       .toUpperCase();
-    if (!src) return `<div class="ea-uni-logo-fallback">${escapeHtml(initials)}</div>`;
-    return `<img class="ea-uni-logo" src="${escapeHtml(src)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';" /><div class="ea-uni-logo-fallback" style="display:none;">${escapeHtml(initials)}</div>`;
+    const monoStyle = getMonoStyle(p.university);
+    if (!src) return `<div class="ea-uni-logo-fallback is-monogram" style="${monoStyle}">${escapeHtml(initials)}</div>`;
+    return `<img class="ea-uni-logo" src="${escapeHtml(src)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';" /><div class="ea-uni-logo-fallback is-monogram" style="display:none;${monoStyle}">${escapeHtml(initials)}</div>`;
   };
 
   const renderTrendBadge = (delta) => {

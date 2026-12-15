@@ -29551,3 +29551,149 @@ html.is-capacitor-ios textarea {
   border-color: rgba(48, 209, 88, 0.42);
   color: #30d158;
 }
+
+/* ============================================================================
+ * v174 — #1 Monogram Avatars, #2 iOS Search Clear (×) Buttons,
+ *        #3 Active Filter Chips Polish, #4 Mobile Undo Toast Touch Target
+ * ============================================================================ */
+
+/* #1: Crisp Apple Contacts-style deterministic gradient monogram avatars (offline-ready) */
+.uni-avatar.is-monogram,
+.ea-uni-logo-fallback.is-monogram {
+  background: linear-gradient(145deg, var(--mono-a, #0a84ff), var(--mono-b, #0055d4)) !important;
+  color: #ffffff !important;
+  font-weight: 760 !important;
+  letter-spacing: -0.02em;
+  border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* #2: Uniform Apple HIG circular × clear buttons inside all search inputs */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ta-input-clear-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(60, 60, 67, 0.22);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, background-color 140ms ease;
+}
+
+.ta-input-clear-btn.is-visible {
+  display: inline-flex;
+}
+
+.ta-input-clear-btn:active {
+  transform: scale(0.88);
+}
+
+.toolbar .search-box {
+  position: relative;
+}
+
+.toolbar .search-box .ta-input-clear-btn {
+  margin-right: 4px;
+}
+
+.ea-ms-search-wrap .ta-input-clear-btn {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ea-ms-search-wrap .ta-input-clear-btn:active {
+  transform: translateY(-50%) scale(0.88);
+}
+
+[data-theme="dark"] .ta-input-clear-btn {
+  background: rgba(235, 235, 245, 0.28);
+  color: #1c1c1e;
+}
+
+/* #3: Compact scrollable active filter chips bar right under search row */
+.ea-mini-active-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.ea-mini-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(0, 122, 255, 0.24);
+  background: rgba(0, 122, 255, 0.09);
+  color: #0066d6;
+  font-size: 12px;
+  font-weight: 620;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 140ms ease;
+}
+
+.ea-mini-chip:active {
+  transform: scale(0.95);
+}
+
+.ea-mini-chip .ea-chip-x {
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0.72;
+  line-height: 1;
+}
+
+.ea-mini-reset {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 59, 48, 0.1);
+  color: #d70015;
+  font-size: 11.5px;
+  font-weight: 680;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .ea-mini-chip {
+  background: rgba(10, 132, 255, 0.18);
+  border-color: rgba(10, 132, 255, 0.36);
+  color: #64b5ff;
+}
+
+[data-theme="dark"] .ea-mini-reset {
+  background: rgba(255, 69, 58, 0.18);
+  color: #ff6961;
+}
+
+/* #4: Guaranteed tappable iOS Undo Toast on mobile & OLED Dark Mode */
+.toast.toast-undo {
+  pointer-events: auto !important;
+  z-index: 9999;
+}
+
+.toast.toast-undo .undo-pill-btn {
+  min-height: 30px;
+  padding: 0 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}

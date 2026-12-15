@@ -59,7 +59,7 @@ import {
   renderDgsTransitionCardHtml,
   generate24OsymDraftPlan,
   renderDraft24ModalHtml,
-} from './yks-intelligence.js?v=157';
+} from './yks-intelligence.js?v=174';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -129,7 +129,7 @@ import {
   renderEaAtlasResultsHtml,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=169';
+} from './ea-yokatlas.js?v=174';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -781,9 +781,33 @@ function updateSyncIndicator(status, label) {
   if (lbl) lbl.textContent = label;
 }
 
+const PENDING_OFFLINE_SYNC_KEY = 'tercihatlas_pending_sync_v1';
+
+function markPendingOfflineSync(pending) {
+  try {
+    if (pending) localStorage.setItem(PENDING_OFFLINE_SYNC_KEY, '1');
+    else localStorage.removeItem(PENDING_OFFLINE_SYNC_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function hasPendingOfflineSync() {
+  try {
+    return localStorage.getItem(PENDING_OFFLINE_SYNC_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function scheduleCloudPush() {
   if (!authUser?.uid || ui.readOnlyShare) return;
   clearTimeout(syncTimer);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    markPendingOfflineSync(true);
+    updateSyncIndicator('error', 'Çevrimdışı · Kaydedildi');
+    return;
+  }
   updateSyncIndicator('syncing', 'Eşitleniyor');
   syncTimer = setTimeout(() => syncPushNow({ silent: true }), 450);
 }
@@ -798,15 +822,22 @@ async function syncPushNow({ silent = false } = {}) {
     updateSyncIndicator('local', 'Yalnızca Cihazda');
     return false;
   }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    markPendingOfflineSync(true);
+    updateSyncIndicator('error', 'Çevrimdışı · Kaydedildi');
+    return false;
+  }
   try {
     syncActiveScenarioPointers();
     updateSyncIndicator('syncing', 'Eşitleniyor');
     const env = await pushUserStateToCloud(authUser.uid, state);
     ui.lastSyncedAt = env.updatedAt || new Date().toISOString();
+    markPendingOfflineSync(false);
     updateSyncIndicator('synced', 'Bulut Aktif');
     if (!silent) showToast('Verilerin bulut hesabına kaydedildi.', 'success');
     return true;
   } catch (err) {
+    markPendingOfflineSync(true);
     updateSyncIndicator('error', 'Çevrimdışı');
     if (!silent) showToast(err.message || 'Bulut bağlantısı başarısız.', 'error');
     return false;
@@ -1113,6 +1144,7 @@ function performUndo() {
 function showUndoToast(message) {
   const container = document.getElementById('toastContainer');
   if (!container) return;
+  playHapticTick('tick');
   while (container.children.length >= 2) container.firstElementChild?.remove();
 
   const el = document.createElement('div');
@@ -1131,19 +1163,22 @@ function showUndoToast(message) {
   container.appendChild(el);
 
   let dismissed = false;
+  let timerId = null;
   const dismiss = () => {
     if (dismissed) return;
     dismissed = true;
+    if (timerId) clearTimeout(timerId);
     el.classList.add('toast-leaving');
     setTimeout(() => el.remove(), 250);
   };
 
-  el.querySelector('.undo-pill-btn')?.addEventListener('click', () => {
+  el.querySelector('.undo-pill-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
     dismiss();
     performUndo();
   });
 
-  setTimeout(dismiss, 5000);
+  timerId = setTimeout(dismiss, 5200);
 }
 
 function openQuickLook(code) {
@@ -3897,13 +3932,35 @@ function getProgramLogoUrl(program) {
   return getLogoUrl(uid);
 }
 
+const UNI_MONO_PALETTES = [
+  ['#0A84FF', '#0055D4'],
+  ['#5856D6', '#3634A3'],
+  ['#0F766E', '#0D9488'],
+  ['#B91C1C', '#7F1D1D'],
+  ['#1D4ED8', '#1E3A8A'],
+  ['#C2410C', '#9A3412'],
+  ['#6D28D9', '#4C1D95'],
+  ['#15803D', '#166534'],
+  ['#BE123C', '#881337'],
+  ['#334155', '#1E293B'],
+];
+
+function getUniMonogramStyle(universityName) {
+  const s = String(universityName || 'U');
+  let h = 0;
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0;
+  const [a, b] = UNI_MONO_PALETTES[Math.abs(h) % UNI_MONO_PALETTES.length];
+  return `--mono-a:${a};--mono-b:${b};`;
+}
+
 function renderAvatar(program) {
   const logo = getProgramLogoUrl(program);
   const initials = escapeHtml(getUniInitials(program.university));
-  if (!logo) return `<div class="uni-avatar">${initials}</div>`;
-  return `<div class="uni-avatar">
+  const monoStyle = getUniMonogramStyle(program.university);
+  if (!logo) return `<div class="uni-avatar is-monogram" style="${monoStyle}">${initials}</div>`;
+  return `<div class="uni-avatar" style="${monoStyle}">
     <img src="${escapeHtml(logo)}" alt="${escapeHtml(program.university)}" decoding="async"
-      onerror="this.style.display='none';this.parentElement.textContent='${initials}'" />
+      onerror="this.style.display='none';this.parentElement.classList.add('is-monogram');this.parentElement.textContent='${initials}'" />
   </div>`;
 }
 
@@ -5610,6 +5667,7 @@ function renderPreferencesView() {
       <div class="search-box">
         <svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
         <input id="searchInput" class="input" type="search" value="${escapeHtml(ui.search)}" placeholder="Listemde ara..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+        <button type="button" class="ta-input-clear-btn ${ui.search ? 'is-visible' : ''}" id="prefSearchClear" aria-label="Listede aramayı temizle">×</button>
       </div>
 
       <div class="toolbar-filter-cluster">
@@ -11502,7 +11560,7 @@ function bindPreferencesEvents() {
     if (miniStrip) {
       const chipsHtml = renderEaMiniActiveChipsHtml(ui.eaAtlasFilters, escapeHtml);
       miniStrip.innerHTML = chipsHtml;
-      miniStrip.style.display = !ui.eaFiltersPanelOpen && chipsHtml ? '' : 'none';
+      miniStrip.style.display = chipsHtml ? '' : 'none';
     }
   };
 
@@ -11772,16 +11830,22 @@ function bindPreferencesEvents() {
     }
     ui.eaAtlasFilters.visibleLimit = 30;
     playHapticTick('step');
-    if (key === 'cities' || key === 'uniTypes') rebuildEaUniversityOptionsInDom();
+    if (key === 'cities' || key === 'uniTypes' || key === 'depts') rebuildEaUniversityOptionsInDom();
     syncAllEaMultiSelectsUi();
     updateEaLiveCount();
     if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
   });
 
   const eaQueryEl = document.getElementById('eaAtlasQuery');
+  const eaQueryClearBtn = document.getElementById('eaAtlasQueryClear');
   let eaQueryDebounce = null;
+  const syncEaQueryClear = () => {
+    eaQueryClearBtn?.classList.toggle('is-visible', Boolean(eaQueryEl?.value));
+  };
+  syncEaQueryClear();
   eaQueryEl?.addEventListener('input', () => {
     ui.eaAtlasFilters.q = eaQueryEl.value;
+    syncEaQueryClear();
     updateEaLiveCount();
     if (ui.eaAtlasFilters.searched) {
       clearTimeout(eaQueryDebounce);
@@ -11790,6 +11854,21 @@ function bindPreferencesEvents() {
         refreshEaResultsInPlace();
       }, 110);
     }
+  });
+  eaQueryClearBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!eaQueryEl) return;
+    eaQueryEl.value = '';
+    ui.eaAtlasFilters.q = '';
+    syncEaQueryClear();
+    playHapticTick('step');
+    updateEaLiveCount();
+    if (ui.eaAtlasFilters.searched) {
+      ui.eaAtlasFilters.visibleLimit = 30;
+      refreshEaResultsInPlace();
+    }
+    eaQueryEl.focus();
   });
   eaQueryEl?.addEventListener('search', () => {
     ui.eaAtlasFilters.q = eaQueryEl.value;
@@ -11885,8 +11964,10 @@ function bindPreferencesEvents() {
       }
     });
 
+    const msClearBtn = msEl.querySelector('.ea-ms-search-clear');
     searchInp?.addEventListener('input', () => {
       const q = searchInp.value;
+      msClearBtn?.classList.toggle('is-visible', Boolean(q));
       let visibleCount = 0;
       msEl.querySelectorAll('[data-ms-opt]').forEach((optBtn) => {
         const lbl = optBtn.dataset.msSearchLabel || optBtn.textContent || '';
@@ -11896,6 +11977,16 @@ function bindPreferencesEvents() {
       });
       const emptyEl = msEl.querySelector('.ea-ms-empty');
       if (emptyEl) emptyEl.style.display = visibleCount === 0 ? 'block' : 'none';
+    });
+    msClearBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!searchInp) return;
+      searchInp.value = '';
+      msClearBtn.classList.remove('is-visible');
+      searchInp.dispatchEvent(new Event('input'));
+      playHapticTick('step');
+      searchInp.focus();
     });
 
     msEl.querySelector('.ea-ms-list')?.addEventListener('click', (e) => {
@@ -12028,9 +12119,11 @@ function bindPreferencesEvents() {
   });
 
   const searchInput = document.getElementById('searchInput');
+  const prefSearchClearBtn = document.getElementById('prefSearchClear');
   let searchDebounceTimer = null;
   searchInput?.addEventListener('input', () => {
     ui.search = searchInput.value;
+    prefSearchClearBtn?.classList.toggle('is-visible', Boolean(ui.search));
     const pos = searchInput.selectionStart;
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
@@ -12042,6 +12135,13 @@ function bindPreferencesEvents() {
         if (typeof pos === 'number') fresh.setSelectionRange(pos, pos);
       }
     }, 140);
+  });
+  prefSearchClearBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    ui.search = '';
+    playHapticTick('step');
+    renderAll();
   });
   searchInput?.addEventListener('search', () => {
     if (isMobileTouchDevice()) searchInput.blur();
@@ -14024,6 +14124,46 @@ async function init() {
   document.getElementById('osymModalOverlay')?.addEventListener('click', (e) => {
     if (e.target.id === 'osymModalOverlay') closeOsymModal();
   });
+
+  // v174 #1: Auto-flush queued offline edits silently the moment internet returns
+  window.addEventListener('online', async () => {
+    if (!authUser?.uid || ui.readOnlyShare) return;
+    if (!hasPendingOfflineSync()) return;
+    const ok = await syncPushNow({ silent: true });
+    if (ok) {
+      showToast('İnternet bağlandı · Çevrimdışı değişikliklerin buluta eşitlendi.', 'success');
+    }
+  });
+
+  // v174 #2: Auto-dismiss iOS virtual keyboard when user starts scrolling results
+  let kbTouchStartY = 0;
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      kbTouchStartY = e.touches?.[0]?.clientY || 0;
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      const active = document.activeElement;
+      if (!active || (active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA')) return;
+      const isSearchField =
+        active.type === 'search' ||
+        active.id === 'eaAtlasQuery' ||
+        active.id === 'searchInput' ||
+        active.id === 'programCodeInput' ||
+        active.classList.contains('ea-ms-search-input');
+      if (!isSearchField) return;
+      if (e.target === active) return;
+      const cy = e.touches?.[0]?.clientY || 0;
+      if (Math.abs(cy - kbTouchStartY) > 12) {
+        active.blur();
+      }
+    },
+    { passive: true },
+  );
 
   document.getElementById('closeSnapshotModalBtn')?.addEventListener('click', closeSnapshotModal);
   document.getElementById('snapshotModalOverlay')?.addEventListener('click', (e) => {
