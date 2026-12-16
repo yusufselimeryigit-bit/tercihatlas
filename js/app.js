@@ -146,14 +146,14 @@ import {
   renderTuitionShockSimBodyHtml,
 } from './uolp-tuition-guide.js?v=179';
 import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=176';
-import { SF_SYM } from './sf-symbols.js?v=176';
+import { SF_SYM } from './sf-symbols.js?v=181';
 import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
 import {
   extractLogoAmbientColor,
   getDaysUntil,
   renderRoadmapPanelHtml,
   exportSummaryPngCard,
-} from './v21-extras.js?v=124';
+} from './v21-extras.js?v=181';
 import {
   DEFAULT_YKS_CALC_INPUT,
   CALC_TYT_FIELDS,
@@ -180,7 +180,13 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=180';
+import { renderSettingsViewHtml } from './settings-view.js?v=181';
+import { openAisCodeAssistant, countAisEnteredForPrograms } from './ais-assistant.js?v=181';
+import {
+  renderWeeklyFitnessRingsCardHtml,
+  loadWeeklyYksGoals,
+  saveWeeklyYksGoals,
+} from './fitness-rings.js?v=181';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
   isHapticsEnabled,
@@ -292,6 +298,7 @@ import {
 } from './gemini-assistant.js?v=129';
 import {
   YKS_TOPICS_CATALOG,
+  computeTopicStats,
   summarizeTopicsForAi,
   renderTopicTrackerViewHtml,
   buildInterviewPrompt,
@@ -488,6 +495,7 @@ const ui = {
   examCmpA: null,
   examCmpB: null,
   quickExamFormOpen: false,
+  weeklyRingsEditOpen: false,
   progPdfMessageHtml: '',
   profileCompareTargetId: null,
   profileCompareCache: {},
@@ -5887,6 +5895,7 @@ function renderOsymSlipView(programs, cached = {}) {
   const pctH = filled.length ? (hayalCnt / filled.length) * 100 : 0;
   const pctT = filled.length ? (hedefCnt / filled.length) * 100 : 0;
   const pctG = filled.length ? (guvenliCnt / filled.length) * 100 : 0;
+  const aisProgress = countAisEnteredForPrograms(filled);
 
   return `<section class="osym-slip-sheet" aria-label="24 Slotluk ÖSYM Tercih Fişi">
     <div class="osym-slip-head">
@@ -5896,8 +5905,9 @@ function renderOsymSlipView(programs, cached = {}) {
       </div>
       <div class="osym-slip-head-right">
         <span class="osym-safety-pill ${safetyStatus.cls}">${safetyStatus.text}</span>
+        ${filled.length ? `<button type="button" class="btn btn-sm btn-primary" id="osymSlipAisBtn" title="ÖSYM AİS’e 9 haneli kodları adım adım hatasız gir">${SF_SYM.keypad} AİS’e Aktar${aisProgress.enteredCount > 0 ? ` (${aisProgress.enteredCount}/${aisProgress.totalCount})` : ''}</button>` : ''}
         ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">${SF_SYM.wand} 24’lü Sihirbaz</button>` : ''}
-        <button type="button" class="btn btn-sm btn-primary" id="osymSlipParentCardBtn" title="Veli ve rehberlik için tek sayfalık görsel karne paylaş">${SF_SYM.doc} Veli Karnesi</button>
+        <button type="button" class="btn btn-sm btn-soft" id="osymSlipParentCardBtn" title="Veli ve rehberlik için tek sayfalık görsel karne paylaş">${SF_SYM.doc} Veli Karnesi</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipShareBtn" title="Tercih listesini paylaş">${SF.share} Paylaş</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>
@@ -7200,7 +7210,15 @@ function renderProgressionPanel() {
     return null;
   };
 
+  const topicStats = computeTopicStats(state.topicProgress);
+  const fitnessRingsHtml = renderWeeklyFitnessRingsCardHtml(allExams, topicStats, {
+    editGoalsOpen: ui.weeklyRingsEditOpen,
+  });
+
   return `
+    <!-- 0. Apple Fitness-Style Weekly YKS Activity Rings (v181) -->
+    ${fitnessRingsHtml}
+
     <!-- 1. Direct Institution PDF Upload & Quick Manual Entry -->
     <div class="panel panel-full exam-upload-hero">
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
@@ -9228,7 +9246,7 @@ async function shareProgramOrList(program = null) {
           )
           .join('\n')
       : 'TercihAtlas ile 21.493 YKS Lisans ve Önlisans bölümünü incele.';
-  const url = program?.yokAtlasUrl || 'https://yusufselimeryigit-bit.github.io/tercihatlas/';
+  const url = program?.yokAtlasUrl || '';
 
   const res = await shareNativeContent({ title, text, url });
   if (res.ok && res.method === 'clipboard') {
@@ -12661,6 +12679,18 @@ function bindPreferencesEvents() {
     });
   });
 
+  document.getElementById('osymSlipAisBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openAisCodeAssistant(state.programs, {
+      renderAvatarFn: renderAvatar,
+      playHapticFn: playHapticTick,
+      showToastFn: showToast,
+      onProgressChange: () => {
+        if (ui.viewMode === 'osym-slip') renderAll();
+      },
+    });
+  });
+
   document.getElementById('osymSlipParentCardBtn')?.addEventListener('click', async () => {
     playHapticTick('step');
     await shareParentReportCard(state, {
@@ -13202,6 +13232,41 @@ function bindAnalysisEvents() {
 
   document.getElementById('analysisAddBtn')?.addEventListener('click', () => openAddModal());
   document.getElementById('progOpenNetsBtn')?.addEventListener('click', openMyNetsModal);
+
+  // v181: Apple Fitness Weekly YKS Activity Rings bindings
+  document.getElementById('fitnessToggleGoalsBtn')?.addEventListener('click', () => {
+    ui.weeklyRingsEditOpen = !ui.weeklyRingsEditOpen;
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.getElementById('fitnessQuickAddExamBtn')?.addEventListener('click', () => {
+    ui.quickExamFormOpen = true;
+    playHapticTick('step');
+    renderAll();
+    requestAnimationFrame(() => {
+      document.getElementById('quickExamForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+
+  document.getElementById('fitnessOpenTopicsBtn')?.addEventListener('click', () => {
+    ui.analysisSubTab = 'topics';
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-fitness-goal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.fitnessGoal;
+      const delta = Number(btn.dataset.fitnessDelta) || 0;
+      if (!key || !delta) return;
+      const cur = loadWeeklyYksGoals();
+      const nextVal = Math.max(1, Math.min(7, (cur[key] || 2) + delta));
+      saveWeeklyYksGoals({ [key]: nextVal });
+      playHapticTick('step');
+      renderAll();
+    });
+  });
 
   // v70: Direct Deneme Analizi PDF upload, comparison, ordering, editing & deletion
   document.getElementById('toggleQuickExamBtn')?.addEventListener('click', () => {

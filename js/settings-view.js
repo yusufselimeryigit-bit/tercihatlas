@@ -6,7 +6,7 @@
  */
 
 import { TR_PROVINCES } from './turkey-map-guide.js?v=179';
-import { SF_SYM } from './sf-symbols.js?v=176';
+import { SF_SYM } from './sf-symbols.js?v=181';
 
 const ACCENT_OPTIONS = [
   { id: 'blue', label: 'Apple Mavi', hex: '#007AFF' },
@@ -469,7 +469,7 @@ export function renderSettingsViewHtml({
         </button>
 
         <div class="ios-set-row is-static">
-          <span class="ios-set-ic" style="background:#8E8E93;">ℹ️</span>
+          <span class="ios-set-ic" style="background:#8E8E93;">${SF_SYM.info}</span>
           <div class="ios-set-body">
             <strong>TercihAtlas · YKS 2027</strong>
             <span>21.493 Program (Lisans + Önlisans) · ${escapeHtml(appVersion)}</span>

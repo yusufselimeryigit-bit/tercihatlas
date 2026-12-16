@@ -492,7 +492,7 @@ export async function exportSummaryPngCard({
   ctx.font = `500 16px ${fontStack}`;
   ctx.fillText('TercihAtlas · YKS 2027 Kişisel Tercih Rehberi', 64, H - 36);
   ctx.textAlign = 'right';
-  ctx.fillText('yusufselimeryigit-bit.github.io/tercihatlas', W - 64, H - 36);
+  ctx.fillText('TercihAtlas App · iOS', W - 64, H - 36);
   ctx.textAlign = 'left';
 
   // Export PNG blob (prefer native Share Sheet on mobile/iPad if available, else direct download)
