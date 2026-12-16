@@ -160,6 +160,9 @@ export function renderWeeklyFitnessRingsCardHtml(
           </div>
         </div>
         <div class="fitness-head-actions">
+          <button type="button" class="btn btn-sm btn-soft" id="fitnessStoryCardBtn" title="9:16 Hedefim 2027 Hikaye / WhatsApp kartı oluştur">
+            ${SF_SYM.sparkles} Story
+          </button>
           <button type="button" class="btn btn-sm ${editGoalsOpen ? 'btn-primary' : 'btn-soft'}" id="fitnessToggleGoalsBtn" aria-expanded="${editGoalsOpen ? 'true' : 'false'}">
             ${SF_SYM.sliders} Hedefler
           </button>

@@ -180,13 +180,19 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=181';
+import { renderSettingsViewHtml } from './settings-view.js?v=182';
 import { openAisCodeAssistant, countAisEnteredForPrograms } from './ais-assistant.js?v=181';
 import {
   renderWeeklyFitnessRingsCardHtml,
   loadWeeklyYksGoals,
   saveWeeklyYksGoals,
-} from './fitness-rings.js?v=181';
+} from './fitness-rings.js?v=182';
+import { openStoryCardModal } from './story-card.js?v=182';
+import {
+  renderWhatIfSimulatorPanelHtml,
+  computeWhatIfSimulation,
+  renderWhatIfResultBodyHtml,
+} from './whatif-simulator.js?v=182';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
   isHapticsEnabled,
@@ -385,6 +391,23 @@ const PROGRAM_SUBRATING_ITEMS = [
   { key: 'living', label: 'Yurt & Ulaşım' },
 ];
 
+const QUICK_PRO_CHIPS = [
+  'Güçlü akademik kadro',
+  'Merkezi konum',
+  'Yurt imkânı geniş',
+  'Erasmus & yurt dışı',
+  'İngilizce eğitim',
+  'Burs / kariyer ağı',
+];
+
+const QUICK_CON_CHIPS = [
+  'Ulaşım uzun',
+  'Yüksek yaşam maliyeti',
+  'Şehir dışı kampüs',
+  'Yurt kontenjanı kısıtlı',
+  'Yüksek harç / ücret',
+];
+
 const DEFAULT_MY_NETS = {
   obp: null,
   tyt: { turkce: null, matematik: null, sosyal: null, fen: null },
@@ -496,6 +519,7 @@ const ui = {
   examCmpB: null,
   quickExamFormOpen: false,
   weeklyRingsEditOpen: false,
+  whatIfDeltas: {},
   progPdfMessageHtml: '',
   profileCompareTargetId: null,
   profileCompareCache: {},
@@ -6292,6 +6316,15 @@ function renderCompareView() {
   );
   const validBudgets = [...budgetTotals.values()].filter((v) => v !== null);
   const bestBudget = validBudgets.length ? Math.min(...validBudgets) : null;
+  const personalAvgMap = new Map(
+    selected.map((p) => {
+      const subVals = PROGRAM_SUBRATING_ITEMS.map((it) => Number(p.subRatings?.[it.key]) || 0).filter((v) => v > 0);
+      const avg = subVals.length ? subVals.reduce((a, b) => a + b, 0) / subVals.length : Number(p.rating) || 0;
+      return [p.code, avg > 0 ? Number(avg.toFixed(2)) : null];
+    }),
+  );
+  const validPersonalAvgs = [...personalAvgMap.values()].filter((v) => v !== null);
+  const bestPersonalAvg = validPersonalAvgs.length ? Math.max(...validPersonalAvgs) : null;
   const hasMulti = selected.length >= 2;
   const bestBadge = (label = 'En İyi') => `<span class="cmp-best-pill">${label}</span>`;
 
@@ -6411,13 +6444,47 @@ function renderCompareView() {
       },
     },
     {
-      label: 'Puanın & Artı / Eksi',
-      keyFn: (p) => `${p.rating || 0}|${(p.pros || []).join(',')}|${(p.cons || []).join(',')}`,
+      label: 'Kişisel Kampüs Karnesi',
+      keyFn: (p) => `${personalAvgMap.get(p.code) ?? ''}|${PROGRAM_SUBRATING_ITEMS.map((it) => p.subRatings?.[it.key] || 0).join(',')}`,
+      isBest: (p) => hasMulti && bestPersonalAvg !== null && personalAvgMap.get(p.code) === bestPersonalAvg,
       render: (p) => {
-        const stars = p.rating ? renderStarsInline(p.rating) : '<span style="color:var(--text-tertiary);font-size:12.5px;">Puanlanmadı</span>';
-        const pros = (p.pros || []).map((x) => `<div style="color:var(--green);font-size:12.5px;">+ ${escapeHtml(x)}</div>`).join('');
-        const cons = (p.cons || []).map((x) => `<div style="color:var(--rose);font-size:12.5px;">− ${escapeHtml(x)}</div>`).join('');
-        return `${stars}<div style="margin-top:6px;">${pros}${cons}</div>`;
+        const avg = personalAvgMap.get(p.code);
+        const win = hasMulti && bestPersonalAvg !== null && avg === bestPersonalAvg;
+        const subRows = PROGRAM_SUBRATING_ITEMS.map((it) => {
+          const val = Number(p.subRatings?.[it.key]) || 0;
+          const shortLbl = it.key === 'academic' ? 'Akademik' : it.key === 'campus' ? 'Kampüs' : it.key === 'career' ? 'Kariyer' : 'Yurt';
+          return `<div class="cmp-subrate-row">
+            <span>${shortLbl}</span>
+            <div class="cmp-subrate-bar"><i style="width:${(val / 5) * 100}%"></i></div>
+            <strong class="tabular">${val ? `${val}/5` : '—'}</strong>
+          </div>`;
+        }).join('');
+        if (!avg) {
+          return `<div class="cmp-campus-empty">
+            <span>Henüz puanlanmadı</span>
+            <button type="button" class="mini-action" data-cmp-open-notes="${escapeHtml(p.code)}">Puanla →</button>
+          </div>`;
+        }
+        return `<div class="cmp-campus-card">
+          <div class="cmp-val-row tabular">
+            <strong class="cmp-campus-avg">★ ${avg.toFixed(1).replace('.', ',')} / 5</strong>
+            ${win ? bestBadge('En Yüksek') : ''}
+          </div>
+          <div class="cmp-subrate-list">${subRows}</div>
+          <button type="button" class="cmp-edit-notes-link" data-cmp-open-notes="${escapeHtml(p.code)}">Karneyi Düzenle →</button>
+        </div>`;
+      },
+    },
+    {
+      label: 'Artı / Eksi Defteri',
+      keyFn: (p) => `${(p.pros || []).join(',')}|${(p.cons || []).join(',')}`,
+      render: (p) => {
+        const pros = (p.pros || []).map((x) => `<div class="cmp-pc-line is-pro">+ ${escapeHtml(x)}</div>`).join('');
+        const cons = (p.cons || []).map((x) => `<div class="cmp-pc-line is-con">− ${escapeHtml(x)}</div>`).join('');
+        if (!pros && !cons) {
+          return `<button type="button" class="mini-action" data-cmp-open-notes="${escapeHtml(p.code)}">+ Artı / Eksi Ekle</button>`;
+        }
+        return `<div class="cmp-pc-stack">${pros}${cons}</div>`;
       },
     },
   ];
@@ -7790,7 +7857,7 @@ function renderAnalysisView() {
 
   if (ui.analysisSubTab === 'calculator') {
     const hasMyNets = Boolean(estimateYksRankFromNets(state.myNets));
-    return `${headerHtml}<section class="analysis-grid">${renderYksCalculatorPanel(state.yksCalculator, { hasMyNets })}</section>`;
+    return `${headerHtml}<section class="analysis-grid">${renderYksCalculatorPanel(state.yksCalculator, { hasMyNets })}${renderWhatIfSimulatorPanelHtml(state, ui.whatIfDeltas)}</section>`;
   }
 
   if (ui.analysisSubTab === 'timer') {
@@ -8260,9 +8327,9 @@ async function hydrateLiveProgramDetailsIfMissing(program) {
   }
 }
 
-function openDrawer(code, { previewPool = null } = {}) {
+function openDrawer(code, { previewPool = null, initialTab = 'overview' } = {}) {
   ui.drawerCode = code;
-  ui.drawerTab = 'overview';
+  ui.drawerTab = initialTab;
   ui.tuitionShockFx = null;
   ui.tuitionShockPrep = null;
   ui.previewPool = Array.isArray(previewPool) && previewPool.length ? previewPool : [];
@@ -8877,6 +8944,12 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                 )
                 .join('')}
             </ul>
+            <div class="pc-quick-chips" role="group" aria-label="Hızlı artı önerileri">
+              ${QUICK_PRO_CHIPS.filter((c) => !(p.pros || []).includes(c))
+                .slice(0, 4)
+                .map((c) => `<button type="button" class="pc-quick-chip is-pro" data-quick-pro="${escapeHtml(c)}">+ ${escapeHtml(c)}</button>`)
+                .join('')}
+            </div>
             <form class="pc-add-row" id="addProForm">
               <input class="input" id="addProInput" placeholder="Artı ekle..." />
               <button class="btn btn-sm btn-icon" type="submit">${SF.plus}</button>
@@ -8892,6 +8965,12 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                 )
                 .join('')}
             </ul>
+            <div class="pc-quick-chips" role="group" aria-label="Hızlı eksi önerileri">
+              ${QUICK_CON_CHIPS.filter((c) => !(p.cons || []).includes(c))
+                .slice(0, 4)
+                .map((c) => `<button type="button" class="pc-quick-chip is-con" data-quick-con="${escapeHtml(c)}">− ${escapeHtml(c)}</button>`)
+                .join('')}
+            </div>
             <form class="pc-add-row" id="addConForm">
               <input class="input" id="addConInput" placeholder="Eksi ekle..." />
               <button class="btn btn-sm btn-icon" type="submit">${SF.plus}</button>
@@ -9646,6 +9725,30 @@ function bindDrawerEvents(p) {
     renderAll();
     renderDrawer();
     showToast(`${newPros.length} artı ve ${newCons.length} eksi ${p.university} kartına eklendi!`, 'success');
+  });
+
+  document.querySelectorAll('[data-quick-pro]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.quickPro;
+      if (!val) return;
+      p.pros = [...new Set([...(p.pros || []), val])];
+      playHapticTick('step');
+      saveState();
+      renderAll();
+      renderDrawer();
+    });
+  });
+
+  document.querySelectorAll('[data-quick-con]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.quickCon;
+      if (!val) return;
+      p.cons = [...new Set([...(p.cons || []), val])];
+      playHapticTick('step');
+      saveState();
+      renderAll();
+      renderDrawer();
+    });
   });
 
   document.getElementById('addProForm')?.addEventListener('submit', (e) => {
@@ -11053,6 +11156,11 @@ function bindSettingsEvents() {
       showToast,
       openPrintFn: triggerEditorialPrint,
     });
+  });
+
+  document.getElementById('settingsStoryCardBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openStoryCardModal(state, { playHapticFn: playHapticTick, showToastFn: showToast });
   });
 
   document.getElementById('settingsOpenScenariosBtn')?.addEventListener('click', () => {
@@ -12968,6 +13076,14 @@ function bindCompareEvents() {
   document.querySelectorAll('[data-cmp-remove]').forEach((btn) => {
     btn.addEventListener('click', () => toggleCompare(btn.dataset.cmpRemove));
   });
+  document.querySelectorAll('[data-cmp-open-notes]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.cmpOpenNotes;
+      if (!code) return;
+      playHapticTick('step');
+      openDrawer(code, { initialTab: 'notes' });
+    });
+  });
 
   // Module 4: Personal Scoring Matrix (1-10) live slider updates (RAF-coalesced for 60fps mobile)
   let matrixSaveTimer = null;
@@ -13234,6 +13350,11 @@ function bindAnalysisEvents() {
   document.getElementById('progOpenNetsBtn')?.addEventListener('click', openMyNetsModal);
 
   // v181: Apple Fitness Weekly YKS Activity Rings bindings
+  document.getElementById('fitnessStoryCardBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openStoryCardModal(state, { playHapticFn: playHapticTick, showToastFn: showToast });
+  });
+
   document.getElementById('fitnessToggleGoalsBtn')?.addEventListener('click', () => {
     ui.weeklyRingsEditOpen = !ui.weeklyRingsEditOpen;
     playHapticTick('step');
@@ -13936,6 +14057,10 @@ function bindYksCalculatorEvents() {
       }
       wireResultsButtons();
       initSlidingSegmentedControls();
+      const wiLive = document.getElementById('whatIfLiveResult');
+      if (wiLive) {
+        wiLive.innerHTML = renderWhatIfResultBodyHtml(computeWhatIfSimulation(state, ui.whatIfDeltas));
+      }
     });
   };
 
@@ -14132,6 +14257,61 @@ function bindYksCalculatorEvents() {
   });
 
   wireResultsButtons();
+
+  // v182: Live "+Net Etkisi" What-If Simulator bindings (60fps in-place DOM updates)
+  const syncWhatIfLive = () => {
+    const sim = computeWhatIfSimulation(state, ui.whatIfDeltas);
+    const liveEl = document.getElementById('whatIfLiveResult');
+    if (liveEl) liveEl.innerHTML = renderWhatIfResultBodyHtml(sim);
+    for (const sl of sim.sliders) {
+      const v = Number(ui.whatIfDeltas[sl.id]) || 0;
+      const valEl = document.querySelector(`[data-whatif-val="${sl.id}"]`);
+      if (valEl) valEl.textContent = `+${v} net`;
+      const inpEl = document.querySelector(`[data-whatif-slider="${sl.id}"]`);
+      if (inpEl && Number(inpEl.value) !== v) inpEl.value = String(v);
+    }
+  };
+
+  document.querySelectorAll('[data-whatif-slider]').forEach((range) => {
+    range.addEventListener('input', () => {
+      const id = range.dataset.whatifSlider;
+      ui.whatIfDeltas = { ...(ui.whatIfDeltas || {}), [id]: Number(range.value) || 0 };
+      syncWhatIfLive();
+    });
+    range.addEventListener('change', () => playHapticTick('tick'));
+  });
+
+  document.querySelectorAll('[data-whatif-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.whatifPreset;
+      const sim = computeWhatIfSimulation(state, ui.whatIfDeltas);
+      const next = {};
+      if (preset === 'reset') {
+        for (const sl of sim.sliders) next[sl.id] = 0;
+      } else if (preset === 'tyt5') {
+        const tytSliders = sim.sliders.filter((s) => s.group === 'tyt');
+        tytSliders.forEach((s, i) => {
+          next[s.id] = i === 0 ? 3 : i === 1 ? 2 : 0;
+        });
+      } else if (preset === 'ayt5') {
+        const aytSliders = sim.sliders.filter((s) => s.group === 'ayt');
+        if (aytSliders.length === 1) {
+          next[aytSliders[0].id] = 5;
+        } else {
+          aytSliders.forEach((s, i) => {
+            next[s.id] = i === 0 ? 3 : i === 1 ? 2 : 0;
+          });
+        }
+      } else if (preset === 'both10') {
+        sim.sliders.forEach((s, i) => {
+          next[s.id] = i < 2 ? 3 : 2;
+        });
+      }
+      ui.whatIfDeltas = next;
+      playHapticTick('step');
+      syncWhatIfLive();
+    });
+  });
 }
 
 // ============================================================================

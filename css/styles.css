@@ -31304,3 +31304,485 @@ select.toolbar-select {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ============================================================================
+ * v182 — #1 Hedefim 2027 Story Card, #2 Live +Net Simulator & #4 Campus Scorecard
+ * Light Mode Default + True Apple OLED Dark Mode (#000000 / #1C1C1E)
+ * ============================================================================ */
+
+/* ---- #1 Story Card Generator Modal ---- */
+.story-card-overlay {
+  z-index: 185;
+  padding: 14px;
+}
+
+.story-card-modal {
+  width: min(440px, 100%);
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 18px;
+  border-radius: 26px;
+  background: #ffffff;
+  border: 0.5px solid rgba(60, 60, 67, 0.14);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .story-card-modal {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.85);
+}
+
+.story-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.story-card-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 740;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.story-card-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.story-prog-select {
+  width: 100%;
+  font-size: 12.5px;
+  height: 36px;
+}
+
+.story-preview-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.story-poster-canvas {
+  width: auto;
+  height: min(48dvh, 410px);
+  aspect-ratio: 9 / 16;
+  border-radius: 18px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24), 0 0 0 0.5px rgba(120, 120, 128, 0.22);
+  display: block;
+}
+
+.story-card-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.story-share-btn {
+  height: 44px;
+  border-radius: 14px;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .story-card-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .story-card-modal {
+    width: 100%;
+    border-radius: 26px 26px 0 0;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
+
+/* ---- #2 Live "+Net Etkisi" What-If Simulator ---- */
+.whatif-sim-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.whatif-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.whatif-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 740;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.whatif-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.whatif-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.whatif-hero-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: rgba(0, 122, 255, 0.06);
+  border: 0.5px solid rgba(0, 122, 255, 0.16);
+}
+
+[data-theme="dark"] .whatif-hero-strip {
+  background: rgba(10, 132, 255, 0.13);
+  border-color: rgba(10, 132, 255, 0.28);
+}
+
+.whatif-rank-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.whatif-col-lbl {
+  font-size: 11px;
+  font-weight: 640;
+  color: var(--text-secondary);
+}
+
+.whatif-base-val {
+  font-family: ui-rounded, 'SF Pro Rounded', var(--font-display);
+  font-size: 20px;
+  font-weight: 740;
+  color: var(--text-secondary);
+}
+
+.whatif-sim-val {
+  font-family: ui-rounded, 'SF Pro Rounded', var(--font-display);
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--accent, #007aff);
+}
+
+.whatif-arrow {
+  color: var(--text-tertiary);
+  display: inline-flex;
+  align-items: center;
+}
+
+.whatif-gain-wrap {
+  margin-left: auto;
+}
+
+.whatif-gain-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(52, 199, 89, 0.16);
+  color: #1f8a3c;
+  font-size: 12.5px;
+  font-weight: 740;
+}
+
+[data-theme="dark"] .whatif-gain-pill {
+  background: rgba(48, 209, 88, 0.22);
+  color: #30d158;
+}
+
+.whatif-neutral-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.11);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.whatif-unlock-box {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(118, 118, 128, 0.07);
+  border: 0.5px solid rgba(60, 60, 67, 0.1);
+}
+
+.whatif-unlock-box.is-unlocked {
+  background: rgba(52, 199, 89, 0.1);
+  border-color: rgba(52, 199, 89, 0.28);
+}
+
+[data-theme="dark"] .whatif-unlock-box {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+[data-theme="dark"] .whatif-unlock-box.is-unlocked {
+  background: rgba(48, 209, 88, 0.14);
+  border-color: rgba(48, 209, 88, 0.34);
+}
+
+.whatif-unlock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.whatif-unlock-box.is-unlocked .whatif-unlock-head {
+  color: #1f8a3c;
+}
+
+[data-theme="dark"] .whatif-unlock-box.is-unlocked .whatif-unlock-head {
+  color: #30d158;
+}
+
+.whatif-unlock-head span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.whatif-unlock-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.whatif-unlock-chip {
+  font-size: 11.5px;
+  font-weight: 640;
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--text);
+  border: 0.5px solid rgba(52, 199, 89, 0.3);
+}
+
+[data-theme="dark"] .whatif-unlock-chip {
+  background: #1c1c1e;
+  border-color: rgba(48, 209, 88, 0.35);
+}
+
+.whatif-next-hint {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.whatif-sliders-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .whatif-sliders-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.whatif-slider-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(118, 118, 128, 0.06);
+  border: 0.5px solid rgba(60, 60, 67, 0.09);
+}
+
+[data-theme="dark"] .whatif-slider-card {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.whatif-slider-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 640;
+  color: var(--text);
+}
+
+.whatif-slider-top strong {
+  color: var(--wi-color, var(--accent));
+  font-family: ui-rounded, 'SF Pro Rounded', var(--font-display);
+  font-size: 14px;
+  font-weight: 760;
+}
+
+.whatif-range {
+  width: 100%;
+  accent-color: var(--wi-color, #007aff);
+  cursor: pointer;
+  margin: 0;
+}
+
+/* ---- #4 Quick 1-Tap Pros/Cons Chips & Compare Campus Scorecard ---- */
+.pc-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 6px;
+}
+
+.pc-quick-chip {
+  font-size: 11px;
+  font-weight: 620;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 0.5px solid transparent;
+  cursor: pointer;
+  transition: transform 140ms var(--spring), background 140ms ease;
+}
+
+.pc-quick-chip:active {
+  transform: scale(0.95);
+}
+
+.pc-quick-chip.is-pro {
+  background: rgba(52, 199, 89, 0.11);
+  border-color: rgba(52, 199, 89, 0.25);
+  color: #1f8a3c;
+}
+
+.pc-quick-chip.is-con {
+  background: rgba(255, 59, 48, 0.1);
+  border-color: rgba(255, 59, 48, 0.24);
+  color: #d70015;
+}
+
+[data-theme="dark"] .pc-quick-chip.is-pro {
+  background: rgba(48, 209, 88, 0.16);
+  border-color: rgba(48, 209, 88, 0.3);
+  color: #30d158;
+}
+
+[data-theme="dark"] .pc-quick-chip.is-con {
+  background: rgba(255, 69, 58, 0.16);
+  border-color: rgba(255, 69, 58, 0.3);
+  color: #ff6961;
+}
+
+.cmp-campus-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cmp-campus-avg {
+  font-family: ui-rounded, 'SF Pro Rounded', var(--font-display);
+  font-size: 15.5px;
+  font-weight: 760;
+  color: var(--amber, #ff9500);
+}
+
+.cmp-subrate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cmp-subrate-row {
+  display: grid;
+  grid-template-columns: 60px minmax(48px, 1fr) 26px;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.cmp-subrate-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.16);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .cmp-subrate-bar {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.cmp-subrate-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff9500, #ffcc00);
+}
+
+.cmp-subrate-row strong {
+  text-align: right;
+  font-weight: 680;
+  color: var(--text);
+}
+
+.cmp-campus-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.cmp-edit-notes-link {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 2px 0 0;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--accent, #007aff);
+  cursor: pointer;
+}
+
+.cmp-pc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cmp-pc-line {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.cmp-pc-line.is-pro {
+  color: var(--green);
+}
+
+.cmp-pc-line.is-con {
+  color: var(--rose);
+}

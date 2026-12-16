@@ -266,6 +266,15 @@ export function renderSettingsViewHtml({
           ${CHEVRON_SVG}
         </button>
 
+        <button type="button" class="ios-set-row" id="settingsStoryCardBtn">
+          <span class="ios-set-ic" style="background:#FF2D55;">${SF_SYM.sparkles}</span>
+          <div class="ios-set-body">
+            <strong>“Hedefim 2027” Story Kartı</strong>
+            <span>9:16 Instagram Story &amp; WhatsApp durum posteri oluştur</span>
+          </div>
+          ${CHEVRON_SVG}
+        </button>
+
         <button type="button" class="ios-set-row" id="settingsOpenScenariosBtn">
           <span class="ios-set-ic" style="background:#AF52DE;">${SF_SYM.layers}</span>
           <div class="ios-set-body">

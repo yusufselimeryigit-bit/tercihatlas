@@ -111,6 +111,9 @@ for (const re of targetUnis) {
     scoreType: 'EA',
     latestYear: 2026,
     risk: rank < 2000 ? 'hayal' : rank <= 5000 ? 'hedef' : 'guvenli',
+    subRatings: { academic: 5, campus: 5, career: 5, living: 4 },
+    pros: ['Güçlü akademik kadro', 'Erasmus & yurt dışı'],
+    cons: ['Ulaşım uzun'],
     yokAtlasUrl: `https://yokatlas.yok.gov.tr/lisans.php?y=${match.code}`,
     addedAt: new Date().toISOString(),
   });
@@ -118,6 +121,7 @@ for (const re of targetUnis) {
 seedPrograms.sort((a, b) => a.latestRank - b.latestRank);
 console.log('Seeded programs for showcase:', seedPrograms.map((p) => `${p.university} — ${p.department} (#${p.latestRank})`));
 
+const todayIso = new Date().toISOString().slice(0, 10);
 const demoState = {
   studentName: 'Deniz Yılmaz',
   preferredScoreType: 'EA',
@@ -127,6 +131,18 @@ const demoState = {
   scenarios: [{ id: 'sc-main', name: 'Ana Plan', programs: seedPrograms, createdAt: new Date().toISOString() }],
   activeScenarioId: 'sc-main',
   compareCodes: seedPrograms.slice(0, 2).map((p) => p.code),
+  examHistory: [
+    { id: 'ex-1', examType: 'TYT', examName: '3D Türkiye Geneli TYT-4', examDate: todayIso, total: 96.5, importedAt: new Date().toISOString() },
+    { id: 'ex-2', examType: 'AYT', examName: 'Bilgi Sarmal AYT-3', examDate: todayIso, total: 63.25, importedAt: new Date().toISOString() },
+    { id: 'ex-3', examType: 'AYT', examName: 'Özdebir AYT-2', examDate: todayIso, total: 59.75, importedAt: new Date().toISOString() },
+  ],
+  topicProgress: {
+    'tt-sozcuk': 2, 'tt-paragraf': 2, 'tt-ses': 2, 'tt-yazim': 2, 'tt-noktalama': 2,
+    'tm-temel': 2, 'tm-bolme': 2, 'tm-rasyonel': 2, 'tm-mutlak': 2, 'tm-uslu-koklu': 2,
+    'tm-problemler': 2, 'tm-fonksiyon': 2, 'am-polinom': 2, 'am-parabol': 2, 'am-trigo': 2,
+    'am-log': 2, 'am-limit': 2, 'am-turev': 2, 'tf-madde': 2, 'tf-hareket': 2,
+    'tk-atom': 2, 'tb-canli': 2, 'ts-osmanli': 2,
+  },
   myNets: {
     obp: 442.5,
     tyt: { turkce: 35, sosyal: 16, matematik: 27, fen: 11 },
@@ -178,21 +194,21 @@ const SLIDES = [
   },
   {
     file: '04_24lu_sihirbaz.png',
-    badge: 'OTOMATİK TERCİH MOTORU',
-    title: '24’lü Resmi ÖSYM\nTaslak Sihirbazı',
-    subtitle: 'Sıralamana göre Sürpriz, Hedef ve Garanti dengesinde baraj korumalı taslak üret.',
+    badge: 'ÖSYM AİS KOD GİRİŞ ASİSTANI',
+    title: '9 Haneli Kodları\nHatasız AİS’e Aktar',
+    subtitle: '24’lü ÖSYM Fişi’nden tek dokunuşla kopyala, işaretleyerek ilerle ve tercih sıranı güvenceye al.',
     accent: '#34C759',
     bgA: '#F2FBF5',
     bgB: '#E2F6E9',
   },
   {
     file: '05_puan_hesapla.png',
-    badge: '2023–2026 KALİBRE MOTOR',
-    title: 'Gerçek YKS Puan\nve Sıralama Hesabı',
-    subtitle: '16 derslik ÖSYM katsayılarıyla son 4 yılın sıralamasını ve OBP etkisini anında gör.',
-    accent: '#FF9500',
-    bgA: '#FFF9F2',
-    bgB: '#FFEFDB',
+    badge: 'ÇALIŞMA HALKALARI & DENEME',
+    title: 'Haftalık YKS Hedefini\nHalkalarla Takip Et',
+    subtitle: 'TYT, AYT denemeleri ve konu ilerlemeni tek kartta izle; 9:16 Hedefim 2027 posterini paylaş.',
+    accent: '#FA114F',
+    bgA: '#FFF5F8',
+    bgB: '#FFE5EE',
   },
   {
     file: '06_karsilastir_ve_bulut.png',
@@ -219,7 +235,7 @@ async function captureAppViews({ width, height, scale, mobile }) {
     localStorage.setItem('tercihatlas_theme_v2', 'light');
     sessionStorage.setItem('ta_glass_splash_played', '1');
   })()`);
-  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=180` });
+  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=182` });
   await sleep(1700);
   await evalJs(`(() => {
     document.getElementById('taGlassSplash')?.remove();
@@ -278,31 +294,28 @@ async function captureAppViews({ width, height, scale, mobile }) {
   await sleep(450);
   rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
 
-  // 4. 24-Slot Official ÖSYM Draft Wizard (open + generate 24 results!)
+  // 4. ÖSYM Fişi + AİS Kod Giriş Asistanı (v181/v182!)
   await tapTab('preferences');
   await sleep(350);
   await evalJs(`(() => {
+    localStorage.removeItem('tercihatlas_ais_entered_v1');
     document.querySelector('[data-view="osym-slip"]')?.click();
   })()`);
   await sleep(450);
   await evalJs(`(() => {
-    document.getElementById('osymSlipWizardBtn')?.click();
+    document.getElementById('osymSlipAisBtn')?.click();
   })()`);
-  await sleep(450);
-  await evalJs(`(() => {
-    document.querySelector('#draft24Form button[type="submit"]')?.click();
-  })()`);
-  await sleep(850);
+  await sleep(500);
   rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
-  await evalJs(`(() => document.getElementById('closeWizardModalBtn')?.click())()`);
+  await evalJs(`(() => document.getElementById('aisWizardCloseBtn')?.click())()`);
   await sleep(300);
 
-  // 5. Puan Hesapla (Analiz -> Puan Hesapla)
+  // 5. Çalışma Halkaları & Deneme Takibi (Analiz -> Deneme, v181/v182!)
   await tapTab('analysis');
   await evalJs(`(() => {
     for (const p of document.querySelectorAll('[data-analysis-pillar]')) {
       p.click();
-      const s = document.querySelector('[data-analysis-sub="calculator"]');
+      const s = document.querySelector('[data-analysis-sub="progression"]');
       if (s) { s.click(); return; }
     }
   })()`);
