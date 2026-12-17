@@ -39,11 +39,29 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         window?.backgroundColor = UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
         window?.makeKeyAndVisible()
+
+        if let launchUrl = connectionOptions.urlContexts.first?.url {
+            forwardWidgetDeepLink(launchUrl, delaySeconds: 0.75)
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         guard let url = URLContexts.first?.url else { return }
         _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])
+        forwardWidgetDeepLink(url, delaySeconds: 0.05)
+    }
+
+    private func forwardWidgetDeepLink(_ url: URL, delaySeconds: TimeInterval) {
+        guard url.scheme?.lowercased() == "tercihatlas" else { return }
+        let escaped = url.absoluteString
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "'", with: "\\'")
+        let js = "window.__taPendingDeepLink='\(escaped)';if(typeof window.__taHandleDeepLink==='function'){window.__taHandleDeepLink('\(escaped)');}"
+        DispatchQueue.main.asyncAfter(deadline: .now() + delaySeconds) { [weak self] in
+            if let vc = self?.window?.rootViewController as? CAPBridgeViewController {
+                vc.webView?.evaluateJavaScript(js, completionHandler: nil)
+            }
+        }
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {

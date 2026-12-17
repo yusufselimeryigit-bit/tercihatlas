@@ -15073,6 +15073,39 @@ async function init() {
 
   renderAll();
   dismissMobileKeyboardIfFocused();
+
+  // v183: Native iOS WidgetKit deep-link router (tercihatlas://open?tab=...)
+  window.__taHandleDeepLink = (rawUrl) => {
+    try {
+      const u = new URL(String(rawUrl || ''));
+      const target = (u.searchParams.get('tab') || '').toLowerCase();
+      if (!target) return;
+      ui.region = 'TR';
+      if (target === 'osym') {
+        ui.tab = 'preferences';
+        ui.viewMode = 'osym-slip';
+      } else if (target === 'preferences') {
+        ui.tab = 'preferences';
+      } else if (target === 'compare') {
+        ui.tab = 'compare';
+      } else if (target === 'settings') {
+        ui.tab = 'settings';
+      } else if (['calculator', 'progression', 'timer', 'map', 'timeline', 'topics', 'discover', 'cost'].includes(target)) {
+        ui.tab = 'analysis';
+        ui.analysisSubTab = target;
+      }
+      playHapticTick('step');
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } catch {
+      /* ignore malformed deep link */
+    }
+  };
+  if (window.__taPendingDeepLink) {
+    const pendingUrl = window.__taPendingDeepLink;
+    window.__taPendingDeepLink = null;
+    window.__taHandleDeepLink(pendingUrl);
+  }
   const loadedShare = await loadSharedLinkIfPresent();
   if (!loadedShare) {
     const { readyPromise } = initAuthListener((user, { initial }) => {
