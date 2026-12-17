@@ -180,7 +180,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=182';
+import { renderSettingsViewHtml } from './settings-view.js?v=184';
 import { openAisCodeAssistant, countAisEnteredForPrograms } from './ais-assistant.js?v=181';
 import {
   renderWeeklyFitnessRingsCardHtml,
@@ -193,6 +193,11 @@ import {
   computeWhatIfSimulation,
   renderWhatIfResultBodyHtml,
 } from './whatif-simulator.js?v=182';
+import {
+  getCachedProStatus,
+  refreshStoreKitEntitlement,
+  openTercihAtlasProModal,
+} from './pro-paywall.js?v=184';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
   isHapticsEnabled,
@@ -5584,6 +5589,7 @@ function renderAll() {
         yksNotificationsEnabled: isYksNotificationsEnabled(),
         readOnlyShare: ui.readOnlyShare,
         appVersion: 'v1.0.0',
+        proStatus: getCachedProStatus(),
         escapeHtml,
       });
       bindSettingsEvents();
@@ -11149,6 +11155,18 @@ function bindSettingsEvents() {
     });
   });
 
+  document.getElementById('settingsProBtn')?.addEventListener('click', () => {
+    playHapticTick('step');
+    openTercihAtlasProModal({
+      playHapticFn: playHapticTick,
+      showToastFn: showToast,
+      onOpenPrivacy: () => document.getElementById('settingsPrivacyBtn')?.click(),
+      onEntitlementChange: () => {
+        if (ui.tab === 'settings') renderAll();
+      },
+    });
+  });
+
   document.getElementById('settingsParentReportBtn')?.addEventListener('click', async () => {
     playHapticTick('step');
     await shareParentReportCard(state, {
@@ -15073,6 +15091,7 @@ async function init() {
 
   renderAll();
   dismissMobileKeyboardIfFocused();
+  refreshStoreKitEntitlement().catch(() => {});
 
   // v183: Native iOS WidgetKit deep-link router (tercihatlas://open?tab=...)
   window.__taHandleDeepLink = (rawUrl) => {
