@@ -139,7 +139,8 @@ export const ANALYSIS_PILLARS = [
     label: 'Deneme & Net',
     subs: [
       { key: 'progression', label: 'Deneme' },
-      { key: 'calculator', label: 'Puan Hesapla' },
+      { key: 'calculator', label: 'Puan' },
+      { key: 'mistakes', label: 'Hatalar' },
       { key: 'topics', label: 'Konular' },
       { key: 'timer', label: 'Sayaç' },
     ],

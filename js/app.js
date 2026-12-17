@@ -146,7 +146,7 @@ import {
   renderTuitionShockSimBodyHtml,
 } from './uolp-tuition-guide.js?v=179';
 import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=176';
-import { SF_SYM } from './sf-symbols.js?v=181';
+import { SF_SYM } from './sf-symbols.js?v=186';
 import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
 import {
   extractLogoAmbientColor,
@@ -200,7 +200,21 @@ import {
   guardProFeature,
   refreshStoreKitEntitlement,
   openTercihAtlasProModal,
-} from './pro-paywall.js?v=185';
+} from './pro-paywall.js?v=186';
+import {
+  FREE_MISTAKE_LIMIT,
+  loadMistakesList,
+  saveMistakesList,
+  saveMistakePhoto,
+  compressQuestionImage,
+  createMistakeRecord,
+  advanceMistakeReview,
+  removeMistakeRecord,
+  renderErrorNotebookViewHtml,
+  hydrateErrorNotebookThumbnails,
+  openMistakePhotoLightbox,
+} from './error-notebook.js?v=186';
+import { renderPlacementProbabilityCardHtml } from './placement-probability.js?v=186';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
   isHapticsEnabled,
@@ -290,7 +304,7 @@ import {
   renderTournamentModalHtml,
   computeWeeklyPaceAndEta,
   renderQuickExamBarHtml,
-} from './apple-v39.js?v=167';
+} from './apple-v39.js?v=186';
 import {
   getStoredGeminiKey,
   setStoredGeminiKey,
@@ -528,6 +542,10 @@ const ui = {
   quickExamFormOpen: false,
   weeklyRingsEditOpen: false,
   whatIfDeltas: {},
+  mistakeFilter: 'active',
+  mistakeSubject: 'ALL',
+  mistakeFormOpen: false,
+  pendingMistakePhoto: null,
   progPdfMessageHtml: '',
   profileCompareTargetId: null,
   profileCompareCache: {},
@@ -7320,7 +7338,7 @@ function renderProgressionPanel() {
           <div style="font-size:12.5px;font-weight:450;color:var(--text-secondary);margin-top:2px;">Dershaneden gelen sıralı PDF'i seç; adın, netlerin ve kurum sıran otomatik işlenir.</div>
         </div>
         <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-          <button class="btn btn-soft btn-sm" type="button" id="toggleQuickExamBtn">${ui.quickExamFormOpen ? 'Kapat' : '+ Elle Deneme Ekle'}</button>
+          <button class="btn btn-soft btn-sm" type="button" id="toggleQuickExamBtn">${ui.quickExamFormOpen ? 'Kapat' : `+ Elle Deneme Ekle${proLocked && allExams.length >= 3 ? ' PRO' : ''}`}</button>
           <button class="btn btn-sm" type="button" id="progOpenNetsBtn">Netlerim &amp; OBP</button>
         </div>
       </div>
@@ -7378,7 +7396,7 @@ function renderProgressionPanel() {
         <div class="segmented" role="tablist" aria-label="Grafik ölçütü">
           <button type="button" class="seg-btn seg-btn-sm ${ui.progressionMetric === 'total' ? 'active' : ''}" data-prog-metric="total">Toplam Net</button>
           <button type="button" class="seg-btn seg-btn-sm ${ui.progressionMetric === 'rank' ? 'active' : ''}" data-prog-metric="rank">Kurum Sırası</button>
-          <button type="button" class="seg-btn seg-btn-sm ${ui.progressionMetric === 'subject' ? 'active' : ''}" data-prog-metric="subject">Ders Bazlı</button>
+          <button type="button" class="seg-btn seg-btn-sm ${ui.progressionMetric === 'subject' ? 'active' : ''}" data-prog-metric="subject">Ders Bazlı${renderProBadgeHtml({ compact: true })}</button>
         </div>
       </div>
 
@@ -7893,6 +7911,15 @@ function renderAnalysisView() {
 
   if (ui.analysisSubTab === 'progression') {
     return `${headerHtml}<section class="analysis-grid">${renderProgressionPanel()}</section>`;
+  }
+
+  if (ui.analysisSubTab === 'mistakes') {
+    return `${headerHtml}<section class="analysis-grid">${renderErrorNotebookViewHtml({
+      filterMode: ui.mistakeFilter,
+      subjectFilter: ui.mistakeSubject,
+      formOpen: ui.mistakeFormOpen,
+      proLocked: isProFeatureLocked(),
+    })}</section>`;
   }
 
   if (ui.analysisSubTab === 'topics') {
@@ -8710,6 +8737,15 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           <strong>${p.quota ?? '—'} <span style="font-size:15px;font-weight:500;color:var(--text-tertiary)">/ ${p.placed ?? '—'}</span></strong>
         </div>
       </section>
+
+      ${renderPlacementProbabilityCardHtml(p, {
+        proj,
+        estRanks: estimateYksRankFromNets(state.myNets),
+        targetRank: state.targetRank,
+        netGap: compareWithMyNets({ ...p, nets: drawerNets }, state.myNets),
+        quotaInfo: getQuotaChangeInfo(p),
+        proLocked: isProFeatureLocked(),
+      })}
 
       ${renderOsymGuardBannerHtml(
         evaluateOsymGuards(p, { targetRank: state.targetRank, estimatedRanks: estimateYksRankFromNets(state.myNets) }),
@@ -9751,6 +9787,10 @@ function bindDrawerEvents(p) {
     renderAll();
     renderDrawer();
     showToast(`${newPros.length} artı ve ${newCons.length} eksi ${p.university} kartına eklendi!`, 'success');
+  });
+
+  document.getElementById('drawerUnlockProbProBtn')?.addEventListener('click', () => {
+    requirePro('2027 Yerleşme Olasılığı & Net Açığı Raporu');
   });
 
   document.querySelectorAll('[data-quick-pro]').forEach((btn) => {
@@ -13371,6 +13411,10 @@ function bindAnalysisEvents() {
 
   document.getElementById('quickExamAddForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (isProFeatureLocked() && (state.examHistory || []).length >= 3) {
+      requirePro('Sınırsız Deneme Geçmişi & Analizi');
+      return;
+    }
     const name = document.getElementById('qeNameInput')?.value.trim();
     const total = Number(document.getElementById('qeNetInput')?.value);
     const examDate = document.getElementById('qeDateInput')?.value.trim() || new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' });
@@ -13407,6 +13451,10 @@ function bindAnalysisEvents() {
   });
 
   document.getElementById('fitnessQuickAddExamBtn')?.addEventListener('click', () => {
+    if (isProFeatureLocked() && (state.examHistory || []).length >= 3) {
+      requirePro('Sınırsız Deneme Geçmişi & Analizi');
+      return;
+    }
     ui.quickExamFormOpen = true;
     playHapticTick('step');
     renderAll();
@@ -13436,8 +13484,149 @@ function bindAnalysisEvents() {
 
   // v70: Direct Deneme Analizi PDF upload, comparison, ordering, editing & deletion
   document.getElementById('toggleQuickExamBtn')?.addEventListener('click', () => {
+    if (!ui.quickExamFormOpen && isProFeatureLocked() && (state.examHistory || []).length >= 3) {
+      requirePro('Sınırsız Deneme Geçmişi & Analizi');
+      return;
+    }
     ui.quickExamFormOpen = !ui.quickExamFormOpen;
     renderAll();
+  });
+
+  // v186: Akıllı Hata Defteri (Error Notebook + IndexedDB Photos + Spaced Repetition) bindings
+  if (ui.analysisSubTab === 'mistakes') {
+    hydrateErrorNotebookThumbnails();
+  }
+
+  const openMistakeFormGuarded = () => {
+    const existing = loadMistakesList();
+    if (!ui.mistakeFormOpen && isProFeatureLocked() && existing.length >= FREE_MISTAKE_LIMIT) {
+      requirePro('Sınırsız Akıllı Hata Defteri');
+      return;
+    }
+    ui.mistakeFormOpen = !ui.mistakeFormOpen;
+    ui.pendingMistakePhoto = null;
+    playHapticTick('step');
+    renderAll();
+  };
+
+  document.getElementById('enToggleAddBtn')?.addEventListener('click', openMistakeFormGuarded);
+  document.getElementById('enEmptyAddBtn')?.addEventListener('click', openMistakeFormGuarded);
+  document.getElementById('enCancelFormBtn')?.addEventListener('click', () => {
+    ui.mistakeFormOpen = false;
+    ui.pendingMistakePhoto = null;
+    renderAll();
+  });
+
+  document.getElementById('enPhotoInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const statusEl = document.getElementById('enPhotoStatusText');
+    if (statusEl) statusEl.textContent = 'Fotoğraf sıkıştırılıyor...';
+    try {
+      const dataUrl = await compressQuestionImage(file);
+      ui.pendingMistakePhoto = dataUrl;
+      if (statusEl) statusEl.textContent = `✓ Fotoğraf eklendi (${file.name})`;
+      playHapticTick('commit');
+    } catch {
+      ui.pendingMistakePhoto = null;
+      if (statusEl) statusEl.textContent = 'Fotoğraf okunamadı, başka bir görsel dene.';
+    }
+  });
+
+  document.getElementById('errorNotebookAddForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const list = loadMistakesList();
+    if (isProFeatureLocked() && list.length >= FREE_MISTAKE_LIMIT) {
+      requirePro('Sınırsız Akıllı Hata Defteri');
+      return;
+    }
+    const examType = document.getElementById('enExamType')?.value || 'TYT';
+    const subject = document.getElementById('enSubject')?.value || 'Matematik';
+    const reason = document.getElementById('enReason')?.value || 'konu';
+    const topic = document.getElementById('enTopic')?.value || '';
+    const note = document.getElementById('enNote')?.value || '';
+    const hasPhoto = Boolean(ui.pendingMistakePhoto);
+    if (!topic.trim() && !note.trim() && !hasPhoto) {
+      showToast('En az bir konu, not veya soru fotoğrafı eklemelisin.', 'error');
+      return;
+    }
+    const rec = createMistakeRecord({ examType, subject, topic, reason, note, hasPhoto });
+    if (hasPhoto && ui.pendingMistakePhoto) {
+      await saveMistakePhoto(rec.id, ui.pendingMistakePhoto);
+    }
+    list.unshift(rec);
+    saveMistakesList(list);
+    ui.pendingMistakePhoto = null;
+    ui.mistakeFormOpen = false;
+    ui.mistakeFilter = 'active';
+    playHapticTick('commit');
+    renderAll();
+    showToast(`${examType} ${subject} sorusu Hata Defterine kaydedildi (3 gün sonra tekrar!).`, 'success');
+  });
+
+  document.querySelectorAll('[data-en-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.mistakeFilter = btn.dataset.enFilter || 'active';
+      playHapticTick('tick');
+      renderAll();
+    });
+  });
+
+  document.getElementById('enSubjectFilter')?.addEventListener('change', (e) => {
+    ui.mistakeSubject = e.target.value || 'ALL';
+    playHapticTick('tick');
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-en-solve]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.enSolve;
+      const updated = advanceMistakeReview(id, true);
+      if (!updated) return;
+      playHapticTick('commit');
+      renderAll();
+      showToast(
+        updated.stage >= 3
+          ? 'Tebrikler! Soru “Öğrendim ✓” arşivine taşındı.'
+          : `Harika! Bir sonraki tekrar ${updated.stage === 1 ? '7' : '14'} gün sonraya planlandı.`,
+        'success',
+      );
+    });
+  });
+
+  document.querySelectorAll('[data-en-retry]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.enRetry;
+      advanceMistakeReview(id, false);
+      playHapticTick('step');
+      renderAll();
+      showToast('Soru 3 gün sonra tekrar çözülecek şekilde işaretlendi.', 'info');
+    });
+  });
+
+  document.querySelectorAll('[data-en-del]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.enDel;
+      await removeMistakeRecord(id);
+      playHapticTick('step');
+      renderAll();
+      showToast('Soru Hata Defterinden silindi.', 'info');
+    });
+  });
+
+  document.querySelectorAll('[data-en-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.enZoom;
+      playHapticTick('step');
+      openMistakePhotoLightbox(id, {
+        playHapticFn: playHapticTick,
+        onSolve: (solvedId) => {
+          advanceMistakeReview(solvedId, true);
+          renderAll();
+          showToast('Soru sonraki tekrar aşamasına taşındı!', 'success');
+        },
+      });
+    });
   });
 
   document.getElementById('progPdfStudentName')?.addEventListener('change', (e) => {
@@ -13663,7 +13852,12 @@ function bindAnalysisEvents() {
 
   document.querySelectorAll('[data-prog-metric]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      ui.progressionMetric = btn.dataset.progMetric || 'total';
+      const nextMetric = btn.dataset.progMetric || 'total';
+      if (nextMetric === 'subject' && isProFeatureLocked()) {
+        requirePro('Ders Bazlı Net Gelişim Analizi');
+        return;
+      }
+      ui.progressionMetric = nextMetric;
       renderAll();
     });
   });
@@ -14189,6 +14383,10 @@ function bindYksCalculatorEvents() {
 
   // Save calculator nets as a new Exam History entry (Progression + PRs)
   document.getElementById('calcSaveExamBtn')?.addEventListener('click', async () => {
+    if (isProFeatureLocked() && (state.examHistory || []).length >= 3) {
+      requirePro('Sınırsız Deneme Geçmişi & Analizi');
+      return;
+    }
     const res = calculateYksResults(ensureCalcState());
     const tytTot = Number(res.tytTotal || 0);
     const aytTot = Number(
@@ -15151,7 +15349,7 @@ async function init() {
         ui.tab = 'compare';
       } else if (target === 'settings') {
         ui.tab = 'settings';
-      } else if (['calculator', 'progression', 'timer', 'map', 'timeline', 'topics', 'discover', 'cost'].includes(target)) {
+      } else if (['calculator', 'progression', 'mistakes', 'timer', 'map', 'timeline', 'topics', 'discover', 'cost'].includes(target)) {
         ui.tab = 'analysis';
         ui.analysisSubTab = target;
       }

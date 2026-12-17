@@ -1,0 +1,494 @@
+/**
+ * TercihAtlas — Akıllı Hata Defteri (Yanlış Soru Fotoğraf & Aralıklı Tekrar Kutusu) (v186)
+ * - Stores lightweight metadata in localStorage (`tercihatlas_mistakes_v1`)
+ * - Stores compressed JPEG photos (max 1080px, ~75KB) 100% offline in IndexedDB (`TercihAtlasMistakesDB`)
+ * - Spaced repetition stages: 0 (3 gün) -> 1 (7 gün) -> 2 (14 gün) -> 3 (Öğrendim ✓)
+ * - Root-cause breakdown: Dikkat Hatası · Konu Eksiği · Süre Yetmedi · İşlem Hatası
+ * - Freemium Pro gate: First 10 questions free, unlimited + spaced review queue with TercihAtlas Pro!
+ */
+
+import { escapeHtml } from './utils.js?v=40';
+import { SF_SYM } from './sf-symbols.js?v=186';
+
+export const FREE_MISTAKE_LIMIT = 10;
+const MISTAKES_META_KEY = 'tercihatlas_mistakes_v1';
+const IDB_NAME = 'TercihAtlasMistakesDB';
+const IDB_STORE = 'photos';
+
+export const MISTAKE_REASONS = [
+  { key: 'dikkat', label: 'Dikkat Hatası', color: '#FF9500' },
+  { key: 'konu', label: 'Konu Eksiği', color: '#FF2D55' },
+  { key: 'sure', label: 'Süre Yetmedi', color: '#5856D6' },
+  { key: 'islem', label: 'İşlem Hatası', color: '#007AFF' },
+];
+
+export const MISTAKE_SUBJECTS = [
+  'Matematik',
+  'Geometri',
+  'Türkçe',
+  'Fizik',
+  'Kimya',
+  'Biyoloji',
+  'Edebiyat',
+  'Tarih',
+  'Coğrafya',
+  'Felsefe / Din',
+  'YDT (Dil)',
+];
+
+const STAGE_INTERVAL_DAYS = [3, 7, 14];
+const photoMemoryCache = new Map();
+
+// ---- IndexedDB Photo Store (100% offline, supports hundreds of compressed photos) ----
+function openPhotoDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveMistakePhoto(id, dataUrl) {
+  photoMemoryCache.set(id, dataUrl);
+  try {
+    const db = await openPhotoDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(dataUrl, id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    /* keep memory cache fallback */
+  }
+}
+
+export async function loadMistakePhoto(id) {
+  if (photoMemoryCache.has(id)) return photoMemoryCache.get(id);
+  try {
+    const db = await openPhotoDb();
+    const val = await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+    if (val) photoMemoryCache.set(id, val);
+    return val;
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteMistakePhoto(id) {
+  photoMemoryCache.delete(id);
+  try {
+    const db = await openPhotoDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
+export function compressQuestionImage(file, maxEdge = 1080, quality = 0.74) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Görsel okunamadı'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Görsel çözümlenemedi'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxEdge || height > maxEdge) {
+          const ratio = Math.min(maxEdge / width, maxEdge / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ---- Metadata Store ----
+export function loadMistakesList() {
+  try {
+    const raw = localStorage.getItem(MISTAKES_META_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveMistakesList(list) {
+  try {
+    localStorage.setItem(MISTAKES_META_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+  } catch {
+    /* ignore */
+  }
+}
+
+function addDaysIso(days) {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+export function isMistakeDueNow(item) {
+  if (!item || Number(item.stage) >= 3) return false;
+  if (!item.nextReviewAt) return true;
+  return Date.parse(item.nextReviewAt) <= Date.now();
+}
+
+export function createMistakeRecord({
+  examType = 'TYT',
+  subject = 'Matematik',
+  topic = '',
+  reason = 'konu',
+  note = '',
+  hasPhoto = false,
+} = {}) {
+  return {
+    id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    examType,
+    subject,
+    topic: String(topic || '').trim(),
+    reason,
+    note: String(note || '').trim(),
+    hasPhoto: Boolean(hasPhoto),
+    stage: 0,
+    createdAt: new Date().toISOString(),
+    nextReviewAt: addDaysIso(STAGE_INTERVAL_DAYS[0]),
+  };
+}
+
+export function advanceMistakeReview(id, solvedCorrectly = true) {
+  const list = loadMistakesList();
+  const idx = list.findIndex((x) => x.id === id);
+  if (idx === -1) return null;
+  const item = { ...list[idx] };
+  if (solvedCorrectly) {
+    const nextStage = Math.min(3, (Number(item.stage) || 0) + 1);
+    item.stage = nextStage;
+    item.nextReviewAt = nextStage < 3 ? addDaysIso(STAGE_INTERVAL_DAYS[nextStage]) : null;
+  } else {
+    item.stage = 0;
+    item.nextReviewAt = addDaysIso(STAGE_INTERVAL_DAYS[0]);
+  }
+  item.lastReviewedAt = new Date().toISOString();
+  list[idx] = item;
+  saveMistakesList(list);
+  return item;
+}
+
+export async function removeMistakeRecord(id) {
+  const list = loadMistakesList().filter((x) => x.id !== id);
+  saveMistakesList(list);
+  await deleteMistakePhoto(id);
+}
+
+function formatDueLabel(item) {
+  if (Number(item.stage) >= 3) return 'Öğrendim ✓';
+  if (isMistakeDueNow(item)) return 'Tekrar Zamanı!';
+  const diffDays = Math.max(1, Math.ceil((Date.parse(item.nextReviewAt) - Date.now()) / (24 * 60 * 60 * 1000)));
+  return `${diffDays} gün sonra`;
+}
+
+export function computeMistakeAnalytics(list = []) {
+  const total = list.length;
+  const solved = list.filter((x) => Number(x.stage) >= 3).length;
+  const active = total - solved;
+  const dueCount = list.filter(isMistakeDueNow).length;
+
+  const reasonCounts = new Map(MISTAKE_REASONS.map((r) => [r.key, 0]));
+  const subjCounts = new Map();
+  for (const item of list) {
+    if (reasonCounts.has(item.reason)) {
+      reasonCounts.set(item.reason, (reasonCounts.get(item.reason) || 0) + 1);
+    }
+    if (Number(item.stage) < 3) {
+      subjCounts.set(item.subject, (subjCounts.get(item.subject) || 0) + 1);
+    }
+  }
+
+  let topWeakSubject = null;
+  let topWeakCount = 0;
+  for (const [subj, cnt] of subjCounts.entries()) {
+    if (cnt > topWeakCount) {
+      topWeakSubject = subj;
+      topWeakCount = cnt;
+    }
+  }
+
+  const reasons = MISTAKE_REASONS.map((r) => {
+    const count = reasonCounts.get(r.key) || 0;
+    const pct = total ? Math.round((count / total) * 100) : 0;
+    return { ...r, count, pct };
+  });
+
+  return { total, solved, active, dueCount, reasons, topWeakSubject, topWeakCount };
+}
+
+export function renderErrorNotebookViewHtml({
+  filterMode = 'active',
+  subjectFilter = 'ALL',
+  formOpen = false,
+  proLocked = false,
+} = {}) {
+  const list = loadMistakesList();
+  const stats = computeMistakeAnalytics(list);
+  const atFreeLimit = proLocked && list.length >= FREE_MISTAKE_LIMIT;
+
+  const filtered = list.filter((item) => {
+    if (filterMode === 'due' && !isMistakeDueNow(item)) return false;
+    if (filterMode === 'active' && Number(item.stage) >= 3) return false;
+    if (filterMode === 'solved' && Number(item.stage) < 3) return false;
+    if (subjectFilter !== 'ALL' && item.subject !== subjectFilter) return false;
+    return true;
+  });
+
+  const reasonMeta = (key) => MISTAKE_REASONS.find((r) => r.key === key) || MISTAKE_REASONS[0];
+
+  const reasonBarHtml = stats.total > 0
+    ? `<div class="en-analytics-box">
+        <div class="en-analytics-head">
+          <span>En Çok Neden Net Kaybediyorum?</span>
+          ${stats.topWeakSubject ? `<span class="en-weak-pill">Öncelikli Ders: <strong>${escapeHtml(stats.topWeakSubject)} (${stats.topWeakCount})</strong></span>` : ''}
+        </div>
+        <div class="en-stacked-bar" aria-hidden="true">
+          ${stats.reasons
+            .filter((r) => r.count > 0)
+            .map((r) => `<i style="width:${r.pct}%;background:${r.color};"></i>`)
+            .join('')}
+        </div>
+        <div class="en-reason-legend tabular">
+          ${stats.reasons
+            .map((r) => `<span><i style="background:${r.color};"></i>${escapeHtml(r.label)} <strong>%${r.pct}</strong></span>`)
+            .join('')}
+        </div>
+      </div>`
+    : '';
+
+  const formHtml = formOpen
+    ? `<form class="en-add-form" id="errorNotebookAddForm">
+        <div class="en-form-grid">
+          <div>
+            <label class="field-label" for="enExamType">Oturum</label>
+            <select class="select" id="enExamType">
+              <option value="TYT">TYT</option>
+              <option value="AYT">AYT</option>
+              <option value="YDT">YDT</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="enSubject">Ders</label>
+            <select class="select" id="enSubject">
+              ${MISTAKE_SUBJECTS.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="enReason">Neden Yanlış Yaptım?</label>
+            <select class="select" id="enReason">
+              ${MISTAKE_REASONS.map((r) => `<option value="${r.key}">${escapeHtml(r.label)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="enTopic">Konu (Opsiyonel)</label>
+            <input class="input" id="enTopic" type="text" placeholder="Örn: Türev, Paragraf, Optik..." />
+          </div>
+        </div>
+
+        <label class="en-photo-drop" id="enPhotoDropLabel">
+          ${SF_SYM.camera}
+          <span id="enPhotoStatusText">Soru fotoğrafı çek veya galeriden seç (Opsiyonel · %100 cihazda)</span>
+          <input type="file" id="enPhotoInput" accept="image/*" style="display:none;" />
+        </label>
+
+        <div>
+          <label class="field-label" for="enNote">Doğru Çözüm İpucu / Kendine Not</label>
+          <textarea class="textarea" id="enNote" rows="2" placeholder="Örn: İşaret tablosunda çift katlı kökü unuttum; 3 gün sonra tekrar çöz."></textarea>
+        </div>
+
+        <div class="en-form-actions">
+          <button type="button" class="btn btn-sm btn-ghost" id="enCancelFormBtn">Vazgeç</button>
+          <button type="submit" class="btn btn-sm btn-primary" id="enSubmitMistakeBtn">Hata Defterine Kaydet</button>
+        </div>
+      </form>`
+    : '';
+
+  const cardsHtml = filtered.length
+    ? `<div class="en-cards-grid">
+        ${filtered
+          .map((item) => {
+            const rm = reasonMeta(item.reason);
+            const due = isMistakeDueNow(item);
+            const solved = Number(item.stage) >= 3;
+            const stageTxt = solved ? 'Tamamlandı' : `Aşama ${Number(item.stage) + 1}/3`;
+            return `<article class="en-card ${due ? 'is-due' : ''} ${solved ? 'is-solved' : ''}">
+              <div class="en-card-top">
+                <div class="en-card-badges">
+                  <span class="pill pill-accent">${escapeHtml(item.examType)}</span>
+                  <strong class="en-card-subj">${escapeHtml(item.subject)}</strong>
+                  <span class="en-reason-tag" style="--en-rc:${rm.color};">${escapeHtml(rm.label)}</span>
+                </div>
+                <span class="en-due-badge ${due ? 'is-due' : solved ? 'is-solved' : ''} tabular">${escapeHtml(formatDueLabel(item))}</span>
+              </div>
+
+              ${item.topic ? `<div class="en-card-topic">${escapeHtml(item.topic)} · <span>${stageTxt}</span></div>` : `<div class="en-card-topic"><span>${stageTxt}</span></div>`}
+
+              ${item.hasPhoto
+                ? `<button type="button" class="en-thumb-btn" data-en-zoom="${escapeHtml(item.id)}" title="Soru fotoğrafını büyüt">
+                    <img class="en-thumb-img" data-en-photo-id="${escapeHtml(item.id)}" alt="Yanlış soru görseli" />
+                    <span class="en-thumb-overlay">Büyüt</span>
+                  </button>`
+                : ''}
+
+              ${item.note ? `<p class="en-card-note">${escapeHtml(item.note)}</p>` : ''}
+
+              <div class="en-card-actions">
+                ${!solved
+                  ? `<button type="button" class="btn btn-sm btn-primary en-act-solve" data-en-solve="${escapeHtml(item.id)}">${SF_SYM.checkCircle} Doğru Çözdüm</button>
+                     <button type="button" class="btn btn-sm btn-soft" data-en-retry="${escapeHtml(item.id)}">Tekrarla (3g)</button>`
+                  : `<button type="button" class="btn btn-sm btn-soft" data-en-retry="${escapeHtml(item.id)}">Tekrar Kutuya Al</button>`}
+                <button type="button" class="btn btn-sm btn-ghost en-act-del" data-en-del="${escapeHtml(item.id)}" title="Sil">${SF_SYM.trash}</button>
+              </div>
+            </article>`;
+          })
+          .join('')}
+      </div>`
+    : `<div class="en-empty-box">
+        <div class="en-empty-ic">${SF_SYM.camera}</div>
+        <strong>${list.length === 0 ? 'Akıllı Hata Defterin Hazır' : 'Bu filtrede soru yok'}</strong>
+        <p>${list.length === 0 ? 'Denemelerde yanlış yaptığın soruları fotoğraf veya notla ekle; uygulama 3, 7 ve 14 gün sonra tekrar çözmen için önüne getirsin.' : 'Başka bir filtre seçebilir veya yeni yanlış soru ekleyebilirsin.'}</p>
+        ${list.length === 0 ? `<button type="button" class="btn btn-primary btn-sm" id="enEmptyAddBtn">+ İlk Yanlış Sorunu Ekle</button>` : ''}
+      </div>`;
+
+  return `
+    <div class="panel panel-full en-shell" aria-label="Akıllı Hata Defteri">
+      <div class="en-head">
+        <div>
+          <div class="fitness-eyebrow">ARALIKLI TEKRAR · 3G → 7G → 14G</div>
+          <div class="en-title-row">
+            <h3 class="en-title">Akıllı Hata Defteri</h3>
+            ${proLocked ? `<span class="en-quota-pill tabular">${list.length}/${FREE_MISTAKE_LIMIT} ücretsiz</span>` : ''}
+          </div>
+          <div class="en-sub tabular">
+            <strong>${stats.active}</strong> aktif · <strong style="color:${stats.dueCount > 0 ? '#FF2D55' : 'var(--text)'};">${stats.dueCount}</strong> tekrar zamanı · <strong style="color:var(--green);">${stats.solved}</strong> öğrenildi
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="enToggleAddBtn">
+          ${formOpen ? 'Kapat' : `+ Yanlış Soru Ekle${atFreeLimit ? ' PRO' : ''}`}
+        </button>
+      </div>
+
+      ${reasonBarHtml}
+      ${formHtml}
+
+      <div class="en-filter-bar">
+        <div class="segmented" role="tablist" aria-label="Hata defteri filtresi">
+          <button type="button" class="seg-btn seg-btn-sm ${filterMode === 'active' ? 'active' : ''}" data-en-filter="active">Aktif (${stats.active})</button>
+          <button type="button" class="seg-btn seg-btn-sm ${filterMode === 'due' ? 'active' : ''}" data-en-filter="due">Tekrar (${stats.dueCount})</button>
+          <button type="button" class="seg-btn seg-btn-sm ${filterMode === 'solved' ? 'active' : ''}" data-en-filter="solved">Öğrendim (${stats.solved})</button>
+        </div>
+        <select class="select en-subj-select" id="enSubjectFilter" aria-label="Ders filtresi">
+          <option value="ALL">Tüm Dersler</option>
+          ${MISTAKE_SUBJECTS.map((s) => `<option value="${escapeHtml(s)}" ${subjectFilter === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+        </select>
+      </div>
+
+      ${cardsHtml}
+    </div>
+  `;
+}
+
+/**
+ * Hydrates all visible `<img data-en-photo-id>` thumbnails asynchronously from IndexedDB.
+ */
+export function hydrateErrorNotebookThumbnails() {
+  document.querySelectorAll('img[data-en-photo-id]').forEach(async (img) => {
+    const id = img.dataset.enPhotoId;
+    if (!id) return;
+    const dataUrl = await loadMistakePhoto(id);
+    if (dataUrl && img.isConnected) {
+      img.src = dataUrl;
+    }
+  });
+}
+
+export async function openMistakePhotoLightbox(id, { onSolve, playHapticFn } = {}) {
+  const item = loadMistakesList().find((x) => x.id === id);
+  const dataUrl = await loadMistakePhoto(id);
+  if (!item || !dataUrl) return;
+
+  let overlay = document.getElementById('mistakePhotoLightbox');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'mistakePhotoLightbox';
+    overlay.className = 'modal-overlay en-lightbox-overlay';
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(overlay);
+  }
+
+  const close = () => {
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  };
+
+  overlay.innerHTML = `
+    <div class="modal en-lightbox-modal" role="dialog" aria-modal="true">
+      <div class="en-lightbox-head">
+        <div>
+          <strong>${escapeHtml(item.examType)} · ${escapeHtml(item.subject)}</strong>
+          ${item.topic ? `<span>${escapeHtml(item.topic)}</span>` : ''}
+        </div>
+        <button type="button" class="drawer-close-circle" id="enLightboxCloseBtn" aria-label="Kapat">
+          <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="en-lightbox-stage">
+        <img src="${dataUrl}" alt="Yanlış soru tam ekran" />
+      </div>
+      ${item.note ? `<div class="en-lightbox-note">${escapeHtml(item.note)}</div>` : ''}
+      ${Number(item.stage) < 3
+        ? `<div class="en-lightbox-foot">
+            <button type="button" class="btn btn-primary" id="enLightboxSolveBtn">${SF_SYM.checkCircle} Doğru Çözdüm → Sonraki Aşama</button>
+          </div>`
+        : ''}
+    </div>`;
+
+  overlay.querySelector('#enLightboxCloseBtn')?.addEventListener('click', close);
+  overlay.querySelector('#enLightboxSolveBtn')?.addEventListener('click', () => {
+    playHapticFn?.('commit');
+    onSolve?.(id);
+    close();
+  });
+  overlay.onclick = (e) => {
+    if (e.target === overlay) close();
+  };
+
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+}

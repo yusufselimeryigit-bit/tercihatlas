@@ -11,7 +11,7 @@
  */
 
 import { escapeHtml } from './utils.js?v=40';
-import { SF_SYM } from './sf-symbols.js?v=181';
+import { SF_SYM } from './sf-symbols.js?v=186';
 
 export const PRO_PRODUCT_IDS = {
   season: 'com.tercihatlas.pro.season2027',
@@ -27,39 +27,39 @@ let runtimeStoreChecked = false;
 
 const PRO_FEATURES = [
   {
+    id: 'mistakes',
+    icon: SF_SYM.camera,
+    tint: '#FF2D55',
+    title: 'Sınırsız Akıllı Hata Defteri & Tekrar Kutusu',
+    sub: 'İlk 10 soru ücretsiz; Pro’da sınırsız yanlış soru fotoğrafı + 3g/7g/14g aralıklı tekrar.',
+  },
+  {
+    id: 'probability',
+    icon: SF_SYM.target,
+    tint: '#007AFF',
+    title: '2027 Yerleşme Olasılığı & Net Açığı Raporu',
+    sub: 'Her bölümde mevcut netlerinle kişisel % olasılık, TYT/AYT net açığı ve trend radarı.',
+  },
+  {
+    id: 'exams',
+    icon: SF_SYM.chart,
+    tint: '#34C759',
+    title: 'Sınırsız Deneme, Ders Bazlı Grafik & Kurum PDF',
+    sub: 'İlk 3 deneme ücretsiz; Pro’da sınırsız deneme geçmişi, ders grafiği ve otomatik PDF okuyucu.',
+  },
+  {
     id: 'wizard',
     icon: SF_SYM.wand,
     tint: '#5856D6',
-    title: '24’lü Resmi ÖSYM Sihirbazı & AİS Asistanı',
-    sub: 'Sürpriz / Hedef / Garanti dengeli taslak üret ve 9 haneli kodları hatasız gir.',
+    title: '24’lü ÖSYM Sihirbazı & AİS Kod Asistanı',
+    sub: 'Baraj korumalı 24’lü taslak üret ve tercih haftasında 9 haneli kodları hatasız gir.',
   },
   {
     id: 'whatif',
     icon: SF_SYM.sliders,
-    tint: '#007AFF',
-    title: 'Canlı +Net Etkisi Simülatörü',
-    sub: 'Her ek netin 2026 sıralamana etkisini ve yeni açılan tercihlerini anlık gör.',
-  },
-  {
-    id: 'pdf',
-    icon: SF_SYM.chart,
-    tint: '#34C759',
-    title: 'Kurum Deneme PDF Otomatik Okuyucu',
-    sub: 'Dershane PDF’lerinden adını, netlerini ve kurum sıranı tek tıkla çıkar.',
-  },
-  {
-    id: 'cards',
-    icon: SF_SYM.sparkles,
-    tint: '#FF2D55',
-    title: '9:16 “Hedefim 2027” Poster & Veli Karnesi',
-    sub: 'Instagram Story, WhatsApp ve rehberlik paylaşımı için yüksek çözünürlüklü kartlar.',
-  },
-  {
-    id: 'scenarios',
-    icon: SF_SYM.layers,
     tint: '#FF9500',
-    title: 'Sınırsız Senaryo Planı & Zaman Makinesi',
-    sub: 'B/C planı listeleri oluştur ve eski tercih listelerine tek dokunuşla dön.',
+    title: '+Net Simülatörü, 9:16 Poster & Sınırsız Senaryo',
+    sub: 'Canlı +Net kaydırıcıları, Hedefim 2027 Story kartı, Veli Karnesi ve Zaman Makinesi.',
   },
 ];
 
