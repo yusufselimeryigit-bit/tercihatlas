@@ -180,24 +180,27 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=184';
+import { renderSettingsViewHtml } from './settings-view.js?v=185';
 import { openAisCodeAssistant, countAisEnteredForPrograms } from './ais-assistant.js?v=181';
 import {
   renderWeeklyFitnessRingsCardHtml,
   loadWeeklyYksGoals,
   saveWeeklyYksGoals,
-} from './fitness-rings.js?v=182';
+} from './fitness-rings.js?v=185';
 import { openStoryCardModal } from './story-card.js?v=182';
 import {
   renderWhatIfSimulatorPanelHtml,
   computeWhatIfSimulation,
   renderWhatIfResultBodyHtml,
-} from './whatif-simulator.js?v=182';
+} from './whatif-simulator.js?v=185';
 import {
   getCachedProStatus,
+  isProFeatureLocked,
+  renderProBadgeHtml,
+  guardProFeature,
   refreshStoreKitEntitlement,
   openTercihAtlasProModal,
-} from './pro-paywall.js?v=184';
+} from './pro-paywall.js?v=185';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
   isHapticsEnabled,
@@ -1530,7 +1533,21 @@ function closeWidgetStudio() {
 // Feature 3 (v143): All-YKS 24-Slot Official ÖSYM Balanced Draft Preference Builder (21,493 Programs, 0ms)
 let wizardPreviewItems = null;
 let wizardSelectedCodes = new Set();
+function requirePro(featureLabel) {
+  return guardProFeature(featureLabel, {
+    playHapticFn: playHapticTick,
+    showToastFn: showToast,
+    onOpenPrivacy: () => {
+      ui.tab = 'settings';
+      renderAll();
+      document.getElementById('settingsPrivacyBtn')?.click();
+    },
+    onEntitlementChange: () => renderAll(),
+  });
+}
+
 function openWizardModal(presetMode = null) {
+  if (!requirePro('24’lü Resmi ÖSYM Taslak Sihirbazı')) return;
   const overlay = document.getElementById('wizardModalOverlay');
   const body = document.getElementById('wizardModalBody');
   const titleEl = document.getElementById('wizardModalTitle');
@@ -5590,6 +5607,7 @@ function renderAll() {
         readOnlyShare: ui.readOnlyShare,
         appVersion: 'v1.0.0',
         proStatus: getCachedProStatus(),
+        proLocked: isProFeatureLocked(),
         escapeHtml,
       });
       bindSettingsEvents();
@@ -5935,9 +5953,9 @@ function renderOsymSlipView(programs, cached = {}) {
       </div>
       <div class="osym-slip-head-right">
         <span class="osym-safety-pill ${safetyStatus.cls}">${safetyStatus.text}</span>
-        ${filled.length ? `<button type="button" class="btn btn-sm btn-primary" id="osymSlipAisBtn" title="ÖSYM AİS’e 9 haneli kodları adım adım hatasız gir">${SF_SYM.keypad} AİS’e Aktar${aisProgress.enteredCount > 0 ? ` (${aisProgress.enteredCount}/${aisProgress.totalCount})` : ''}</button>` : ''}
-        ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">${SF_SYM.wand} 24’lü Sihirbaz</button>` : ''}
-        <button type="button" class="btn btn-sm btn-soft" id="osymSlipParentCardBtn" title="Veli ve rehberlik için tek sayfalık görsel karne paylaş">${SF_SYM.doc} Veli Karnesi</button>
+        ${filled.length ? `<button type="button" class="btn btn-sm btn-primary" id="osymSlipAisBtn" title="ÖSYM AİS’e 9 haneli kodları adım adım hatasız gir">${SF_SYM.keypad} AİS’e Aktar${aisProgress.enteredCount > 0 ? ` (${aisProgress.enteredCount}/${aisProgress.totalCount})` : ''}${renderProBadgeHtml({ compact: true })}</button>` : ''}
+        ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">${SF_SYM.wand} 24’lü Sihirbaz${renderProBadgeHtml({ compact: true })}</button>` : ''}
+        <button type="button" class="btn btn-sm btn-soft" id="osymSlipParentCardBtn" title="Veli ve rehberlik için tek sayfalık görsel karne paylaş">${SF_SYM.doc} Veli Karnesi${renderProBadgeHtml({ compact: true })}</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipShareBtn" title="Tercih listesini paylaş">${SF.share} Paylaş</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>
@@ -7284,8 +7302,10 @@ function renderProgressionPanel() {
   };
 
   const topicStats = computeTopicStats(state.topicProgress);
+  const proLocked = isProFeatureLocked();
   const fitnessRingsHtml = renderWeeklyFitnessRingsCardHtml(allExams, topicStats, {
     editGoalsOpen: ui.weeklyRingsEditOpen,
+    proLocked,
   });
 
   return `
@@ -7296,7 +7316,7 @@ function renderProgressionPanel() {
     <div class="panel panel-full exam-upload-hero">
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
         <div>
-          <span>Kurum Deneme PDF Yükle</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">Kurum Deneme PDF Yükle ${renderProBadgeHtml({ compact: true })}</span>
           <div style="font-size:12.5px;font-weight:450;color:var(--text-secondary);margin-top:2px;">Dershaneden gelen sıralı PDF'i seç; adın, netlerin ve kurum sıran otomatik işlenir.</div>
         </div>
         <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
@@ -7863,7 +7883,7 @@ function renderAnalysisView() {
 
   if (ui.analysisSubTab === 'calculator') {
     const hasMyNets = Boolean(estimateYksRankFromNets(state.myNets));
-    return `${headerHtml}<section class="analysis-grid">${renderYksCalculatorPanel(state.yksCalculator, { hasMyNets })}${renderWhatIfSimulatorPanelHtml(state, ui.whatIfDeltas)}</section>`;
+    return `${headerHtml}<section class="analysis-grid">${renderYksCalculatorPanel(state.yksCalculator, { hasMyNets })}${renderWhatIfSimulatorPanelHtml(state, ui.whatIfDeltas, { proLocked: isProFeatureLocked() })}</section>`;
   }
 
   if (ui.analysisSubTab === 'timer') {
@@ -10883,6 +10903,7 @@ function renderOsymModal() {
 // Feature 4: Time Machine — Preference List Snapshots & Restore Modal
 // ============================================================================
 function openSnapshotModal() {
+  if (!requirePro('Zaman Makinesi (Liste Kayıtları)')) return;
   const overlay = document.getElementById('snapshotModalOverlay');
   if (!overlay) return;
   renderSnapshotModal();
@@ -11168,6 +11189,7 @@ function bindSettingsEvents() {
   });
 
   document.getElementById('settingsParentReportBtn')?.addEventListener('click', async () => {
+    if (!requirePro('Veli & Rehberlik Karnesi')) return;
     playHapticTick('step');
     await shareParentReportCard(state, {
       nativeShareFn: shareNativeContent,
@@ -11177,11 +11199,13 @@ function bindSettingsEvents() {
   });
 
   document.getElementById('settingsStoryCardBtn')?.addEventListener('click', () => {
+    if (!requirePro('“Hedefim 2027” Story Kartı')) return;
     playHapticTick('step');
     openStoryCardModal(state, { playHapticFn: playHapticTick, showToastFn: showToast });
   });
 
   document.getElementById('settingsOpenScenariosBtn')?.addEventListener('click', () => {
+    if (!requirePro('Sınırsız Senaryo Planları')) return;
     playHapticTick('step');
     openStageManagerModal();
   });
@@ -12806,6 +12830,7 @@ function bindPreferencesEvents() {
   });
 
   document.getElementById('osymSlipAisBtn')?.addEventListener('click', () => {
+    if (!requirePro('ÖSYM AİS Kod Giriş Asistanı')) return;
     playHapticTick('step');
     openAisCodeAssistant(state.programs, {
       renderAvatarFn: renderAvatar,
@@ -12818,6 +12843,7 @@ function bindPreferencesEvents() {
   });
 
   document.getElementById('osymSlipParentCardBtn')?.addEventListener('click', async () => {
+    if (!requirePro('Veli & Rehberlik Karnesi')) return;
     playHapticTick('step');
     await shareParentReportCard(state, {
       nativeShareFn: shareNativeContent,
@@ -13369,6 +13395,7 @@ function bindAnalysisEvents() {
 
   // v181: Apple Fitness Weekly YKS Activity Rings bindings
   document.getElementById('fitnessStoryCardBtn')?.addEventListener('click', () => {
+    if (!requirePro('“Hedefim 2027” Story Kartı')) return;
     playHapticTick('step');
     openStoryCardModal(state, { playHapticFn: playHapticTick, showToastFn: showToast });
   });
@@ -13431,6 +13458,12 @@ function bindAnalysisEvents() {
   const wireProgPdfDrop = (id, examType) => {
     const el = document.getElementById(id);
     if (!el) return;
+    el.addEventListener('click', (e) => {
+      if (isProFeatureLocked()) {
+        e.preventDefault();
+        requirePro('Kurum Deneme PDF Otomatik Okuyucu');
+      }
+    });
     el.addEventListener('dragover', (e) => {
       e.preventDefault();
       el.classList.add('drag-active');
@@ -13439,6 +13472,7 @@ function bindAnalysisEvents() {
     el.addEventListener('drop', (e) => {
       e.preventDefault();
       el.classList.remove('drag-active');
+      if (!requirePro('Kurum Deneme PDF Otomatik Okuyucu')) return;
       handleProgressionPdfBatch(e.dataTransfer?.files, examType);
     });
   };
@@ -14276,6 +14310,14 @@ function bindYksCalculatorEvents() {
 
   wireResultsButtons();
 
+  // v185: Pro unlock buttons on What-If Simulator when locked
+  document.getElementById('whatIfUnlockProBtn')?.addEventListener('click', () => {
+    requirePro('Canlı +Net Etkisi Simülatörü');
+  });
+  document.getElementById('whatIfUnlockOverlayBtn')?.addEventListener('click', () => {
+    requirePro('Canlı +Net Etkisi Simülatörü');
+  });
+
   // v182: Live "+Net Etkisi" What-If Simulator bindings (60fps in-place DOM updates)
   const syncWhatIfLive = () => {
     const sim = computeWhatIfSimulation(state, ui.whatIfDeltas);
@@ -15091,7 +15133,7 @@ async function init() {
 
   renderAll();
   dismissMobileKeyboardIfFocused();
-  refreshStoreKitEntitlement().catch(() => {});
+  refreshStoreKitEntitlement({ onUpdate: () => renderAll() }).catch(() => {});
 
   // v183: Native iOS WidgetKit deep-link router (tercihatlas://open?tab=...)
   window.__taHandleDeepLink = (rawUrl) => {

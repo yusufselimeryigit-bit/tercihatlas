@@ -55,6 +55,7 @@ export function renderSettingsViewHtml({
   readOnlyShare = false,
   appVersion = '1.0.0',
   proStatus = null,
+  proLocked = false,
   escapeHtml = (s) => String(s || ''),
 } = {}) {
   const isSignedIn = Boolean(authUser?.uid);
@@ -240,16 +241,16 @@ export function renderSettingsViewHtml({
           <span class="ios-set-ic" style="background:linear-gradient(135deg,#FF9500,#FF2D55);">${SF_SYM.gem}</span>
           <div class="ios-set-body">
             <strong>TercihAtlas Pro</strong>
-            <span>${proStatus?.isPro ? 'Pro paketin aktif · Tüm araçlar sınırsız' : 'YKS 2027 Sezon Paketi &amp; StoreKit 2'}</span>
+            <span>${proStatus?.isPro ? 'Pro paketin aktif · Tüm araçlar sınırsız' : proLocked ? 'YKS 2027 Sezon Paketi · Tüm Pro araçları aç' : 'Erken Erişim · Kilit önizlemesini buradan test et'}</span>
           </div>
-          <span class="ios-set-val" style="color:${proStatus?.isPro ? 'var(--green)' : 'var(--accent)'};font-weight:650;">${proStatus?.isPro ? 'Aktif ✓' : 'Erken Erişim'}</span>
+          <span class="ios-set-val" style="color:${proStatus?.isPro ? 'var(--green)' : proLocked ? '#FF2D55' : 'var(--accent)'};font-weight:680;">${proStatus?.isPro ? 'Aktif ✓' : proLocked ? 'Pro’ya Geç' : 'Erken Erişim'}</span>
           ${CHEVRON_SVG}
         </button>
         ${!readOnlyShare
           ? `<button type="button" class="ios-set-row" id="settingsOpenDraft24Btn">
               <span class="ios-set-ic" style="background:#5856D6;">${SF_SYM.wand}</span>
               <div class="ios-set-body">
-                <strong>24’lü ÖSYM Taslak Sihirbazı</strong>
+                <strong>24’lü ÖSYM Taslak Sihirbazı ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
                 <span>Sıralamana göre dengeli, baraj kontrollü 24’lü liste kur</span>
               </div>
               ${CHEVRON_SVG}
@@ -269,7 +270,7 @@ export function renderSettingsViewHtml({
         <button type="button" class="ios-set-row" id="settingsParentReportBtn">
           <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.doc}</span>
           <div class="ios-set-body">
-            <strong>Veli &amp; Rehberlik Karnesi</strong>
+            <strong>Veli &amp; Rehberlik Karnesi ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
             <span>24’lü tercih özetini WhatsApp / PDF kartı olarak paylaş</span>
           </div>
           <span class="ios-set-val tabular">${programCount} tercih</span>
@@ -279,7 +280,7 @@ export function renderSettingsViewHtml({
         <button type="button" class="ios-set-row" id="settingsStoryCardBtn">
           <span class="ios-set-ic" style="background:#FF2D55;">${SF_SYM.sparkles}</span>
           <div class="ios-set-body">
-            <strong>“Hedefim 2027” Story Kartı</strong>
+            <strong>“Hedefim 2027” Story Kartı ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
             <span>9:16 Instagram Story &amp; WhatsApp durum posteri oluştur</span>
           </div>
           ${CHEVRON_SVG}
@@ -288,7 +289,7 @@ export function renderSettingsViewHtml({
         <button type="button" class="ios-set-row" id="settingsOpenScenariosBtn">
           <span class="ios-set-ic" style="background:#AF52DE;">${SF_SYM.layers}</span>
           <div class="ios-set-body">
-            <strong>Senaryo Planları</strong>
+            <strong>Senaryo Planları ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
             <span>Aktif plan: ${escapeHtml(activeScenario)}</span>
           </div>
           <span class="ios-set-val tabular">${scenarioCount} plan</span>
@@ -298,7 +299,7 @@ export function renderSettingsViewHtml({
         <button type="button" class="ios-set-row" id="settingsOpenSnapshotsBtn">
           <span class="ios-set-ic" style="background:#FF9500;">${SF_SYM.clock}</span>
           <div class="ios-set-body">
-            <strong>Zaman Makinesi</strong>
+            <strong>Zaman Makinesi ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
             <span>Eski tercih listesi anlık görüntülerine dön</span>
           </div>
           <span class="ios-set-val tabular">${snapshotCount} kayıt</span>

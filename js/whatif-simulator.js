@@ -249,7 +249,7 @@ export function renderWhatIfResultBodyHtml(sim) {
   `;
 }
 
-export function renderWhatIfSimulatorPanelHtml(state, deltas = {}) {
+export function renderWhatIfSimulatorPanelHtml(state, deltas = {}, { proLocked = false } = {}) {
   const sim = computeWhatIfSimulation(state, deltas);
   const sourceHint =
     sim.source === 'calc'
@@ -259,47 +259,62 @@ export function renderWhatIfSimulatorPanelHtml(state, deltas = {}) {
         : 'Örnek baz netlerle simülasyon · Yukarıdan kendi netlerini girdiğinde kişiselleşir';
 
   return `
-    <div class="panel panel-full whatif-sim-panel" id="whatIfSimPanel" aria-label="Canlı +Net Etkisi Simülatörü">
+    <div class="panel panel-full whatif-sim-panel ${proLocked ? 'is-pro-locked' : ''}" id="whatIfSimPanel" aria-label="Canlı +Net Etkisi Simülatörü">
       <div class="whatif-head">
         <div>
           <div class="fitness-eyebrow">CANLI WHAT-IF SİMÜLATÖRÜ · ${escapeHtml(sim.scoreType)}</div>
-          <h3 class="whatif-title">+Net Etkisi Simülatörü</h3>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <h3 class="whatif-title">+Net Etkisi Simülatörü</h3>
+            ${proLocked ? '<span class="ta-pro-pill">PRO</span>' : ''}
+          </div>
           <div class="whatif-sub">${escapeHtml(sourceHint)}</div>
         </div>
-        <div class="whatif-presets">
-          <button type="button" class="btn btn-sm btn-soft" data-whatif-preset="tyt5">+5 TYT</button>
-          <button type="button" class="btn btn-sm btn-soft" data-whatif-preset="ayt5">+5 AYT</button>
-          <button type="button" class="btn btn-sm btn-soft" data-whatif-preset="both10">+10 Toplam</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-whatif-preset="reset">Sıfırla</button>
-        </div>
+        ${!proLocked
+          ? `<div class="whatif-presets">
+              <button type="button" class="btn btn-sm btn-soft" data-whatif-preset="tyt5">+5 TYT</button>
+              <button type="button" class="btn btn-sm btn-soft" data-whatif-preset="ayt5">+5 AYT</button>
+              <button type="button" class="btn btn-sm btn-soft" data-whatif-preset="both10">+10 Toplam</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-whatif-preset="reset">Sıfırla</button>
+            </div>`
+          : `<button type="button" class="btn btn-sm btn-primary" id="whatIfUnlockProBtn">${SF_SYM.gem} Pro ile Aç</button>`}
       </div>
 
       <div id="whatIfLiveResult">
         ${renderWhatIfResultBodyHtml(sim)}
       </div>
 
-      <div class="whatif-sliders-grid">
-        ${sim.sliders
-          .map((sl) => {
-            const val = Number(deltas[sl.id]) || 0;
-            return `<label class="whatif-slider-card" style="--wi-color:${sl.color};">
-              <div class="whatif-slider-top">
-                <span>${escapeHtml(sl.label)}</span>
-                <strong class="tabular" data-whatif-val="${sl.id}">+${val} net</strong>
-              </div>
-              <input
-                type="range"
-                class="whatif-range"
-                min="0"
-                max="${sl.maxDelta}"
-                step="1"
-                value="${val}"
-                data-whatif-slider="${sl.id}"
-                aria-label="${escapeHtml(sl.label)} ek net"
-              />
-            </label>`;
-          })
-          .join('')}
+      <div class="whatif-sliders-wrap">
+        <div class="whatif-sliders-grid ${proLocked ? 'is-blurred-preview' : ''}">
+          ${sim.sliders
+            .map((sl) => {
+              const val = Number(deltas[sl.id]) || 0;
+              return `<label class="whatif-slider-card" style="--wi-color:${sl.color};">
+                <div class="whatif-slider-top">
+                  <span>${escapeHtml(sl.label)}</span>
+                  <strong class="tabular" data-whatif-val="${sl.id}">+${val} net</strong>
+                </div>
+                <input
+                  type="range"
+                  class="whatif-range"
+                  min="0"
+                  max="${sl.maxDelta}"
+                  step="1"
+                  value="${val}"
+                  ${proLocked ? 'disabled' : ''}
+                  data-whatif-slider="${sl.id}"
+                  aria-label="${escapeHtml(sl.label)} ek net"
+                />
+              </label>`;
+            })
+            .join('')}
+        </div>
+        ${proLocked
+          ? `<button type="button" class="whatif-pro-lock-overlay" id="whatIfUnlockOverlayBtn">
+              <span class="whatif-lock-badge">${SF_SYM.gem} TercihAtlas Pro</span>
+              <strong>+Net Kaydırıcılarını &amp; Tercih Kilit Açılımını Aktif Et</strong>
+              <span>Tek seferlik YKS 2027 Sezon Paketiyle tüm Pro araçları aç</span>
+            </button>`
+          : ''}
       </div>
     </div>
   `;

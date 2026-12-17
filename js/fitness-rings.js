@@ -131,7 +131,7 @@ function ringArcAttrs(radius, ratio) {
 export function renderWeeklyFitnessRingsCardHtml(
   examHistory = [],
   topicStats = null,
-  { editGoalsOpen = false } = {},
+  { editGoalsOpen = false, proLocked = false } = {},
 ) {
   const act = computeWeeklyYksActivity(examHistory, topicStats);
   const outer = ringArcAttrs(58, act.tytRatio);
@@ -161,7 +161,7 @@ export function renderWeeklyFitnessRingsCardHtml(
         </div>
         <div class="fitness-head-actions">
           <button type="button" class="btn btn-sm btn-soft" id="fitnessStoryCardBtn" title="9:16 Hedefim 2027 Hikaye / WhatsApp kartı oluştur">
-            ${SF_SYM.sparkles} Story
+            ${SF_SYM.sparkles} Story${proLocked ? ' <span class="ta-pro-pill is-compact">PRO</span>' : ''}
           </button>
           <button type="button" class="btn btn-sm ${editGoalsOpen ? 'btn-primary' : 'btn-soft'}" id="fitnessToggleGoalsBtn" aria-expanded="${editGoalsOpen ? 'true' : 'false'}">
             ${SF_SYM.sliders} Hedefler

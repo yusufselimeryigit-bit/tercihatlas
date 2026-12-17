@@ -1,13 +1,13 @@
 /**
- * TercihAtlas Pro — Native iOS StoreKit 2 Bridge & Apple HIG Paywall Sheet (v184)
- * - Talks directly to `window.Capacitor.Plugins.TercihAtlasStore` (StoreKit 2 in AppDelegate.swift)
- * - Products:
- *   1) com.tercihatlas.pro.season2027  (Non-Consumable · YKS 2027 Sezon Paketi · Tek Seferlik)
- *   2) com.tercihatlas.pro.monthly     (Auto-Renewable · Aylık Pro)
- * - Guideline 2.1 & 3.1.1 safe:
- *   When App Store Connect products are NOT yet published (e.g. Personal Team / v1.0 launch),
- *   displays a clean "Erken Erişim — Tüm Pro Özellikler Açık" experience with zero dead purchase buttons.
- *   The moment products go live in App Store Connect, live TL prices and real Apple Pay sheets activate automatically!
+ * TercihAtlas Pro — Native iOS StoreKit 2 Bridge, Smart Freemium Gate & Apple HIG Paywall (v185)
+ *
+ * Smart Enforcement Rules:
+ *  - When App Store Connect IAP products (`com.tercihatlas.pro.season2027`, `com.tercihatlas.pro.monthly`)
+ *    are LIVE (`storeHasLiveProducts === true`), Pro gates automatically activate for non-Pro users
+ *    and unlock immediately upon real StoreKit 2 purchase or restore!
+ *  - Before App Store Connect IAP products are published (Personal Team / local testing),
+ *    all features remain open by default, AND a local "Pro Kilitlerini Önizle" switch inside
+ *    Settings -> TercihAtlas Pro lets the developer preview the exact Day-1 locked experience!
  */
 
 import { escapeHtml } from './utils.js?v=40';
@@ -19,37 +19,47 @@ export const PRO_PRODUCT_IDS = {
 };
 
 const PRO_CACHE_KEY = 'tercihatlas_pro_entitlement_v1';
+const PRO_PREVIEW_LOCK_KEY = 'tercihatlas_pro_preview_lock_v1';
+
+// Runtime store snapshot populated on boot via StoreKit 2
+let runtimeStoreProducts = [];
+let runtimeStoreChecked = false;
 
 const PRO_FEATURES = [
   {
+    id: 'wizard',
     icon: SF_SYM.wand,
     tint: '#5856D6',
     title: '24’lü Resmi ÖSYM Sihirbazı & AİS Asistanı',
     sub: 'Sürpriz / Hedef / Garanti dengeli taslak üret ve 9 haneli kodları hatasız gir.',
   },
   {
+    id: 'whatif',
     icon: SF_SYM.sliders,
     tint: '#007AFF',
-    title: 'Canlı +Net Etkisi Simülatörü & Kırık OBP',
+    title: 'Canlı +Net Etkisi Simülatörü',
     sub: 'Her ek netin 2026 sıralamana etkisini ve yeni açılan tercihlerini anlık gör.',
   },
   {
+    id: 'pdf',
     icon: SF_SYM.chart,
     tint: '#34C759',
-    title: 'Kurum Deneme PDF Okuyucu & Çalışma Halkaları',
-    sub: 'Dershane PDF’lerinden otomatik net & kurum sırası çıkar, haftalık hedeflerini kapat.',
+    title: 'Kurum Deneme PDF Otomatik Okuyucu',
+    sub: 'Dershane PDF’lerinden adını, netlerini ve kurum sıranı tek tıkla çıkar.',
   },
   {
+    id: 'cards',
     icon: SF_SYM.sparkles,
     tint: '#FF2D55',
     title: '9:16 “Hedefim 2027” Poster & Veli Karnesi',
     sub: 'Instagram Story, WhatsApp ve rehberlik paylaşımı için yüksek çözünürlüklü kartlar.',
   },
   {
+    id: 'scenarios',
     icon: SF_SYM.layers,
     tint: '#FF9500',
-    title: 'Sınırsız Senaryo, Zaman Makinesi & Bulut',
-    sub: 'B planı listeleri oluştur, eski listelerine dön ve iPhone/iPad arasında eşitle.',
+    title: 'Sınırsız Senaryo Planı & Zaman Makinesi',
+    sub: 'B/C planı listeleri oluştur ve eski tercih listelerine tek dokunuşla dön.',
   },
 ];
 
@@ -87,16 +97,73 @@ function saveCachedProStatus(status) {
   }
 }
 
-export async function refreshStoreKitEntitlement() {
-  const plugin = getStorePlugin();
-  if (!plugin || typeof plugin.getEntitlement !== 'function') {
-    return getCachedProStatus();
-  }
+export function isProPreviewLockEnabled() {
   try {
-    const res = await plugin.getEntitlement();
-    if (res && typeof res.isPro === 'boolean') {
-      saveCachedProStatus(res);
-      return res;
+    return localStorage.getItem(PRO_PREVIEW_LOCK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setProPreviewLockEnabled(enabled) {
+  try {
+    localStorage.setItem(PRO_PREVIEW_LOCK_KEY, enabled ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+
+export function hasLiveStoreKitProducts() {
+  return runtimeStoreProducts.length > 0;
+}
+
+/**
+ * Returns true when Pro feature locks should be enforced right now:
+ *  - Never locked if user already owns Pro (`isPro === true`).
+ *  - Locked automatically once App Store Connect IAP products are live (`runtimeStoreProducts.length > 0`).
+ *  - Also locked when developer toggles "Pro Kilitlerini Önizle" locally before launch.
+ */
+export function isProFeatureLocked() {
+  const ent = getCachedProStatus();
+  if (ent.isPro) return false;
+  if (hasLiveStoreKitProducts()) return true;
+  return isProPreviewLockEnabled();
+}
+
+export function renderProBadgeHtml({ compact = false } = {}) {
+  if (!isProFeatureLocked()) return '';
+  return `<span class="ta-pro-pill ${compact ? 'is-compact' : ''}">PRO</span>`;
+}
+
+/**
+ * Boots StoreKit 2 state quietly: fetches active entitlements AND checks whether
+ * App Store Connect products are published yet.
+ */
+export async function refreshStoreKitEntitlement({ onUpdate } = {}) {
+  const plugin = getStorePlugin();
+  if (!plugin) return getCachedProStatus();
+  try {
+    const [entRes, prodRes] = await Promise.all([
+      typeof plugin.getEntitlement === 'function' ? plugin.getEntitlement().catch(() => null) : null,
+      typeof plugin.getProducts === 'function'
+        ? plugin.getProducts({ productIds: [PRO_PRODUCT_IDS.season, PRO_PRODUCT_IDS.monthly] }).catch(() => null)
+        : null,
+    ]);
+    runtimeStoreChecked = true;
+    const prevLive = runtimeStoreProducts.length > 0;
+    const prevPro = getCachedProStatus().isPro;
+
+    if (Array.isArray(prodRes?.products)) {
+      runtimeStoreProducts = prodRes.products;
+    }
+    if (entRes && typeof entRes.isPro === 'boolean') {
+      saveCachedProStatus(entRes);
+    }
+
+    const nowLive = runtimeStoreProducts.length > 0;
+    const nowPro = getCachedProStatus().isPro;
+    if (prevLive !== nowLive || prevPro !== nowPro) {
+      onUpdate?.(getCachedProStatus());
     }
   } catch {
     /* ignore */
@@ -104,11 +171,37 @@ export async function refreshStoreKitEntitlement() {
   return getCachedProStatus();
 }
 
-export async function openTercihAtlasProModal({ playHapticFn, showToastFn, onOpenPrivacy, onEntitlementChange } = {}) {
+/**
+ * Checks whether a Pro-gated action can run; if locked, opens the Pro paywall
+ * highlighting the exact feature the user tapped and returns false.
+ */
+export function guardProFeature(
+  featureLabel,
+  { playHapticFn, showToastFn, onOpenPrivacy, onEntitlementChange } = {},
+) {
+  if (!isProFeatureLocked()) return true;
+  playHapticFn?.('step');
+  openTercihAtlasProModal({
+    highlightReason: featureLabel || '',
+    playHapticFn,
+    showToastFn,
+    onOpenPrivacy,
+    onEntitlementChange,
+  });
+  return false;
+}
+
+export async function openTercihAtlasProModal({
+  highlightReason = '',
+  playHapticFn,
+  showToastFn,
+  onOpenPrivacy,
+  onEntitlementChange,
+} = {}) {
   const plugin = getStorePlugin();
-  let loading = Boolean(plugin);
+  let loading = Boolean(plugin) && !runtimeStoreChecked;
   let busy = false;
-  let products = [];
+  let products = [...runtimeStoreProducts];
   let entitlement = getCachedProStatus();
   let selectedId = PRO_PRODUCT_IDS.season;
 
@@ -138,6 +231,8 @@ export async function openTercihAtlasProModal({ playHapticFn, showToastFn, onOpe
     const seasonProd = products.find((p) => p.id === PRO_PRODUCT_IDS.season) || null;
     const monthlyProd = products.find((p) => p.id === PRO_PRODUCT_IDS.monthly) || null;
     const hasLiveStoreProducts = Boolean(seasonProd || monthlyProd);
+    const previewLocked = !hasLiveStoreProducts && isProPreviewLockEnabled();
+
     if (hasLiveStoreProducts && !products.some((p) => p.id === selectedId)) {
       selectedId = (seasonProd || monthlyProd).id;
     }
@@ -208,14 +303,51 @@ export async function openTercihAtlasProModal({ playHapticFn, showToastFn, onOpe
           ${busy ? 'App Store’a bağlanılıyor...' : 'TercihAtlas Pro’ya Geç'}
         </button>`;
     } else {
+      // Pre-launch / Personal Team preview cards (never shown once App Store products are live!)
+      const previewCards = [
+        {
+          id: PRO_PRODUCT_IDS.season,
+          badge: 'EN AVANTAJLI · TEK SEFERLİK',
+          title: 'YKS 2027 Sezon Paketi',
+          sub: 'Abonelik yok · Tüm YKS 2027 sezonu boyunca açık',
+          price: '149,99 ₺',
+        },
+        {
+          id: PRO_PRODUCT_IDS.monthly,
+          badge: 'ESNEK PLAN',
+          title: 'TercihAtlas Pro Aylık',
+          sub: 'İstediğin zaman iOS Ayarlar’dan tek tıkla iptal',
+          price: '49,99 ₺ / ay',
+        },
+      ];
+
       offerBlockHtml = `
+        <div class="pro-plan-grid">
+          ${previewCards
+            .map(
+              (c) => `<button type="button" class="pro-plan-card ${selectedId === c.id ? 'is-selected' : ''}" data-pro-pick="${escapeHtml(c.id)}">
+                <div class="pro-plan-top">
+                  <span class="pro-plan-badge">${escapeHtml(c.badge)}</span>
+                  <strong class="pro-plan-price tabular">${escapeHtml(c.price)}</strong>
+                </div>
+                <div class="pro-plan-title">${escapeHtml(c.title)}</div>
+                <div class="pro-plan-sub">${escapeHtml(c.sub)}</div>
+              </button>`,
+            )
+            .join('')}
+        </div>
         <div class="pro-early-access-card">
           <div class="pro-early-top">
-            <span class="pro-early-pill">${SF_SYM.checkCircle} ERKEN ERİŞİM · TÜM ÖZELLİKLER AÇIK</span>
+            <span class="pro-early-pill">${SF_SYM.checkCircle} ${previewLocked ? 'PRO KİLİT ÖNİZLEME MODU AKTİF' : 'ERKEN ERİŞİM · TÜM ÖZELLİKLER AÇIK'}</span>
           </div>
           <p class="pro-early-desc">
-            v1.0 lansman döneminde yukarıdaki <strong>tüm Pro araçlar ücretsiz</strong> olarak kullanıma açıktır. StoreKit 2 altyapısı hazırdır; App Store paketleri aktif edildiğinde fiyatlar burada doğrudan Apple üzerinden görünür.
+            ${previewLocked
+              ? 'Şu an App Store’daki ücretsiz kullanıcı deneyimini önizliyorsun. 24 Aralık’ta App Store Connect ürünlerin açıldığında burada gerçek Apple Pay butonu otomatik aktif olur.'
+              : 'App Store ürünleri henüz yayında olmadığı için tüm Pro araçlar şu an açık. Aşağıdan kilit önizleme modunu açıp kullanıcıların nasıl göreceğini test edebilirsin.'}
           </p>
+          <button type="button" class="btn btn-sm ${previewLocked ? 'btn-soft' : 'btn-primary'} pro-preview-toggle-btn" id="proTogglePreviewLockBtn">
+            ${previewLocked ? 'Kilit Önizlemesini Kapat (Her Şeyi Aç)' : 'Pro Kilitlerini Önizle (Kullanıcı Gözüyle Gör)'}
+          </button>
         </div>`;
     }
 
@@ -227,8 +359,12 @@ export async function openTercihAtlasProModal({ playHapticFn, showToastFn, onOpe
           </button>
           <div class="pro-crown-badge">${SF_SYM.gem}</div>
           <div class="pro-eyebrow">TERCİHATLAS PRO · YKS 2027</div>
-          <h3 id="proPaywallTitle">Tercih ve Deneme Gücünü Aç</h3>
-          <p class="pro-hero-sub">21.493 program ve temel hesaplama her zaman ücretsizdir. Pro araçlarla tercih haftasını şansa bırakma.</p>
+          <h3 id="proPaywallTitle">${highlightReason ? escapeHtml(highlightReason) : 'Tercih ve Deneme Gücünü Aç'}</h3>
+          <p class="pro-hero-sub">
+            ${highlightReason
+              ? 'Bu gelişmiş araç TercihAtlas Pro paketine dâhildir. Tek seferlik Sezon Paketiyle tüm Pro araçları aç.'
+              : '21.493 program ve temel hesaplama her zaman ücretsizdir. Pro araçlarla tercih haftasını şansa bırakma.'}
+          </p>
         </div>
 
         <div class="pro-paywall-body">
@@ -254,6 +390,20 @@ export async function openTercihAtlasProModal({ playHapticFn, showToastFn, onOpe
         playHapticFn?.('tick');
         renderModal();
       });
+    });
+
+    overlay.querySelector('#proTogglePreviewLockBtn')?.addEventListener('click', () => {
+      const next = !isProPreviewLockEnabled();
+      setProPreviewLockEnabled(next);
+      playHapticFn?.('commit');
+      onEntitlementChange?.(entitlement);
+      renderModal();
+      showToastFn?.(
+        next
+          ? 'Pro kilit önizlemesi açıldı — artık 6 Pro özellikte PRO rozetini ve kilidi görebilirsin!'
+          : 'Pro kilit önizlemesi kapatıldı — tüm özellikler tekrar açık.',
+        next ? 'info' : 'success',
+      );
     });
 
     overlay.querySelector('#proPurchaseBtn')?.addEventListener('click', async () => {
@@ -326,13 +476,15 @@ export async function openTercihAtlasProModal({ playHapticFn, showToastFn, onOpe
   overlay.setAttribute('aria-hidden', 'false');
   document.addEventListener('keydown', onKeyDown);
 
-  if (plugin) {
+  if (plugin && !runtimeStoreChecked) {
     try {
       const [prodRes, entRes] = await Promise.all([
         plugin.getProducts({ productIds: [PRO_PRODUCT_IDS.season, PRO_PRODUCT_IDS.monthly] }).catch(() => ({ products: [] })),
         plugin.getEntitlement().catch(() => entitlement),
       ]);
+      runtimeStoreChecked = true;
       products = Array.isArray(prodRes?.products) ? prodRes.products : [];
+      runtimeStoreProducts = [...products];
       if (entRes && typeof entRes.isPro === 'boolean') {
         entitlement = entRes;
         saveCachedProStatus(entitlement);
