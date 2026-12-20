@@ -32715,6 +32715,46 @@ select.toolbar-select {
   border-color: rgba(10, 132, 255, 0.45);
 }
 
+.en-photo-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(118, 118, 128, 0.08);
+  border: 0.5px solid var(--border);
+}
+
+.en-photo-preview-img {
+  width: 100%;
+  max-height: 170px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.en-photo-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.en-photo-preview-meta {
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .en-photo-preview-wrap {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"] .en-photo-preview-img {
+  background: #000000;
+}
+
 .en-form-actions {
   display: flex;
   justify-content: flex-end;

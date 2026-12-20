@@ -182,12 +182,13 @@ import {
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
 import { renderSettingsViewHtml } from './settings-view.js?v=185';
-import { openAisCodeAssistant, countAisEnteredForPrograms } from './ais-assistant.js?v=181';
+import { openAisCodeAssistant, countAisEnteredForPrograms, setAisUserScope } from './ais-assistant.js?v=191';
 import {
   renderWeeklyFitnessRingsCardHtml,
   loadWeeklyYksGoals,
   saveWeeklyYksGoals,
-} from './fitness-rings.js?v=185';
+  setWeeklyGoalsUserScope,
+} from './fitness-rings.js?v=191';
 import { openStoryCardModal } from './story-card.js?v=189';
 import {
   renderWhatIfSimulatorPanelHtml,
@@ -204,6 +205,7 @@ import {
 } from './pro-paywall.js?v=189';
 import {
   FREE_MISTAKE_LIMIT,
+  setErrorNotebookUserScope,
   loadMistakesList,
   saveMistakesList,
   saveMistakePhoto,
@@ -214,7 +216,7 @@ import {
   renderErrorNotebookViewHtml,
   hydrateErrorNotebookThumbnails,
   openMistakePhotoLightbox,
-} from './error-notebook.js?v=188';
+} from './error-notebook.js?v=191';
 import { renderPlacementProbabilityCardHtml } from './placement-probability.js?v=186';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
@@ -237,7 +239,8 @@ import {
   getTimelineReminderMap,
   toggleTimelineMilestoneReminder,
   scheduleAllTimelineMilestones,
-} from './ios-native-bridge.js?v=189';
+  scheduleMistakeReviewReminder,
+} from './ios-native-bridge.js?v=191';
 import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=179';
 import {
   EXAM_TIMER_PRESETS,
@@ -382,6 +385,27 @@ function getCurrentStateKey() {
 
 function getCurrentAiPrefix() {
   return authUser?.uid ? `u_${authUser.uid}_` : 'guest_';
+}
+
+function syncAuxiliaryUserScopes(uid) {
+  const scopedUid = uid || null;
+  setErrorNotebookUserScope(scopedUid);
+  setAisUserScope(scopedUid);
+  setWeeklyGoalsUserScope(scopedUid);
+}
+
+function syncMistakesFromStateIfNeeded() {
+  try {
+    const localList = loadMistakesList();
+    const stateList = Array.isArray(state?.mistakes) ? state.mistakes : [];
+    if (!localList.length && stateList.length) {
+      saveMistakesList(stateList);
+    } else if (localList.length && !stateList.length) {
+      state.mistakes = localList;
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 function hasCompletedOnboarding() {
@@ -664,6 +688,7 @@ function normalizeState(parsed) {
     topicProgress: parsed?.topicProgress && typeof parsed.topicProgress === 'object' ? { ...parsed.topicProgress } : {},
     aiMemories: Array.isArray(parsed?.aiMemories) ? parsed.aiMemories : [],
     mistakeBook: Array.isArray(parsed?.mistakeBook) ? parsed.mistakeBook : [],
+    mistakes: Array.isArray(parsed?.mistakes) ? parsed.mistakes : [],
     examTactics: parsed?.examTactics && typeof parsed.examTactics === 'object' ? parsed.examTactics : null,
     customMilestones: Array.isArray(parsed?.customMilestones) ? parsed.customMilestones : [],
     yksCalculator: normalizeCalcInput(parsed?.yksCalculator),
@@ -1042,6 +1067,7 @@ function startRealtimeFirebaseSync({ skipInitialReconcile = false } = {}) {
     isLocalMeaningful: isStateMeaningful,
     onRemoteState: (remoteData, meta) => {
       state = normalizeState(remoteData);
+      syncMistakesFromStateIfNeeded();
       healMissingProgramUniversityIds({ pushIfHealed: true });
       localStorage.setItem(getCurrentStateKey(), JSON.stringify(state));
       ui.lastSyncedAt = meta?.updatedAt || new Date().toISOString();
@@ -2122,6 +2148,7 @@ async function applySignedInUserSession(user, { isNewAccount = false, silent = f
   const guestMeaningful = isStateMeaningful(guestSnapshot);
 
   authUser = user;
+  syncAuxiliaryUserScopes(user?.uid || null);
   markOnboardingDone();
   updateSyncIndicator('syncing', 'Bulut bağlanıyor...');
 
@@ -2437,6 +2464,7 @@ function renderDeleteAccountModal() {
         /* ignore */
       }
       authUser = null;
+      syncAuxiliaryUserScopes(null);
       state = normalizeState(null);
       updateSyncIndicator('local', 'Yalnızca Cihazda');
       updateTopbarProfileBadge();
@@ -2480,7 +2508,9 @@ async function handleSignOutFlow() {
     /* ignore */
   }
   authUser = null;
+  syncAuxiliaryUserScopes(null);
   state = loadLocalState();
+  syncMistakesFromStateIfNeeded();
   updateSyncIndicator('local', 'Yalnızca Cihazda');
   updateTopbarProfileBadge();
   playHapticTick('commit');
@@ -13546,6 +13576,36 @@ function bindAnalysisEvents() {
     renderAll();
   });
 
+  const syncPendingPhotoPreviewUi = (dataUrl, fileName = '') => {
+    const wrap = document.getElementById('enPhotoPreviewWrap');
+    const img = document.getElementById('enPhotoPreviewImg');
+    const meta = document.getElementById('enPhotoPreviewMeta');
+    const statusEl = document.getElementById('enPhotoStatusText');
+    if (dataUrl) {
+      const approxKb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+      if (img) img.src = dataUrl;
+      if (meta) meta.textContent = `${fileName ? `${fileName.slice(0, 26)} · ` : ''}~${approxKb} KB · %100 Cihazda`;
+      if (wrap) wrap.style.display = 'flex';
+      if (statusEl) statusEl.textContent = '✓ Fotoğraf eklendi (Değiştirmek için tekrar dokun)';
+    } else {
+      if (img) img.removeAttribute('src');
+      if (wrap) wrap.style.display = 'none';
+      if (statusEl) statusEl.textContent = 'Soru fotoğrafı çek veya galeriden seç (Opsiyonel · %100 cihazda)';
+    }
+  };
+
+  if (ui.pendingMistakePhoto) {
+    syncPendingPhotoPreviewUi(ui.pendingMistakePhoto);
+  }
+
+  document.getElementById('enRemovePendingPhotoBtn')?.addEventListener('click', () => {
+    ui.pendingMistakePhoto = null;
+    const inp = document.getElementById('enPhotoInput');
+    if (inp) inp.value = '';
+    syncPendingPhotoPreviewUi(null);
+    playHapticTick('tick');
+  });
+
   document.getElementById('enPhotoInput')?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -13554,11 +13614,12 @@ function bindAnalysisEvents() {
     try {
       const dataUrl = await compressQuestionImage(file);
       ui.pendingMistakePhoto = dataUrl;
-      if (statusEl) statusEl.textContent = `✓ Fotoğraf eklendi (${file.name || 'Soru fotoğrafı'})`;
+      syncPendingPhotoPreviewUi(dataUrl, file.name || 'Soru fotoğrafı');
       playHapticTick('commit');
     } catch {
       ui.pendingMistakePhoto = null;
       e.target.value = '';
+      syncPendingPhotoPreviewUi(null);
       if (statusEl) statusEl.textContent = 'Fotoğraf okunamadı, başka bir görsel dene.';
     }
   });
@@ -13586,12 +13647,15 @@ function bindAnalysisEvents() {
     }
     list.unshift(rec);
     saveMistakesList(list);
+    state.mistakes = list;
+    saveState();
+    scheduleMistakeReviewReminder(list, { requestPermission: true }).catch(() => {});
     ui.pendingMistakePhoto = null;
     ui.mistakeFormOpen = false;
     ui.mistakeFilter = 'active';
     playHapticTick('commit');
     renderAll();
-    showToast(`${examType} ${subject} sorusu Hata Defterine kaydedildi (3 gün sonra tekrar!).`, 'success');
+    showToast(`${examType} ${subject} sorusu Hata Defterine kaydedildi (3 gün sonra hatırlatılacak!).`, 'success');
   });
 
   document.querySelectorAll('[data-en-filter]').forEach((btn) => {
@@ -13613,6 +13677,10 @@ function bindAnalysisEvents() {
       const id = btn.dataset.enSolve;
       const updated = advanceMistakeReview(id, true);
       if (!updated) return;
+      const nextList = loadMistakesList();
+      state.mistakes = nextList;
+      saveState();
+      scheduleMistakeReviewReminder(nextList).catch(() => {});
       playHapticTick('commit');
       renderAll();
       showToast(
@@ -13628,6 +13696,10 @@ function bindAnalysisEvents() {
     btn.addEventListener('click', () => {
       const id = btn.dataset.enRetry;
       advanceMistakeReview(id, false);
+      const nextList = loadMistakesList();
+      state.mistakes = nextList;
+      saveState();
+      scheduleMistakeReviewReminder(nextList).catch(() => {});
       playHapticTick('step');
       renderAll();
       showToast('Soru 3 gün sonra tekrar çözülecek şekilde işaretlendi.', 'info');
@@ -13638,6 +13710,10 @@ function bindAnalysisEvents() {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.enDel;
       await removeMistakeRecord(id);
+      const nextList = loadMistakesList();
+      state.mistakes = nextList;
+      saveState();
+      scheduleMistakeReviewReminder(nextList).catch(() => {});
       playHapticTick('step');
       renderAll();
       showToast('Soru Hata Defterinden silindi.', 'info');
@@ -15405,19 +15481,23 @@ async function init() {
       if (authUi.reconcilingAuth) return;
       if (user?.uid) {
         authUser = user;
+        syncAuxiliaryUserScopes(user.uid);
         markOnboardingDone();
         const saved = loadLocalState();
         if (isStateMeaningful(saved)) state = saved;
+        syncMistakesFromStateIfNeeded();
         if (!state.studentName && user.displayName) state.studentName = user.displayName;
         updateTopbarProfileBadge();
         renderAll();
         startRealtimeFirebaseSync();
       } else {
         authUser = null;
+        syncAuxiliaryUserScopes(null);
         stopFirebaseLiveSync();
         updateSyncIndicator('local', 'Yalnızca Cihazda');
         if (!initial) {
           state = loadLocalState();
+          syncMistakesFromStateIfNeeded();
           updateTopbarProfileBadge();
           renderAll();
         }

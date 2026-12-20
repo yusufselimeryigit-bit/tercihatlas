@@ -11,9 +11,19 @@ import { escapeHtml } from './utils.js?v=40';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
 export const FREE_MISTAKE_LIMIT = 10;
-const MISTAKES_META_KEY = 'tercihatlas_mistakes_v1';
+const MISTAKES_META_KEY_BASE = 'tercihatlas_mistakes_v1';
 const IDB_NAME = 'TercihAtlasMistakesDB';
 const IDB_STORE = 'photos';
+
+let activeMistakeScopeUid = null;
+
+export function setErrorNotebookUserScope(uid) {
+  activeMistakeScopeUid = uid ? String(uid) : null;
+}
+
+function getMistakesStorageKey() {
+  return activeMistakeScopeUid ? `${MISTAKES_META_KEY_BASE}_${activeMistakeScopeUid}` : MISTAKES_META_KEY_BASE;
+}
 
 export const MISTAKE_REASONS = [
   { key: 'dikkat', label: 'Dikkat Hatası', color: '#FF9500' },
@@ -176,10 +186,10 @@ export function compressQuestionImage(file, maxEdge = 1080, quality = 0.74) {
   });
 }
 
-// ---- Metadata Store ----
+// ---- Metadata Store (Per-User Scoped) ----
 export function loadMistakesList() {
   try {
-    const raw = localStorage.getItem(MISTAKES_META_KEY);
+    const raw = localStorage.getItem(getMistakesStorageKey());
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -189,7 +199,7 @@ export function loadMistakesList() {
 
 export function saveMistakesList(list) {
   try {
-    localStorage.setItem(MISTAKES_META_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+    localStorage.setItem(getMistakesStorageKey(), JSON.stringify(Array.isArray(list) ? list : []));
   } catch {
     /* ignore */
   }
@@ -368,6 +378,14 @@ export function renderErrorNotebookViewHtml({
           <span id="enPhotoStatusText">Soru fotoğrafı çek veya galeriden seç (Opsiyonel · %100 cihazda)</span>
           <input type="file" id="enPhotoInput" accept="image/*" style="display:none;" />
         </label>
+
+        <div class="en-photo-preview-wrap" id="enPhotoPreviewWrap" style="display:none;">
+          <img class="en-photo-preview-img" id="enPhotoPreviewImg" alt="Seçilen soru önizlemesi" />
+          <div class="en-photo-preview-bar">
+            <span class="en-photo-preview-meta tabular" id="enPhotoPreviewMeta">Fotoğraf hazır</span>
+            <button type="button" class="btn btn-sm btn-ghost" id="enRemovePendingPhotoBtn">${SF_SYM.trash} Kaldır</button>
+          </div>
+        </div>
 
         <div>
           <label class="field-label" for="enNote">Doğru Çözüm İpucu / Kendine Not</label>

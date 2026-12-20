@@ -8,7 +8,16 @@
 import { escapeHtml, formatRank } from './utils.js?v=40';
 import { SF_SYM } from './sf-symbols.js?v=181';
 
-const AIS_ENTERED_STORAGE_KEY = 'tercihatlas_ais_entered_v1';
+const AIS_ENTERED_STORAGE_KEY_BASE = 'tercihatlas_ais_entered_v1';
+let activeAisScopeUid = null;
+
+export function setAisUserScope(uid) {
+  activeAisScopeUid = uid ? String(uid) : null;
+}
+
+function getAisStorageKey() {
+  return activeAisScopeUid ? `${AIS_ENTERED_STORAGE_KEY_BASE}_${activeAisScopeUid}` : AIS_ENTERED_STORAGE_KEY_BASE;
+}
 
 const RISK_LABELS = {
   hayal: 'Sürpriz',
@@ -18,7 +27,7 @@ const RISK_LABELS = {
 
 export function loadAisEnteredSet() {
   try {
-    const raw = localStorage.getItem(AIS_ENTERED_STORAGE_KEY);
+    const raw = localStorage.getItem(getAisStorageKey());
     const arr = raw ? JSON.parse(raw) : [];
     return new Set(Array.isArray(arr) ? arr.map(String) : []);
   } catch {
@@ -28,7 +37,7 @@ export function loadAisEnteredSet() {
 
 export function saveAisEnteredSet(set) {
   try {
-    localStorage.setItem(AIS_ENTERED_STORAGE_KEY, JSON.stringify([...set]));
+    localStorage.setItem(getAisStorageKey(), JSON.stringify([...set]));
   } catch {
     /* ignore */
   }

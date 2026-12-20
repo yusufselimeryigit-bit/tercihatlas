@@ -12,7 +12,8 @@ public class TercihAtlasStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getProducts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getEntitlement", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise)
     ]
 
     private static let defaultProductIds: [String] = [
@@ -149,6 +150,27 @@ public class TercihAtlasStorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    @objc func setAppearance(_ call: CAPPluginCall) {
+        let isDark = call.getBool("dark") ?? false
+        UserDefaults.standard.set(isDark, forKey: "ta_native_dark_mode")
+        DispatchQueue.main.async { [weak self] in
+            let bg = isDark
+                ? UIColor.black
+                : UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
+            let style: UIUserInterfaceStyle = isDark ? .dark : .light
+            if let win = self?.bridge?.viewController?.view.window {
+                win.overrideUserInterfaceStyle = style
+                win.backgroundColor = bg
+            }
+            if let wv = self?.bridge?.webView {
+                wv.overrideUserInterfaceStyle = style
+                wv.backgroundColor = bg
+                wv.scrollView.backgroundColor = bg
+            }
+            call.resolve(["dark": isDark])
+        }
+    }
+
     private func computeEntitlementPayload() async -> [String: Any] {
         var activeIds: [String] = []
         var latestExpiration: String = ""
@@ -219,7 +241,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         } else if !(window?.rootViewController is TercihAtlasBridgeViewController) {
             window?.rootViewController = TercihAtlasBridgeViewController()
         }
-        window?.backgroundColor = UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
+        let savedDark = UserDefaults.standard.bool(forKey: "ta_native_dark_mode")
+        window?.overrideUserInterfaceStyle = savedDark ? .dark : .light
+        window?.backgroundColor = savedDark
+            ? UIColor.black
+            : UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
         window?.makeKeyAndVisible()
 
         if let launchUrl = connectionOptions.urlContexts.first?.url {

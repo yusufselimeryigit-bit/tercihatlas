@@ -8,11 +8,20 @@
 
 import { SF_SYM } from './sf-symbols.js?v=181';
 
-const WEEKLY_GOALS_KEY = 'tercihatlas_weekly_goals_v1';
+const WEEKLY_GOALS_KEY_BASE = 'tercihatlas_weekly_goals_v1';
+let activeGoalsScopeUid = null;
+
+export function setWeeklyGoalsUserScope(uid) {
+  activeGoalsScopeUid = uid ? String(uid) : null;
+}
+
+function getWeeklyGoalsKey() {
+  return activeGoalsScopeUid ? `${WEEKLY_GOALS_KEY_BASE}_${activeGoalsScopeUid}` : WEEKLY_GOALS_KEY_BASE;
+}
 
 export function loadWeeklyYksGoals() {
   try {
-    const raw = localStorage.getItem(WEEKLY_GOALS_KEY);
+    const raw = localStorage.getItem(getWeeklyGoalsKey());
     const parsed = raw ? JSON.parse(raw) : null;
     const tyt = Math.max(1, Math.min(7, Number(parsed?.tyt) || 2));
     const ayt = Math.max(1, Math.min(7, Number(parsed?.ayt) || 2));
@@ -29,7 +38,7 @@ export function saveWeeklyYksGoals(next = {}) {
     ayt: Math.max(1, Math.min(7, Number(next.ayt ?? cur.ayt) || 2)),
   };
   try {
-    localStorage.setItem(WEEKLY_GOALS_KEY, JSON.stringify(merged));
+    localStorage.setItem(getWeeklyGoalsKey(), JSON.stringify(merged));
   } catch {
     /* ignore */
   }

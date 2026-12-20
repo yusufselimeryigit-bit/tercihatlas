@@ -175,9 +175,9 @@ const SLIDES = [
   },
   {
     file: '02_bolum_detay_ve_trend.png',
-    badge: '4 YILLIK VERİ & OLED KOYU MOD',
-    title: 'Taban Trendi, Ücret\nve ÖSYM Koşulları',
-    subtitle: '2023–2026 sıralama grafikleri, 2027 tahmini bandı, ÇAP/Yatay Geçiş ve OLED Koyu Mod.',
+    badge: '2027 YERLEŞME OLASILIĞI & OLED KOYU',
+    title: 'Kişisel % Olasılık ve\n4 Yıllık Taban Trendi',
+    subtitle: 'Netlerinle 2027 yerleşme olasılığını, TYT/AYT net açığını ve ÖSYM koşullarını anında gör.',
     accent: '#0A84FF',
     bgA: '#090D16',
     bgB: '#121826',
@@ -203,9 +203,9 @@ const SLIDES = [
   },
   {
     file: '05_puan_hesapla.png',
-    badge: 'ÇALIŞMA HALKALARI & DENEME',
-    title: 'Haftalık YKS Hedefini\nHalkalarla Takip Et',
-    subtitle: 'TYT, AYT denemeleri ve konu ilerlemeni tek kartta izle; 9:16 Hedefim 2027 posterini paylaş.',
+    badge: 'ÇEVRİMDIŞI PDF OKUYUCU & HALKALAR',
+    title: 'Deneme PDF’lerini Oku,\nHalkalarla Takip Et',
+    subtitle: 'Okul/dershane PDF’lerinden netlerini otomatik çıkar, çalışma halkalarını doldur ve 9:16 poster paylaş.',
     accent: '#FA114F',
     bgA: '#FFF5F8',
     bgB: '#FFE5EE',
@@ -220,6 +220,24 @@ const SLIDES = [
     bgB: '#141B29',
     dark: true,
   },
+  {
+    file: '07_akilli_hata_defteri.png',
+    badge: 'AKILLI HATA DEFTERİ · 3G → 7G → 14G',
+    title: 'Yanlış Sorularını\nKalıcı Olarak Öğren',
+    subtitle: 'Yanlış soru fotoğrafını çek, neden hata yaptığını analiz et; aralıklı tekrar hatırlatmalarıyla net kazan.',
+    accent: '#FF2D55',
+    bgA: '#FFF4F6',
+    bgB: '#FFE4EA',
+  },
+  {
+    file: '08_net_simulatoru.png',
+    badge: 'CANLI +NET ETKİSİ SİMÜLATÖRÜ',
+    title: '+5 Net Artırırsan\nHangi Bölüm Açılır?',
+    subtitle: 'Ders bazlı net kaydırıcılarını çek, 2026 ÖSYM kalibrasyonuyla sıralamanı ve açılan tercihlerini anında gör.',
+    accent: '#FF9500',
+    bgA: '#FFF9F0',
+    bgB: '#FFECD4',
+  },
 ];
 
 async function captureAppViews({ width, height, scale, mobile }) {
@@ -227,15 +245,54 @@ async function captureAppViews({ width, height, scale, mobile }) {
   await cdp('Page.enable');
   await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=159` });
   await sleep(700);
-  // Inject seeded guest state + mark welcome done + reset view/theme + reload cleanly
+  // Inject seeded guest state + sample mistakes + mark welcome done + reset view/theme + reload cleanly
+  const sampleMistakes = [
+    {
+      id: 'm-demo-1',
+      examType: 'AYT',
+      subject: 'Matematik',
+      topic: 'Türev — Ekstremum Noktaları',
+      reason: 'dikkat',
+      note: 'İşaret tablosunda çift katlı kökte işaret değişmediğini atladım; 3 gün sonra tekrar çöz.',
+      hasPhoto: false,
+      stage: 0,
+      createdAt: new Date(Date.now() - 4 * 86400000).toISOString(),
+      nextReviewAt: new Date(Date.now() - 3600000).toISOString(),
+    },
+    {
+      id: 'm-demo-2',
+      examType: 'TYT',
+      subject: 'Türkçe',
+      topic: 'Paragrafta Yapı & Akışı Bozan Cümle',
+      reason: 'sure',
+      note: 'Son 10 soruda hızlanınca bağlaç geçişini kaçırdım. Önce giriş-sonuç cümlesini eşleştir.',
+      hasPhoto: false,
+      stage: 1,
+      createdAt: new Date(Date.now() - 6 * 86400000).toISOString(),
+      nextReviewAt: new Date(Date.now() + 4 * 86400000).toISOString(),
+    },
+    {
+      id: 'm-demo-3',
+      examType: 'AYT',
+      subject: 'Edebiyat',
+      topic: 'Cumhuriyet Dönemi Roman Yazarları',
+      reason: 'konu',
+      note: 'Toplumcu gerçekçi yazarların eser eşleştirmelerini karttan tekrar et.',
+      hasPhoto: false,
+      stage: 0,
+      createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+      nextReviewAt: new Date(Date.now() + 1 * 86400000).toISOString(),
+    },
+  ];
   await evalJs(`(() => {
     localStorage.setItem('tercihatlas_onboarded_v2', '1');
     localStorage.setItem('tercihatlas_guest_state_v2', ${JSON.stringify(JSON.stringify(demoState))});
+    localStorage.setItem('tercihatlas_mistakes_v1', ${JSON.stringify(JSON.stringify(sampleMistakes))});
     localStorage.setItem('tercihatlas_view_mode', 'cards');
     localStorage.setItem('tercihatlas_theme_v2', 'light');
     sessionStorage.setItem('ta_glass_splash_played', '1');
   })()`);
-  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=182` });
+  await cdp('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?v=191` });
   await sleep(1700);
   await evalJs(`(() => {
     document.getElementById('taGlassSplash')?.remove();
@@ -330,6 +387,21 @@ async function captureAppViews({ width, height, scale, mobile }) {
   await sleep(600);
   rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
   await evalJs(`document.documentElement.setAttribute('data-theme', 'light')`);
+
+  // 7. Akıllı Hata Defteri (Analiz -> Hatalar, seeded with 3 mistakes & root-cause analytics!)
+  await evalJs(`window.__taHandleDeepLink?.('tercihatlas://open?tab=mistakes')`);
+  await sleep(550);
+  rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
+
+  // 8. Canlı +Net Etkisi Simülatörü (Analiz -> Puan scrolled directly to #whatIfSimPanel with +10 preset active!)
+  await evalJs(`window.__taHandleDeepLink?.('tercihatlas://open?tab=calculator')`);
+  await sleep(500);
+  await evalJs(`(() => {
+    document.querySelector('[data-whatif-preset="both10"]')?.click();
+    document.getElementById('whatIfSimPanel')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  })()`);
+  await sleep(450);
+  rawShots.push((await cdp('Page.captureScreenshot', { format: 'png' })).data);
 
   return rawShots;
 }

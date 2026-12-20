@@ -1,0 +1,97 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "F1A9C2E4-7B34-4D6A-9E12-202700000001",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "149.99",
+      "familyShareable" : false,
+      "internalID" : "TA2027SEASON",
+      "localizations" : [
+        {
+          "description" : "Abonelik yok · Tek seferlik ödeme ile tüm YKS 2027 sezonu boyunca Akıllı Hata Defteri, 2027 Yerleşme Olasılığı, Kurum PDF Okuyucu, 24'lü Sihirbaz, AİS Asistanı ve +Net Simülatörü sınırsız.",
+          "displayName" : "YKS 2027 Sezon Paketi",
+          "locale" : "tr"
+        },
+        {
+          "description" : "One-time purchase unlocking all YKS 2027 Pro tools for the full exam season.",
+          "displayName" : "YKS 2027 Season Pass",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.tercihatlas.pro.season2027",
+      "referenceName" : "YKS 2027 Sezon Paketi",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6740002027",
+    "_developerTeamID" : "RKTWC9R325",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "tr_TR",
+    "_storefront" : "TUR",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "TA2027PROGRP",
+      "localizations" : [
+        {
+          "description" : "TercihAtlas Pro YKS 2027 Aboneliği",
+          "displayName" : "TercihAtlas Pro",
+          "locale" : "tr"
+        }
+      ],
+      "name" : "TercihAtlas Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "49.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "TA2027MONTHLY",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Her ay yenilenen TercihAtlas Pro erişimi. İstediğin zaman iOS Ayarlar'dan tek tıkla iptal edebilirsin.",
+              "displayName" : "TercihAtlas Pro Aylık",
+              "locale" : "tr"
+            },
+            {
+              "description" : "Monthly auto-renewable access to all TercihAtlas Pro features.",
+              "displayName" : "TercihAtlas Pro Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.tercihatlas.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "TercihAtlas Pro Aylık",
+          "subscriptionGroupID" : "TA2027PROGRP",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

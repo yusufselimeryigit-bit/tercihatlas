@@ -24,12 +24,21 @@ export function isNativeIosApp() {
 export function setNativeStatusBarTheme(isDark) {
   if (!isNativeIosApp()) return;
   try {
-    const sb = window.Capacitor?.Plugins?.StatusBar;
+    const plugins = window.Capacitor?.Plugins || {};
+    const sb = plugins.StatusBar;
     if (sb && typeof sb.setStyle === 'function') {
       sb.setStyle({ style: isDark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
     }
     if (sb && typeof sb.setBackgroundColor === 'function') {
       sb.setBackgroundColor({ color: isDark ? '#000000' : '#F2F2F7' }).catch?.(() => {});
+    }
+    const kb = plugins.Keyboard;
+    if (kb && typeof kb.setStyle === 'function') {
+      kb.setStyle({ style: isDark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
+    }
+    const store = plugins.TercihAtlasStore;
+    if (store && typeof store.setAppearance === 'function') {
+      store.setAppearance({ dark: Boolean(isDark) }).catch?.(() => {});
     }
   } catch {
     /* ignore */
@@ -344,6 +353,61 @@ export async function scheduleAllTimelineMilestones(events = []) {
   return { ok: true, count: upcoming.length, native: isNativeIosApp() && Boolean(ln) };
 }
 
+/**
+ * Schedules a coalesced on-device iOS notification for the earliest upcoming
+ * spaced-repetition review in Akıllı Hata Defteri (notification ID 1201).
+ */
+export async function scheduleMistakeReviewReminder(mistakeList = [], { requestPermission = false } = {}) {
+  const ln = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.LocalNotifications : null;
+  if (!isNativeIosApp() || !ln) return { ok: false, native: false };
+  try {
+    await ln.cancel({ notifications: [{ id: 1201 }] }).catch(() => {});
+    const active = (mistakeList || []).filter((m) => m && Number(m.stage) < 3 && m.nextReviewAt);
+    if (!active.length) return { ok: true, scheduled: false };
+
+    let granted = false;
+    if (typeof ln.checkPermissions === 'function') {
+      const cur = await ln.checkPermissions().catch(() => null);
+      granted = cur?.display === 'granted';
+    }
+    if (!granted && requestPermission && typeof ln.requestPermissions === 'function') {
+      const req = await ln.requestPermissions().catch(() => null);
+      granted = req?.display === 'granted';
+    }
+    if (!granted) return { ok: false, reason: 'not-granted' };
+
+    const sortedMs = active
+      .map((m) => Date.parse(m.nextReviewAt))
+      .filter((t) => Number.isFinite(t))
+      .sort((a, b) => a - b);
+    if (!sortedMs.length) return { ok: true, scheduled: false };
+
+    const targetMs = Math.max(Date.now() + 60 * 60 * 1000, sortedMs[0]);
+    const fireAt = new Date(targetMs);
+    // Avoid late-night pings (clamp to 10:30 morning if between 22:00 and 08:30)
+    if (fireAt.getHours() >= 22) {
+      fireAt.setDate(fireAt.getDate() + 1);
+      fireAt.setHours(10, 30, 0, 0);
+    } else if (fireAt.getHours() < 9) {
+      fireAt.setHours(10, 30, 0, 0);
+    }
+
+    await ln.schedule({
+      notifications: [
+        {
+          id: 1201,
+          title: 'Hata Defteri Tekrar Zamanı',
+          body: `${active.length} aktif yanlış sorundan tekrar zamanı gelenler hazır — hemen çöz ve kalıcı öğren!`,
+          schedule: { at: fireAt, allowWhileIdle: true },
+        },
+      ],
+    });
+    return { ok: true, scheduled: true, at: fireAt.toISOString() };
+  } catch (err) {
+    return { ok: false, reason: err?.message || 'error' };
+  }
+}
+
 export function initIosNativeBridge() {
   initOfflineStatusPill();
 
@@ -353,22 +417,32 @@ export function initIosNativeBridge() {
   document.documentElement.classList.add('is-capacitor-ios');
   initNativeExternalLinkHandler();
 
-  // 1. Native iOS Status Bar: crisp dark text/icons over Apple HIG Light Mode (#F2F2F7)
+  const initialDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+  // 1. Native iOS Status Bar + Window Appearance synced to active theme
   if (plugins.StatusBar) {
     try {
-      plugins.StatusBar.setStyle?.({ style: 'LIGHT' })?.catch?.(() => {});
+      plugins.StatusBar.setStyle?.({ style: initialDark ? 'DARK' : 'LIGHT' })?.catch?.(() => {});
       plugins.StatusBar.setOverlaysWebView?.({ overlay: true })?.catch?.(() => {});
     } catch {
       /* ignore */
     }
   }
 
-  // 2. Native iOS Keyboard: clean light keyboard & accessory bar
+  // 2. Native iOS Keyboard: synced Light/Dark keyboard & accessory bar
   if (plugins.Keyboard) {
     try {
-      plugins.Keyboard.setStyle?.({ style: 'LIGHT' })?.catch?.(() => {});
+      plugins.Keyboard.setStyle?.({ style: initialDark ? 'DARK' : 'LIGHT' })?.catch?.(() => {});
       plugins.Keyboard.setAccessoryBarVisible?.({ isVisible: true })?.catch?.(() => {});
       plugins.Keyboard.setScroll?.({ isDisabled: false })?.catch?.(() => {});
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (plugins.TercihAtlasStore?.setAppearance) {
+    try {
+      plugins.TercihAtlasStore.setAppearance({ dark: initialDark })?.catch?.(() => {});
     } catch {
       /* ignore */
     }
