@@ -188,7 +188,7 @@ import {
   loadWeeklyYksGoals,
   saveWeeklyYksGoals,
 } from './fitness-rings.js?v=185';
-import { openStoryCardModal } from './story-card.js?v=182';
+import { openStoryCardModal } from './story-card.js?v=189';
 import {
   renderWhatIfSimulatorPanelHtml,
   computeWhatIfSimulation,
@@ -201,7 +201,7 @@ import {
   guardProFeature,
   refreshStoreKitEntitlement,
   openTercihAtlasProModal,
-} from './pro-paywall.js?v=186';
+} from './pro-paywall.js?v=189';
 import {
   FREE_MISTAKE_LIMIT,
   loadMistakesList,
@@ -237,7 +237,7 @@ import {
   getTimelineReminderMap,
   toggleTimelineMilestoneReminder,
   scheduleAllTimelineMilestones,
-} from './ios-native-bridge.js?v=173';
+} from './ios-native-bridge.js?v=189';
 import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=179';
 import {
   EXAM_TIMER_PRESETS,
@@ -248,7 +248,7 @@ import {
   renderExamTimerPanelHtml,
   updateExamTimerLiveDom,
 } from './exam-timer.js?v=163';
-import { shareParentReportCard } from './parent-report-card.js?v=165';
+import { shareParentReportCard } from './parent-report-card.js?v=189';
 import { renderCareerAndTransferCardHtml } from './career-transfer-guide.js?v=164';
 import {
   isLiveActivityEnabled,
@@ -7087,6 +7087,7 @@ function deleteExamHistoryRecord(index) {
 }
 
 async function handleProgressionPdfBatch(fileList, examType) {
+  if (!requirePro('Kurum Deneme PDF Otomatik Okuyucu')) return;
   const files = Array.from(fileList || []).filter((f) => f && (/\.pdf$/i.test(f.name) || f.type === 'application/pdf'));
   if (!files.length) return;
   const statusEl = document.getElementById('progPdfStatus');
@@ -10517,13 +10518,13 @@ function renderMyNetsModal() {
       <div class="pdf-upload-grid">
         <label class="pdf-drop-card" id="tytPdfDrop">
           ${SF.upload}
-          <strong>TYT Deneme PDF Yükle</strong>
+          <strong>TYT Deneme PDF Yükle ${renderProBadgeHtml({ compact: true })}</strong>
           <span>Tekli veya çoklu PDF seç / sürükle-bırak</span>
           <input type="file" id="tytPdfInput" accept="application/pdf,.pdf" multiple style="display:none;" />
         </label>
         <label class="pdf-drop-card" id="aytPdfDrop">
           ${SF.upload}
-          <strong>AYT Deneme PDF Yükle</strong>
+          <strong>AYT Deneme PDF Yükle ${renderProBadgeHtml({ compact: true })}</strong>
           <span>Tekli veya çoklu PDF seç / sürükle-bırak</span>
           <input type="file" id="aytPdfInput" accept="application/pdf,.pdf" multiple style="display:none;" />
         </label>
@@ -10633,6 +10634,7 @@ function renderMyNetsModal() {
   });
 
   async function handlePdfUploadBatch(fileList, examType) {
+    if (!requirePro('Kurum Deneme PDF Otomatik Okuyucu')) return;
     const files = Array.from(fileList || []).filter((f) => f && (/\.pdf$/i.test(f.name) || f.type === 'application/pdf'));
     if (!files.length) return;
     const statusEl = document.getElementById('pdfParseStatus');
@@ -10711,16 +10713,26 @@ function renderMyNetsModal() {
   }
 
   document.getElementById('tytPdfInput')?.addEventListener('change', (e) => {
-    handlePdfUploadBatch(e.target.files, 'TYT');
+    const files = e.target.files;
+    handlePdfUploadBatch(files, 'TYT');
+    e.target.value = '';
   });
 
   document.getElementById('aytPdfInput')?.addEventListener('change', (e) => {
-    handlePdfUploadBatch(e.target.files, 'AYT');
+    const files = e.target.files;
+    handlePdfUploadBatch(files, 'AYT');
+    e.target.value = '';
   });
 
   const wirePdfDrop = (id, examType) => {
     const el = document.getElementById(id);
     if (!el) return;
+    el.addEventListener('click', (e) => {
+      if (isProFeatureLocked()) {
+        e.preventDefault();
+        requirePro('Kurum Deneme PDF Otomatik Okuyucu');
+      }
+    });
     el.addEventListener('dragover', (e) => {
       e.preventDefault();
       el.classList.add('drag-active');
@@ -10729,6 +10741,7 @@ function renderMyNetsModal() {
     el.addEventListener('drop', (e) => {
       e.preventDefault();
       el.classList.remove('drag-active');
+      if (!requirePro('Kurum Deneme PDF Otomatik Okuyucu')) return;
       handlePdfUploadBatch(e.dataTransfer?.files, examType);
     });
   };
@@ -11238,7 +11251,8 @@ function bindSettingsEvents() {
       showToastFn: showToast,
       onOpenPrivacy: () => document.getElementById('settingsPrivacyBtn')?.click(),
       onEntitlementChange: () => {
-        if (ui.tab === 'settings') renderAll();
+        renderAll();
+        if (ui.drawerCode) renderDrawer();
       },
     });
   });
@@ -13654,10 +13668,14 @@ function bindAnalysisEvents() {
   });
 
   document.getElementById('progTytPdfInput')?.addEventListener('change', (e) => {
-    handleProgressionPdfBatch(e.target.files, 'TYT');
+    const files = e.target.files;
+    handleProgressionPdfBatch(files, 'TYT');
+    e.target.value = '';
   });
   document.getElementById('progAytPdfInput')?.addEventListener('change', (e) => {
-    handleProgressionPdfBatch(e.target.files, 'AYT');
+    const files = e.target.files;
+    handleProgressionPdfBatch(files, 'AYT');
+    e.target.value = '';
   });
 
   const wireProgPdfDrop = (id, examType) => {

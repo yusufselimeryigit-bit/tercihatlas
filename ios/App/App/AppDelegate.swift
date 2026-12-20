@@ -55,14 +55,26 @@ public class TercihAtlasStorePlugin: CAPPlugin, CAPBridgedPlugin {
                         "type": String(describing: p.type)
                     ]
                 }
+                #if DEBUG
+                let isDebugBuild = true
+                #else
+                let isDebugBuild = false
+                #endif
                 call.resolve([
                     "products": items,
-                    "storeKitReady": true
+                    "storeKitReady": true,
+                    "isDebugBuild": isDebugBuild
                 ])
             } catch {
+                #if DEBUG
+                let isDebugBuild = true
+                #else
+                let isDebugBuild = false
+                #endif
                 call.resolve([
                     "products": [],
                     "storeKitReady": false,
+                    "isDebugBuild": isDebugBuild,
                     "error": error.localizedDescription
                 ])
             }
@@ -204,6 +216,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let win = UIWindow(windowScene: windowScene)
             win.rootViewController = TercihAtlasBridgeViewController()
             window = win
+        } else if !(window?.rootViewController is TercihAtlasBridgeViewController) {
+            window?.rootViewController = TercihAtlasBridgeViewController()
         }
         window?.backgroundColor = UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
         window?.makeKeyAndVisible()

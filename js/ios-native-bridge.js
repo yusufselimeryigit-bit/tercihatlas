@@ -11,7 +11,6 @@
 
 const YKS_NOTIF_STORAGE_KEY = 'tercihatlas_yks_notif_v1';
 const YKS_NOTIF_IDS = [1001, 1002, 1003, 1004, 1005];
-const PUBLIC_SITE_BASE = 'https://yusufselimeryigit-bit.github.io/tercihatlas/';
 
 export function isNativeIosApp() {
   try {
@@ -60,8 +59,14 @@ function setYksNotifStored(enabled) {
 export async function openExternalUrlNative(rawUrl) {
   let url = String(rawUrl || '').trim();
   if (!url) return false;
-  if (url === 'privacy.html' || url === './privacy.html') url = `${PUBLIC_SITE_BASE}privacy.html`;
-  if (url === 'support.html' || url === './support.html') url = `${PUBLIC_SITE_BASE}support.html`;
+  if (url === 'privacy.html' || url === './privacy.html') {
+    document.getElementById('settingsPrivacyBtn')?.click();
+    return true;
+  }
+  if (url === 'support.html' || url === './support.html') {
+    document.getElementById('settingsSupportBtn')?.click();
+    return true;
+  }
   if (!/^https?:\/\//i.test(url)) return false;
 
   const browser = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.Browser : null;

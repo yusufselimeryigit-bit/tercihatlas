@@ -24,6 +24,8 @@ const PRO_PREVIEW_LOCK_KEY = 'tercihatlas_pro_preview_lock_v1';
 // Runtime store snapshot populated on boot via StoreKit 2
 let runtimeStoreProducts = [];
 let runtimeStoreChecked = false;
+let runtimeIsDebugBuild = true;
+let entitlementListenerBound = false;
 
 const PRO_FEATURES = [
   {
@@ -142,6 +144,19 @@ export function renderProBadgeHtml({ compact = false } = {}) {
 export async function refreshStoreKitEntitlement({ onUpdate } = {}) {
   const plugin = getStorePlugin();
   if (!plugin) return getCachedProStatus();
+  if (!entitlementListenerBound && typeof plugin.addListener === 'function') {
+    entitlementListenerBound = true;
+    try {
+      plugin.addListener('entitlementUpdated', (status) => {
+        if (status && typeof status.isPro === 'boolean') {
+          saveCachedProStatus(status);
+          onUpdate?.(getCachedProStatus());
+        }
+      });
+    } catch {
+      /* ignore */
+    }
+  }
   try {
     const [entRes, prodRes] = await Promise.all([
       typeof plugin.getEntitlement === 'function' ? plugin.getEntitlement().catch(() => null) : null,
@@ -153,6 +168,9 @@ export async function refreshStoreKitEntitlement({ onUpdate } = {}) {
     const prevLive = runtimeStoreProducts.length > 0;
     const prevPro = getCachedProStatus().isPro;
 
+    if (typeof prodRes?.isDebugBuild === 'boolean') {
+      runtimeIsDebugBuild = prodRes.isDebugBuild;
+    }
     if (Array.isArray(prodRes?.products)) {
       runtimeStoreProducts = prodRes.products;
     }
@@ -302,8 +320,22 @@ export async function openTercihAtlasProModal({
         <button type="button" class="btn btn-primary pro-buy-cta" id="proPurchaseBtn" ${busy ? 'disabled' : ''}>
           ${busy ? 'App Store’a bağlanılıyor...' : 'TercihAtlas Pro’ya Geç'}
         </button>`;
+    } else if (!runtimeIsDebugBuild && plugin) {
+      // Production App Store build offline / temporary StoreKit fetch failure — zero dev text!
+      offerBlockHtml = `
+        <div class="pro-early-access-card">
+          <div class="pro-early-top">
+            <span class="pro-early-pill">${SF_SYM.info} APP STORE BAĞLANTISI GEREKLİ</span>
+          </div>
+          <p class="pro-early-desc">
+            App Store paket fiyatları şu an yüklenemedi. İnternet bağlantını kontrol edip tekrar deneyebilir veya daha önceki satın alımını geri yükleyebilirsin.
+          </p>
+          <button type="button" class="btn btn-sm btn-primary pro-preview-toggle-btn" id="proRetryFetchBtn" ${busy ? 'disabled' : ''}>
+            Paketleri Tekrar Yükle
+          </button>
+        </div>`;
     } else {
-      // Pre-launch / Personal Team preview cards (never shown once App Store products are live!)
+      // Pre-launch / Debug build preview cards (never shown in Release builds when StoreKit is live!)
       const previewCards = [
         {
           id: PRO_PRODUCT_IDS.season,
@@ -390,6 +422,29 @@ export async function openTercihAtlasProModal({
         playHapticFn?.('tick');
         renderModal();
       });
+    });
+
+    overlay.querySelector('#proRetryFetchBtn')?.addEventListener('click', async () => {
+      if (!plugin || busy) return;
+      loading = true;
+      renderModal();
+      try {
+        const [prodRes, entRes] = await Promise.all([
+          plugin.getProducts({ productIds: [PRO_PRODUCT_IDS.season, PRO_PRODUCT_IDS.monthly] }).catch(() => ({ products: [] })),
+          plugin.getEntitlement().catch(() => entitlement),
+        ]);
+        if (typeof prodRes?.isDebugBuild === 'boolean') runtimeIsDebugBuild = prodRes.isDebugBuild;
+        products = Array.isArray(prodRes?.products) ? prodRes.products : [];
+        runtimeStoreProducts = [...products];
+        if (entRes && typeof entRes.isPro === 'boolean') {
+          entitlement = entRes;
+          saveCachedProStatus(entitlement);
+          onEntitlementChange?.(entitlement);
+        }
+      } finally {
+        loading = false;
+        if (overlay.classList.contains('open')) renderModal();
+      }
     });
 
     overlay.querySelector('#proTogglePreviewLockBtn')?.addEventListener('click', () => {
@@ -483,6 +538,9 @@ export async function openTercihAtlasProModal({
         plugin.getEntitlement().catch(() => entitlement),
       ]);
       runtimeStoreChecked = true;
+      if (typeof prodRes?.isDebugBuild === 'boolean') {
+        runtimeIsDebugBuild = prodRes.isDebugBuild;
+      }
       products = Array.isArray(prodRes?.products) ? prodRes.products : [];
       runtimeStoreProducts = [...products];
       if (entRes && typeof entRes.isPro === 'boolean') {

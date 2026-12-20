@@ -436,12 +436,13 @@ export async function shareParentReportCard(state, { nativeShareFn, showToast, o
   const dataUrl = canvas.toDataURL('image/png');
   if (typeof nativeShareFn === 'function') {
     try {
-      const ok = await nativeShareFn({
+      const res = await nativeShareFn({
         title: 'TercihAtlas — Veli & Rehberlik Karnesi',
         text: textSummary,
         dialogTitle: 'Veli & Rehberlik Karnesini Paylaş',
       });
-      if (ok) {
+      if (res?.cancelled) return { method: 'cancelled', dataUrl };
+      if (res === true || res?.ok === true) {
         showToast?.('Tercih karnesi paylaşım menüsü açıldı.', 'success');
         return { method: 'capacitor-share', dataUrl };
       }

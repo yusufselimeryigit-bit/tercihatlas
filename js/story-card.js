@@ -366,7 +366,7 @@ export function renderStoryPosterCanvas(canvas, state, { theme = 'dark', program
  * Opens the "Hedefim 2027" Story & WhatsApp Card Generator modal on document.body.
  */
 export function openStoryCardModal(state, { playHapticFn, showToastFn } = {}) {
-  let theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'dark';
+  let theme = 'dark';
   const programs = (state?.programs || []).slice(0, 24);
   let selectedCode = programs[0]?.code ? String(programs[0].code) : '';
 
@@ -503,6 +503,22 @@ export function openStoryCardModal(state, { playHapticFn, showToastFn } = {}) {
       playHapticFn?.('commit');
       const blob = await getPngBlob();
       if (!blob) return;
+      // On iOS WKWebView, <a download> is ignored — use native Share Sheet ("Görüntüyü Kaydet")
+      const isNativeIos = Boolean(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === 'ios');
+      if (isNativeIos && typeof File !== 'undefined' && typeof navigator.share === 'function') {
+        const file = new File([blob], 'TercihAtlas-Hedefim2027.png', { type: 'image/png' });
+        try {
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: 'Hedefim 2027 — TercihAtlas',
+            });
+            return;
+          }
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
       downloadBlob(blob);
       showToastFn?.('9:16 Hedefim 2027 kartı PNG olarak indirildi.', 'success');
     });
