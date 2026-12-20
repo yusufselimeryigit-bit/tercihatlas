@@ -28714,6 +28714,64 @@ html.is-capacitor-ios textarea {
   color: #f5f5f7 !important;
 }
 
+/* v190: OLED Dark Mode for Home Advanced Filter Tray (#eaAdvancedFiltersPanel) & Multi-Select Buttons */
+[data-theme="dark"] .ea-adv-panel,
+[data-theme="dark"] .ea-adv-panel.open {
+  background: #141416 !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-ms-btn,
+[data-theme="dark"] .ea-adv-ms-btn,
+[data-theme="dark"] .ea-adv-panel .input,
+[data-theme="dark"] .ea-adv-panel .select {
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, 0.13) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-ms-btn:hover,
+[data-theme="dark"] .ea-adv-ms-btn:hover {
+  background: #3a3a3c !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+[data-theme="dark"] .ea-ms-btn.has-val,
+[data-theme="dark"] .ea-adv-ms-btn.has-val,
+[data-theme="dark"] .ea-adv-toggle-btn.is-open,
+[data-theme="dark"] .ea-adv-toggle-btn.has-active {
+  background: rgba(10, 132, 255, 0.2) !important;
+  border-color: rgba(10, 132, 255, 0.48) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .ea-ms-panel {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-ms-search-input {
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-ms-opt {
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-ms-opt:hover,
+[data-theme="dark"] .ea-ms-opt.selected {
+  background: rgba(10, 132, 255, 0.18) !important;
+}
+
+[data-theme="dark"] .ta-glass-fallback-tile {
+  background: rgba(28, 28, 30, 0.86) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
 [data-theme="dark"] .ea-dept-ribbon,
 [data-theme="dark"] .ea-score-ribbon,
 [data-theme="dark"] .ea-dept-ribbon-wrap,
