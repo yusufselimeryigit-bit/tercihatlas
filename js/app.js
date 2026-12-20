@@ -88,7 +88,8 @@ import {
   SUBJECT_BOOST_PRESETS,
   simulateSubjectNetBoost,
 } from './analytics.js?v=104';
-import { parseExamPdfFile } from './pdf-parser.js?v=136';
+import { parseExamPdfFile } from './pdf-parser.js?v=187';
+import { openPdfReviewModal } from './pdf-review-modal.js?v=187';
 import {
   renderTurkeyCampusMap,
   renderCostCalculator,
@@ -7097,7 +7098,7 @@ async function handleProgressionPdfBatch(fileList, examType) {
   state.studentName = studentName;
   state.examHistory = state.examHistory || [];
 
-  const successes = [];
+  const parsedList = [];
   const failures = [];
 
   for (let i = 0; i < files.length; i++) {
@@ -7107,28 +7108,35 @@ async function handleProgressionPdfBatch(fileList, examType) {
     }
     try {
       const parsed = await parseExamPdfFile(file, { examType, studentName });
-      successes.push(parsed);
-      state.examHistory.unshift({
-        id: `ex-${Date.now()}-${i}`,
-        examType,
-        examName: parsed.examName,
-        examDate: parsed.examDate,
-        institutionRank: parsed.institutionRank ?? null,
-        totalParticipants: parsed.totalParticipants ?? null,
-        tyt: parsed.tyt || null,
-        ayt: parsed.ayt || null,
-        total: parsed.total,
-        importedAt: new Date().toISOString(),
-      });
+      parsedList.push(parsed);
     } catch (err) {
       failures.push(`${file.name}: ${err.message || 'Okunamadı'}`);
     }
   }
 
-  if (state.examHistory.length > 60) state.examHistory.length = 60;
+  if (parsedList.length) {
+    if (statusEl) statusEl.innerHTML = '';
+    const confirmed = await openPdfReviewModal(parsedList, { failures, playHapticFn: playHapticTick });
+    if (!confirmed || !confirmed.length) return;
 
-  if (successes.length) {
-    const latest = successes[successes.length - 1];
+    confirmed.forEach((item, i) => {
+      state.examHistory.unshift({
+        id: `ex-${Date.now()}-${i}`,
+        examType,
+        examName: item.examName,
+        examDate: item.examDate,
+        institutionRank: item.institutionRank ?? null,
+        totalParticipants: item.totalParticipants ?? null,
+        tyt: item.tyt || null,
+        ayt: item.ayt || null,
+        total: item.total,
+        importedAt: new Date().toISOString(),
+      });
+    });
+
+    if (state.examHistory.length > 60) state.examHistory.length = 60;
+
+    const latest = confirmed[confirmed.length - 1];
     if (examType === 'TYT' && latest.tyt) {
       state.myNets.tyt = { ...state.myNets.tyt, ...latest.tyt };
     } else if (examType === 'AYT' && latest.ayt) {
@@ -7143,9 +7151,9 @@ async function handleProgressionPdfBatch(fileList, examType) {
       ? ` · Kurum Sırası: #${latest.institutionRank}${latest.totalParticipants ? `/${latest.totalParticipants}` : ''}`
       : '';
     const msg =
-      successes.length === 1
-        ? `✓ ${studentName} bulundu (${latest.examName}) · Toplam ${formatNet(latest.total)} net${lastRankTxt}`
-        : `✓ ${successes.length}/${files.length} ${examType} PDF toplu işlendi · Son deneme (${latest.examName}: ${formatNet(latest.total)} net) aktif edildi.`;
+      confirmed.length === 1
+        ? `✓ ${studentName} kaydedildi (${latest.examName}) · Toplam ${formatNet(latest.total)} net${lastRankTxt}`
+        : `✓ ${confirmed.length}/${files.length} ${examType} PDF onaylandı · Son deneme (${latest.examName}: ${formatNet(latest.total)} net) aktif edildi.`;
     ui.progPdfMessageHtml =
       `<div class="quota-alert-good">${escapeHtml(msg)}</div>` +
       (failures.length ? `<div class="error-banner" style="margin-top:6px;">${failures.map(escapeHtml).join('<br/>')}</div>` : '');
@@ -7154,7 +7162,7 @@ async function handleProgressionPdfBatch(fileList, examType) {
     if (ui.drawerCode) renderDrawer();
     playHapticTick('commit');
     showToast(
-      successes.length > 1 ? `${successes.length} ${examType} PDF'i yüklendi!` : `${examType} denemen PDF'den eklendi!`,
+      confirmed.length > 1 ? `${confirmed.length} ${examType} PDF'i kaydedildi!` : `${examType} denemen onaylanıp eklendi!`,
       'success',
     );
   } else if (failures.length) {
@@ -10631,7 +10639,7 @@ function renderMyNetsModal() {
     const studentName = document.getElementById('pdfStudentName')?.value.trim() || state.studentName || '';
     state.studentName = studentName;
 
-    const successes = [];
+    const parsedList = [];
     const failures = [];
 
     for (let i = 0; i < files.length; i++) {
@@ -10639,28 +10647,35 @@ function renderMyNetsModal() {
       statusEl.innerHTML = `<div class="info-banner">${examType} PDF taranıyor (${i + 1}/${files.length}): <strong>${escapeHtml(file.name)}</strong>...</div>`;
       try {
         const parsed = await parseExamPdfFile(file, { examType, studentName });
-        successes.push(parsed);
-        state.examHistory.unshift({
-          id: `ex-${Date.now()}-${i}`,
-          examType,
-          examName: parsed.examName,
-          examDate: parsed.examDate,
-          institutionRank: parsed.institutionRank ?? null,
-          totalParticipants: parsed.totalParticipants ?? null,
-          tyt: parsed.tyt || null,
-          ayt: parsed.ayt || null,
-          total: parsed.total,
-          importedAt: new Date().toISOString(),
-        });
+        parsedList.push(parsed);
       } catch (err) {
         failures.push(`${file.name}: ${err.message || 'Okunamadı'}`);
       }
     }
 
-    if (state.examHistory.length > 60) state.examHistory.length = 60;
+    if (parsedList.length) {
+      statusEl.innerHTML = '';
+      const confirmed = await openPdfReviewModal(parsedList, { failures, playHapticFn: playHapticTick });
+      if (!confirmed || !confirmed.length) return;
 
-    if (successes.length) {
-      const latest = successes[successes.length - 1];
+      confirmed.forEach((item, i) => {
+        state.examHistory.unshift({
+          id: `ex-${Date.now()}-${i}`,
+          examType,
+          examName: item.examName,
+          examDate: item.examDate,
+          institutionRank: item.institutionRank ?? null,
+          totalParticipants: item.totalParticipants ?? null,
+          tyt: item.tyt || null,
+          ayt: item.ayt || null,
+          total: item.total,
+          importedAt: new Date().toISOString(),
+        });
+      });
+
+      if (state.examHistory.length > 60) state.examHistory.length = 60;
+
+      const latest = confirmed[confirmed.length - 1];
       if (examType === 'TYT' && latest.tyt) {
         state.myNets.tyt = { ...state.myNets.tyt, ...latest.tyt };
       } else if (examType === 'AYT' && latest.ayt) {
@@ -10679,15 +10694,15 @@ function renderMyNetsModal() {
           ? ` · Kurum Sırası: #${latest.institutionRank}${latest.totalParticipants ? `/${latest.totalParticipants}` : ''}`
           : '';
         const msg =
-          successes.length === 1
-            ? `✓ ${studentName} bulundu (${latest.examName}) · Toplam ${formatNet(latest.total)} net${lastRankTxt}`
-            : `✓ ${successes.length}/${files.length} ${examType} PDF toplu işlendi · Son deneme (${latest.examName}: ${formatNet(latest.total)} net) aktif edildi.`;
+          confirmed.length === 1
+            ? `✓ ${studentName} kaydedildi (${latest.examName}) · Toplam ${formatNet(latest.total)} net${lastRankTxt}`
+            : `✓ ${confirmed.length}/${files.length} ${examType} PDF onaylandı · Son deneme (${latest.examName}: ${formatNet(latest.total)} net) aktif edildi.`;
         freshStatus.innerHTML =
           `<div class="quota-alert-good">${escapeHtml(msg)}</div>` +
           (failures.length ? `<div class="error-banner" style="margin-top:6px;">${failures.map(escapeHtml).join('<br/>')}</div>` : '');
       }
       showToast(
-        successes.length > 1 ? `${successes.length} ${examType} PDF'i toplu kaydedildi!` : `${examType} netlerin PDF'den otomatik kaydedildi!`,
+        confirmed.length > 1 ? `${confirmed.length} ${examType} PDF'i onaylanıp kaydedildi!` : `${examType} netlerin onaylanıp kaydedildi!`,
         'success',
       );
     } else if (failures.length) {

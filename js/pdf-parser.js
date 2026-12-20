@@ -1,21 +1,36 @@
 /**
- * TercihAtlas — Client-Side Dershane Exam Result PDF Parser (TYT & AYT)
- * Runs 100% locally in the browser using PDF.js — your PDF never leaves your device.
- * Supports Turkish dershane score-ordered tables (Final, Bilgi Sarmal, Hız ve Renk, 3D, K12, etc.)
- * as well as individual student report cards.
+ * TercihAtlas — Universal Offline Turkish Exam Result PDF Parser (v187)
+ * Runs 100% locally & offline on-device using bundled PDF.js (`js/vendor/pdfjs/`).
+ * Handles:
+ *  - Score-ordered institution lists (Final, 3D, Bilgi Sarmal, Özdebir, Hız ve Renk, K12, KurumNet,
+ *    Okulistik, Bilfen, Okyanus, Çözüm, TÖDER, EBA, Apotemi, Aydın, Endemik, Limit, Paraf, Palme, Miray)
+ *  - Both decimal nets (32,50 / 32.5) AND integer nets (32 / 40 / 0) via exact N. sub-column geometry
+ *  - Automatic D - Y/4 fallback when a PDF prints only Doğru / Yanlış columns without a Net column
+ *  - 2-line / 3-line stacked student blocks
+ *  - Individual vertical student report cards (1 subject per row)
+ *  - Scanned / image-only PDF detection with friendly guidance
  */
 
-const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs';
-const PDFJS_WORKER_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs';
+const LOCAL_PDFJS_URL = new URL('./vendor/pdfjs/pdf.min.mjs', import.meta.url).href;
+const LOCAL_WORKER_URL = new URL('./vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
+const CDN_PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs';
+const CDN_WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs';
 
 let pdfjsLibPromise = null;
 
 async function getPdfJs() {
   if (!pdfjsLibPromise) {
-    pdfjsLibPromise = import(PDFJS_CDN).then((lib) => {
-      lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN;
-      return lib;
-    });
+    pdfjsLibPromise = import(LOCAL_PDFJS_URL)
+      .then((lib) => {
+        lib.GlobalWorkerOptions.workerSrc = LOCAL_WORKER_URL;
+        return lib;
+      })
+      .catch(() =>
+        import(CDN_PDFJS_URL).then((lib) => {
+          lib.GlobalWorkerOptions.workerSrc = CDN_WORKER_URL;
+          return lib;
+        }),
+      );
   }
   return pdfjsLibPromise;
 }
@@ -40,51 +55,111 @@ export function foldTurkish(str) {
     .trim();
 }
 
+const SUBJECT_MAX_Q = {
+  turkce: 40,
+  sosyal: 20,
+  tar: 10,
+  cog: 10,
+  fel: 12,
+  din: 10,
+  mat: 40,
+  geo: 20,
+  fen: 20,
+  fiz: 14,
+  kim: 13,
+  biy: 13,
+  matematik: 40,
+  fizik: 14,
+  kimya: 13,
+  biyoloji: 13,
+  edebiyat: 40,
+  tarih1: 12,
+  cografya1: 10,
+  tarih2: 14,
+  cografya2: 14,
+  felsefe: 16,
+  ydt: 80,
+};
+
 function parseDecimalToken(str) {
   const s = String(str || '').trim();
+  // Exclude 3-decimal YKS scores like 412,568; accept 1 or 2 decimal places
   if (!/^-?\d{1,3}[.,]\d{1,2}$/.test(s)) return null;
   const n = Number(s.replace(',', '.'));
   return Number.isFinite(n) ? n : null;
 }
 
+function parseNetOrIntToken(str, maxVal = 45) {
+  const dec = parseDecimalToken(str);
+  if (dec !== null) {
+    return dec >= -15 && dec <= maxVal ? { num: dec, isInt: false } : null;
+  }
+  const s = String(str || '').trim();
+  if (/^-?\d{1,2}$/.test(s)) {
+    const n = Number(s);
+    if (Number.isFinite(n) && n >= -10 && n <= maxVal) {
+      return { num: n, isInt: true };
+    }
+  }
+  return null;
+}
+
+function parseNonNegIntToken(str, maxVal = 80) {
+  const s = String(str || '').trim();
+  if (!/^\d{1,2}$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 && n <= maxVal ? n : null;
+}
+
 /**
  * Classifies a PDF table header label into a canonical subject key.
+ * Strips trailing question counts like "TÜR-40", "MAT (40)", "EDB/24".
  */
-function classifyHeader(rawLabel, examType) {
-  const f = foldTurkish(rawLabel).replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
-  if (!f || f.length > 24) return null;
-  if (/^(d|y|n|sira|sinif|sube|der|tg|og no|adi|soyadi|puan|puani|tyt|ayt|say|ea|soz)$/.test(f)) return null;
-  if (f.includes('toplam')) return 'toplam';
+export function classifyHeader(rawLabel, examType) {
+  const cleaned = foldTurkish(rawLabel)
+    .replace(/[\(\[\{]\s*\d{1,2}\s*[\)\]\}]/g, ' ')
+    .replace(/[-/]\s*(40|30|24|20|14|13|12|11|10|80|7|6|5)\b/g, ' ')
+    .replace(/\./g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned || cleaned.length > 28) return null;
+  if (/^(d|y|b|n|dog|yan|bos|net|sira|sr|sinif|sube|der|tg|il|ilce|kurum|og no|ogr no|no|adi|soyadi|ad soyad|puan|puani|tyt|ayt|say|ea|soz|dil|genel|yuzdelik|baraj)$/.test(cleaned)) {
+    return null;
+  }
+  if (cleaned.includes('toplam') || cleaned === 'top' || cleaned === 'top net') return 'toplam';
 
   if (examType === 'TYT') {
-    if (f.includes('turkce') || f === 'trk' || f === 'tur') return 'turkce';
-    if (f.includes('sosyal') || f === 'sos') return 'sosyal';
-    if (f.includes('tarih') || f === 'tar') return 'tar';
-    if (f.includes('cografya') || f === 'cog') return 'cog';
-    if (f === 's fel' || f === 'sfel' || f.includes('sec fel') || f.includes('felsefe') || f === 'fel') return 'fel';
-    if (f.includes('din') || f === 'dkab') return 'din';
-    if (f.includes('geo')) return 'geo';
-    if (f.includes('mat')) return 'mat';
-    if (f.includes('fen')) return 'fen';
-    if (f.includes('fiz')) return 'fiz';
-    if (f.includes('kim')) return 'kim';
-    if (f.includes('biy')) return 'biy';
+    if (cleaned.includes('turkce') || /^(trk|tur|turk|tyt tur|tyt trk)$/.test(cleaned)) return 'turkce';
+    if (cleaned.includes('sosyal') || /^(sos|tyt sos)$/.test(cleaned)) return 'sosyal';
+    if (cleaned.includes('tarih') || cleaned === 'tar') return 'tar';
+    if (cleaned.includes('cografya') || cleaned === 'cog') return 'cog';
+    if (cleaned === 's fel' || cleaned === 'sfel' || cleaned.includes('sec fel') || cleaned.includes('felsefe') || cleaned === 'fel') return 'fel';
+    if (cleaned.includes('din') || cleaned === 'dkab' || cleaned === 'dkb') return 'din';
+    if (cleaned.includes('geo')) return 'geo';
+    if (cleaned.includes('mat') || cleaned === 't mat') return 'mat';
+    if (cleaned.includes('fen') || cleaned === 'fkb') return 'fen';
+    if (cleaned.includes('fiz')) return 'fiz';
+    if (cleaned.includes('kim')) return 'kim';
+    if (cleaned.includes('biy')) return 'biy';
     return null;
   }
 
   // AYT mode
-  if (f.includes('geo')) return 'geo';
-  if (f.includes('mat')) return 'matematik';
-  if (f.includes('fiz')) return 'fizik';
-  if (f.includes('kim')) return 'kimya';
-  if (f.includes('biy')) return 'biyoloji';
-  if (f.includes('edeb') || f === 'tde' || f.includes('turk dili')) return 'edebiyat';
-  if (f.includes('tar 2') || f === 'tar2' || f.includes('tarih 2') || f.includes('tarih-2')) return 'tarih2';
-  if (f.includes('tar') || f === 'tar1') return 'tarih1';
-  if (f.includes('cog 2') || f === 'cog2' || f.includes('cografya 2') || f.includes('cografya-2')) return 'cografya2';
-  if (f.includes('cog') || f === 'cog1') return 'cografya1';
-  if (f.includes('fel') || f.includes('psik') || f.includes('sosy') || f.includes('mant')) return 'felsefe';
-  if (f.includes('din') || f === 'dkab') return 'din';
+  if (cleaned.includes('geo')) return 'geo';
+  if (cleaned.includes('mat')) return 'matematik';
+  if (cleaned.includes('fiz')) return 'fizik';
+  if (cleaned.includes('kim')) return 'kimya';
+  if (cleaned.includes('biy')) return 'biyoloji';
+  if (cleaned.includes('edb sos') || cleaned.includes('ed sos') || cleaned === 'edsos1' || cleaned === 'edsos') return 'edebiyat';
+  if (cleaned.includes('edeb') || cleaned === 'tde' || cleaned === 't d e' || cleaned === 'edb' || cleaned.includes('turk dili')) return 'edebiyat';
+  if (cleaned.includes('tar 2') || cleaned === 'tar2' || cleaned.includes('tarih 2') || cleaned.includes('tarih-2') || cleaned === 'tar-2') return 'tarih2';
+  if (cleaned.includes('tar') || cleaned === 'tar1' || cleaned === 'tar-1') return 'tarih1';
+  if (cleaned.includes('cog 2') || cleaned === 'cog2' || cleaned.includes('cografya 2') || cleaned.includes('cografya-2') || cleaned === 'cog-2') return 'cografya2';
+  if (cleaned.includes('cog') || cleaned === 'cog1' || cleaned === 'cog-1') return 'cografya1';
+  if (cleaned.includes('fel') || cleaned.includes('psik') || cleaned.includes('sosy') || cleaned.includes('mant')) return 'felsefe';
+  if (cleaned.includes('din') || cleaned === 'dkab' || cleaned === 'dkb') return 'din';
+  if (cleaned === 'ydt' || cleaned.includes('yabanci dil') || cleaned.includes('ingiliz')) return 'ydt';
   return null;
 }
 
@@ -92,7 +167,7 @@ function classifyHeader(rawLabel, examType) {
  * Groups PDF.js text items on one page into visual horizontal rows sorted top-to-bottom,
  * with items inside each row sorted left-to-right by X coordinate.
  */
-function groupItemsIntoRows(textItems) {
+export function groupItemsIntoRows(textItems) {
   const rows = [];
   for (const item of textItems) {
     const text = String(item.str || '').trim();
@@ -101,14 +176,14 @@ function groupItemsIntoRows(textItems) {
     const y = item.transform[5];
     const w = item.width || 0;
 
-    let row = rows.find((r) => Math.abs(r.y - y) <= 4.5);
+    let row = rows.find((r) => Math.abs(r.y - y) <= 4.8);
     if (!row) {
       row = { y, items: [] };
       rows.push(row);
     }
     row.items.push({ text, x, y, cx: x + w / 2, w });
   }
-  rows.sort((a, b) => b.y - a.y); // top of PDF page has larger Y
+  rows.sort((a, b) => b.y - a.y);
   for (const r of rows) {
     r.items.sort((a, b) => a.x - b.x);
     r.text = r.items.map((i) => i.text).join(' ');
@@ -117,27 +192,27 @@ function groupItemsIntoRows(textItems) {
 }
 
 /**
- * Finds subject header columns & their X positions from the top rows of page 1.
+ * Finds subject header columns & exact D / Y / N sub-column X coordinates from the top rows.
  */
 function detectColumns(page1Rows, examType) {
-  const topRows = page1Rows.slice(0, 18);
+  const topRows = page1Rows.slice(0, 22);
   const columns = [];
+  let headerRowY = null;
 
   for (const row of topRows) {
-    // Skip title/student rows
     const hits = [];
     for (const item of row.items) {
       const key = classifyHeader(item.text, examType);
       if (key) {
-        hits.push({ key, label: item.text, x: item.x, cx: item.cx, y: row.y });
+        hits.push({ key, label: item.text, x: item.x, cx: item.cx, w: item.w, y: row.y });
       }
     }
-    if (hits.length >= 3) {
+    if (hits.length >= 2) {
       columns.push(...hits);
+      if (headerRowY === null || row.y < headerRowY) headerRowY = row.y;
     }
   }
 
-  // Deduplicate columns that are very close in X
   columns.sort((a, b) => a.x - b.x);
   const deduped = [];
   for (const col of columns) {
@@ -146,45 +221,63 @@ function detectColumns(page1Rows, examType) {
     deduped.push(col);
   }
 
-  // Look for "N." sub-column positions directly under headers to get exact Net X center
-  const subNPositions = [];
+  // Locate D / Y / N sub-header tokens directly beneath (or near) the subject header row
+  const subD = [];
+  const subY = [];
+  const subN = [];
   for (const row of topRows) {
+    if (headerRowY !== null && row.y > headerRowY + 6) continue;
     for (const item of row.items) {
-      if (/^n\.?$/i.test(item.text.trim())) {
-        subNPositions.push(item.cx);
-      }
+      const tok = foldTurkish(item.text).replace(/\./g, '').trim();
+      if (/^(n|net|nt)$/.test(tok)) subN.push(item.cx);
+      else if (/^(d|dog|dgr|dogru)$/.test(tok)) subD.push(item.cx);
+      else if (/^(y|yan|ynl|yanlis)$/.test(tok)) subY.push(item.cx);
     }
   }
 
-  if (subNPositions.length >= deduped.length - 2 && deduped.length > 0) {
-    subNPositions.sort((a, b) => a - b);
-    for (const col of deduped) {
-      // Find closest N. position slightly to the right (or nearest) of the header center
-      let bestX = col.cx;
+  subD.sort((a, b) => a - b);
+  subY.sort((a, b) => a - b);
+  subN.sort((a, b) => a - b);
+
+  // Compute each column's horizontal boundary [leftBound, rightBound] from neighboring headers
+  for (let i = 0; i < deduped.length; i++) {
+    const col = deduped[i];
+    const prev = deduped[i - 1];
+    const next = deduped[i + 1];
+    col.leftBound = prev ? (prev.cx + col.cx) / 2 : col.x - 28;
+    col.rightBound = next ? (col.cx + next.cx) / 2 : col.cx + 55;
+
+    const pickInRange = (arr, bias = 0) => {
+      let best = null;
       let bestDist = Infinity;
-      for (const nx of subNPositions) {
-        const dist = Math.abs(nx - (col.cx + 10));
-        if (dist < bestDist && dist < 42) {
-          bestDist = dist;
-          bestX = nx;
+      for (const px of arr) {
+        if (px < col.leftBound - 6 || px > col.rightBound + 6) continue;
+        const d = Math.abs(px - (col.cx + bias));
+        if (d < bestDist && d < 46) {
+          bestDist = d;
+          best = px;
         }
       }
-      col.netX = bestX;
-    }
-  } else {
-    for (const col of deduped) col.netX = col.cx;
+      return best;
+    };
+
+    col.dX = pickInRange(subD, -12);
+    col.yX = pickInRange(subY, 0);
+    col.netX = pickInRange(subN, 12);
+    col.hasExplicitNetCol = col.netX !== null;
+    if (col.netX === null) col.netX = col.cx;
   }
 
   return deduped;
 }
 
 function extractExamMeta(page1Rows, fileName) {
-  const topLines = page1Rows.slice(0, 10).map((r) => r.text);
+  const topLines = page1Rows.slice(0, 12).map((r) => r.text);
   let examDate = null;
-  let examName = fileName.replace(/\.pdf$/i, '');
+  let examName = String(fileName || 'Deneme').replace(/\.pdf$/i, '');
 
   for (const line of topLines) {
-    const dateMatch = line.match(/(\d{2}\.\d{2}\.\d{4})/);
+    const dateMatch = line.match(/(\d{2}[./-]\d{2}[./-]\d{4}|\d{4}-\d{2}-\d{2})/);
     if (dateMatch && !examDate) examDate = dateMatch[1];
     if (
       !line.includes('Sezon') &&
@@ -192,7 +285,7 @@ function extractExamMeta(page1Rows, fileName) {
       !line.includes('Sınav Tarihi') &&
       !line.includes('SIRALI LİSTE') &&
       !line.includes('ÖĞ.NO') &&
-      /(TYT|AYT|YKS|DENEME|SARMAL|RENK|ÖZDEBİR|TÖDER|3D|APOTEMİ|AYDIN|ENDEMİK|PROLİG)/i.test(line)
+      /(TYT|AYT|YKS|DENEME|SARMAL|RENK|ÖZDEBİR|TÖDER|3D|APOTEMİ|AYDIN|ENDEMİK|PROLİG|LİMİT|PARAF|PALME|MİRAY|BİLFEN|OKYANUS|ÇÖZÜM|FİNAL|K12|OKULİSTİK|EBA)/i.test(line)
     ) {
       examName = line.replace(/^Sınav Adı\s*:?\s*/i, '').trim();
     }
@@ -206,10 +299,15 @@ function matchesStudent(rowText, queryTokens) {
   return queryTokens.every((t) => norm.includes(t));
 }
 
-/**
- * Extracts student's institution/exam rank (leftmost positive integer before student name)
- * and total participants across the list PDF when available.
- */
+function looksLikeNewStudentRow(row) {
+  if (!row?.items?.length) return false;
+  const first = row.items[0]?.text?.trim() || '';
+  if (!/^\d{1,4}$/.test(first)) return false;
+  // Contains at least two alphabetic words (name + surname)
+  const words = row.text.match(/[A-Za-zÇĞİÖŞÜçğıöşü]{3,}/g) || [];
+  return words.length >= 2;
+}
+
 function extractInstitutionRank(matchedRow, allRows, queryTokens) {
   let institutionRank = null;
   if (matchedRow?.items?.length) {
@@ -251,7 +349,7 @@ function extractInstitutionRank(matchedRow, allRows, queryTokens) {
 }
 
 function aggregateNets(colValues, examType) {
-  const r2 = (v) => Number(v.toFixed(2));
+  const r2 = (v) => Number(Number(v).toFixed(2));
   const sumKeys = (keys) => {
     let sum = 0;
     let found = false;
@@ -276,7 +374,6 @@ function aggregateNets(colValues, examType) {
     };
   }
 
-  // AYT
   const ayt = {
     matematik: sumKeys(['matematik', 'geo']),
     fizik: sumKeys(['fizik']),
@@ -295,26 +392,254 @@ function aggregateNets(colValues, examType) {
 }
 
 /**
- * Fallback parser for vertical individual report card PDFs (one subject per row).
+ * Extracts column values from a horizontal student row using:
+ *  Pass A: Exact Net column X coordinate (accepts BOTH decimals AND integers!)
+ *  Pass B: D - Y/4 fallback if D & Y sub-columns exist but Net wasn't captured
+ */
+function extractFromHorizontalRow(row, columns) {
+  const colValues = {};
+  let usedDyFallback = false;
+  const items = row?.items || [];
+  if (!items.length || !columns.length) return { colValues, usedDyFallback };
+
+  // Pre-extract decimal tokens for classic 1-to-1 fast path
+  const decimalItems = items
+    .map((item) => ({ ...item, num: parseDecimalToken(item.text) }))
+    .filter((item) => item.num !== null && item.num >= -15 && item.num <= 125);
+
+  if (decimalItems.length === columns.length && columns.length >= 3) {
+    for (let i = 0; i < columns.length; i++) {
+      const col = columns[i];
+      if (col.key === 'toplam') continue;
+      colValues[col.key] = (colValues[col.key] || 0) + decimalItems[i].num;
+    }
+    return { colValues, usedDyFallback };
+  }
+
+  // Pass A: Match nearest numeric token (decimal OR integer when explicit N. col exists) to col.netX
+  const usedIdx = new Set();
+  for (const col of columns) {
+    if (col.key === 'toplam') continue;
+    const maxQ = SUBJECT_MAX_Q[col.key] || 45;
+    const tol = col.hasExplicitNetCol ? 19 : 36;
+    let bestIdx = -1;
+    let bestDist = Infinity;
+
+    for (let i = 0; i < items.length; i++) {
+      if (usedIdx.has(i)) continue;
+      const parsed = col.hasExplicitNetCol
+        ? parseNetOrIntToken(items[i].text, maxQ)
+        : (() => {
+            const d = parseDecimalToken(items[i].text);
+            return d !== null && d >= -15 && d <= maxQ ? { num: d, isInt: false } : null;
+          })();
+      if (!parsed) continue;
+      const dist = Math.abs(items[i].cx - col.netX);
+      if (dist < bestDist && dist <= tol) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+
+    if (bestIdx !== -1) {
+      usedIdx.add(bestIdx);
+      const val = parseNetOrIntToken(items[bestIdx].text, maxQ)?.num;
+      if (val !== undefined) {
+        colValues[col.key] = (colValues[col.key] || 0) + val;
+      }
+      continue;
+    }
+
+    // Pass B: D - Y/4 fallback if D & Y sub-columns were detected
+    if (col.dX !== null && col.yX !== null) {
+      let bestD = null;
+      let bestDDist = Infinity;
+      let bestY = null;
+      let bestYDist = Infinity;
+      for (let i = 0; i < items.length; i++) {
+        const iv = parseNonNegIntToken(items[i].text, maxQ);
+        if (iv === null) continue;
+        const dd = Math.abs(items[i].cx - col.dX);
+        if (dd < bestDDist && dd <= 18) {
+          bestDDist = dd;
+          bestD = iv;
+        }
+        const yd = Math.abs(items[i].cx - col.yX);
+        if (yd < bestYDist && yd <= 18) {
+          bestYDist = yd;
+          bestY = iv;
+        }
+      }
+      if (bestD !== null) {
+        const yVal = bestY ?? 0;
+        if (bestD + yVal <= maxQ + 2) {
+          const calcNet = Number((bestD - yVal * 0.25).toFixed(2));
+          colValues[col.key] = (colValues[col.key] || 0) + calcNet;
+          usedDyFallback = true;
+        }
+      }
+    }
+  }
+
+  return { colValues, usedDyFallback };
+}
+
+/**
+ * Fallback parser for vertical individual student report card PDFs (1 subject per row).
+ * Supports both decimal nets AND integer D / Y / Net rows!
  */
 function parseVerticalReportCard(allRows, examType) {
   const colValues = {};
+  let usedDyFallback = false;
+
   for (const row of allRows) {
     const text = row.text;
-    const key = classifyHeader(text.split(/\d/)[0] || '', examType);
-    if (!key || key === 'toplam') continue;
-    // Find decimal numbers on the row; first decimal is usually student's NET, second is class average
+    const prefix = text.split(/\s+-?\d/)[0] || text.split(/\d/)[0] || '';
+    const key = classifyHeader(prefix, examType);
+    if (!key || key === 'toplam' || colValues[key] !== undefined) continue;
+
+    const maxQ = SUBJECT_MAX_Q[key] || 45;
     const decimals = [];
+    const ints = [];
     for (const item of row.items) {
-      const n = parseDecimalToken(item.text);
-      if (n !== null && n >= -10 && n <= 45) decimals.push(n);
+      const dec = parseDecimalToken(item.text);
+      if (dec !== null && dec >= -10 && dec <= maxQ) {
+        decimals.push(dec);
+      } else {
+        const iv = parseNonNegIntToken(item.text, maxQ);
+        if (iv !== null) ints.push(iv);
+      }
     }
-    if (decimals.length > 0 && colValues[key] === undefined) {
+
+    if (decimals.length > 0) {
       colValues[key] = decimals[0];
+    } else if (ints.length >= 3) {
+      // Common Turkish vertical table: [Soru Sayısı, Doğru, Yanlış, (Boş), Net] or [Doğru, Yanlış, Net]
+      const [a, b, c, d] = ints;
+      if (a <= maxQ && b <= maxQ && Math.abs((a - b * 0.25) - c) <= 0.3) {
+        colValues[key] = c;
+      } else if (ints.length >= 4 && a === maxQ && b + c <= maxQ) {
+        colValues[key] = Number((b - c * 0.25).toFixed(2));
+        usedDyFallback = true;
+      } else if (b + c <= maxQ) {
+        colValues[key] = Number((b - c * 0.25).toFixed(2));
+        usedDyFallback = true;
+      }
+    } else if (ints.length === 2 && ints[0] + ints[1] <= maxQ) {
+      colValues[key] = Number((ints[0] - ints[1] * 0.25).toFixed(2));
+      usedDyFallback = true;
     }
   }
+
   if (!Object.keys(colValues).length) return null;
-  return aggregateNets(colValues, examType);
+  return { ...aggregateNets(colValues, examType), rawSubjects: colValues, usedDyFallback };
+}
+
+/**
+ * Pure row-based parser exported for unit testing and direct reuse.
+ */
+export function parseExamRows(pageRows, { examType = 'TYT', studentName = '', fileName = 'Deneme.pdf' } = {}) {
+  const allRows = pageRows.flat();
+  const totalChars = allRows.reduce((acc, r) => acc + r.text.replace(/\s+/g, '').length, 0);
+  if (totalChars < 30) {
+    throw new Error(
+      'Bu PDF taranmış fotoğraf/resim formatında görünüyor (seçilebilir metin yok). Netlerini "+ Elle Deneme Ekle" ile 10 saniyede girebilirsin.',
+    );
+  }
+
+  const page1Rows = pageRows[0] || [];
+  const { examName, examDate } = extractExamMeta(page1Rows, fileName);
+  const queryTokens = foldTurkish(studentName).split(' ').filter((t) => t.length >= 2);
+  if (!queryTokens.length) {
+    throw new Error('Aranacak öğrenci adı veya öğrenci numarası boş olamaz.');
+  }
+
+  const columns = detectColumns(page1Rows, examType);
+
+  // Search for student's row across all pages (collect up to 2 following rows for stacked layouts)
+  let matchedRow = null;
+  let candidateRows = [];
+  for (const rows of pageRows) {
+    for (let idx = 0; idx < rows.length; idx++) {
+      if (matchesStudent(rows[idx].text, queryTokens)) {
+        matchedRow = rows[idx];
+        candidateRows = [rows[idx]];
+        for (let step = 1; step <= 2; step++) {
+          const next = rows[idx + step];
+          if (!next) break;
+          if (Math.abs(rows[idx].y - next.y) > 42) break;
+          if (looksLikeNewStudentRow(next)) break;
+          candidateRows.push(next);
+        }
+        break;
+      }
+    }
+    if (matchedRow) break;
+  }
+
+  if (!matchedRow) {
+    throw new Error(
+      `PDF içinde "${studentName}" bulunamadı. İsim yazımını (veya listedeki öğrenci numarasını) kontrol edip tekrar dene.`,
+    );
+  }
+
+  const { institutionRank, totalParticipants } = extractInstitutionRank(matchedRow, allRows, queryTokens);
+
+  // Try horizontal extraction on matched row and any stacked sub-rows, picking the richest match
+  if (columns.length >= 2) {
+    let best = { colValues: {}, usedDyFallback: false };
+    for (const cRow of candidateRows) {
+      const res = extractFromHorizontalRow(cRow, columns);
+      if (Object.keys(res.colValues).length > Object.keys(best.colValues).length) {
+        best = res;
+      }
+    }
+
+    const detectedCount = Object.keys(best.colValues).length;
+    if (detectedCount >= 2) {
+      const agg = aggregateNets(best.colValues, examType);
+      const warnings = [];
+      if (examType === 'TYT' && detectedCount < 4) {
+        warnings.push('Bazı TYT dersleri bu kurum formatında farklı adlandırılmış olabilir — kaydetmeden önce kontrol et.');
+      }
+      if (best.usedDyFallback) {
+        warnings.push('Net sütunu yerine Doğru/Yanlış değerlerinden otomatik net (D − Y/4) hesaplandı.');
+      }
+      return {
+        examType,
+        examName,
+        examDate,
+        institutionRank,
+        totalParticipants,
+        matchedLine: matchedRow.text,
+        rawSubjects: best.colValues,
+        detectedCount,
+        usedDyFallback: best.usedDyFallback,
+        warnings,
+        ...agg,
+      };
+    }
+  }
+
+  // Fallback: individual student vertical report card
+  const vertical = parseVerticalReportCard(allRows, examType);
+  if (vertical) {
+    return {
+      examType,
+      examName,
+      examDate,
+      institutionRank,
+      totalParticipants,
+      matchedLine: matchedRow.text,
+      detectedCount: Object.keys(vertical.rawSubjects || {}).length,
+      warnings: ['Bireysel karne formatı algılandı — kaydetmeden önce netleri hızlıca kontrol et.'],
+      ...vertical,
+    };
+  }
+
+  throw new Error(
+    `PDF'de "${studentName}" satırı bulundu ancak ${examType} ders sütunları otomatik eşleşemedi. Yanlış sınav türü (TYT/AYT) seçmiş olabilirsin veya bu okul farklı bir tablo düzeni kullanıyor; "+ Elle Deneme Ekle" ile hızlıca kaydedebilirsin.`,
+  );
 }
 
 /**
@@ -334,112 +659,9 @@ export async function parseExamPdfFile(file, { examType = 'TYT', studentName = '
     pageRows.push(groupItemsIntoRows(tc.items));
   }
 
-  const page1Rows = pageRows[0] || [];
-  const { examName, examDate } = extractExamMeta(page1Rows, file.name);
-  const queryTokens = foldTurkish(studentName).split(' ').filter((t) => t.length >= 2);
-  if (!queryTokens.length) {
-    throw new Error('Aranacak öğrenci adı boş olamaz.');
-  }
-
-  const columns = detectColumns(page1Rows, examType);
-  const allRows = pageRows.flat();
-
-  // Search for student's row across all pages
-  let matchedRow = null;
-  let matchedNextRow = null;
-  for (const rows of pageRows) {
-    for (let idx = 0; idx < rows.length; idx++) {
-      if (matchesStudent(rows[idx].text, queryTokens)) {
-        matchedRow = rows[idx];
-        if (idx + 1 < rows.length && Math.abs(rows[idx].y - rows[idx + 1].y) <= 14) {
-          matchedNextRow = rows[idx + 1];
-        }
-        break;
-      }
-    }
-    if (matchedRow) break;
-  }
-
-  if (!matchedRow) {
-    throw new Error(`PDF içinde "${studentName}" bulunamadı. İsim yazımını veya öğrenci numarasını kontrol et.`);
-  }
-
-  const { institutionRank, totalParticipants } = extractInstitutionRank(matchedRow, allRows, queryTokens);
-
-  // Extract decimal tokens (net values) on the student's horizontal row
-  // Note: 3-decimal scores like 363,099 are excluded automatically by parseDecimalToken (1-2 decimals only)
-  const extractDecimals = (row) =>
-    row.items
-      .map((item) => ({ ...item, num: parseDecimalToken(item.text) }))
-      .filter((item) => item.num !== null && item.num >= -15 && item.num <= 125);
-
-  let decimalItems = extractDecimals(matchedRow);
-  if (decimalItems.length < 2 && matchedNextRow) {
-    decimalItems = extractDecimals(matchedNextRow);
-  }
-
-  // Horizontal coordinate-based mapping (with exact 1-to-1 fast path when counts match!)
-  if (columns.length >= 3 && decimalItems.length >= 2) {
-    const colValues = {};
-
-    if (decimalItems.length === columns.length) {
-      for (let i = 0; i < columns.length; i++) {
-        const col = columns[i];
-        if (col.key === 'toplam') continue;
-        colValues[col.key] = (colValues[col.key] || 0) + decimalItems[i].num;
-      }
-    } else {
-      const usedDecimalIdx = new Set();
-      for (const col of columns) {
-        if (col.key === 'toplam') continue;
-        let bestIdx = -1;
-        let bestDist = Infinity;
-        for (let i = 0; i < decimalItems.length; i++) {
-          if (usedDecimalIdx.has(i)) continue;
-          const dist = Math.abs(decimalItems[i].cx - col.netX);
-          if (dist < bestDist && dist < 38) {
-            bestDist = dist;
-            bestIdx = i;
-          }
-        }
-        if (bestIdx !== -1) {
-          usedDecimalIdx.add(bestIdx);
-          colValues[col.key] = (colValues[col.key] || 0) + decimalItems[bestIdx].num;
-        }
-      }
-    }
-
-    if (Object.keys(colValues).length >= 2) {
-      const agg = aggregateNets(colValues, examType);
-      return {
-        examType,
-        examName,
-        examDate,
-        institutionRank,
-        totalParticipants,
-        matchedLine: matchedRow.text,
-        rawSubjects: colValues,
-        ...agg,
-      };
-    }
-  }
-
-  // Fallback: individual student vertical report card
-  const vertical = parseVerticalReportCard(allRows, examType);
-  if (vertical) {
-    return {
-      examType,
-      examName,
-      examDate,
-      institutionRank,
-      totalParticipants,
-      matchedLine: matchedRow.text,
-      rawSubjects: {},
-      ...vertical,
-    };
-  }
-
-  throw new Error(
-    `PDF'de "${studentName}" satırı bulundu ancak ${examType} ders sütunları otomatik okunamadı. Farklı bir sınav türü (TYT/AYT) seçmiş olabilirsin.`,
-  );
+  return parseExamRows(pageRows, {
+    examType,
+    studentName,
+    fileName: file?.name || 'Deneme.pdf',
+  });
 }
