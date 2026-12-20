@@ -76,6 +76,12 @@
 	<string>UIStatusBarStyleDarkContent</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Akıllı Hata Defteri'ne yanlış yaptığın soruların fotoğrafını çekip eklemek için kamerana erişim izni gerekir. Fotoğraflar yalnızca cihazında saklanır.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Akıllı Hata Defteri'ne galerinden soru fotoğrafı seçebilmek için fotoğraf arşivine erişim izni gerekir. Fotoğraflar yalnızca cihazında saklanır.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Veli Karnesi ve Hedefim 2027 paylaşım görsellerini fotoğraf arşivine kaydedebilmek için izin gerekir.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

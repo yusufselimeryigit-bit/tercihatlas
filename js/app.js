@@ -214,7 +214,7 @@ import {
   renderErrorNotebookViewHtml,
   hydrateErrorNotebookThumbnails,
   openMistakePhotoLightbox,
-} from './error-notebook.js?v=186';
+} from './error-notebook.js?v=188';
 import { renderPlacementProbabilityCardHtml } from './placement-probability.js?v=186';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
@@ -13540,10 +13540,11 @@ function bindAnalysisEvents() {
     try {
       const dataUrl = await compressQuestionImage(file);
       ui.pendingMistakePhoto = dataUrl;
-      if (statusEl) statusEl.textContent = `✓ Fotoğraf eklendi (${file.name})`;
+      if (statusEl) statusEl.textContent = `✓ Fotoğraf eklendi (${file.name || 'Soru fotoğrafı'})`;
       playHapticTick('commit');
     } catch {
       ui.pendingMistakePhoto = null;
+      e.target.value = '';
       if (statusEl) statusEl.textContent = 'Fotoğraf okunamadı, başka bir görsel dene.';
     }
   });

@@ -107,13 +107,15 @@ export async function deleteMistakePhoto(id) {
 
 export function compressQuestionImage(file, maxEdge = 1080, quality = 0.74) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Görsel okunamadı'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Görsel çözümlenemedi'));
-      img.onload = () => {
-        let { width, height } = img;
+    const drawToJpeg = (img, cleanup) => {
+      try {
+        let width = img.naturalWidth || img.width;
+        let height = img.naturalHeight || img.height;
+        if (!width || !height) {
+          cleanup?.();
+          reject(new Error('Görsel boyutları okunamadı'));
+          return;
+        }
         if (width > maxEdge || height > maxEdge) {
           const ratio = Math.min(maxEdge / width, maxEdge / height);
           width = Math.max(1, Math.round(width * ratio));
@@ -126,8 +128,48 @@ export function compressQuestionImage(file, maxEdge = 1080, quality = 0.74) {
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        canvas.width = 0;
+        canvas.height = 0;
+        cleanup?.();
+        resolve(dataUrl);
+      } catch (err) {
+        cleanup?.();
+        reject(err);
+      }
+    };
+
+    // Prefer ObjectURL to avoid huge Base64 memory spikes on 12MP–48MP iPhone camera shots
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      const revoke = () => {
+        try { URL.revokeObjectURL(objectUrl); } catch { /* ignore */ }
       };
+      img.onload = () => drawToJpeg(img, revoke);
+      img.onerror = () => {
+        revoke();
+        // Fallback to FileReader if ObjectURL decoding fails
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Görsel okunamadı'));
+        reader.onload = () => {
+          const fallbackImg = new Image();
+          fallbackImg.onerror = () => reject(new Error('Görsel çözümlenemedi'));
+          fallbackImg.onload = () => drawToJpeg(fallbackImg);
+          fallbackImg.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      };
+      img.src = objectUrl;
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Görsel okunamadı'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Görsel çözümlenemedi'));
+      img.onload = () => drawToJpeg(img);
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
