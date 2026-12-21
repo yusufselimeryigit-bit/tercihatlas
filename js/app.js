@@ -128,9 +128,10 @@ import {
   renderEaMiniActiveChipsHtml,
   renderEaAtlasWidgetHtml,
   renderEaAtlasResultsHtml,
+  parseRankFilterDigits,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=175';
+} from './ea-yokatlas.js?v=192';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -12275,6 +12276,18 @@ function bindPreferencesEvents() {
   const runEaAtlasSearch = async ({ scrollToResults = false } = {}) => {
     const qEl = document.getElementById('eaAtlasQuery');
     if (qEl) ui.eaAtlasFilters.q = qEl.value;
+    const minEl = document.getElementById('eaMinRankInput');
+    const maxEl = document.getElementById('eaMaxRankInput');
+    if (minEl) {
+      const n = parseRankFilterDigits(minEl.value);
+      ui.eaAtlasFilters.minRank = n ? String(n) : '';
+      minEl.value = n ? formatRank(n) : '';
+    }
+    if (maxEl) {
+      const n = parseRankFilterDigits(maxEl.value);
+      ui.eaAtlasFilters.maxRank = n ? String(n) : '';
+      maxEl.value = n ? formatRank(n) : '';
+    }
     closeAllEaMultiSelects();
     ui.eaFiltersPanelOpen = false;
     syncDetailedFilterUi();
@@ -12309,6 +12322,60 @@ function bindPreferencesEvents() {
   document.getElementById('eaAtlasSearchForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
     runEaAtlasSearch({ scrollToResults: true });
+  });
+
+  // v192: Min & Max Rank Range live filtering inside home search
+  let eaRankLiveTimer = null;
+  const syncEaRankInputsFromDom = ({ formatInputs = false } = {}) => {
+    const minEl = document.getElementById('eaMinRankInput');
+    const maxEl = document.getElementById('eaMaxRankInput');
+    const minN = minEl ? parseRankFilterDigits(minEl.value) : null;
+    const maxN = maxEl ? parseRankFilterDigits(maxEl.value) : null;
+    ui.eaAtlasFilters.minRank = minN ? String(minN) : '';
+    ui.eaAtlasFilters.maxRank = maxN ? String(maxN) : '';
+    if (formatInputs) {
+      if (minEl) minEl.value = minN ? formatRank(minN) : '';
+      if (maxEl) maxEl.value = maxN ? formatRank(maxN) : '';
+    }
+    document.getElementById('eaRankRangeClearBtn')?.classList.toggle('is-visible', Boolean(minN || maxN));
+    ui.eaAtlasFilters.visibleLimit = 30;
+    syncDetailedFilterUi();
+    updateEaLiveCount();
+    if (ui.eaAtlasFilters.searched) {
+      clearTimeout(eaRankLiveTimer);
+      eaRankLiveTimer = setTimeout(() => refreshEaResultsInPlace(), 160);
+    }
+  };
+
+  ['eaMinRankInput', 'eaMaxRankInput'].forEach((id) => {
+    const inp = document.getElementById(id);
+    if (!inp) return;
+    inp.addEventListener('input', () => {
+      syncEaRankInputsFromDom({ formatInputs: false });
+    });
+    inp.addEventListener('blur', () => {
+      syncEaRankInputsFromDom({ formatInputs: true });
+    });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runEaAtlasSearch({ scrollToResults: true });
+      }
+    });
+  });
+
+  document.getElementById('eaRankRangeClearBtn')?.addEventListener('click', () => {
+    const minEl = document.getElementById('eaMinRankInput');
+    const maxEl = document.getElementById('eaMaxRankInput');
+    if (minEl) minEl.value = '';
+    if (maxEl) maxEl.value = '';
+    ui.eaAtlasFilters.minRank = '';
+    ui.eaAtlasFilters.maxRank = '';
+    document.getElementById('eaRankRangeClearBtn')?.classList.remove('is-visible');
+    playHapticTick('tick');
+    syncDetailedFilterUi();
+    updateEaLiveCount();
+    if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
   });
 
   // Score Type Liquid Glass Switcher (Tümü | EA | SAY | SÖZ | DİL)
@@ -12366,6 +12433,11 @@ function bindPreferencesEvents() {
     if (key === 'rank') {
       ui.eaAtlasFilters.minRank = '';
       ui.eaAtlasFilters.maxRank = '';
+      const minEl = document.getElementById('eaMinRankInput');
+      const maxEl = document.getElementById('eaMaxRankInput');
+      if (minEl) minEl.value = '';
+      if (maxEl) maxEl.value = '';
+      document.getElementById('eaRankRangeClearBtn')?.classList.remove('is-visible');
     } else if (Array.isArray(ui.eaAtlasFilters[key])) {
       ui.eaAtlasFilters[key] = ui.eaAtlasFilters[key].filter((x) => x !== val);
     } else if (key in ui.eaAtlasFilters) {

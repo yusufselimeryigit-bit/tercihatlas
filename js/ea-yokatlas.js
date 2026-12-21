@@ -859,6 +859,13 @@ export function getEaAtlasUniversities(atlas, { scoreType = 'ALL', depts = [], c
   return [...set].sort((a, b) => a.localeCompare(b, 'tr'));
 }
 
+export function parseRankFilterDigits(raw) {
+  const digits = String(raw ?? '').replace(/\D+/g, '');
+  if (!digits) return null;
+  const n = Number(digits);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
 export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = null } = {}) {
   if (!atlas?.programs) return [];
   const activePt = filters.scoreType && filters.scoreType !== 'ALL' ? filters.scoreType : null;
@@ -878,8 +885,11 @@ export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = n
   const langSet = languages.length ? new Set(languages) : null;
   const eduSet = educationTypes.length ? new Set(educationTypes) : null;
 
-  const minR = Number(filters.minRank) > 0 ? Number(filters.minRank) : null;
-  const maxR = Number(filters.maxRank) > 0 ? Number(filters.maxRank) : null;
+  let minR = parseRankFilterDigits(filters.minRank);
+  let maxR = parseRankFilterDigits(filters.maxRank);
+  if (minR !== null && maxR !== null && minR > maxR) {
+    [minR, maxR] = [maxR, minR];
+  }
 
   const rawTokens = foldTrText(filters.q || '').split(' ').filter(Boolean);
   const terms = [];
@@ -1007,7 +1017,7 @@ export function countDetailedEaFilters(filters) {
   if (filters.scholarships?.length) c += filters.scholarships.length;
   if (filters.languages?.length) c += filters.languages.length;
   if (filters.educationTypes?.length) c += filters.educationTypes.length;
-  if (Number(filters.minRank) > 0 || Number(filters.maxRank) > 0) c += 1;
+  if (parseRankFilterDigits(filters.minRank) || parseRankFilterDigits(filters.maxRank)) c += 1;
   if (filters.onlyQuotaUp) c += 1;
   if (filters.onlyRankDropped) c += 1;
   if (filters.onlyNew) c += 1;
@@ -1026,9 +1036,13 @@ export function renderEaMiniActiveChipsHtml(filters, escapeHtml) {
   for (const s of filters.scholarships || []) chips.push({ key: 'scholarships', val: s, label: s });
   for (const l of filters.languages || []) chips.push({ key: 'languages', val: l, label: l });
   for (const e of filters.educationTypes || []) chips.push({ key: 'educationTypes', val: e, label: e });
-  if (Number(filters.minRank) > 0 || Number(filters.maxRank) > 0) {
-    const a = Number(filters.minRank) > 0 ? `#${fmtRank(filters.minRank)}` : '#1';
-    const b = Number(filters.maxRank) > 0 ? `#${fmtRank(filters.maxRank)}` : '∞';
+  const minRankNum = parseRankFilterDigits(filters.minRank);
+  const maxRankNum = parseRankFilterDigits(filters.maxRank);
+  if (minRankNum || maxRankNum) {
+    const lo = minRankNum && maxRankNum ? Math.min(minRankNum, maxRankNum) : minRankNum;
+    const hi = minRankNum && maxRankNum ? Math.max(minRankNum, maxRankNum) : maxRankNum;
+    const a = lo ? `#${fmtRank(lo)}` : '#1';
+    const b = hi ? `#${fmtRank(hi)}` : '∞';
     chips.push({ key: 'rank', val: '', label: `Sıra: ${a} – ${b}` });
   }
   if (filters.onlyReachable) chips.push({ key: 'onlyReachable', val: '', label: '✓ Şu An Girebildiklerim' });
@@ -1272,6 +1286,44 @@ export function renderEaAtlasWidgetHtml({
         </div>
       </div>
 
+      ${(() => {
+        const minN = parseRankFilterDigits(filters.minRank);
+        const maxN = parseRankFilterDigits(filters.maxRank);
+        const hasRange = Boolean(minN || maxN);
+        return `<div class="ea-rank-range-row" aria-label="Başarı sırası aralığı">
+          <label class="ea-rank-input-shell" for="eaMinRankInput">
+            <span class="ea-rank-lbl">Min Sıra</span>
+            <input
+              id="eaMinRankInput"
+              class="ea-rank-input tabular"
+              type="text"
+              inputmode="numeric"
+              value="${minN ? escapeHtml(fmtRank(minN)) : ''}"
+              placeholder="ör. 10.000"
+              aria-label="Minimum sıralama"
+              autocomplete="off"
+              enterkeyhint="search"
+            />
+          </label>
+          <span class="ea-rank-dash" aria-hidden="true">–</span>
+          <label class="ea-rank-input-shell" for="eaMaxRankInput">
+            <span class="ea-rank-lbl">Max Sıra</span>
+            <input
+              id="eaMaxRankInput"
+              class="ea-rank-input tabular"
+              type="text"
+              inputmode="numeric"
+              value="${maxN ? escapeHtml(fmtRank(maxN)) : ''}"
+              placeholder="ör. 50.000"
+              aria-label="Maksimum sıralama"
+              autocomplete="off"
+              enterkeyhint="search"
+            />
+          </label>
+          <button type="button" class="ea-rank-clear-btn ${hasRange ? 'is-visible' : ''}" id="eaRankRangeClearBtn" aria-label="Sıralama aralığını temizle" title="Sıralamayı temizle">×</button>
+        </div>`;
+      })()}
+
       <div class="ea-mini-active-strip" id="eaMiniActiveStrip" ${miniChipsHtml ? '' : 'style="display:none;"'}>
         ${miniChipsHtml}
       </div>
@@ -1388,9 +1440,13 @@ function renderActiveChipsHtml(filters, escapeHtml) {
   for (const l of filters.languages || []) chips.push({ key: 'languages', val: l, label: l });
   for (const e of filters.educationTypes || []) chips.push({ key: 'educationTypes', val: e, label: e });
   if (String(filters.q || '').trim()) chips.push({ key: 'q', val: '', label: `"${filters.q.trim()}"` });
-  if (Number(filters.minRank) > 0 || Number(filters.maxRank) > 0) {
-    const a = Number(filters.minRank) > 0 ? `#${fmtRank(filters.minRank)}` : '#1';
-    const b = Number(filters.maxRank) > 0 ? `#${fmtRank(filters.maxRank)}` : '∞';
+  const minRankNum = parseRankFilterDigits(filters.minRank);
+  const maxRankNum = parseRankFilterDigits(filters.maxRank);
+  if (minRankNum || maxRankNum) {
+    const lo = minRankNum && maxRankNum ? Math.min(minRankNum, maxRankNum) : minRankNum;
+    const hi = minRankNum && maxRankNum ? Math.max(minRankNum, maxRankNum) : maxRankNum;
+    const a = lo ? `#${fmtRank(lo)}` : '#1';
+    const b = hi ? `#${fmtRank(hi)}` : '∞';
     chips.push({ key: 'rank', val: '', label: `Sıra: ${a} – ${b}` });
   }
   if (filters.onlyReachable) chips.push({ key: 'onlyReachable', val: '', label: '✓ Şu An Girebildiklerim' });

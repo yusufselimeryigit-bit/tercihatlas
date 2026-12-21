@@ -28772,6 +28772,111 @@ html.is-capacitor-ios textarea {
   border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
+/* v192: Home Min/Max Rank Range Filter Bar (Apple HIG Light & OLED Dark) */
+.ea-rank-range-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.ea-rank-input-shell {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(118, 118, 128, 0.08);
+  border: 0.5px solid rgba(60, 60, 67, 0.12);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.ea-rank-input-shell:focus-within {
+  background: #ffffff;
+  border-color: rgba(0, 122, 255, 0.45);
+}
+
+.ea-rank-lbl {
+  font-size: 11.5px;
+  font-weight: 660;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ea-rank-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 620;
+  padding: 0;
+  -webkit-appearance: none;
+}
+
+.ea-rank-input::placeholder {
+  color: var(--text-tertiary, #8e8e93);
+  font-weight: 450;
+}
+
+.ea-rank-dash {
+  color: var(--text-tertiary, #8e8e93);
+  font-weight: 600;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.ea-rank-clear-btn {
+  display: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(118, 118, 128, 0.16);
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ea-rank-clear-btn.is-visible {
+  display: inline-flex;
+}
+
+[data-theme="dark"] .ea-rank-input-shell {
+  background: #2c2c2e !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme="dark"] .ea-rank-input-shell:focus-within {
+  background: #333336 !important;
+  border-color: rgba(10, 132, 255, 0.55) !important;
+}
+
+[data-theme="dark"] .ea-rank-input {
+  color: #f5f5f7 !important;
+}
+
+[data-theme="dark"] .ea-rank-lbl {
+  color: rgba(235, 235, 245, 0.65) !important;
+}
+
+[data-theme="dark"] .ea-rank-clear-btn {
+  background: #3a3a3c;
+  color: #f5f5f7;
+}
+
 [data-theme="dark"] .ea-dept-ribbon,
 [data-theme="dark"] .ea-score-ribbon,
 [data-theme="dark"] .ea-dept-ribbon-wrap,
@@ -30102,7 +30207,8 @@ input[type="search"]::-webkit-search-cancel-button {
 
   .ea-atlas-hero-v3.is-apple-compact .ea-atlas-head-right,
   .ea-atlas-hero-v3.is-apple-compact .ea-dept-island-scroll,
-  .ea-atlas-hero-v3.is-apple-compact .ea-search-row-btns {
+  .ea-atlas-hero-v3.is-apple-compact .ea-search-row-btns,
+  .ea-atlas-hero-v3.is-apple-compact .ea-rank-range-row {
     display: none !important;
   }
 
