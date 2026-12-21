@@ -131,7 +131,7 @@ import {
   parseRankFilterDigits,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=192';
+} from './ea-yokatlas.js?v=193';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,

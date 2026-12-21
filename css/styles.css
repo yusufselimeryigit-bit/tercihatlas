@@ -28789,8 +28789,8 @@ html.is-capacitor-ios textarea {
   height: 38px;
   padding: 0 12px;
   border-radius: 12px;
-  background: rgba(118, 118, 128, 0.08);
-  border: 0.5px solid rgba(60, 60, 67, 0.12);
+  background: #ffffff;
+  border: 0.5px solid rgba(60, 60, 67, 0.14);
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 

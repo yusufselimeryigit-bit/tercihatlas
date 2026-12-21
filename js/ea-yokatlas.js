@@ -1286,50 +1286,52 @@ export function renderEaAtlasWidgetHtml({
         </div>
       </div>
 
-      ${(() => {
-        const minN = parseRankFilterDigits(filters.minRank);
-        const maxN = parseRankFilterDigits(filters.maxRank);
-        const hasRange = Boolean(minN || maxN);
-        return `<div class="ea-rank-range-row" aria-label="Başarı sırası aralığı">
-          <label class="ea-rank-input-shell" for="eaMinRankInput">
-            <span class="ea-rank-lbl">Min Sıra</span>
-            <input
-              id="eaMinRankInput"
-              class="ea-rank-input tabular"
-              type="text"
-              inputmode="numeric"
-              value="${minN ? escapeHtml(fmtRank(minN)) : ''}"
-              placeholder="ör. 10.000"
-              aria-label="Minimum sıralama"
-              autocomplete="off"
-              enterkeyhint="search"
-            />
-          </label>
-          <span class="ea-rank-dash" aria-hidden="true">–</span>
-          <label class="ea-rank-input-shell" for="eaMaxRankInput">
-            <span class="ea-rank-lbl">Max Sıra</span>
-            <input
-              id="eaMaxRankInput"
-              class="ea-rank-input tabular"
-              type="text"
-              inputmode="numeric"
-              value="${maxN ? escapeHtml(fmtRank(maxN)) : ''}"
-              placeholder="ör. 50.000"
-              aria-label="Maksimum sıralama"
-              autocomplete="off"
-              enterkeyhint="search"
-            />
-          </label>
-          <button type="button" class="ea-rank-clear-btn ${hasRange ? 'is-visible' : ''}" id="eaRankRangeClearBtn" aria-label="Sıralama aralığını temizle" title="Sıralamayı temizle">×</button>
-        </div>`;
-      })()}
-
       <div class="ea-mini-active-strip" id="eaMiniActiveStrip" ${miniChipsHtml ? '' : 'style="display:none;"'}>
         ${miniChipsHtml}
       </div>
 
       <div class="ea-adv-panel ${filtersOpen ? 'open settled' : ''}" id="eaAdvancedFiltersPanel" aria-hidden="${filtersOpen ? 'false' : 'true'}">
         <div class="ea-adv-grid">
+          ${(() => {
+            const minN = parseRankFilterDigits(filters.minRank);
+            const maxN = parseRankFilterDigits(filters.maxRank);
+            const hasRange = Boolean(minN || maxN);
+            return `<div class="ea-adv-field ea-adv-wide">
+              <span class="ea-adv-label">Başarı Sırası Aralığı (Min – Max)</span>
+              <div class="ea-rank-range-row" aria-label="Başarı sırası aralığı">
+                <label class="ea-rank-input-shell" for="eaMinRankInput">
+                  <span class="ea-rank-lbl">Min</span>
+                  <input
+                    id="eaMinRankInput"
+                    class="ea-rank-input tabular"
+                    type="text"
+                    inputmode="numeric"
+                    value="${minN ? escapeHtml(fmtRank(minN)) : ''}"
+                    placeholder="ör. 10.000"
+                    aria-label="Minimum sıralama"
+                    autocomplete="off"
+                    enterkeyhint="search"
+                  />
+                </label>
+                <span class="ea-rank-dash" aria-hidden="true">–</span>
+                <label class="ea-rank-input-shell" for="eaMaxRankInput">
+                  <span class="ea-rank-lbl">Max</span>
+                  <input
+                    id="eaMaxRankInput"
+                    class="ea-rank-input tabular"
+                    type="text"
+                    inputmode="numeric"
+                    value="${maxN ? escapeHtml(fmtRank(maxN)) : ''}"
+                    placeholder="ör. 50.000"
+                    aria-label="Maksimum sıralama"
+                    autocomplete="off"
+                    enterkeyhint="search"
+                  />
+                </label>
+                <button type="button" class="ea-rank-clear-btn ${hasRange ? 'is-visible' : ''}" id="eaRankRangeClearBtn" aria-label="Sıralama aralığını temizle" title="Sıralamayı temizle">×</button>
+              </div>
+            </div>`;
+          })()}
           ${renderMultiSelectFieldHtml({
             fieldKey: 'depts',
             label: 'Bölüm (Çoklu Seçim)',
