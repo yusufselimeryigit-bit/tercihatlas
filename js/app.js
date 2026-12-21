@@ -131,7 +131,7 @@ import {
   parseRankFilterDigits,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=193';
+} from './ea-yokatlas.js?v=194';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -644,6 +644,8 @@ const ui = {
   eaAtlasFilters: createDefaultEaAtlasFilters(),
   eaAtlasResults: [],
   eaCompareCodes: [],
+  eaBulkSelectMode: false,
+  eaBulkSelectedCodes: [],
   eaFiltersPanelOpen: false,
   personalObpMode: 'auto', // 'auto' | 'standard' | 'custom'
   personalObpDiploma: null,
@@ -5734,7 +5736,9 @@ function renderPreferencesView() {
   const savedCodesSet = new Set(state.programs.map((item) => item.code));
   const estEaRank = getEstimatedEaRankNow();
   const personalObpCfg = getActivePersonalObpConfig();
-  const eaLiveMatches = eaAtlas ? filterEaAtlasPrograms(eaAtlas, ui.eaAtlasFilters, { estimatedEaRank: estEaRank }) : [];
+  const eaLiveMatches = eaAtlas
+    ? filterEaAtlasPrograms(eaAtlas, ui.eaAtlasFilters, { estimatedEaRank: estEaRank, savedCodes: savedCodesSet })
+    : [];
   if (ui.eaAtlasFilters.searched) {
     ui.eaAtlasResults = eaLiveMatches;
   }
@@ -5754,6 +5758,8 @@ function renderPreferencesView() {
         filters: ui.eaAtlasFilters,
         savedCodes: savedCodesSet,
         compareCodes: ui.eaCompareCodes,
+        bulkSelectMode: ui.eaBulkSelectMode,
+        bulkSelectedCodes: ui.eaBulkSelectedCodes,
         readOnlyShare: ui.readOnlyShare,
         estimatedEaRank: estEaRank,
         myNets: state.myNets,
@@ -12139,7 +12145,11 @@ function bindPreferencesEvents() {
     const atlas = getCachedEaAtlas();
     const countEl = document.getElementById('eaAtlasLiveCount');
     if (atlas && countEl) {
-      const hits = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: getEstimatedEaRankNow() });
+      const savedSet = new Set(state.programs.map((item) => item.code));
+      const hits = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, {
+        estimatedEaRank: getEstimatedEaRankNow(),
+        savedCodes: savedSet,
+      });
       countEl.textContent = hits.length.toLocaleString('tr-TR');
     }
     const resetBtn = document.getElementById('eaAtlasResetBtn');
@@ -12158,6 +12168,80 @@ function bindPreferencesEvents() {
       syncAllEaMultiSelectsUi();
       updateEaLiveCount();
       refreshEaResultsInPlace();
+    });
+    scopeEl.querySelector('#eaToggleHideSavedBtn')?.addEventListener('click', () => {
+      ui.eaAtlasFilters.hideSaved = !ui.eaAtlasFilters.hideSaved;
+      ui.eaAtlasFilters.visibleLimit = 30;
+      playHapticTick('step');
+      syncDetailedFilterUi();
+      updateEaLiveCount();
+      refreshEaResultsInPlace();
+    });
+    scopeEl.querySelector('#eaToggleUnfilledBtn')?.addEventListener('click', () => {
+      ui.eaAtlasFilters.onlyUnfilled = !ui.eaAtlasFilters.onlyUnfilled;
+      ui.eaAtlasFilters.visibleLimit = 30;
+      playHapticTick('step');
+      syncAllEaMultiSelectsUi();
+      syncDetailedFilterUi();
+      updateEaLiveCount();
+      refreshEaResultsInPlace();
+    });
+    scopeEl.querySelector('#eaToggleBulkSelectBtn')?.addEventListener('click', () => {
+      ui.eaBulkSelectMode = !ui.eaBulkSelectMode;
+      if (!ui.eaBulkSelectMode) ui.eaBulkSelectedCodes = [];
+      playHapticTick('step');
+      refreshEaResultsInPlace();
+    });
+    scopeEl.querySelector('#eaBulkSelectAllVisibleBtn')?.addEventListener('click', () => {
+      const savedSet = new Set(state.programs.map((item) => item.code));
+      const limit = Math.max(30, Number(ui.eaAtlasFilters.visibleLimit) || 30);
+      const visibleUnsaved = (ui.eaAtlasResults || [])
+        .slice(0, limit)
+        .filter((p) => !savedSet.has(p.code))
+        .map((p) => p.code);
+      ui.eaBulkSelectedCodes = [...new Set([...ui.eaBulkSelectedCodes, ...visibleUnsaved])];
+      playHapticTick('step');
+      refreshEaResultsInPlace();
+    });
+    scopeEl.querySelector('#eaBulkClearBtn')?.addEventListener('click', () => {
+      ui.eaBulkSelectedCodes = [];
+      playHapticTick('tick');
+      refreshEaResultsInPlace();
+    });
+    scopeEl.querySelector('#eaBulkCommitBtn')?.addEventListener('click', () => {
+      const atlas = getCachedEaAtlas();
+      if (!atlas || !ui.eaBulkSelectedCodes.length) return;
+      const savedSet = new Set(state.programs.map((item) => item.code));
+      let addedCount = 0;
+      for (const code of ui.eaBulkSelectedCodes) {
+        if (savedSet.has(code)) continue;
+        const hit = atlas.byCode?.get(code);
+        if (!hit) continue;
+        const full = eaAtlasProgramToFullProgram(hit, atlas.conditions);
+        addProgramToState(full);
+        savedSet.add(code);
+        addedCount += 1;
+      }
+      ui.eaBulkSelectedCodes = [];
+      ui.eaBulkSelectMode = false;
+      playHapticTick('commit');
+      renderAll();
+      if (addedCount > 0) {
+        showToast(`${addedCount} bölüm tercih listene eklendi ve sıralandı!`, 'success');
+      }
+    });
+    scopeEl.querySelectorAll('[data-ea-bulk-toggle]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-ea-compare-code], [data-ea-open-detail]')) return;
+        e.stopPropagation();
+        const code = el.dataset.eaBulkToggle;
+        if (!code) return;
+        const idx = ui.eaBulkSelectedCodes.indexOf(code);
+        if (idx === -1) ui.eaBulkSelectedCodes.push(code);
+        else ui.eaBulkSelectedCodes.splice(idx, 1);
+        playHapticTick('tick');
+        refreshEaResultsInPlace();
+      });
     });
     scopeEl.querySelector('#eaAtlasSortSelect')?.addEventListener('change', (e) => {
       ui.eaAtlasFilters.sort = e.target.value;
@@ -12249,14 +12333,19 @@ function bindPreferencesEvents() {
     }
     const prevTableScrollLeft = host.querySelector('.ea-results-table-wrap')?.scrollLeft || 0;
     const estEaRank = getEstimatedEaRankNow();
-    ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: estEaRank });
     const savedSet = new Set(state.programs.map((item) => item.code));
+    ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, {
+      estimatedEaRank: estEaRank,
+      savedCodes: savedSet,
+    });
     preserveWindowScrollAround(host, () => {
       host.innerHTML = renderEaAtlasResultsHtml({
         results: ui.eaAtlasResults,
         filters: ui.eaAtlasFilters,
         savedCodes: savedSet,
         compareCodes: ui.eaCompareCodes,
+        bulkSelectMode: ui.eaBulkSelectMode,
+        bulkSelectedCodes: ui.eaBulkSelectedCodes,
         readOnlyShare: ui.readOnlyShare,
         estimatedEaRank: estEaRank,
         myNets: state.myNets,
@@ -12288,6 +12377,12 @@ function bindPreferencesEvents() {
       ui.eaAtlasFilters.maxRank = n ? String(n) : '';
       maxEl.value = n ? formatRank(n) : '';
     }
+    const budgetEl = document.getElementById('eaMaxTuitionInput');
+    if (budgetEl) {
+      const n = parseRankFilterDigits(budgetEl.value);
+      ui.eaAtlasFilters.maxTuition = n ? String(n) : '';
+      budgetEl.value = n ? formatRank(n) : '';
+    }
     closeAllEaMultiSelects();
     ui.eaFiltersPanelOpen = false;
     syncDetailedFilterUi();
@@ -12296,7 +12391,11 @@ function bindPreferencesEvents() {
       const atlas = getCachedEaAtlas() || (await loadEaAtlas());
       ui.eaAtlasFilters.searched = true;
       ui.eaAtlasFilters.visibleLimit = 30;
-      ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, { estimatedEaRank: getEstimatedEaRankNow() });
+      const savedSet = new Set(state.programs.map((item) => item.code));
+      ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, {
+        estimatedEaRank: getEstimatedEaRankNow(),
+        savedCodes: savedSet,
+      });
       playHapticTick('commit');
       refreshEaResultsInPlace();
       updateEaLiveCount();
@@ -12324,20 +12423,25 @@ function bindPreferencesEvents() {
     runEaAtlasSearch({ scrollToResults: true });
   });
 
-  // v192: Min & Max Rank Range live filtering inside home search
+  // v192/v194: Min/Max Rank & Max Tuition Budget live filtering inside Detaylı Filtre
   let eaRankLiveTimer = null;
   const syncEaRankInputsFromDom = ({ formatInputs = false } = {}) => {
     const minEl = document.getElementById('eaMinRankInput');
     const maxEl = document.getElementById('eaMaxRankInput');
+    const budgetEl = document.getElementById('eaMaxTuitionInput');
     const minN = minEl ? parseRankFilterDigits(minEl.value) : null;
     const maxN = maxEl ? parseRankFilterDigits(maxEl.value) : null;
+    const budgetN = budgetEl ? parseRankFilterDigits(budgetEl.value) : null;
     ui.eaAtlasFilters.minRank = minN ? String(minN) : '';
     ui.eaAtlasFilters.maxRank = maxN ? String(maxN) : '';
+    ui.eaAtlasFilters.maxTuition = budgetN ? String(budgetN) : '';
     if (formatInputs) {
       if (minEl) minEl.value = minN ? formatRank(minN) : '';
       if (maxEl) maxEl.value = maxN ? formatRank(maxN) : '';
+      if (budgetEl) budgetEl.value = budgetN ? formatRank(budgetN) : '';
     }
     document.getElementById('eaRankRangeClearBtn')?.classList.toggle('is-visible', Boolean(minN || maxN));
+    document.getElementById('eaMaxTuitionClearBtn')?.classList.toggle('is-visible', Boolean(budgetN));
     ui.eaAtlasFilters.visibleLimit = 30;
     syncDetailedFilterUi();
     updateEaLiveCount();
@@ -12347,7 +12451,7 @@ function bindPreferencesEvents() {
     }
   };
 
-  ['eaMinRankInput', 'eaMaxRankInput'].forEach((id) => {
+  ['eaMinRankInput', 'eaMaxRankInput', 'eaMaxTuitionInput'].forEach((id) => {
     const inp = document.getElementById(id);
     if (!inp) return;
     inp.addEventListener('input', () => {
@@ -12362,6 +12466,17 @@ function bindPreferencesEvents() {
         runEaAtlasSearch({ scrollToResults: true });
       }
     });
+  });
+
+  document.getElementById('eaMaxTuitionClearBtn')?.addEventListener('click', () => {
+    const budgetEl = document.getElementById('eaMaxTuitionInput');
+    if (budgetEl) budgetEl.value = '';
+    ui.eaAtlasFilters.maxTuition = '';
+    document.getElementById('eaMaxTuitionClearBtn')?.classList.remove('is-visible');
+    playHapticTick('tick');
+    syncDetailedFilterUi();
+    updateEaLiveCount();
+    if (ui.eaAtlasFilters.searched) refreshEaResultsInPlace();
   });
 
   document.getElementById('eaRankRangeClearBtn')?.addEventListener('click', () => {
@@ -12438,6 +12553,11 @@ function bindPreferencesEvents() {
       if (minEl) minEl.value = '';
       if (maxEl) maxEl.value = '';
       document.getElementById('eaRankRangeClearBtn')?.classList.remove('is-visible');
+    } else if (key === 'maxTuition') {
+      ui.eaAtlasFilters.maxTuition = '';
+      const budgetEl = document.getElementById('eaMaxTuitionInput');
+      if (budgetEl) budgetEl.value = '';
+      document.getElementById('eaMaxTuitionClearBtn')?.classList.remove('is-visible');
     } else if (Array.isArray(ui.eaAtlasFilters[key])) {
       ui.eaAtlasFilters[key] = ui.eaAtlasFilters[key].filter((x) => x !== val);
     } else if (key in ui.eaAtlasFilters) {
@@ -12691,6 +12811,7 @@ function bindPreferencesEvents() {
         for (const pr of EA_QUICK_PRESETS) {
           if (pr.isActive(ui.eaAtlasFilters)) ui.eaAtlasFilters = pr.clear(ui.eaAtlasFilters);
         }
+        ui.eaAtlasFilters.onlyUnfilled = false;
         ui.eaAtlasFilters.onlyQuotaUp = false;
         ui.eaAtlasFilters.onlyRankDropped = false;
         ui.eaAtlasFilters.onlyNew = false;

@@ -223,6 +223,7 @@ export const EA_QUICK_PRESETS = [
 ];
 
 export const EA_OPPORTUNITY_FLAGS = [
+  { key: 'onlyUnfilled', label: 'Geçen Yıl Dolmayanlar (Boş Kontenjan)' },
   { key: 'onlyQuotaUp', label: 'Kontenjanı Artanlar' },
   { key: 'onlyRankDropped', label: 'Sırası Düşenler (Fırsat)' },
   { key: 'onlyNew', label: 'Yeni Açılanlar' },
@@ -332,6 +333,9 @@ export function createDefaultEaAtlasFilters() {
     q: '',
     minRank: '',
     maxRank: '',
+    maxTuition: '',
+    hideSaved: false,
+    onlyUnfilled: false,
     onlyQuotaUp: false,
     onlyRankDropped: false,
     onlyNew: false,
@@ -479,6 +483,20 @@ export async function loadEaAtlas() {
           const isRankDropped = p.rankTrendDelta !== null && p.rankTrendDelta !== undefined && p.rankTrendDelta < 0;
           const hasAccreditation = Boolean(p.accreditation);
           const isUolp = /\buolp\b/i.test(p.department || '');
+          const isUnfilled = Boolean(
+            p.quota !== null && p.quota > 0 && p.placed !== null && p.placed !== undefined && p.placed < p.quota,
+          );
+          const unfilledSeats = isUnfilled ? Math.max(0, Number(p.quota) - Number(p.placed)) : 0;
+          const isFreeOrFullSchol =
+            (p.universityType === 'DEVLET' && !isUolp) ||
+            /%100|\bburslu\b|ücretsiz/i.test(p.scholarship || '');
+          const annualTuitionTry = isFreeOrFullSchol
+            ? 0
+            : Number(p.tuition) > 0
+              ? Number(p.tuition)
+              : Number(p.tuitionEur) > 0
+                ? Math.round(Number(p.tuitionEur) * 42)
+                : null;
 
           return {
             ...p,
@@ -491,6 +509,9 @@ export async function loadEaAtlas() {
             _isRankDropped: isRankDropped,
             _hasAccreditation: hasAccreditation,
             _isUolp: isUolp,
+            _isUnfilled: isUnfilled,
+            _unfilledSeats: unfilledSeats,
+            _annualTuitionTry: annualTuitionTry,
             _search: foldTrText(
               `${p.code} ${p.university} ${p.department} ${p.deptGroup} ${p.faculty} ${p.city} ${p.district} ${p.scoreType} ${p.universityType} ${p.language} ${p.scholarship} ${p.educationType}${isUolp ? ' uolp cift diploma suny ortak' : ''}`,
             ),
@@ -866,7 +887,7 @@ export function parseRankFilterDigits(raw) {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
-export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = null } = {}) {
+export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = null, savedCodes = null } = {}) {
   if (!atlas?.programs) return [];
   const activePt = filters.scoreType && filters.scoreType !== 'ALL' ? filters.scoreType : null;
   const depts = Array.isArray(filters.depts) ? filters.depts : [];
@@ -890,6 +911,8 @@ export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = n
   if (minR !== null && maxR !== null && minR > maxR) {
     [minR, maxR] = [maxR, minR];
   }
+  const maxTuitionTry = parseRankFilterDigits(filters.maxTuition);
+  const hideSavedSet = filters.hideSaved && savedCodes ? (savedCodes instanceof Set ? savedCodes : new Set(savedCodes)) : null;
 
   const rawTokens = foldTrText(filters.q || '').split(' ').filter(Boolean);
   const terms = [];
@@ -914,6 +937,9 @@ export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = n
     if (eduSet && !eduSet.has(p.educationType)) continue;
     if (minR !== null && (p.latestRank === null || p.latestRank < minR)) continue;
     if (maxR !== null && (p.latestRank === null || p.latestRank > maxR)) continue;
+    if (maxTuitionTry !== null && (p._annualTuitionTry === null || p._annualTuitionTry > maxTuitionTry)) continue;
+    if (hideSavedSet && hideSavedSet.has(p.code)) continue;
+    if (filters.onlyUnfilled && !p._isUnfilled) continue;
     if (filters.onlyQuotaUp && !(p._quotaDelta > 0)) continue;
     if (filters.onlyRankDropped && !p._isRankDropped) continue;
     if (filters.onlyNew && !p._isNew) continue;
@@ -932,6 +958,9 @@ export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = n
     if (sort === 'quota-desc') return (b.quota ?? -1) - (a.quota ?? -1);
     if (sort === 'quota-delta-desc') {
       return (b._quotaDelta ?? -999) - (a._quotaDelta ?? -999) || (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
+    }
+    if (sort === 'tuition-asc') {
+      return (a._annualTuitionTry ?? 9e12) - (b._annualTuitionTry ?? 9e12) || (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
     }
     if (sort === 'net-desc') return (b._totalNet ?? -1) - (a._totalNet ?? -1);
     if (sort === 'uni-asc') {
@@ -954,8 +983,11 @@ export function countActiveEaFilters(filters = {}) {
   n += (filters.languages || []).length;
   n += (filters.educationTypes || []).length;
   if (String(filters.q || '').trim()) n++;
-  if (Number(filters.minRank) > 0) n++;
-  if (Number(filters.maxRank) > 0) n++;
+  if (parseRankFilterDigits(filters.minRank)) n++;
+  if (parseRankFilterDigits(filters.maxRank)) n++;
+  if (parseRankFilterDigits(filters.maxTuition)) n++;
+  if (filters.hideSaved) n++;
+  if (filters.onlyUnfilled) n++;
   if (filters.onlyQuotaUp) n++;
   if (filters.onlyRankDropped) n++;
   if (filters.onlyNew) n++;
@@ -1018,6 +1050,8 @@ export function countDetailedEaFilters(filters) {
   if (filters.languages?.length) c += filters.languages.length;
   if (filters.educationTypes?.length) c += filters.educationTypes.length;
   if (parseRankFilterDigits(filters.minRank) || parseRankFilterDigits(filters.maxRank)) c += 1;
+  if (parseRankFilterDigits(filters.maxTuition)) c += 1;
+  if (filters.onlyUnfilled) c += 1;
   if (filters.onlyQuotaUp) c += 1;
   if (filters.onlyRankDropped) c += 1;
   if (filters.onlyNew) c += 1;
@@ -1045,6 +1079,12 @@ export function renderEaMiniActiveChipsHtml(filters, escapeHtml) {
     const b = hi ? `#${fmtRank(hi)}` : '∞';
     chips.push({ key: 'rank', val: '', label: `Sıra: ${a} – ${b}` });
   }
+  const maxTuitionNum = parseRankFilterDigits(filters.maxTuition);
+  if (maxTuitionNum) {
+    chips.push({ key: 'maxTuition', val: '', label: `Bütçe: ≤ ${fmtRank(maxTuitionNum)} ₺` });
+  }
+  if (filters.hideSaved) chips.push({ key: 'hideSaved', val: '', label: 'Listemdekiler Gizli' });
+  if (filters.onlyUnfilled) chips.push({ key: 'onlyUnfilled', val: '', label: 'Dolmayanlar' });
   if (filters.onlyReachable) chips.push({ key: 'onlyReachable', val: '', label: '✓ Şu An Girebildiklerim' });
   if (filters.onlyQuotaUp) chips.push({ key: 'onlyQuotaUp', val: '', label: 'Kontenjanı Artan' });
   if (filters.onlyRankDropped) chips.push({ key: 'onlyRankDropped', val: '', label: 'Sırası Düşen' });
@@ -1295,8 +1335,9 @@ export function renderEaAtlasWidgetHtml({
           ${(() => {
             const minN = parseRankFilterDigits(filters.minRank);
             const maxN = parseRankFilterDigits(filters.maxRank);
+            const maxT = parseRankFilterDigits(filters.maxTuition);
             const hasRange = Boolean(minN || maxN);
-            return `<div class="ea-adv-field ea-adv-wide">
+            return `<div class="ea-adv-field ea-adv-rank-col">
               <span class="ea-adv-label">Başarı Sırası Aralığı (Min – Max)</span>
               <div class="ea-rank-range-row" aria-label="Başarı sırası aralığı">
                 <label class="ea-rank-input-shell" for="eaMinRankInput">
@@ -1329,6 +1370,26 @@ export function renderEaAtlasWidgetHtml({
                   />
                 </label>
                 <button type="button" class="ea-rank-clear-btn ${hasRange ? 'is-visible' : ''}" id="eaRankRangeClearBtn" aria-label="Sıralama aralığını temizle" title="Sıralamayı temizle">×</button>
+              </div>
+            </div>
+            <div class="ea-adv-field ea-adv-budget-col">
+              <span class="ea-adv-label">Maks. Yıllık Ücret (Vakıf Bütçe)</span>
+              <div class="ea-rank-range-row" aria-label="Maksimum yıllık ücret">
+                <label class="ea-rank-input-shell" for="eaMaxTuitionInput">
+                  <span class="ea-rank-lbl">≤ ₺</span>
+                  <input
+                    id="eaMaxTuitionInput"
+                    class="ea-rank-input tabular"
+                    type="text"
+                    inputmode="numeric"
+                    value="${maxT ? escapeHtml(fmtRank(maxT)) : ''}"
+                    placeholder="ör. 350.000"
+                    aria-label="Maksimum yıllık ücret TL"
+                    autocomplete="off"
+                    enterkeyhint="search"
+                  />
+                </label>
+                <button type="button" class="ea-rank-clear-btn ${maxT ? 'is-visible' : ''}" id="eaMaxTuitionClearBtn" aria-label="Bütçe filtresini temizle" title="Bütçeyi temizle">×</button>
               </div>
             </div>`;
           })()}
@@ -1451,6 +1512,12 @@ function renderActiveChipsHtml(filters, escapeHtml) {
     const b = hi ? `#${fmtRank(hi)}` : '∞';
     chips.push({ key: 'rank', val: '', label: `Sıra: ${a} – ${b}` });
   }
+  const maxTuitionNum = parseRankFilterDigits(filters.maxTuition);
+  if (maxTuitionNum) {
+    chips.push({ key: 'maxTuition', val: '', label: `Bütçe: ≤ ${fmtRank(maxTuitionNum)} ₺` });
+  }
+  if (filters.hideSaved) chips.push({ key: 'hideSaved', val: '', label: 'Listemdekiler Gizli' });
+  if (filters.onlyUnfilled) chips.push({ key: 'onlyUnfilled', val: '', label: 'Dolmayanlar' });
   if (filters.onlyReachable) chips.push({ key: 'onlyReachable', val: '', label: '✓ Şu An Girebildiklerim' });
   if (filters.onlyQuotaUp) chips.push({ key: 'onlyQuotaUp', val: '', label: 'Kontenjanı Artan' });
   if (filters.onlyRankDropped) chips.push({ key: 'onlyRankDropped', val: '', label: 'Sırası Düşen' });
@@ -1474,6 +1541,8 @@ export function renderEaAtlasResultsHtml({
   filters,
   savedCodes,
   compareCodes = [],
+  bulkSelectMode = false,
+  bulkSelectedCodes = [],
   readOnlyShare = false,
   estimatedEaRank = null,
   myNets = null,
@@ -1484,6 +1553,8 @@ export function renderEaAtlasResultsHtml({
   if (!filters.searched) return '';
 
   const compareSet = new Set(compareCodes);
+  const bulkSet = new Set(bulkSelectedCodes || []);
+  const isBulk = Boolean(bulkSelectMode) && !readOnlyShare;
   const total = results.length;
   const limit = Math.max(30, Number(filters.visibleLimit) || 30);
   const shown = results.slice(0, limit);
@@ -1673,9 +1744,17 @@ export function renderEaAtlasResultsHtml({
               const feeBadgeHtml = feeBadge
                 ? `<span class="ea-tuition-badge is-${feeBadge.kind} tabular" title="${escapeHtml(feeBadge.title)}">${escapeHtml(feeBadge.text)}</span>`
                 : '';
+              const unfilledBadgeHtml = p._isUnfilled
+                ? `<span class="ea-unfilled-pill tabular" title="Geçen yıl ${p.quota} kontenjandan ${p.placed} kişi yerleşti (${p._unfilledSeats} boş kontenjan)">Boş: ${p._unfilledSeats}</span>`
+                : '';
+              const isBulkPicked = isBulk && !isSaved && bulkSet.has(p.code);
 
-              return `<tr class="ea-yok-row ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
-                <td class="ea-col-idx tabular">${idx + 1}</td>
+              return `<tr class="ea-yok-row ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''} ${isBulkPicked ? 'is-bulk-picked' : ''}" ${isBulk && !isSaved ? `data-ea-bulk-toggle="${escapeHtml(p.code)}"` : `data-ea-open-detail="${escapeHtml(p.code)}"`}>
+                <td class="ea-col-idx tabular">
+                  ${isBulk && !isSaved
+                    ? `<span class="ea-bulk-check ${isBulkPicked ? 'is-checked' : ''}" aria-hidden="true">${isBulkPicked ? '✓' : ''}</span>`
+                    : `${idx + 1}`}
+                </td>
                 <td class="ea-col-uni">
                   <div class="ea-uni-cell">
                     <div class="ea-uni-logo-box">${renderLogoImg(p)}</div>
@@ -1683,6 +1762,7 @@ export function renderEaAtlasResultsHtml({
                       <div class="ea-uni-name-line">
                         <strong class="ea-uni-name">${escapeHtml(p.university)}</strong>
                         ${reachBadgeHtml}
+                        ${unfilledBadgeHtml}
                       </div>
                       <div class="ea-dept-name">${escapeHtml(p.department)}</div>
                       <div class="ea-meta-line">
@@ -1715,9 +1795,13 @@ export function renderEaAtlasResultsHtml({
                     </button>
                     <button type="button" class="btn btn-sm" data-ea-open-detail="${escapeHtml(p.code)}">Detay</button>
                     ${!readOnlyShare
-                      ? `<button type="button" class="btn btn-sm ${isSaved ? 'btn-soft ea-btn-saved' : 'btn-primary'}" data-ea-add-code="${escapeHtml(p.code)}" ${isSaved ? 'disabled' : ''}>
-                          ${isSaved ? '✓ Listede' : '+ Ekle'}
-                        </button>`
+                      ? isBulk && !isSaved
+                        ? `<button type="button" class="btn btn-sm ${isBulkPicked ? 'btn-primary' : 'btn-soft'}" data-ea-bulk-toggle="${escapeHtml(p.code)}">
+                            ${isBulkPicked ? '✓ Seçildi' : 'Seç'}
+                          </button>`
+                        : `<button type="button" class="btn btn-sm ${isSaved ? 'btn-soft ea-btn-saved' : 'btn-primary'}" data-ea-add-code="${escapeHtml(p.code)}" ${isSaved ? 'disabled' : ''}>
+                            ${isSaved ? '✓ Listede' : '+ Ekle'}
+                          </button>`
                       : ''}
                   </div>
                 </td>
@@ -1749,9 +1833,16 @@ export function renderEaAtlasResultsHtml({
           const cardFeeHtml = cardFee
             ? `<span class="ea-tuition-badge is-${cardFee.kind} tabular" title="${escapeHtml(cardFee.title)}">${escapeHtml(cardFee.text)}</span>`
             : '';
+          const cardUnfilledHtml = p._isUnfilled
+            ? `<span class="ea-unfilled-pill tabular">Boş Kont: ${p._unfilledSeats}</span>`
+            : '';
+          const isBulkPicked = isBulk && !isSaved && bulkSet.has(p.code);
 
-          return `<article class="ea-result-card ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''}" data-ea-open-detail="${escapeHtml(p.code)}">
+          return `<article class="ea-result-card ${isSaved ? 'is-saved' : ''} ${isCmp ? 'is-comparing' : ''} ${isBulkPicked ? 'is-bulk-picked' : ''}" ${isBulk && !isSaved ? `data-ea-bulk-toggle="${escapeHtml(p.code)}"` : `data-ea-open-detail="${escapeHtml(p.code)}"`}>
             <div class="ea-rc-head">
+              ${isBulk && !isSaved
+                ? `<span class="ea-bulk-check ${isBulkPicked ? 'is-checked' : ''}" aria-hidden="true">${isBulkPicked ? '✓' : ''}</span>`
+                : ''}
               <div class="ea-uni-logo-box">${renderLogoImg(p)}</div>
               <div class="ea-rc-titles">
                 <div class="ea-rc-uni-row">
@@ -1768,10 +1859,11 @@ export function renderEaAtlasResultsHtml({
                   <span>${escapeHtml(p.language)}</span>
                   ${p.accreditation ? `<span aria-hidden="true">·</span><span>${escapeHtml(p.accreditation)}</span>` : ''}
                 </div>
-                ${cardFeeHtml || cardReachHtml
+                ${cardFeeHtml || cardReachHtml || cardUnfilledHtml
                   ? `<div class="ea-rc-pills">
                       ${cardFeeHtml}
                       ${cardReachHtml}
+                      ${cardUnfilledHtml}
                     </div>`
                   : ''}
               </div>
@@ -1803,9 +1895,13 @@ export function renderEaAtlasResultsHtml({
               </button>
               <button type="button" class="btn btn-sm" data-ea-open-detail="${escapeHtml(p.code)}">Detay</button>
               ${!readOnlyShare
-                ? `<button type="button" class="btn btn-sm ${isSaved ? 'btn-soft ea-btn-saved' : 'btn-primary'}" data-ea-add-code="${escapeHtml(p.code)}" ${isSaved ? 'disabled' : ''}>
-                    ${isSaved ? '✓ Listede' : '+ Ekle'}
-                  </button>`
+                ? isBulk && !isSaved
+                  ? `<button type="button" class="btn btn-sm ${isBulkPicked ? 'btn-primary' : 'btn-soft'}" data-ea-bulk-toggle="${escapeHtml(p.code)}">
+                      ${isBulkPicked ? '✓ Seçildi' : 'Seç'}
+                    </button>`
+                  : `<button type="button" class="btn btn-sm ${isSaved ? 'btn-soft ea-btn-saved' : 'btn-primary'}" data-ea-add-code="${escapeHtml(p.code)}" ${isSaved ? 'disabled' : ''}>
+                      ${isSaved ? '✓ Listede' : '+ Ekle'}
+                    </button>`
                 : ''}
             </div>
           </article>`;
@@ -1839,6 +1935,17 @@ export function renderEaAtlasResultsHtml({
               <span>✓ Şu An Girebildiklerim</span>
             </button>`
           : ''}
+        <button type="button" class="ea-quick-pill-btn ${filters.hideSaved ? 'active' : ''}" id="eaToggleHideSavedBtn" title="Tercih listende zaten bulunan bölümleri arama sonuçlarından gizle">
+          <span>${filters.hideSaved ? '✓ Listemdekiler Gizli' : 'Listemdekileri Gizle'}</span>
+        </button>
+        <button type="button" class="ea-quick-pill-btn ${filters.onlyUnfilled ? 'active' : ''}" id="eaToggleUnfilledBtn" title="Geçen yıl kontenjanı dolmayan (boş kontenjanlı) sürpriz fırsat bölümleri göster">
+          <span>${filters.onlyUnfilled ? '✓ Dolmayanlar' : 'Dolmayanlar'}</span>
+        </button>
+        ${!readOnlyShare && total > 0
+          ? `<button type="button" class="btn btn-sm ${isBulk ? 'btn-primary' : 'btn-soft'}" id="eaToggleBulkSelectBtn" title="Birden fazla bölümü işaretleyip tek seferde tercih listene ekle">
+              ${isBulk ? 'Seçimi Bitir' : 'Toplu Seç'}
+            </button>`
+          : ''}
         <select id="eaAtlasSortSelect" class="select toolbar-select ea-sort-select" aria-label="Sonuç sıralaması">
           <option value="rank-asc" ${filters.sort === 'rank-asc' ? 'selected' : ''}>2026 Sıra (En İyi →)</option>
           <option value="rank-desc" ${filters.sort === 'rank-desc' ? 'selected' : ''}>2026 Sıra (Sondan ↑)</option>
@@ -1846,6 +1953,7 @@ export function renderEaAtlasResultsHtml({
           <option value="net-desc" ${filters.sort === 'net-desc' ? 'selected' : ''}>Ort. Toplam Net (Yüksek →)</option>
           <option value="quota-desc" ${filters.sort === 'quota-desc' ? 'selected' : ''}>Kontenjan (En Büyük)</option>
           <option value="quota-delta-desc" ${filters.sort === 'quota-delta-desc' ? 'selected' : ''}>Kontenjan Artışı (En Çok)</option>
+          <option value="tuition-asc" ${filters.sort === 'tuition-asc' ? 'selected' : ''}>Ücret (En Uygun →)</option>
           <option value="uni-asc" ${filters.sort === 'uni-asc' ? 'selected' : ''}>Üniversite (A → Z)</option>
         </select>
 
@@ -1857,6 +1965,21 @@ export function renderEaAtlasResultsHtml({
         <button type="button" class="btn btn-ghost btn-sm" id="eaAtlasCloseResultsBtn">Gizle</button>
       </div>
     </div>
+
+    ${isBulk
+      ? `<div class="ea-bulk-bar" role="region" aria-label="Toplu bölüm ekleme çubuğu">
+          <div class="ea-bulk-bar-left tabular">
+            <strong>${bulkSet.size > 0 ? `${bulkSet.size} bölüm seçildi` : 'Eklemek istediğin bölümlere dokun'}</strong>
+          </div>
+          <div class="ea-bulk-bar-actions">
+            <button type="button" class="btn btn-sm btn-soft" id="eaBulkSelectAllVisibleBtn">Görünenleri Seç</button>
+            ${bulkSet.size > 0 ? `<button type="button" class="btn btn-sm btn-ghost" id="eaBulkClearBtn">Temizle</button>` : ''}
+            <button type="button" class="btn btn-sm btn-primary" id="eaBulkCommitBtn" ${bulkSet.size === 0 ? 'disabled' : ''}>
+              Listeme Ekle (${bulkSet.size})
+            </button>
+          </div>
+        </div>`
+      : ''}
 
     ${bodyHtml}
     ${loadMoreHtml}
