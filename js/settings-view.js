@@ -286,6 +286,16 @@ export function renderSettingsViewHtml({
           ${CHEVRON_SVG}
         </button>
 
+        <button type="button" class="ios-set-row" id="settingsQrShareBtn">
+          <span class="ios-set-ic" style="background:#30B0C7;">${SF_SYM.keypad}</span>
+          <div class="ios-set-body">
+            <strong>QR Kod ile Listeni Paylaş</strong>
+            <span>Arkadaşın veya rehber öğretmenin kamerayla anında okutsun</span>
+          </div>
+          <span class="ios-set-val tabular">${programCount} tercih</span>
+          ${CHEVRON_SVG}
+        </button>
+
         <button type="button" class="ios-set-row" id="settingsOpenScenariosBtn">
           <span class="ios-set-ic" style="background:#AF52DE;">${SF_SYM.layers}</span>
           <div class="ios-set-body">
@@ -409,6 +419,15 @@ export function renderSettingsViewHtml({
           ${CHEVRON_SVG}
         </button>
 
+        <button type="button" class="ios-set-row" id="settingsRateAppBtn">
+          <span class="ios-set-ic" style="background:#FF9500;">${SF_SYM.star}</span>
+          <div class="ios-set-body">
+            <strong>TercihAtlas’ı Değerlendir</strong>
+            <span>App Store’da 5 yıldız vererek gelişmemize destek ol</span>
+          </div>
+          ${CHEVRON_SVG}
+        </button>
+
         <div class="ios-set-row is-static">
           <span class="ios-set-ic" style="background:#16A34A;">${SF_SYM.dollar}</span>
           <div class="ios-set-body">
@@ -484,6 +503,15 @@ export function renderSettingsViewHtml({
           <div class="ios-set-body">
             <strong>Destek &amp; Sık Sorulan Sorular</strong>
             <span>Yardım merkezi, sık sorulanlar ve iletişim</span>
+          </div>
+          ${CHEVRON_SVG}
+        </button>
+
+        <button type="button" class="ios-set-row" id="settingsRateAppBtn">
+          <span class="ios-set-ic" style="background:#FF9500;">${SF_SYM.star}</span>
+          <div class="ios-set-body">
+            <strong>TercihAtlas’ı Değerlendir</strong>
+            <span>App Store’da 5 yıldız vererek gelişmemize destek ol</span>
           </div>
           ${CHEVRON_SVG}
         </button>

@@ -13,7 +13,8 @@ public class TercihAtlasStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getEntitlement", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise)
     ]
 
     private static let defaultProductIds: [String] = [
@@ -168,6 +169,21 @@ public class TercihAtlasStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 wv.scrollView.backgroundColor = bg
             }
             call.resolve(["dark": isDark])
+        }
+    }
+
+    @objc func requestReview(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            if let scene = self?.bridge?.viewController?.view.window?.windowScene {
+                if #available(iOS 16.0, *) {
+                    AppStore.requestReview(in: scene)
+                } else {
+                    SKStoreReviewController.requestReview(in: scene)
+                }
+                call.resolve(["requested": true])
+            } else {
+                call.resolve(["requested": false])
+            }
         }
     }
 

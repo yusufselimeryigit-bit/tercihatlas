@@ -29024,6 +29024,377 @@ html.is-capacitor-ios textarea {
   border-color: rgba(10, 132, 255, 0.45) !important;
 }
 
+/* ==========================================================================
+   v195 — Pomodoro Focus Timer, QR Code Share Modal & YKS Readiness Checklist
+   ========================================================================== */
+.pf-shell,
+.rc-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pf-head,
+.rc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pf-title,
+.rc-title {
+  margin: 2px 0 3px;
+  font-size: 18px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+}
+
+.pf-sub,
+.rc-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.pf-subj-select {
+  width: auto;
+  min-width: 144px;
+  height: auto;
+  min-height: 36px;
+  padding: 6px 28px 6px 11px;
+  font-size: 13px;
+}
+
+.pf-mode-bar {
+  width: 100%;
+  display: flex;
+}
+
+.pf-mode-bar .seg-btn {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+
+.pf-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+
+.pf-clock-wrap {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pf-ring-track {
+  stroke: rgba(118, 118, 128, 0.14);
+}
+
+[data-theme="dark"] .pf-ring-track {
+  stroke: rgba(255, 255, 255, 0.12);
+}
+
+.pf-ring-arc {
+  transition: stroke-dashoffset 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pf-clock-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+}
+
+.pf-phase-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent, #007aff);
+}
+
+.pf-clock-digits {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text);
+  margin: 2px 0;
+}
+
+.pf-clock-hint {
+  font-size: 11px;
+  color: var(--text-tertiary, #8e8e93);
+}
+
+.pf-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.pf-main-btn {
+  min-width: 210px;
+}
+
+.pf-sub-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.pf-chart-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(118, 118, 128, 0.06);
+  border: 0.5px solid var(--border);
+}
+
+[data-theme="dark"] .pf-chart-box {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.pf-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 660;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.pf-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pf-bar-row {
+  display: grid;
+  grid-template-columns: 96px 1fr 64px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.pf-bar-subj {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pf-bar-track {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.14);
+  overflow: hidden;
+}
+
+.pf-bar-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.pf-bar-val {
+  text-align: right;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pf-empty-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* QR Share Modal */
+.qr-share-modal {
+  max-width: 400px;
+  width: calc(100% - 28px);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qr-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qr-head h3 {
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 760;
+}
+
+.qr-card-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(118, 118, 128, 0.06);
+}
+
+[data-theme="dark"] .qr-card-stage {
+  background: #2c2c2e;
+}
+
+.qr-white-frame {
+  padding: 12px;
+  border-radius: 16px;
+  background: #ffffff !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+
+.qr-canvas {
+  display: block;
+  width: 230px;
+  height: 230px;
+  image-rendering: pixelated;
+}
+
+.qr-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+}
+
+.qr-caption strong {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.qr-caption span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.qr-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Interactive Readiness Checklist */
+.rc-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.14);
+  overflow: hidden;
+}
+
+.rc-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #007aff, #34c759);
+  transition: width 260ms ease;
+}
+
+.rc-items {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rc-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 0.5px solid var(--border);
+  background: rgba(118, 118, 128, 0.05);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.rc-row.is-done {
+  background: rgba(52, 199, 89, 0.08);
+  border-color: rgba(52, 199, 89, 0.25);
+}
+
+.rc-row.is-done .rc-copy strong {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+[data-theme="dark"] .rc-row {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+[data-theme="dark"] .rc-row.is-done {
+  background: rgba(48, 209, 88, 0.12);
+  border-color: rgba(48, 209, 88, 0.3);
+}
+
+.rc-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: #34c759;
+  margin-top: 1px;
+}
+
+.rc-ring {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.7px solid rgba(118, 118, 128, 0.45);
+  display: block;
+}
+
+.rc-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rc-copy strong {
+  font-size: 13.5px;
+  font-weight: 660;
+  color: var(--text);
+}
+
+.rc-copy span {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.38;
+}
+
 [data-theme="dark"] .ea-dept-ribbon,
 [data-theme="dark"] .ea-score-ribbon,
 [data-theme="dark"] .ea-dept-ribbon-wrap,

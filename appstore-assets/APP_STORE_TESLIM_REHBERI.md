@@ -1,20 +1,21 @@
-# TercihAtlas — App Store Connect Teslim & Yayın Rehberi (`v1.0.0 · v184`)
+# TercihAtlas — 24 Aralık App Store Connect Yayın & Teslim Rehberi (`v1.0.0 · v195`)
 
-Amcanın Apple Developer hesabıyla App Store Connect’e girerken **kopyala-yapıştır** yaparak 10–15 dakikada yayına gönderebileceğin tüm resmi bilgiler, görseller, StoreKit 2 Pro kurulumu ve inceleme notları burada hazır.
+24 Aralık 2026 itibarıyla **kendi Apple Developer hesabınla** App Store Connect’e girip **kopyala-yapıştır** yaparak 15 dakikada yayına gönderebileceğin tüm resmi bilgiler, 16 vitrin görseli, StoreKit 2 Pro kurulumu ve Apple inceleme notları burada eksiksiz hazır.
 
 ---
 
-## 1. Hızlı Kontrol Listesi (Red Yememek İçin Hepsi Hazır)
+## 1. Hızlı Teknik Kontrol Listesi (App Store Onayına %100 Hazır)
 
 - [x] **Bundle ID:** `com.tercihatlas.app` · Widget Bundle ID: `com.tercihatlas.app.Widget`
-- [x] **Sürüm / Build:** `1.0.0` (Build `1`) · `CAPACITOR_DEBUG = false` (Release)
-- [x] **Apple Privacy Manifest (`PrivacyInfo.xcprivacy`):** Hem `App` hem `TercihAtlasWidget` hedeflerine eklendi (`ITMS-91053` uyumlu; `UserDefaults`, `FileTimestamp`, `DiskSpace` beyanları hazır).
+- [x] **Sürüm / Build:** `1.0.0` (Build `1`) · Release derlemesi (`-validate-for-store`) doğrulandı
+- [x] **Apple Privacy Manifest (`PrivacyInfo.xcprivacy`):** Hem `App` hem `TercihAtlasWidget` hedeflerinde kayıtlı (`ITMS-91053` uyumlu)
+- [x] **Zorunlu İzin Açıklamaları (`Info.plist`):** `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription` ve `NSPhotoLibraryAddUsageDescription` Apple standartlarında Türkçe açıklamalarla eklendi (fotoğraflar %100 cihazda kalır)
 - [x] **Native iOS Özellikleri (Guideline 4.2):**
-  - **4 Gerçek Native SwiftUI WidgetKit Widget’ı:** `YKS 2027 Geri Sayım` (Ana Ekran + Kilit Ekranı), `Hedef Üniversite & Günlük Motivasyon` (uzun basıp özelleştirilebilir), `İnteraktif Günlük Çalışma Halkaları` (`+20 Soru`, `+1 Etüt`, `+1 Deneme` Ana Ekrandan canlı), `Hızlı Araçlar & YKS 2027 Takvimi` (`tercihatlas://` deep-link ile doğrudan ilgili ekrana atlar).
-  - 21.493 resmi 2026 bölümü %100 çevrimdışı cihaz içi veritabanı, Taptic Engine haptik motoru, iOS Paylaşım Ekranı, `SFSafariViewController`, Yerel YKS 2027 Bildirimleri, ÖSYM AİS Kod Giriş Asistanı, 9:16 Hedefim 2027 Poster Üretici, Veli Karnesi ve **Native StoreKit 2** (`TercihAtlasStore`) altyapısı.
-- [x] **Hesap & Gizlilik (Guideline 5.1.1 & 5.1.1(v)):** Misafir Modu (kayıt zorunlu değil) + E-posta/Şifre Bulut Eşitleme + Şifre doğrulamalı Uygulama İçi Kalıcı Hesap Silme + Uygulama İçi Çevrimdışı Destek/SSS & Gizlilik ekranları.
-- [x] **Resmi Kurum Uyarısı:** "ÖSYM veya YÖK’ün resmi uygulaması değildir" uyarısı uygulama içinde, destek ve gizlilik sayfalarında açıkça yer alır.
-- [x] **İkon & Güncel Vitrin Görselleri (`v182+`):** `1024×1024` şeffaflıksız AppIcon + **6 adet iPhone 6.9" (`1320×2868`)** + **6 adet iPad 13" (`2064×2752`)** PNG (`hasAlpha: no`).
+  - **4 Gerçek Native SwiftUI WidgetKit Widget’ı:** `YKS 2027 Geri Sayım` (Ana Ekran + Kilit Ekranı), özelleştirilebilir `Hedef Üniversite & Günlük Motivasyon`, interaktif `Günlük Çalışma Halkaları` (`+20 Soru`, `+1 Etüt`, `+1 Deneme`) ve `Hızlı Araçlar & YKS 2027 Takvimi` (`tercihatlas://` deep-link).
+  - **Native StoreKit 2 (`TercihAtlasStorePlugin`):** `Main.storyboard` + `TercihAtlasBridgeViewController` üzerinden açılışta otomatik kaydolur; gerçek Apple Pay satın alma, geri yükleme, arka plan abonelik güncellemeleri (`Transaction.updates`), `AppStore.requestReview` (5 yıldız değerlendirme) ve native Koyu/Açık klavye-pencere senkronizasyonu.
+  - **%100 Çevrimdışı Çekirdek:** 21.493 resmi 2026 bölümü, paketlenmiş `pdf.js` ile çevrimdışı deneme PDF okuyucu, Akıllı Hata Defteri (IndexedDB fotoğraf + 3g/7g/14g yerel tekrar bildirimi), Pomodoro odak sayacı, QR kod paylaşımı ve 81 il Türkiye haritası.
+- [x] **Hesap & Gizlilik (Guideline 5.1.1 & 5.1.1(v)):** Misafir Modu (kayıtsız tam kullanım) + E-posta/Şifre Bulut Eşitleme + Kullanıcı bazlı veri izolasyonu + Uygulama İçi Kalıcı Hesap Silme + Uygulama içi Destek/SSS & Gizlilik ekranları.
+- [x] **İkon & 16 Güncel Vitrin Görseli (`v191+`):** `1024×1024` şeffaflıksız AppIcon + **8 adet iPhone 6.9" (`1320×2868`)** + **8 adet iPad 13" (`2064×2752`)** PNG (`hasAlpha: no`).
 
 ---
 
@@ -22,121 +23,114 @@ Amcanın Apple Developer hesabıyla App Store Connect’e girerken **kopyala-yap
 
 ### Temel Bilgiler (App Information)
 - **Primary Language (Ana Dil):** `Turkish`
-- **Name (Uygulama Adı — max 30 karakter):**
+- **Name (max 30 karakter):**
   ```text
-  TercihAtlas — YKS Tercih
+  TercihAtlas — YKS 2027 Tercih
   ```
-- **Subtitle (Alt Başlık — max 30 karakter):**
+- **Subtitle (max 30 karakter):**
   ```text
-  21.493 Bölüm, Harita & Sıralama
+  21.493 Bölüm, Hata Defteri, PDF
   ```
 - **Primary Category:** `Education` (Eğitim)
 - **Secondary Category:** `Reference` (Başvuru)
 - **Age Rating:** Tüm şiddet/kumar/yetişkin sorularına **None / No** → **`4+`**
 - **Content Rights:** **No** *(kamuya açık istatistiksel veriler)*
-- **Pricing:** **Free (0 ₺)** *(İsteğe bağlı StoreKit 2 Pro paketleri aşağıda Bölüm 8’de)*
+- **Pricing:** **Free (0 ₺)** *(İsteğe bağlı StoreKit 2 Pro paketleri aşağıda Bölüm 6’da)*
 
 ### Mağaza Metinleri (iOS App — Version 1.0.0)
 - **Promotional Text (max 170 karakter):**
   ```text
-  21.493 lisans ve önlisans bölümü, 4 iOS widget’ı, 81 il haritası, ÖSYM AİS kod asistanı, canlı +Net simülatörü ve çalışma halkaları — reklamsız.
+  21.493 bölüm, Akıllı Hata Defteri, 2027 yerleşme olasılığı, çevrimdışı PDF okuyucu, Pomodoro sayacı, QR liste paylaşımı ve 4 iOS widget’ı — reklamsız.
   ```
 - **Description (Açıklama):**
   ```text
-  TercihAtlas, YKS adaylarının hem sınav hazırlık sürecini hem de üniversite tercih dönemini tek bir temiz, hızlı ve reklamsız ekranda yönetmesi için geliştirilmiş kapsamlı bir öğrencilik uygulamasıdır.
+  TercihAtlas, YKS 2027 adaylarının hem tüm yıl süren çalışma disiplinini hem de tercih haftasını tek bir sade, hızlı ve reklamsız ekranda yönetmesi için geliştirilmiş bağımsız öğrencilik uygulamasıdır.
 
   ÖNE ÇIKAN ÖZELLİKLER
-  • 21.493 Resmi 2026 Programı (%100 Çevrimdışı): Tüm SAY, EA, SÖZ, DİL lisans ve TYT önlisans bölümlerini internet olmadan anında ara ve filtrele.
-  • 4 Native iOS Ana Ekran & Kilit Ekranı Widget’ı: YKS 2027 Geri Sayım, özelleştirilebilir Hedef Üniversite & Motivasyon, Ana Ekrandan dokunulabilen Günlük Çalışma Halkaları ve Hızlı Başlat / Sınav Takvimi widget’ları.
-  • ÖSYM AİS Kod Giriş Asistanı & 24’lü Sihirbaz: 9 haneli ÖSYM kodlarını tek dokunuşla boşluksuz kopyala, girilen sıraları işaretle; Sürpriz / Hedef / Garanti dengesinde baraj korumalı 24’lü taslak üret.
-  • 2023–2026 Kalibre Puan Hesaplama, Kırık OBP & Canlı +Net Simülatörü: 16 derslik gerçek ÖSYM katsayılarıyla sıralamanı hesapla, +Net kaydırıcılarıyla yeni açılan tercihlerini anlık gör.
-  • Haftalık Çalışma Halkaları, Kurum Deneme PDF & 9:16 Hedefim 2027 Kartı: Dershane PDF’lerinden otomatik net çıkar, haftalık TYT/AYT hedeflerini halkalarla takip et ve hedef posterini Story’de paylaş.
-  • 81 İl Türkiye Sıralama Haritası, Yurt & UOLP Bütçesi: Şehirlere göre taban sıralamaları, KYK/özel yurt tarifeleri, vakıf harçları ve ev şehrinden uzaklık avantajını incele.
-  • Yan Yana Karşılaştırma & Kişisel Kampüs Karnesi: Bölümleri sıralama, kadro, akreditasyon, kendi kampüs puanların ve Artı/Eksi notlarınla kıyasla.
+  • 21.493 Resmi 2026 Programı (%100 Çevrimdışı): Tüm SAY, EA, SÖZ, DİL lisans ve TYT önlisans bölümlerini internet olmadan ara; Min–Max sıralama, Vakıf bütçe üst limiti, dolmayan kontenjanlar ve toplu seçimle saniyeler içinde listeni kur.
+  • 2027 Yerleşme Olasılığı & Net Açığı Raporu: Kendi netlerinle her bölümde kişisel % yerleşme olasılığını, TYT/AYT net açığını ve 4 yıllık taban trendini gör.
+  • Akıllı Hata Defteri (3g → 7g → 14g Aralıklı Tekrar): Yanlış yaptığın soruların fotoğrafını çek (%100 cihazında saklanır), hata nedenini analiz et ve otomatik tekrar bildirimleriyle eksiklerini kalıcı kapat.
+  • Evrensel Çevrimdışı Deneme PDF Okuyucu: Okul/dershane sonuç PDF’lerinden netlerini internetsiz otomatik oku, kontrol ekranında 2 saniyede onayla ve çalışma halkalarını doldur.
+  • 4 Native iOS Ana Ekran & Kilit Ekranı Widget’ı: YKS 2027 Geri Sayım, özelleştirilebilir Hedef Üniversite, Ana Ekrandan dokunulabilen Günlük Çalışma Halkaları ve Hızlı Başlat / Sınav Takvimi.
+  • Odak & Pomodoro Sayacı + Ders Saatleri Grafiği: 25+5, 50+10, 90+15 veya serbest odak oturumları ile haftalık ders bazlı çalışma saatlerini ve ÖSYM sınav süresini takip et.
+  • ÖSYM AİS Kod Asistanı, 24’lü Sihirbaz, QR Paylaşım & Veli Karnesi: 9 haneli ÖSYM kodlarını hatasız kopyala, listeni QR kodla arkadaşına okut, 9:16 Hedefim 2027 posteri ve Veli Karnesi paylaş.
+  • 81 İl Türkiye Haritası, Yurt & UOLP Bütçesi: Şehir bazlı sıralamalar, KYK/özel yurt ücretleri, vakıf harçları, Sınav & Tercih Haftası kontrol listesi ve OLED Koyu Mod.
 
   Yasal Bildirim: TercihAtlas bağımsız bir öğrencilik uygulamasıdır; ÖSYM veya YÖK’ün resmi uygulaması değildir. Program verileri kamuya açık YÖK Atlas ve üniversite duyurularından derlenmiştir. Kesin tercih işlemlerinde güncel ÖSYM kılavuzu esas alınmalıdır.
   ```
-- **Keywords (max 100 karakter):**
+- **Keywords (max 100 karakter — tam 97 karakter):**
   ```text
-  yks,tercih,yök atlas,tyt,ayt,sıralama,puan hesaplama,üniversite,bölüm,ösym,dgs,widget,2027
+  yks,tercih,yök atlas,tyt,ayt,sıralama,puan hesaplama,hata defteri,pomodoro,ösym,üniversite,widget
   ```
 - **Copyright:** `2026 TercihAtlas`
 - **Support URL & Privacy Policy URL:**
-  - *(Bölüm 7’deki ücretsiz `tercihatlas.github.io` adımını yaptıktan sonra aşağıdaki temiz adresleri yapıştır — içinde kişisel ismin geçmez!)*
-  - **Support URL:** `https://tercihatlas.github.io/support.html` *(henüz geçiş yapmadıysan şimdilik `https://yusufselimeryigit-bit.github.io/tercihatlas/support.html`)*
-  - **Privacy Policy URL:** `https://tercihatlas.github.io/privacy.html` *(henüz geçiş yapmadıysan şimdilik `https://yusufselimeryigit-bit.github.io/tercihatlas/privacy.html`)*
+  - *(Bölüm 7’deki `tercihatlas.github.io` adımını yaptıktan sonra bu temiz linkleri yapıştır):*
+  - **Support URL:** `https://tercihatlas.github.io/support.html`
+  - **Privacy Policy URL:** `https://tercihatlas.github.io/privacy.html`
 
 ---
 
 ## 3. App Privacy (Gizlilik Etiketi Cevapları)
 
-1. **"Do you or your third-party partners collect data from this app?"** → **Yes** *(yalnızca isteğe bağlı hesap açanlar için)*
+1. **"Do you or your third-party partners collect data from this app?"** → **Yes** *(yalnızca isteğe bağlı bulut hesabı açanlar için)*
 2. **Toplanan Veri Türleri:**
    - **Contact Info → Email Address** *(App Functionality · Linked to User · Tracking: NO)*
    - **Contact Info → Name** *(App Functionality · Linked to User · Tracking: NO)*
    - **User Content → Other User Content** *(tercih listesi, deneme netleri, notlar — App Functionality · Linked to User · Tracking: NO)*
-3. Diğer tüm kategoriler → **Hayır**.
+3. **Photos / Camera:** Soru fotoğrafları yalnızca cihaz içindeki IndexedDB’de saklanır, hiçbir sunucuya gönderilmez → **Veri toplama işaretlenmez (No)**.
+4. Diğer tüm kategoriler → **Hayır**.
 
 ---
 
 ## 4. App Review Information (Apple İnceleme Ekibi Notu)
 
-- **Sign-in required:** `Yes` (Misafir Modu olsa da bulut eşitlemeyi test edebilmeleri için)
+- **Sign-in required:** `Yes`
   - **User Name:** `review@tercihatlas.app`
   - **Password:** `TercihReview2027!`
 - **Notes (Kopyala-Yapıştır):**
   ```text
-  TercihAtlas is an independent Turkish university entrance (YKS) study and preference planning app for students. It is NOT affiliated with or endorsed by ÖSYM or YÖK; all 21,493 undergraduate & associate program statistics are compiled from publicly available YÖK Atlas datasets and university tuition announcements, clearly noted inside Onboarding, Settings, and Privacy Policy.
+  TercihAtlas is an independent Turkish university entrance (YKS 2027) study and preference planning app. It is NOT affiliated with or endorsed by ÖSYM or YÖK; all 21,493 program statistics are compiled from publicly available YÖK Atlas datasets and university tuition announcements, clearly disclosed in Onboarding, Settings, and Privacy Policy.
 
   How to test:
-  1. Guest Mode: Tap "Hesap Oluşturmadan Başla" on the welcome screen — all 21,493 offline programs, 81-province Turkey map, 24-slot ÖSYM slip + AİS code assistant, and score calculator + What-If simulator work immediately without an account.
-  2. Signed-in Cloud Sync: Use the demo account (review@tercihatlas.app / TercihReview2027!) via Settings -> "Giriş Yap veya Hesap Oluştur" to test real-time encrypted sync.
-  3. Native iOS Features: 4 native SwiftUI WidgetKit widgets (Countdown, Customizable Target Goal, Interactive Study Rings, Quick Tools & Calendar with tercihatlas:// deep links), native StoreKit 2 support (Settings -> TercihAtlas Pro), Taptic Engine haptics, iOS Share Sheet, SFSafariViewController, and on-device Local Notifications.
-  4. Account Deletion: Permanent in-app account & cloud data deletion is available under Settings -> "Hesabımı Kalıcı Olarak Sil".
+  1. Guest Mode: Tap "Hesap Oluşturmadan Başla" — all 21,493 offline programs, Min-Max rank & tuition budget filters, 81-province map, Pomodoro focus timer, exam readiness checklist, QR list share, and 2026 score calculator work immediately without sign-in.
+  2. Cloud Sync: Sign in via Settings -> "Giriş Yap veya Hesap Oluştur" with review@tercihatlas.app / TercihReview2027!.
+  3. Camera & Photos (On-Device Only): Analiz -> Hatalar (Akıllı Hata Defteri) lets students optionally attach a question photo compressed and stored 100% locally in IndexedDB (never uploaded).
+  4. Native iOS Features & StoreKit 2: 4 native SwiftUI WidgetKit widgets, native StoreKit 2 In-App Purchases (Settings -> TercihAtlas Pro: com.tercihatlas.pro.season2027 & com.tercihatlas.pro.monthly), Restore Purchases, Taptic Engine haptics, native Share Sheet, and on-device Local Notifications.
+  5. Account Deletion: Permanent in-app account & cloud data deletion is available under Settings -> "Hesabımı Kalıcı Olarak Sil".
   ```
 - **Export Compliance:** `ITSAppUsesNonExemptEncryption = NO` → **No**.
 
 ---
 
-## 5. Vitrin Ekran Görüntüleri (Güncel `v182+` Klasörler)
+## 5. Vitrin Ekran Görüntüleri (16 PNG Hazır — Alfasız)
 
-- **iPhone 6.9" (`1320×2868`):** `/Users/apple/github/tercihatlas/appstore-assets/iphone-6.9/` (6 PNG)
-- **iPad 13" (`2064×2752`):** `/Users/apple/github/tercihatlas/appstore-assets/ipad-13/` (6 PNG)
-
----
-
-## 6. Xcode’dan App Store Connect’e Yükleme Adımları (5 Dakika)
-
-1. **Developer Ekibini Seç:** `/Users/apple/github/tercihatlas/ios/App/App.xcodeproj` dosyasını Xcode’da aç → **TARGETS** altında hem **`App`** hem de **`TercihAtlasWidget`** için **Signing & Capabilities → Team** kısmından amcanın ücretli Apple Developer hesabını seç.
-2. **App Store Connect Kaydı:** https://appstoreconnect.apple.com → **Apps → `+` → New App** → iOS, Bundle ID `com.tercihatlas.app`, SKU `tercihatlas-ios-2026`.
-3. **Archive & Upload:** Üstte **`Any iOS Device (arm64)`** seç → **Product → Archive** → **Distribute App → App Store Connect → Upload**.
-4. **İncelemeye Gönder:** 5–10 dk içinde Build görünür → seçip **Submit to App Review** tıkla.
+- **iPhone 6.9" (`1320×2868`):** `/Users/apple/github/tercihatlas/appstore-assets/iphone-6.9/` (8 PNG: `01`..`08`)
+- **iPad 13" (`2064×2752`):** `/Users/apple/github/tercihatlas/appstore-assets/ipad-13/` (8 PNG: `01`..`08`)
 
 ---
 
-## 7. Ücretsiz `tercihatlas.github.io` Kurulumu (Kişisel İsmini Linkten Kaldırma — 2 Dakika)
+## 6. StoreKit 2 Pro Ürünleri Kurulumu (App Store Connect → Monetization)
 
-1. Tarayıcıdan [github.com/organizations/plan](https://github.com/organizations/plan) adresine gir → **Free ($0)** seç.
-2. Organization adı olarak **`tercihatlas`** (alınmışsa `tercihatlas-app`) oluştur.
-3. Organizasyonun içinde **`tercihatlas.github.io`** adında Public boş bir repo aç.
-4. Reponun **Settings → Pages** kısmından `main` dalını aç ve organizasyon adını bana söyle — tek komutla bu projeyi oraya itip `js/ios-native-bridge.js` içindeki `PUBLIC_SITE_BASE` sabitini güncelleyelim.
+Uygulama kodu bu 2 ürün ID’sini otomatik tanır; bunları oluşturup sürümle birlikte onaya gönderdiğin gün **Pro kilitleri ve gerçek Apple Pay butonu otomatik aktif olur**:
+
+1. **Tek Seferlik Sezon Paketi (In-App Purchases → Non-Consumable):**
+   - **Product ID:** `com.tercihatlas.pro.season2027`
+   - **Reference Name:** `YKS 2027 Sezon Paketi`
+   - **Fiyat:** `149,99 ₺` (Türkiye)
+   - **Türkçe Başlık / Açıklama:** `YKS 2027 Sezon Paketi` / `Tek seferlik ödeme ile tüm YKS 2027 sezonu boyunca tüm Pro araçlar sınırsız.`
+2. **Aylık Abonelik (Subscriptions → Subscription Group: `TercihAtlas Pro`):**
+   - **Product ID:** `com.tercihatlas.pro.monthly`
+   - **Duration:** `1 Month`
+   - **Fiyat:** `49,99 ₺ / ay` (Türkiye)
+   - **Türkçe Başlık / Açıklama:** `TercihAtlas Pro Aylık` / `Her ay yenilenen tam Pro erişimi. İstediğin zaman iOS Ayarlar'dan iptal edebilirsin.`
+
+> **Ödeme & Banka (App Store Connect → Business):** Kendi T.C. kimliğinle Apple Developer üyeliğini onayladıktan sonra **Business → Agreements, Tax, and Banking** bölümünden kendi adına açılmış bir **TL IBAN** (vadesiz banka hesabı) ve **W-8BEN** (ABD dışı vergi formu — 2 dk sürer) bilgilerini girmen yeterli. Apple komisyonu (%15 Small Business Program'a başvurmayı unutma!) düştükten sonra ödemeler her ay otomatik IBAN'ına yatar.
 
 ---
 
-## 8. App Store Connect’te TercihAtlas Pro (StoreKit 2) Gelir Modunu Açma (3 Dakika)
+## 7. Xcode’dan App Store Connect’e Yükleme Adımları (5 Dakika)
 
-Uygulamadaki native Swift **StoreKit 2** (`TercihAtlasStorePlugin`) kodu **şu an hazır** ve şu iki Ürün Kimliğini (Product ID) otomatik tanır:
-
-1. **YKS 2027 Sezon Paketi (Önerilen — En Yüksek Dönüşüm):**
-   - App Store Connect → Uygulaman → **In-App Purchases → `+`**
-   - Type: **Non-Consumable** *(Tek Seferlik Ödeme)*
-   - Reference Name: `YKS 2027 Sezon Paketi`
-   - Product ID: **`com.tercihatlas.pro.season2027`**
-   - Fiyat: **149,99 ₺** *(veya 99,99 ₺ lansman fiyatı)*
-2. **TercihAtlas Pro Aylık (Opsiyonel Abonelik):**
-   - App Store Connect → Uygulaman → **Subscriptions → Subscription Group (`TercihAtlas Pro`) → `+`**
-   - Reference Name: `TercihAtlas Pro Aylık`
-   - Product ID: **`com.tercihatlas.pro.monthly`**
-   - Süre: `1 Month`, Fiyat: **49,99 ₺ / ay**
-
-> **Önemli:** Bu iki ürünü App Store Connect’te oluşturup v1.0 (veya v1.1) ile birlikte incelemeye gönderdiğin anda, uygulama içindeki **Ayarlar → TercihAtlas Pro** ekranı canlı Apple TL fiyatlarını ve gerçek Apple Pay ödeme penceresini **ek kod yazmadan otomatik olarak** açar! Ürünler henüz oluşturulmadıysa ekran “Erken Erişim — Tüm Özellikler Açık” gösterir; kırık ödeme butonu olmadığı için Apple’dan red yemez.
+1. `/Users/apple/github/tercihatlas/ios/App/App.xcodeproj` dosyasını Xcode’da aç.
+2. **TARGETS** altında hem **`App`** hem de **`TercihAtlasWidget`** için **Signing & Capabilities → Team** kısmından kendi ücretli Apple Developer ekibini seç.
+3. Üst cihaz menüsünden **`Any iOS Device (arm64)`** seç → **Product → Archive** → **Distribute App → App Store Connect → Upload**.
+4. 5–10 dakika içinde App Store Connect’te Build görünür → seç, 2 Pro ürününü de "In-App Purchases and Subscriptions" bölümüne ekle → **Submit for Review**!

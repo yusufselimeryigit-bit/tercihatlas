@@ -182,7 +182,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=185';
+import { renderSettingsViewHtml } from './settings-view.js?v=195';
 import { openAisCodeAssistant, countAisEnteredForPrograms, setAisUserScope } from './ais-assistant.js?v=191';
 import {
   renderWeeklyFitnessRingsCardHtml,
@@ -241,7 +241,23 @@ import {
   toggleTimelineMilestoneReminder,
   scheduleAllTimelineMilestones,
   scheduleMistakeReviewReminder,
-} from './ios-native-bridge.js?v=191';
+  maybePromptNativeAppReview,
+} from './ios-native-bridge.js?v=195';
+import {
+  FOCUS_MODES,
+  createInitialFocusTimerState,
+  getFocusElapsedSec,
+  formatClockMmSs,
+  recordFocusSession,
+  renderFocusPomodoroPanelHtml,
+  setFocusLogUserScope,
+} from './pomodoro-focus.js?v=195';
+import { openPreferenceQrShareModal } from './qr-share.js?v=195';
+import {
+  renderReadinessChecklistHtml,
+  toggleReadinessItem,
+  setReadinessChecklistUserScope,
+} from './exam-checklist.js?v=195';
 import { renderHomeCityImpactBannerHtml, renderTurkeyRankMapViewHtml } from './turkey-map-guide.js?v=179';
 import {
   EXAM_TIMER_PRESETS,
@@ -393,6 +409,8 @@ function syncAuxiliaryUserScopes(uid) {
   setErrorNotebookUserScope(scopedUid);
   setAisUserScope(scopedUid);
   setWeeklyGoalsUserScope(scopedUid);
+  setFocusLogUserScope(scopedUid);
+  setReadinessChecklistUserScope(scopedUid);
 }
 
 function syncMistakesFromStateIfNeeded() {
@@ -647,6 +665,7 @@ const ui = {
   eaBulkSelectMode: false,
   eaBulkSelectedCodes: [],
   eaFiltersPanelOpen: false,
+  readinessGroup: 'exam',
   personalObpMode: 'auto', // 'auto' | 'standard' | 'custom'
   personalObpDiploma: null,
   personalObpBroken: false,
@@ -6012,6 +6031,7 @@ function renderOsymSlipView(programs, cached = {}) {
         ${filled.length ? `<button type="button" class="btn btn-sm btn-primary" id="osymSlipAisBtn" title="ÖSYM AİS’e 9 haneli kodları adım adım hatasız gir">${SF_SYM.keypad} AİS’e Aktar${aisProgress.enteredCount > 0 ? ` (${aisProgress.enteredCount}/${aisProgress.totalCount})` : ''}${renderProBadgeHtml({ compact: true })}</button>` : ''}
         ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">${SF_SYM.wand} 24’lü Sihirbaz${renderProBadgeHtml({ compact: true })}</button>` : ''}
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipParentCardBtn" title="Veli ve rehberlik için tek sayfalık görsel karne paylaş">${SF_SYM.doc} Veli Karnesi${renderProBadgeHtml({ compact: true })}</button>
+        ${filled.length ? `<button type="button" class="btn btn-sm btn-soft" id="osymSlipQrBtn" title="Kamerayla okutulabilir QR kod paylaş">${SF_SYM.keypad} QR</button>` : ''}
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipShareBtn" title="Tercih listesini paylaş">${SF.share} Paylaş</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>
@@ -7942,6 +7962,91 @@ function ensureExamTimerTicker() {
   }, 1000);
 }
 
+const focusTimerState = createInitialFocusTimerState();
+let focusTimerInterval = null;
+
+function ensureFocusTimerTicker() {
+  if (focusTimerInterval) return;
+  focusTimerInterval = setInterval(() => {
+    if (!focusTimerState.running) return;
+    const mode = FOCUS_MODES.find((m) => m.id === focusTimerState.modeId) || FOCUS_MODES[0];
+    const elapsedSec = getFocusElapsedSec(focusTimerState);
+    if (!mode.stopwatch) {
+      const targetMin = focusTimerState.phase === 'break' ? mode.breakMin : mode.workMin;
+      const targetSec = targetMin * 60;
+      if (elapsedSec >= targetSec) {
+        focusTimerState.running = false;
+        focusTimerState.startedAt = null;
+        focusTimerState.elapsedBeforeMs = 0;
+        if (focusTimerState.phase === 'work') {
+          recordFocusSession({ subject: focusTimerState.subject, minutes: mode.workMin, mode: mode.id });
+          focusTimerState.phase = 'break';
+          playHapticTick('commit');
+          showToast(`${focusTimerState.subject} · ${mode.workMin} dk odak tamamlandı! ${mode.breakMin} dk mola zamanı.`, 'success');
+        } else {
+          focusTimerState.phase = 'work';
+          playHapticTick('commit');
+          showToast('Mola bitti! Yeni odak oturumuna hazırsın.', 'info');
+        }
+        if (ui.tab === 'analysis' && ui.analysisSubTab === 'timer') renderAll();
+        return;
+      }
+    }
+    if (ui.tab === 'analysis' && ui.analysisSubTab === 'timer') {
+      const targetMin = mode.stopwatch ? 0 : focusTimerState.phase === 'break' ? mode.breakMin : mode.workMin;
+      const targetSec = targetMin * 60;
+      const displaySec = mode.stopwatch ? elapsedSec : Math.max(0, targetSec - elapsedSec);
+      const digitsEl = document.getElementById('pfClockDigits');
+      if (digitsEl) digitsEl.textContent = formatClockMmSs(displaySec);
+      const arcEl = document.getElementById('pfRingArc');
+      if (arcEl) {
+        const ratio = mode.stopwatch
+          ? Math.min(1, (elapsedSec % 3600) / 3600)
+          : targetSec > 0
+            ? Math.min(1, elapsedSec / targetSec)
+            : 0;
+        const circ = 2 * Math.PI * 78;
+        arcEl.setAttribute('stroke-dashoffset', (circ * (1 - ratio)).toFixed(2));
+      }
+      const saveBtn = document.getElementById('pfSaveSessionBtn');
+      if (saveBtn && focusTimerState.phase === 'work' && elapsedSec >= 60) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = `${SF_SYM.checkCircle} Kaydet (${Math.max(1, Math.round(elapsedSec / 60))} dk)`;
+      }
+    }
+  }, 500);
+}
+
+function buildCompactPreferenceShareUrl() {
+  if (!state.programs?.length) return '';
+  const sc = getActiveScenario();
+  const encoded = encodeListToShareParam({
+    title: sc?.name || 'YKS 2027 Tercih Listesi',
+    targetRank: state.targetRank,
+    programs: state.programs.slice(0, 24),
+  });
+  const base = window.location.protocol.startsWith('http')
+    ? `${window.location.origin}${window.location.pathname}`
+    : 'https://tercihatlas.github.io/';
+  return `${base}?list=${encoded}`;
+}
+
+function openCurrentListQrModal() {
+  const shareUrl = buildCompactPreferenceShareUrl();
+  if (!shareUrl) {
+    showToast('QR kod paylaşmak için tercih listene en az 1 bölüm eklemelisin.', 'error');
+    return;
+  }
+  playHapticTick('step');
+  openPreferenceQrShareModal({
+    shareUrl,
+    programCount: Math.min(24, state.programs.length),
+    studentName: state.studentName || authUser?.displayName || 'YKS 2027 Tercih Listem',
+    playHapticFn: playHapticTick,
+    showToastFn: showToast,
+  });
+}
+
 function renderAnalysisView() {
   const headerHtml = renderGroupedAnalysisHeaderHtml(ui.analysisSubTab, state.programs.length);
 
@@ -7952,7 +8057,8 @@ function renderAnalysisView() {
 
   if (ui.analysisSubTab === 'timer') {
     ensureExamTimerTicker();
-    return `${headerHtml}<section class="analysis-grid">${renderExamTimerPanelHtml(examTimerState, escapeHtml)}</section>`;
+    ensureFocusTimerTicker();
+    return `${headerHtml}<section class="analysis-grid">${renderFocusPomodoroPanelHtml(focusTimerState)}${renderExamTimerPanelHtml(examTimerState, escapeHtml)}</section>`;
   }
 
   if (ui.analysisSubTab === 'progression') {
@@ -7981,7 +8087,7 @@ function renderAnalysisView() {
   }
 
   if (ui.analysisSubTab === 'timeline') {
-    return `${headerHtml}<section class="analysis-grid">${renderRoadmapPanelHtml(state)}${renderTimelineView(getTimelineReminderMap())}</section>`;
+    return `${headerHtml}<section class="analysis-grid">${renderReadinessChecklistHtml({ activeGroup: ui.readinessGroup })}${renderRoadmapPanelHtml(state)}${renderTimelineView(getTimelineReminderMap())}</section>`;
   }
 
   if (ui.analysisSubTab === 'cost') {
@@ -11310,6 +11416,18 @@ function bindSettingsEvents() {
     openStoryCardModal(state, { playHapticFn: playHapticTick, showToastFn: showToast });
   });
 
+  document.getElementById('settingsQrShareBtn')?.addEventListener('click', openCurrentListQrModal);
+
+  document.getElementById('settingsRateAppBtn')?.addEventListener('click', async () => {
+    playHapticTick('commit');
+    const res = await maybePromptNativeAppReview({ forceManual: true });
+    if (res?.ok) {
+      showToast('Desteğin için çok teşekkürler!', 'success');
+    } else {
+      showToast('App Store değerlendirme penceresi iPhone uygulamasında açılır. Desteğin için teşekkürler!', 'info');
+    }
+  });
+
   document.getElementById('settingsOpenScenariosBtn')?.addEventListener('click', () => {
     if (!requirePro('Sınırsız Senaryo Planları')) return;
     playHapticTick('step');
@@ -11643,6 +11761,7 @@ function bindPreferencesEvents() {
   document.getElementById('heroOpenWizardBtn')?.addEventListener('click', () => openWizardModal('balanced'));
   document.getElementById('emptyOpenDraft24Btn')?.addEventListener('click', () => openWizardModal('balanced'));
   document.getElementById('osymSlipWizardBtn')?.addEventListener('click', () => openWizardModal('balanced'));
+  document.getElementById('osymSlipQrBtn')?.addEventListener('click', openCurrentListQrModal);
   document.getElementById('osymSlipShareBtn')?.addEventListener('click', () => {
     playHapticTick('step');
     shareProgramOrList(null);
@@ -14142,6 +14261,89 @@ function bindAnalysisEvents() {
     playHapticTick('commit');
     renderAll();
     showToast(`${t} deneme sonucunu aşağıdan hızlıca ekleyebilirsin.`, 'info');
+  });
+
+  // v195: Pomodoro & Focus Study Timer bindings
+  document.getElementById('pfSubjectSelect')?.addEventListener('change', (e) => {
+    focusTimerState.subject = e.target.value || 'Matematik';
+    playHapticTick('tick');
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-pf-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      focusTimerState.modeId = btn.dataset.pfMode || 'pomo25';
+      focusTimerState.phase = 'work';
+      focusTimerState.running = false;
+      focusTimerState.startedAt = null;
+      focusTimerState.elapsedBeforeMs = 0;
+      playHapticTick('step');
+      renderAll();
+    });
+  });
+
+  document.getElementById('pfToggleRunBtn')?.addEventListener('click', () => {
+    if (focusTimerState.running) {
+      if (focusTimerState.startedAt) {
+        focusTimerState.elapsedBeforeMs += Math.max(0, Date.now() - focusTimerState.startedAt);
+      }
+      focusTimerState.running = false;
+      focusTimerState.startedAt = null;
+    } else {
+      focusTimerState.running = true;
+      focusTimerState.startedAt = Date.now();
+      ensureFocusTimerTicker();
+    }
+    playHapticTick('step');
+    renderAll();
+  });
+
+  document.getElementById('pfResetBtn')?.addEventListener('click', () => {
+    focusTimerState.running = false;
+    focusTimerState.startedAt = null;
+    focusTimerState.elapsedBeforeMs = 0;
+    focusTimerState.phase = 'work';
+    playHapticTick('tick');
+    renderAll();
+  });
+
+  document.getElementById('pfSaveSessionBtn')?.addEventListener('click', () => {
+    const mins = Math.max(1, Math.round(getFocusElapsedSec(focusTimerState) / 60));
+    recordFocusSession({ subject: focusTimerState.subject, minutes: mins, mode: focusTimerState.modeId });
+    focusTimerState.running = false;
+    focusTimerState.startedAt = null;
+    focusTimerState.elapsedBeforeMs = 0;
+    focusTimerState.phase = 'work';
+    playHapticTick('commit');
+    renderAll();
+    showToast(`${focusTimerState.subject} için ${mins} dk çalışma grafiğine eklendi!`, 'success');
+    maybePromptNativeAppReview().catch(() => {});
+  });
+
+  document.getElementById('pfQuickAdd25Btn')?.addEventListener('click', () => {
+    recordFocusSession({ subject: focusTimerState.subject, minutes: 25, mode: 'quick25' });
+    playHapticTick('commit');
+    renderAll();
+    showToast(`${focusTimerState.subject} için +25 dk etüt eklendi!`, 'success');
+  });
+
+  // v195: Interactive YKS Exam & Preference Readiness Checklist bindings
+  document.querySelectorAll('[data-rc-group]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.readinessGroup = btn.dataset.rcGroup === 'pref' ? 'pref' : 'exam';
+      playHapticTick('tick');
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-rc-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.rcToggle;
+      if (!id) return;
+      toggleReadinessItem(id);
+      playHapticTick('step');
+      renderAll();
+    });
   });
 
   document.querySelectorAll('[data-prog-type]').forEach((btn) => {

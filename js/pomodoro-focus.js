@@ -1,0 +1,242 @@
+/**
+ * TercihAtlas — Odak & Pomodoro Çalışma Sayacı + Haftalık Ders Saati Grafiği (v195)
+ * - Modes: 25+5 Pomodoro, 50+10 Derin Odak, 90+15 Maraton, Serbest Kronometre
+ * - Logs completed sessions per user (uid-scoped localStorage)
+ * - Displays crisp 7-day per-subject study hours bar chart + total weekly hours
+ */
+
+import { escapeHtml } from './utils.js?v=40';
+import { SF_SYM } from './sf-symbols.js?v=186';
+
+const FOCUS_LOG_KEY_BASE = 'tercihatlas_focus_log_v1';
+let activeFocusScopeUid = null;
+
+export function setFocusLogUserScope(uid) {
+  activeFocusScopeUid = uid ? String(uid) : null;
+}
+
+function getFocusLogKey() {
+  return activeFocusScopeUid ? `${FOCUS_LOG_KEY_BASE}_${activeFocusScopeUid}` : FOCUS_LOG_KEY_BASE;
+}
+
+export const FOCUS_MODES = [
+  { id: 'pomo25', label: '25+5 Pomodoro', workMin: 25, breakMin: 5, stopwatch: false },
+  { id: 'deep50', label: '50+10 Derin', workMin: 50, breakMin: 10, stopwatch: false },
+  { id: 'mara90', label: '90+15 Maraton', workMin: 90, breakMin: 15, stopwatch: false },
+  { id: 'free', label: 'Serbest', workMin: 0, breakMin: 0, stopwatch: true },
+];
+
+export const FOCUS_SUBJECTS = [
+  { key: 'Matematik', color: '#007AFF' },
+  { key: 'Geometri', color: '#5856D6' },
+  { key: 'Türkçe', color: '#FA114F' },
+  { key: 'Fizik', color: '#FF9500' },
+  { key: 'Kimya', color: '#34C759' },
+  { key: 'Biyoloji', color: '#30B0C7' },
+  { key: 'Edebiyat', color: '#AF52DE' },
+  { key: 'Tarih', color: '#FF2D55' },
+  { key: 'Coğrafya', color: '#0A84FF' },
+  { key: 'Felsefe / Din', color: '#636366' },
+  { key: 'YDT (Dil)', color: '#32ADE6' },
+];
+
+export function loadFocusSessions() {
+  try {
+    const raw = localStorage.getItem(getFocusLogKey());
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveFocusSessions(list) {
+  try {
+    localStorage.setItem(getFocusLogKey(), JSON.stringify((Array.isArray(list) ? list : []).slice(0, 300)));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function recordFocusSession({ subject = 'Matematik', minutes = 25, mode = 'pomo25' } = {}) {
+  const mins = Math.max(1, Math.round(Number(minutes) || 0));
+  const list = loadFocusSessions();
+  const entry = {
+    id: `fc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    subject,
+    minutes: mins,
+    mode,
+    at: new Date().toISOString(),
+  };
+  list.unshift(entry);
+  saveFocusSessions(list);
+  return entry;
+}
+
+export function computeWeeklyFocusSummary(sessions = loadFocusSessions()) {
+  const now = Date.now();
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  let totalWeekMin = 0;
+  let todayMin = 0;
+  let sessionCount = 0;
+  const bySubject = new Map();
+
+  for (const s of sessions || []) {
+    if (!s || !Number.isFinite(Number(s.minutes))) continue;
+    const ts = Date.parse(s.at || '');
+    if (!Number.isFinite(ts) || now - ts > sevenDaysMs) continue;
+    const m = Math.max(0, Number(s.minutes));
+    totalWeekMin += m;
+    sessionCount += 1;
+    if (String(s.at || '').slice(0, 10) === todayStr) todayMin += m;
+    const subj = s.subject || 'Matematik';
+    bySubject.set(subj, (bySubject.get(subj) || 0) + m);
+  }
+
+  const colorFor = (subj) => FOCUS_SUBJECTS.find((x) => x.key === subj)?.color || '#007AFF';
+  const rows = [...bySubject.entries()]
+    .map(([subject, minutes]) => ({ subject, minutes, color: colorFor(subject) }))
+    .sort((a, b) => b.minutes - a.minutes);
+
+  const maxMin = rows.length ? Math.max(30, rows[0].minutes) : 60;
+  return { totalWeekMin, todayMin, sessionCount, rows, maxMin };
+}
+
+export function formatDurationLabel(totalMin) {
+  const m = Math.max(0, Math.round(Number(totalMin) || 0));
+  if (m < 60) return `${m} dk`;
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  return rem ? `${h} sa ${rem} dk` : `${h} sa`;
+}
+
+export function formatClockMmSs(totalSec) {
+  const sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const pad = (v) => String(v).padStart(2, '0');
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+export function createInitialFocusTimerState() {
+  return {
+    modeId: 'pomo25',
+    phase: 'work', // 'work' | 'break'
+    subject: 'Matematik',
+    running: false,
+    startedAt: null,
+    elapsedBeforeMs: 0,
+  };
+}
+
+export function getFocusElapsedSec(ft) {
+  const liveMs = ft.running && ft.startedAt ? Math.max(0, Date.now() - ft.startedAt) : 0;
+  return Math.floor((ft.elapsedBeforeMs + liveMs) / 1000);
+}
+
+export function renderFocusPomodoroPanelHtml(ft) {
+  const mode = FOCUS_MODES.find((m) => m.id === ft.modeId) || FOCUS_MODES[0];
+  const elapsedSec = getFocusElapsedSec(ft);
+  const targetMin = mode.stopwatch ? 0 : ft.phase === 'break' ? mode.breakMin : mode.workMin;
+  const targetSec = targetMin * 60;
+  const displaySec = mode.stopwatch ? elapsedSec : Math.max(0, targetSec - elapsedSec);
+  const ratio = mode.stopwatch
+    ? Math.min(1, (elapsedSec % 3600) / 3600)
+    : targetSec > 0
+      ? Math.min(1, elapsedSec / targetSec)
+      : 0;
+
+  const radius = 78;
+  const circ = 2 * Math.PI * radius;
+  const dashOffset = (circ * (1 - ratio)).toFixed(2);
+  const ringColor = ft.phase === 'break' ? '#34C759' : FOCUS_SUBJECTS.find((s) => s.key === ft.subject)?.color || '#007AFF';
+
+  const summary = computeWeeklyFocusSummary();
+  const canLogNow = !ft.phase || ft.phase === 'work' ? elapsedSec >= 60 : false;
+
+  return `
+    <div class="panel panel-full pf-shell" aria-label="Odak ve Pomodoro Çalışma Sayacı">
+      <div class="pf-head">
+        <div>
+          <div class="fitness-eyebrow">GÜNLÜK ODAK &amp; POMODORO</div>
+          <h3 class="pf-title">Çalışma Sayacı &amp; Ders Saatleri</h3>
+          <div class="pf-sub tabular">Bugün <strong>${formatDurationLabel(summary.todayMin)}</strong> · Son 7 gün <strong>${formatDurationLabel(summary.totalWeekMin)}</strong> (${summary.sessionCount} oturum)</div>
+        </div>
+        <select class="select pf-subj-select" id="pfSubjectSelect" aria-label="Çalışılan ders" ${ft.running ? 'disabled' : ''}>
+          ${FOCUS_SUBJECTS.map((s) => `<option value="${escapeHtml(s.key)}" ${ft.subject === s.key ? 'selected' : ''}>${escapeHtml(s.key)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="pf-mode-bar segmented" role="tablist" aria-label="Odak modu">
+        ${FOCUS_MODES.map(
+          (m) => `<button type="button" class="seg-btn seg-btn-sm ${ft.modeId === m.id ? 'active' : ''}" data-pf-mode="${m.id}">${escapeHtml(m.label)}</button>`,
+        ).join('')}
+      </div>
+
+      <div class="pf-stage">
+        <div class="pf-clock-wrap">
+          <svg class="pf-ring-svg" viewBox="0 0 184 184" width="176" height="176" aria-hidden="true">
+            <circle class="pf-ring-track" cx="92" cy="92" r="${radius}" fill="none" stroke-width="10" />
+            <circle
+              id="pfRingArc"
+              class="pf-ring-arc"
+              cx="92"
+              cy="92"
+              r="${radius}"
+              fill="none"
+              stroke="${ringColor}"
+              stroke-width="10"
+              stroke-linecap="round"
+              transform="rotate(-90 92 92)"
+              stroke-dasharray="${circ.toFixed(2)}"
+              stroke-dashoffset="${dashOffset}"
+            />
+          </svg>
+          <div class="pf-clock-center">
+            <span class="pf-phase-lbl" id="pfPhaseLabel">${mode.stopwatch ? escapeHtml(ft.subject) : ft.phase === 'break' ? 'MOLA ZAMANI' : escapeHtml(ft.subject)}</span>
+            <strong class="pf-clock-digits tabular" id="pfClockDigits">${formatClockMmSs(displaySec)}</strong>
+            <span class="pf-clock-hint">${ft.running ? 'Odak devam ediyor' : elapsedSec > 0 ? 'Duraklatıldı' : 'Hazır'}</span>
+          </div>
+        </div>
+
+        <div class="pf-controls">
+          <button type="button" class="btn btn-primary pf-main-btn" id="pfToggleRunBtn">
+            ${ft.running ? 'Duraklat' : elapsedSec > 0 ? 'Devam Et' : 'Odaklanmaya Başla'}
+          </button>
+          <div class="pf-sub-controls">
+            <button type="button" class="btn btn-sm btn-soft" id="pfSaveSessionBtn" ${canLogNow ? '' : 'disabled'} title="Geçen süreyi haftalık ders grafiğine kaydet">
+              ${SF_SYM.checkCircle} Kaydet (${Math.max(1, Math.round(elapsedSec / 60))} dk)
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost" id="pfResetBtn" ${elapsedSec === 0 && !ft.running ? 'disabled' : ''}>Sıfırla</button>
+            <button type="button" class="btn btn-sm btn-soft" id="pfQuickAdd25Btn" title="Önceden bitirdiğin 25 dakikalık etüdü hızlı ekle">+25 dk Ekle</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pf-chart-box">
+        <div class="pf-chart-head">
+          <span>Son 7 Gün — Ders Bazlı Çalışma Süresi</span>
+          <strong class="tabular">${formatDurationLabel(summary.totalWeekMin)}</strong>
+        </div>
+        ${summary.rows.length
+          ? `<div class="pf-bars">
+              ${summary.rows
+                .slice(0, 6)
+                .map((r) => {
+                  const pct = Math.max(8, Math.round((r.minutes / summary.maxMin) * 100));
+                  return `<div class="pf-bar-row">
+                    <span class="pf-bar-subj">${escapeHtml(r.subject)}</span>
+                    <div class="pf-bar-track"><i style="width:${pct}%;background:${r.color};"></i></div>
+                    <strong class="pf-bar-val tabular">${formatDurationLabel(r.minutes)}</strong>
+                  </div>`;
+                })
+                .join('')}
+            </div>`
+          : `<p class="pf-empty-note">Henüz kayıtlı odak oturumu yok. Bir Pomodoro bitirdiğinde veya <strong>+25 dk Ekle</strong> dediğinde ders bazlı çalışma grafiğin burada oluşur.</p>`}
+      </div>
+    </div>
+  `;
+}

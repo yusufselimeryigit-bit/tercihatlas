@@ -408,6 +408,41 @@ export async function scheduleMistakeReviewReminder(mistakeList = [], { requestP
   }
 }
 
+// ============================================================================
+// v195: Native Apple StoreKit 5-Star In-App Review (SKStoreReviewController / AppStore.requestReview)
+// ============================================================================
+const REVIEW_STATE_KEY = 'tercihatlas_review_prompt_v1';
+const REVIEW_COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000; // 90 days between automatic prompts
+
+export async function maybePromptNativeAppReview({ forceManual = false } = {}) {
+  const store = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.TercihAtlasStore : null;
+  if (!isNativeIosApp() || !store || typeof store.requestReview !== 'function') {
+    return { ok: false, native: false };
+  }
+  if (!forceManual) {
+    try {
+      const raw = localStorage.getItem(REVIEW_STATE_KEY);
+      const st = raw ? JSON.parse(raw) : { count: 0, lastAt: 0 };
+      const now = Date.now();
+      if (st.count >= 2 && now - (st.lastAt || 0) < 365 * 24 * 60 * 60 * 1000) {
+        return { ok: false, skipped: 'annual-cap' };
+      }
+      if (st.lastAt && now - st.lastAt < REVIEW_COOLDOWN_MS) {
+        return { ok: false, skipped: 'cooldown' };
+      }
+      localStorage.setItem(REVIEW_STATE_KEY, JSON.stringify({ count: (st.count || 0) + 1, lastAt: now }));
+    } catch {
+      /* ignore */
+    }
+  }
+  try {
+    const res = await store.requestReview();
+    return { ok: Boolean(res?.requested), native: true };
+  } catch {
+    return { ok: false, native: true };
+  }
+}
+
 export function initIosNativeBridge() {
   initOfflineStatusPill();
 
