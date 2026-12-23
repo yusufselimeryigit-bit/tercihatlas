@@ -6,7 +6,7 @@
  */
 
 import { TR_PROVINCES } from './turkey-map-guide.js?v=179';
-import { SF_SYM } from './sf-symbols.js?v=181';
+import { SF_SYM } from './sf-symbols.js?v=196';
 
 const ACCENT_OPTIONS = [
   { id: 'blue', label: 'Apple Mavi', hex: '#007AFF' },
@@ -287,7 +287,7 @@ export function renderSettingsViewHtml({
         </button>
 
         <button type="button" class="ios-set-row" id="settingsQrShareBtn">
-          <span class="ios-set-ic" style="background:#30B0C7;">${SF_SYM.keypad}</span>
+          <span class="ios-set-ic" style="background:#30B0C7;">${SF_SYM.qrcode}</span>
           <div class="ios-set-body">
             <strong>QR Kod ile Listeni Paylaş</strong>
             <span>Arkadaşın veya rehber öğretmenin kamerayla anında okutsun</span>

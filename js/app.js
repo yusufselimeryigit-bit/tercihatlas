@@ -148,7 +148,7 @@ import {
   renderTuitionShockSimBodyHtml,
 } from './uolp-tuition-guide.js?v=179';
 import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=176';
-import { SF_SYM } from './sf-symbols.js?v=186';
+import { SF_SYM } from './sf-symbols.js?v=196';
 import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
 import {
   extractLogoAmbientColor,
@@ -182,7 +182,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=195';
+import { renderSettingsViewHtml } from './settings-view.js?v=196';
 import { openAisCodeAssistant, countAisEnteredForPrograms, setAisUserScope } from './ais-assistant.js?v=191';
 import {
   renderWeeklyFitnessRingsCardHtml,
@@ -251,7 +251,7 @@ import {
   recordFocusSession,
   renderFocusPomodoroPanelHtml,
   setFocusLogUserScope,
-} from './pomodoro-focus.js?v=195';
+} from './pomodoro-focus.js?v=196';
 import { openPreferenceQrShareModal } from './qr-share.js?v=195';
 import {
   renderReadinessChecklistHtml,
@@ -6031,7 +6031,7 @@ function renderOsymSlipView(programs, cached = {}) {
         ${filled.length ? `<button type="button" class="btn btn-sm btn-primary" id="osymSlipAisBtn" title="ÖSYM AİS’e 9 haneli kodları adım adım hatasız gir">${SF_SYM.keypad} AİS’e Aktar${aisProgress.enteredCount > 0 ? ` (${aisProgress.enteredCount}/${aisProgress.totalCount})` : ''}${renderProBadgeHtml({ compact: true })}</button>` : ''}
         ${!ui.readOnlyShare ? `<button type="button" class="btn btn-sm" id="osymSlipWizardBtn" title="Sıralamana göre 24’lü taslak oluştur">${SF_SYM.wand} 24’lü Sihirbaz${renderProBadgeHtml({ compact: true })}</button>` : ''}
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipParentCardBtn" title="Veli ve rehberlik için tek sayfalık görsel karne paylaş">${SF_SYM.doc} Veli Karnesi${renderProBadgeHtml({ compact: true })}</button>
-        ${filled.length ? `<button type="button" class="btn btn-sm btn-soft" id="osymSlipQrBtn" title="Kamerayla okutulabilir QR kod paylaş">${SF_SYM.keypad} QR</button>` : ''}
+        ${filled.length ? `<button type="button" class="btn btn-sm btn-soft" id="osymSlipQrBtn" title="Kamerayla okutulabilir QR kod paylaş">${SF_SYM.qrcode} QR</button>` : ''}
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipShareBtn" title="Tercih listesini paylaş">${SF.share} Paylaş</button>
         <button type="button" class="btn btn-sm btn-soft" id="osymSlipPrintBtn" title="ÖSYM Tercih Fişini PDF / Yazdır">${SF.print} Fişi Yazdır</button>
       </div>

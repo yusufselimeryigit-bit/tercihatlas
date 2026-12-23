@@ -20,9 +20,9 @@ function getFocusLogKey() {
 }
 
 export const FOCUS_MODES = [
-  { id: 'pomo25', label: '25+5 Pomodoro', workMin: 25, breakMin: 5, stopwatch: false },
-  { id: 'deep50', label: '50+10 Derin', workMin: 50, breakMin: 10, stopwatch: false },
-  { id: 'mara90', label: '90+15 Maraton', workMin: 90, breakMin: 15, stopwatch: false },
+  { id: 'pomo25', label: '25+5', workMin: 25, breakMin: 5, stopwatch: false },
+  { id: 'deep50', label: '50+10', workMin: 50, breakMin: 10, stopwatch: false },
+  { id: 'mara90', label: '90+15', workMin: 90, breakMin: 15, stopwatch: false },
   { id: 'free', label: 'Serbest', workMin: 0, breakMin: 0, stopwatch: true },
 ];
 
