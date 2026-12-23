@@ -13,6 +13,10 @@
 import { escapeHtml } from './utils.js?v=40';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
+// Master release switch: v1.0.0 launches 100% Free (Apple Guideline 2.1 clean).
+// Flip to `true` in v1.1.0 once App Store Connect IAP products & Paid Apps Agreement are active.
+export const PRO_PAYWALL_ENABLED = false;
+
 export const PRO_PRODUCT_IDS = {
   season: 'com.tercihatlas.pro.season2027',
   monthly: 'com.tercihatlas.pro.monthly',
@@ -126,6 +130,7 @@ export function hasLiveStoreKitProducts() {
  *  - Also locked when developer toggles "Pro Kilitlerini Önizle" locally before launch.
  */
 export function isProFeatureLocked() {
+  if (!PRO_PAYWALL_ENABLED) return false;
   const ent = getCachedProStatus();
   if (ent.isPro) return false;
   if (hasLiveStoreKitProducts()) return true;
@@ -133,7 +138,7 @@ export function isProFeatureLocked() {
 }
 
 export function renderProBadgeHtml({ compact = false } = {}) {
-  if (!isProFeatureLocked()) return '';
+  if (!PRO_PAYWALL_ENABLED || !isProFeatureLocked()) return '';
   return `<span class="ta-pro-pill ${compact ? 'is-compact' : ''}">PRO</span>`;
 }
 
@@ -142,6 +147,7 @@ export function renderProBadgeHtml({ compact = false } = {}) {
  * App Store Connect products are published yet.
  */
 export async function refreshStoreKitEntitlement({ onUpdate } = {}) {
+  if (!PRO_PAYWALL_ENABLED) return getCachedProStatus();
   const plugin = getStorePlugin();
   if (!plugin) return getCachedProStatus();
   if (!entitlementListenerBound && typeof plugin.addListener === 'function') {
@@ -197,7 +203,7 @@ export function guardProFeature(
   featureLabel,
   { playHapticFn, showToastFn, onOpenPrivacy, onEntitlementChange } = {},
 ) {
-  if (!isProFeatureLocked()) return true;
+  if (!PRO_PAYWALL_ENABLED || !isProFeatureLocked()) return true;
   playHapticFn?.('step');
   openTercihAtlasProModal({
     highlightReason: featureLabel || '',

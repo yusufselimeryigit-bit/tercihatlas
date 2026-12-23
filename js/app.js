@@ -182,7 +182,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=196';
+import { renderSettingsViewHtml } from './settings-view.js?v=197';
 import { openAisCodeAssistant, countAisEnteredForPrograms, setAisUserScope } from './ais-assistant.js?v=191';
 import {
   renderWeeklyFitnessRingsCardHtml,
@@ -197,13 +197,14 @@ import {
   renderWhatIfResultBodyHtml,
 } from './whatif-simulator.js?v=185';
 import {
+  PRO_PAYWALL_ENABLED,
   getCachedProStatus,
   isProFeatureLocked,
   renderProBadgeHtml,
   guardProFeature,
   refreshStoreKitEntitlement,
   openTercihAtlasProModal,
-} from './pro-paywall.js?v=189';
+} from './pro-paywall.js?v=197';
 import {
   FREE_MISTAKE_LIMIT,
   setErrorNotebookUserScope,
@@ -5677,6 +5678,7 @@ function renderAll() {
         yksNotificationsEnabled: isYksNotificationsEnabled(),
         readOnlyShare: ui.readOnlyShare,
         appVersion: 'v1.0.0',
+        proEnabled: PRO_PAYWALL_ENABLED,
         proStatus: getCachedProStatus(),
         proLocked: isProFeatureLocked(),
         escapeHtml,

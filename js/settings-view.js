@@ -54,6 +54,7 @@ export function renderSettingsViewHtml({
   yksNotificationsEnabled = false,
   readOnlyShare = false,
   appVersion = '1.0.0',
+  proEnabled = false,
   proStatus = null,
   proLocked = false,
   escapeHtml = (s) => String(s || ''),
@@ -237,15 +238,17 @@ export function renderSettingsViewHtml({
     <section class="ios-settings-section">
       <div class="ios-settings-label">YKS &amp; Tercih Araçları</div>
       <div class="ios-settings-group">
-        <button type="button" class="ios-set-row" id="settingsProBtn">
-          <span class="ios-set-ic" style="background:linear-gradient(135deg,#FF9500,#FF2D55);">${SF_SYM.gem}</span>
-          <div class="ios-set-body">
-            <strong>TercihAtlas Pro</strong>
-            <span>${proStatus?.isPro ? 'Pro paketin aktif · Tüm araçlar sınırsız' : proLocked ? 'YKS 2027 Sezon Paketi · Tüm Pro araçları aç' : 'Erken Erişim · Kilit önizlemesini buradan test et'}</span>
-          </div>
-          <span class="ios-set-val" style="color:${proStatus?.isPro ? 'var(--green)' : proLocked ? '#FF2D55' : 'var(--accent)'};font-weight:680;">${proStatus?.isPro ? 'Aktif ✓' : proLocked ? 'Pro’ya Geç' : 'Erken Erişim'}</span>
-          ${CHEVRON_SVG}
-        </button>
+        ${proEnabled
+          ? `<button type="button" class="ios-set-row" id="settingsProBtn">
+              <span class="ios-set-ic" style="background:linear-gradient(135deg,#FF9500,#FF2D55);">${SF_SYM.gem}</span>
+              <div class="ios-set-body">
+                <strong>TercihAtlas Pro</strong>
+                <span>${proStatus?.isPro ? 'Pro paketin aktif · Tüm araçlar sınırsız' : proLocked ? 'YKS 2027 Sezon Paketi · Tüm Pro araçları aç' : 'Erken Erişim · Kilit önizlemesini buradan test et'}</span>
+              </div>
+              <span class="ios-set-val" style="color:${proStatus?.isPro ? 'var(--green)' : proLocked ? '#FF2D55' : 'var(--accent)'};font-weight:680;">${proStatus?.isPro ? 'Aktif ✓' : proLocked ? 'Pro’ya Geç' : 'Erken Erişim'}</span>
+              ${CHEVRON_SVG}
+            </button>`
+          : ''}
         ${!readOnlyShare
           ? `<button type="button" class="ios-set-row" id="settingsOpenDraft24Btn">
               <span class="ios-set-ic" style="background:#5856D6;">${SF_SYM.wand}</span>

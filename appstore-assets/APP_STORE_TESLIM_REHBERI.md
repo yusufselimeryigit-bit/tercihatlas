@@ -35,7 +35,7 @@
 - **Secondary Category:** `Reference` (Başvuru)
 - **Age Rating:** Tüm şiddet/kumar/yetişkin sorularına **None / No** → **`4+`**
 - **Content Rights:** **No** *(kamuya açık istatistiksel veriler)*
-- **Pricing:** **Free (0 ₺)** *(İsteğe bağlı StoreKit 2 Pro paketleri aşağıda Bölüm 6’da)*
+- **Pricing:** **Free (0 ₺)** *(v1.0.0 tamamen ücretsiz · Uygulama içi satın alma v1.1.0’da eklenecek)*
 
 ### Mağaza Metinleri (iOS App — Version 1.0.0)
 - **Promotional Text (max 170 karakter):**
@@ -95,7 +95,7 @@
   1. Guest Mode: Tap "Hesap Oluşturmadan Başla" — all 21,493 offline programs, Min-Max rank & tuition budget filters, 81-province map, Pomodoro focus timer, exam readiness checklist, QR list share, and 2026 score calculator work immediately without sign-in.
   2. Cloud Sync: Sign in via Settings -> "Giriş Yap veya Hesap Oluştur" with review@tercihatlas.app / TercihReview2027!.
   3. Camera & Photos (On-Device Only): Analiz -> Hatalar (Akıllı Hata Defteri) lets students optionally attach a question photo compressed and stored 100% locally in IndexedDB (never uploaded).
-  4. Native iOS Features & StoreKit 2: 4 native SwiftUI WidgetKit widgets, native StoreKit 2 In-App Purchases (Settings -> TercihAtlas Pro: com.tercihatlas.pro.season2027 & com.tercihatlas.pro.monthly), Restore Purchases, Taptic Engine haptics, native Share Sheet, and on-device Local Notifications.
+  4. Native iOS Features: 4 native SwiftUI WidgetKit widgets, Taptic Engine haptics, native Share Sheet, AppStore.requestReview, SFSafariViewController, and on-device Local Notifications. Version 1.0.0 is 100% free with no In-App Purchases enabled yet.
   5. Account Deletion: Permanent in-app account & cloud data deletion is available under Settings -> "Hesabımı Kalıcı Olarak Sil".
   ```
 - **Export Compliance:** `ITSAppUsesNonExemptEncryption = NO` → **No**.
