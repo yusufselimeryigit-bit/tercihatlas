@@ -3,7 +3,7 @@
  * Provides complete localStorage + Firebase Realtime Database room + AI Studio isolation per user.
  */
 
-import { escapeHtml, formatRank } from './utils.js?v=40';
+import { escapeHtml, formatRank } from './utils.js?v=198';
 
 const PROFILES_STORAGE_KEY = 'tercihatlas_profiles_v1';
 const AUTO_PROFILE_STORAGE_KEY = 'tercihatlas_auto_profile_v1';
@@ -247,7 +247,7 @@ export function renderProfileGateHtml({
       <div class="profile-gate-head">
         <img src="icon-192.png?v=82" alt="TercihAtlas" class="profile-gate-logo" />
         <h2 id="profileGateTitle">${canDismiss ? 'Kullanıcı Değiştir' : 'TercihAtlas'}</h2>
-        <p>${canDismiss ? 'Farklı bir profile geç. Her kullanıcının tercih listesi, netleri, AI sohbetleri ve bulut eşitlemesi tamamen ayrıdır.' : 'Devam etmek için profilini seç. Her kullanıcının verileri ve bulut senkronizasyonu kendi alanında saklanır.'}</p>
+        <p>${canDismiss ? 'Farklı bir profile geç. Her kullanıcının tercih listesi, netleri ve bulut eşitlemesi tamamen ayrıdır.' : 'Devam etmek için profilini seç. Her kullanıcının verileri ve bulut senkronizasyonu kendi alanında saklanır.'}</p>
       </div>
 
       <div class="profile-cards-grid">

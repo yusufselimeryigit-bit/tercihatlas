@@ -1547,7 +1547,7 @@ export function renderEaAtlasResultsHtml({
   estimatedEaRank = null,
   myNets = null,
   personalObp = null,
-  getLogoUrl,
+  getUniMonogramUrl,
   escapeHtml,
 }) {
   if (!filters.searched) return '';
@@ -1639,7 +1639,7 @@ export function renderEaAtlasResultsHtml({
   };
 
   const renderLogoImg = (p) => {
-    const src = getLogoUrl ? getLogoUrl(p.universityId) : '';
+    const src = getUniMonogramUrl ? getUniMonogramUrl(p.university) : '';
     const initials = (p.university || 'Ü')
       .split(/\s+/)
       .slice(0, 2)
@@ -2021,7 +2021,7 @@ export function renderEaCompareModalHtml({
   readOnlyShare = false,
   personalObp = null,
   eurTry = 39,
-  getLogoUrl,
+  getUniMonogramUrl,
   escapeHtml,
 }) {
   if (!atlas) return '';
@@ -2052,7 +2052,7 @@ export function renderEaCompareModalHtml({
     `<tr class="${extraCls}"><th>${label}</th>${cellsHtml.map((c) => `<td>${c}</td>`).join('')}</tr>`;
 
   const renderLogo = (p) => {
-    const src = getLogoUrl ? getLogoUrl(p.universityId) : '';
+    const src = getUniMonogramUrl ? getUniMonogramUrl(p.university) : '';
     if (!src) return '';
     return `<img class="ea-cmp-logo" src="${escapeHtml(src)}" alt="" onerror="this.style.display='none';" />`;
   };

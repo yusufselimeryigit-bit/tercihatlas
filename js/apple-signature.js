@@ -6,8 +6,8 @@
  * 4. Undo Stack Manager for Dynamic Island ⌘Z
  */
 
-import { escapeHtml, formatRank, formatNet, RISK_META, getUniInitials } from './utils.js?v=40';
-import { getLogoUrl } from './api.js?v=129';
+import { escapeHtml, formatRank, formatNet, RISK_META, getUniInitials } from './utils.js?v=198';
+import { getUniMonogramUrl } from './api.js?v=199';
 import { renderSparkline } from './charts.js?v=72';
 
 // ============================================================================
@@ -15,6 +15,7 @@ import { renderSparkline } from './charts.js?v=72';
 // ============================================================================
 const MAX_UNDO = 15;
 const undoStack = [];
+export function clearUndoSnapshots() { undoStack.length = 0; }
 
 export function pushUndoSnapshot(label, snapshot) {
   undoStack.push({
@@ -41,7 +42,7 @@ export function hasUndoSnapshot() {
 export function renderQuickLookHtml(program, { proj, gap, trendHtml, isCompared, orderIndex, readOnlyShare }) {
   const p = program;
   const riskMeta = RISK_META[p.risk] || RISK_META.hedef;
-  const logo = getLogoUrl(p.universityId);
+  const logo = getUniMonogramUrl(p.university);
   const initials = escapeHtml(getUniInitials(p.university));
   const avatarHtml = logo
     ? `<div class="uni-avatar ql-avatar"><img src="${escapeHtml(logo)}" alt="${escapeHtml(p.university)}" decoding="async" onerror="this.style.display='none';this.parentElement.textContent='${initials}'" /></div>`
@@ -120,7 +121,7 @@ export function renderCompareDockHtml(programs) {
 
   const avatars = programs
     .map((p) => {
-      const logo = getLogoUrl(p.universityId);
+      const logo = getUniMonogramUrl(p.university);
       const initials = escapeHtml(getUniInitials(p.university));
       const inner = logo
         ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(p.university)}" decoding="async" onerror="this.style.display='none';this.parentElement.textContent='${initials}'" />`

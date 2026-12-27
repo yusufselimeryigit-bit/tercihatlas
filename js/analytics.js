@@ -10,7 +10,7 @@ import {
   RISK_META,
   TYT_FIELDS,
   getAytFieldsForScoreType,
-} from './utils.js?v=40';
+} from './utils.js?v=198';
 import {
   computeOsymStandardRawScore,
   interpolateRankLinear,

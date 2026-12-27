@@ -6,6 +6,9 @@
  */
 
 const STORAGE_KEY = 'tercihatlas_exam_timer_v1';
+let activeStorageUid = null;
+export function setExamTimerUserScope(uid) { activeStorageUid = uid ? String(uid) : null; }
+function scopedStorageKey() { return activeStorageUid ? `${STORAGE_KEY}_${activeStorageUid}` : STORAGE_KEY; }
 
 export const EXAM_TIMER_PRESETS = [
   {
@@ -64,7 +67,7 @@ function getPreset(id) {
 
 export function loadExamTimerState() {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    const raw = JSON.parse(localStorage.getItem(scopedStorageKey()) || 'null');
     if (raw && raw.presetId) {
       return {
         presetId: raw.presetId,
@@ -90,7 +93,7 @@ export function loadExamTimerState() {
 
 export function saveExamTimerState(st) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    localStorage.setItem(scopedStorageKey(), JSON.stringify(st));
   } catch {
     // ignore quota
   }

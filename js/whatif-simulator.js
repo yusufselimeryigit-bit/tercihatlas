@@ -5,7 +5,7 @@
  * AND see locked preferences in their list unlock in real time!
  */
 
-import { escapeHtml, formatRank } from './utils.js?v=40';
+import { escapeHtml, formatRank } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=181';
 import {
   normalizeCalcInput,

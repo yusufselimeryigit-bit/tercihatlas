@@ -12316,7 +12316,7 @@ select:focus-visible {
 }
 
 /* ==========================================================================
-   v41 — Apple Intelligence × Gemini AI Assistant Sheet
+   v41 — Apple Intelligence × AI Assistant Sheet
    ========================================================================== */
 
 .ai-orb-sm {
@@ -12329,17 +12329,7 @@ select:focus-visible {
   position: relative;
 }
 
-.ai-ask-gemini-pill {
-  background: var(--fill-quaternary) !important;
-  color: var(--text) !important;
-  border: 0.5px solid var(--separator-subtle) !important;
-  font-weight: 660 !important;
-  padding: 4px 10px !important;
-}
 
-.ai-ask-gemini-pill:hover {
-  background: var(--fill-tertiary) !important;
-}
 
 /* Matte Minimalist Option-2 Logo Marks */
 .ai-logo-mark {
@@ -12372,40 +12362,9 @@ select:focus-visible {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10), 0 0 0 0.75px var(--separator);
 }
 
-.gemini-overlay {
-  justify-content: center;
-  align-items: center;
-  padding: 24px;
-}
 
-.gemini-drawer {
-  width: min(1040px, calc(100vw - 48px));
-  height: min(88dvh, 860px);
-  border-radius: 28px;
-  background: var(--glass-strong);
-  backdrop-filter: saturate(220%) blur(32px);
-  -webkit-backdrop-filter: saturate(220%) blur(32px);
-  box-shadow: var(--shadow-float);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  transform: translateY(18px) scale(0.96);
-  opacity: 0;
-  transition: transform 340ms var(--spring), opacity 220ms var(--ease-apple);
-}
 
-[data-theme="dark"] .gemini-drawer {
-  background: linear-gradient(180deg, rgba(28, 28, 34, 0.94) 0%, rgba(18, 18, 22, 0.96) 100%);
-  box-shadow:
-    0 32px 88px rgba(0, 0, 0, 0.82),
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.18),
-    0 0 0 0.75px rgba(255, 255, 255, 0.14);
-}
 
-.gemini-overlay.open .gemini-drawer {
-  transform: translateY(0) scale(1);
-  opacity: 1;
-}
 
 .ai-sheet-shell {
   position: relative;
@@ -12754,21 +12713,9 @@ select:focus-visible {
 }
 
 @media (max-width: 760px) {
-  .gemini-overlay {
-    align-items: flex-end;
-    padding: 0;
-  }
 
-  .gemini-drawer {
-    width: 100%;
-    height: 90dvh;
-    border-radius: 26px 26px 0 0;
-    transform: translateY(40px);
-  }
 
-  .gemini-overlay.open .gemini-drawer {
-    transform: translateY(0);
-  }
+
 
   .ai-quick-prompts {
     grid-template-columns: 1fr;
@@ -13284,22 +13231,8 @@ select:focus-visible {
 }
 
 /* ---- Design #1 & #2: Paper & Ink 2-Column AI Studio ---- */
-.gemini-drawer {
-  width: min(1080px, calc(100vw - 48px));
-  height: min(88dvh, 860px);
-  border-radius: 24px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: 0 28px 80px rgba(20, 20, 22, 0.22), 0 4px 16px rgba(20, 20, 22, 0.08);
-}
 
-[data-theme="dark"] .gemini-drawer {
-  background: #141416;
-  border-color: rgba(255, 255, 255, 0.13);
-  box-shadow: 0 32px 92px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
+
 
 .ai-studio-layout {
   display: grid;
@@ -15623,7 +15556,6 @@ body {
 .header-stage-btn,
 .summary-tool-btn,
 .mini-action,
-.ai-ask-gemini-pill,
 .countdown-pill-btn,
 .toolbar .search-box,
 .toolbar .search-box .input,
@@ -15893,14 +15825,6 @@ body {
   font-size: 11.5px;
 }
 
-.ai-ask-gemini-pill {
-  background: var(--ink) !important;
-  color: var(--paper) !important;
-  border: none !important;
-  border-radius: var(--r-pill) !important;
-  padding: 5px 11px !important;
-  font-size: 11.5px !important;
-}
 
 /* ---- #3 Things 3 / Linear Minimalist University Cards ---- */
 .cards-grid {
@@ -16156,11 +16080,10 @@ body {
    v54 — Theme-Adaptive Matte Accent Buttons (Replaces Harsh Black Buttons)
    ========================================================================== */
 
-/* Primary CTA Buttons (+ Ekle, Kaydet, AI buttons, Gemini'ye Sor) */
+/* Primary CTA Buttons (+ Ekle, Kaydet, AI buttons, AI'ye Sor) */
 .btn-primary,
 .btn-primary-nav,
 .ai-ink-btn,
-.ai-ask-gemini-pill,
 .ai-magic-send-btn {
   background: var(--accent) !important;
   color: #FFFFFF !important;
@@ -16171,7 +16094,6 @@ body {
 .btn-primary:hover:not(:disabled),
 .btn-primary-nav:hover:not(:disabled),
 .ai-ink-btn:hover:not(:disabled),
-.ai-ask-gemini-pill:hover:not(:disabled),
 .ai-magic-send-btn:hover:not(:disabled) {
   background: var(--accent-hover) !important;
   opacity: 1 !important;
@@ -16391,7 +16313,6 @@ body {
 .btn-primary-nav,
 .btn-soft,
 .ai-ink-btn,
-.ai-ask-gemini-pill,
 .ai-magic-send-btn,
 .summary-tool-btn,
 .header-stage-btn,
@@ -16410,7 +16331,6 @@ body {
 .btn-primary,
 .btn-primary-nav,
 .ai-ink-btn,
-.ai-ask-gemini-pill,
 .ai-magic-send-btn {
   background: var(--accent) !important;
   color: #FFFFFF !important;
@@ -16419,7 +16339,6 @@ body {
 .btn-primary:hover:not(:disabled),
 .btn-primary-nav:hover:not(:disabled),
 .ai-ink-btn:hover:not(:disabled),
-.ai-ask-gemini-pill:hover:not(:disabled),
 .ai-magic-send-btn:hover:not(:disabled) {
   background: var(--accent-hover) !important;
 }
@@ -16614,7 +16533,6 @@ body {
 /* ---- 5. Apple macOS/iOS Presentation Sheets, Popovers & AI Studio ---- */
 .modal,
 .drawer,
-.gemini-drawer,
 .profile-gate-card,
 .appearance-popover,
 .actions-dropdown,
@@ -16859,7 +16777,7 @@ body {
 }
 
 
-/* v62 — Ultra-Minimal Apple Hero with Clickable Gemini Logo & Quiet Corner Menu */
+/* v62 — Ultra-Minimal Apple Hero with Clickable AI Logo & Quiet Corner Menu */
 .apple-hero {
   overflow: visible !important;
 }
@@ -18292,24 +18210,10 @@ body {
     gap: 6px;
   }
 
-  /* 6. Gemini AI Drawer — True Full-Width Mobile Bottom Sheet */
-  .gemini-overlay {
-    align-items: flex-end !important;
-    padding: 0 !important;
-  }
+  /* 6. AI Drawer — True Full-Width Mobile Bottom Sheet */
 
-  .gemini-drawer {
-    width: 100vw !important;
-    max-width: 100vw !important;
-    height: 93dvh !important;
-    border-radius: 24px 24px 0 0 !important;
-    border: none !important;
-    transform: translate3d(0, 36px, 0);
-  }
 
-  .gemini-overlay.open .gemini-drawer {
-    transform: translate3d(0, 0, 0);
-  }
+
 
   .ai-studio-layout {
     grid-template-columns: 1fr !important;
@@ -18879,7 +18783,7 @@ body {
 
 /* ==========================================================================
    v72 — Tabbed Compare/Abroad Bars, Subject Chart Pills, Unified Overview Grid
-   & Minimal Apple Intelligence Gemini AI Studio Polish
+   & Minimal Apple Intelligence AI Studio Polish
    ========================================================================== */
 .subtab-bar-wrap {
   margin-bottom: 16px;
@@ -18930,14 +18834,8 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* Minimal Apple Intelligence Gemini AI Drawer Polish */
-.gemini-drawer {
-  background: rgba(255, 255, 255, 0.96) !important;
-  backdrop-filter: saturate(200%) blur(32px) !important;
-  -webkit-backdrop-filter: saturate(200%) blur(32px) !important;
-  border: none !important;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.06) !important;
-}
+/* Minimal Apple Intelligence AI Drawer Polish */
+
 
 .ai-studio-layout {
   grid-template-columns: 216px minmax(0, 1fr);
@@ -19151,7 +19049,7 @@ body {
    1. Puan Hesapla & Konu Haritası iOS Settings / Health Polish
    2. iOS 26 Progressive Edge Blur (Desktop Top & Mobile Bottom Floating Islands)
    3. Subtle Apple Music University Logo Ambient Tint on Program Cards
-   4. Native iOS Sheet Grabber Pill for Mobile Swipe-to-Dismiss Modals & Gemini
+   4. Native iOS Sheet Grabber Pill for Mobile Swipe-to-Dismiss Modals & AI
    ========================================================================== */
 
 /* 1. Puan Hesapla (16 Ders) & Konu Haritası Clean Apple Grouped Polish */
@@ -25447,8 +25345,7 @@ a.btn,
 
   #drawerContent .drawer-header-actions a.btn-sm,
   #drawerContent #drawerPrintBtn,
-  #drawerContent #drawerSplitViewBtn,
-  #drawerContent #drawerAskGeminiBtn {
+  #drawerContent #drawerSplitViewBtn{
     display: none !important;
   }
 

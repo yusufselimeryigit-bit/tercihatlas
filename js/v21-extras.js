@@ -1,14 +1,14 @@
 /**
  * TercihAtlas v21 Extras:
- *  - Dynamic University Logo Brand Color Extraction (Apple Music Ambient Glow)
+ *  - Dynamic University Monogram Color Extraction (Apple Music Ambient Glow)
  *  - YKS 2027 & Abroad (Germany/Italy) Countdown + Interactive Roadmap
  *  - Apple Keynote-Grade High-Res PNG Summary Card Exporter (1080x1350)
  */
 
-import { escapeHtml, formatRank, RISK_META } from './utils.js?v=40';
+import { escapeHtml, formatRank, RISK_META, getUniMonogramUrl } from './utils.js?v=198';
 
 // ============================================================================
-// 1. Dynamic Brand Color Extraction from Local University Logos (0ms cached)
+// 1. Dynamic Color Extraction from Local University Monograms (0ms cached)
 // ============================================================================
 const brandColorCache = new Map();
 
@@ -413,9 +413,9 @@ export async function exportSummaryPngCard({
   ctx.font = `700 14px ${fontStack}`;
   ctx.fillText(`ÖNCELİKLİ TERCİH SIRALAMASI (İLK ${topList.length})`, 92, listStartY + 38);
 
-  // Preload bundled university logos in parallel
+  // Generate local colored university initials in parallel
   const logoImgs = await Promise.all(
-    topList.map((p) => (p.universityId ? loadImageSafe(`./logos/${p.universityId}.png`) : Promise.resolve(null))),
+    topList.map((p) => loadImageSafe(getUniMonogramUrl(p.university))),
   );
 
   const medalStyles = [

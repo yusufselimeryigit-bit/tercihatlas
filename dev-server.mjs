@@ -2,7 +2,7 @@
 /**
  * TercihAtlas Local Dev Server (zero dependencies)
  * - Serves static frontend files from project root
- * - Proxies live YÖK Atlas API (/api/program/:code, /api/logo/:uniId)
+ * - Proxies live YÖK Atlas API (/api/program/:code)
  * - Provides local file-backed /api/sync for testing Personal Key Cloud Sync
  */
 
@@ -11,7 +11,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { fetchProgramFromYokAtlas, fetchUniversityLogo, searchProgramsFromYokAtlas } from './worker/src/yokatlas.js';
+import { fetchProgramFromYokAtlas, searchProgramsFromYokAtlas } from './worker/src/yokatlas.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 4173);
@@ -102,24 +102,6 @@ const server = http.createServer(async (req, res) => {
       const data = await fetchProgramFromYokAtlas(code);
       programCache.set(code, data);
       return sendJson(req, res, 200, { ...data, fromCache: false });
-    }
-
-    const logoMatch = pathname.match(/^\/api\/logo\/(\d+)$/);
-    if (logoMatch && req.method === 'GET') {
-      const logoRes = await fetchUniversityLogo(logoMatch[1]);
-      if (!logoRes) {
-        res.writeHead(404, corsHeaders(req));
-        res.end('Not found');
-        return;
-      }
-      const buf = Buffer.from(await logoRes.arrayBuffer());
-      res.writeHead(200, {
-        'Content-Type': logoRes.headers.get('content-type') || 'image/png',
-        'Cache-Control': 'public, max-age=86400',
-        ...corsHeaders(req),
-      });
-      res.end(buf);
-      return;
     }
 
     if (pathname === '/api/sync') {

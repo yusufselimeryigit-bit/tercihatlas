@@ -276,16 +276,6 @@ export async function fetchProgramFromYokAtlas(rawCode) {
   };
 }
 
-export async function fetchUniversityLogo(uniId) {
-  const cleanId = String(uniId || '').replace(/\D/g, '');
-  if (!cleanId) return null;
-  const res = await fetch(`${YOK_API}/universite-logo?universiteId=${cleanId}`, {
-    headers: { 'User-Agent': 'TercihAtlas/1.0' },
-  });
-  if (!res.ok) return null;
-  return res;
-}
-
 // ============================================================================
 // Live YÖK Atlas Natural-Language & Filtered Search
 // ============================================================================

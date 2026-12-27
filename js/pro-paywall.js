@@ -10,7 +10,7 @@
  *    Settings -> TercihAtlas Pro lets the developer preview the exact Day-1 locked experience!
  */
 
-import { escapeHtml } from './utils.js?v=40';
+import { escapeHtml } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
 // Master release switch: v1.0.0 launches 100% Free (Apple Guideline 2.1 clean).

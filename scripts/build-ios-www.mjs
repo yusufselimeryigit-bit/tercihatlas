@@ -23,7 +23,7 @@ const FILES = [
   'favicon.png',
 ];
 
-const DIRS = ['css', 'js', 'data', 'logos'];
+const DIRS = ['css', 'js', 'data'];
 
 fs.rmSync(WWW, { recursive: true, force: true });
 fs.mkdirSync(WWW, { recursive: true });

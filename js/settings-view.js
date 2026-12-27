@@ -53,7 +53,7 @@ export function renderSettingsViewHtml({
   hapticsEnabled = true,
   yksNotificationsEnabled = false,
   readOnlyShare = false,
-  appVersion = '1.0.0',
+  appVersion = '1.0.1',
   proEnabled = false,
   proStatus = null,
   proLocked = false,
@@ -465,6 +465,9 @@ export function renderSettingsViewHtml({
           ${CHEVRON_SVG}
         </button>
 
+        ${authUser?.uid && !readOnlyShare ? `<button type="button" class="ios-set-row" id="settingsExportConflictBtn">
+          <span class="ios-set-ic" style="background:#5856D6;">${SF_SYM.upload}</span><div class="ios-set-body"><strong>Eşitleme Çakışması Yedekleri</strong><span>Varsa önceki yerel ve bulut kopyalarını indir</span></div>${CHEVRON_SVG}
+        </button>` : ''}
         ${!readOnlyShare
           ? `<button type="button" class="ios-set-row" id="settingsImportJsonBtn">
               <span class="ios-set-ic" style="background:#34C759;">${SF_SYM.download}</span>

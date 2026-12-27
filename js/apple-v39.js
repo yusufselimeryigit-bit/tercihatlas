@@ -15,8 +15,8 @@ import {
   RISK_META,
   getUniInitials,
   suggestRisk,
-} from './utils.js?v=40';
-import { getLogoUrl } from './api.js?v=129';
+} from './utils.js?v=198';
+import { getUniMonogramUrl } from './api.js?v=199';
 
 // ============================================================================
 // Feature 1: Smart Filter Popover (Decluttered Toolbar + Power Filters)
@@ -260,7 +260,7 @@ export function renderExamDayStressTestHtml(results) {
         ${results
           .map((sc) => {
             const w = sc.winner;
-            const logo = w ? getLogoUrl(w.program.universityId) : '';
+            const logo = w ? getUniMonogramUrl(w.program.university) : '';
             const initials = w ? escapeHtml(getUniInitials(w.program.university)) : '!';
             return `
               <div class="stress-card tone-${sc.unplaced ? 'rose' : sc.tone}">
@@ -551,7 +551,7 @@ export function renderTournamentModalHtml(engine) {
 
   const renderChoiceCard = (entry, side, keyHint) => {
     const p = entry.program;
-    const logo = getLogoUrl(p.universityId);
+    const logo = getUniMonogramUrl(p.university);
     const initials = escapeHtml(getUniInitials(p.university));
     const riskMeta = RISK_META[p.risk] || RISK_META.hedef;
     return `

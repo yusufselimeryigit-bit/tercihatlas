@@ -3,7 +3,7 @@
  * Designed for App Store Review Guidelines 5.1.1(v) (Guest-First + In-App Permanent Deletion) & 5.2.1.
  */
 
-import { escapeHtml } from './utils.js?v=40';
+import { escapeHtml } from './utils.js?v=198';
 
 export function renderWelcomeOnboardingHtml({ defaultName = '', defaultTargetRank = 15000, defaultScoreType = 'EA' } = {}) {
   const scoreTypes = ['EA', 'SAY', 'SÖZ', 'DİL', 'TYT'];
@@ -207,7 +207,7 @@ export function renderMergeConflictModalHtml({ localPrograms = 0, localExams = 0
 
       <div class="ta-merge-summary-grid">
         <div class="ta-merge-stat-box">
-          <span>Bu Cihaz (Misafir)</span>
+          <span>Bu Cihaz</span>
           <strong>${localPrograms} tercih · ${localExams} deneme</strong>
         </div>
         <div class="ta-merge-stat-box">
@@ -218,14 +218,15 @@ export function renderMergeConflictModalHtml({ localPrograms = 0, localExams = 0
 
       <div class="ta-merge-actions">
         <button type="button" class="btn btn-primary ta-auth-submit-btn" data-merge-choice="merge">
-          İkisini Birleştir (Önerilen)
+          Tercihleri ve denemeleri birleştir (iki tam yedek saklanır)
         </button>
         <button type="button" class="btn ta-welcome-secondary-btn" data-merge-choice="cloud">
-          Buluttaki Verimi Kullan
+          Buluttaki Verimi Kullan (yerel yedek saklanır)
         </button>
         <button type="button" class="btn ta-welcome-secondary-btn" data-merge-choice="local">
-          Bu Cihazdaki Veriyi Buluta Yaz
+          Bu Cihazdaki Veriyi Buluta Yaz (bulut yedeği saklanır)
         </button>
+        <button type="button" class="btn ta-welcome-secondary-btn" data-merge-choice="later">Şimdi Değil · Verilerimi Koru</button>
       </div>
     </div>
   `;

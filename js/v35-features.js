@@ -6,8 +6,8 @@
  * 4. Apple Live Activity Target & Next-Unlock Strip
  */
 
-import { escapeHtml, formatRank, RISK_META, getUniInitials } from './utils.js?v=40';
-import { getLogoUrl } from './api.js?v=129';
+import { escapeHtml, formatRank, RISK_META, getUniInitials } from './utils.js?v=198';
+import { getUniMonogramUrl } from './api.js?v=199';
 import { playHapticTick } from './apple-craft.js?v=145';
 
 // ============================================================================
@@ -222,7 +222,7 @@ export function renderWalletCardModalHtml(state, { finish = 'titanium', activeSc
   const yksDate = new Date('2027-06-19T10:15:00+03:00');
   const daysLeft = Math.max(0, Math.floor((yksDate.getTime() - Date.now()) / 86400000));
 
-  const logoUrl = top ? getLogoUrl(top.universityId) : '';
+  const logoUrl = top ? getUniMonogramUrl(top.university) : '';
   const initials = top ? escapeHtml(getUniInitials(top.university)) : 'TA';
   const avatarInner = logoUrl
     ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(top.university)}" decoding="async" onerror="this.style.display='none';this.parentElement.textContent='${initials}'" />`

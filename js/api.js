@@ -3,6 +3,7 @@
  */
 
 import { lookupProgramInCatalog, searchProgramsInCatalog } from './catalog.js?v=129';
+export { getUniMonogramUrl } from './utils.js?v=198';
 
 // Will be set automatically after Cloudflare Worker deployment.
 // On localhost/127.0.0.1, same-origin dev-server.mjs is used automatically.
@@ -37,12 +38,6 @@ export function setCustomApiBase(url) {
 
 export function hasConfiguredApi() {
   return isLocalDev() || Boolean(getApiBase());
-}
-
-export function getLogoUrl(universityId) {
-  if (!universityId) return null;
-  // Served directly from GitHub Pages (works 100% on Mac, iPad, iPhone & offline without workers.dev dependency)
-  return `./logos/${encodeURIComponent(universityId)}.png`;
 }
 
 async function apiRequest(path, options = {}) {
@@ -118,28 +113,7 @@ export async function searchProgramsFromApi({
   }
 }
 
-export async function pullCloudSync(syncKey) {
-  return apiRequest('/api/sync', {
-    method: 'GET',
-    headers: { 'X-Sync-Key': syncKey },
-  });
-}
-
-export async function pushCloudSync(syncKey, statePayload) {
-  return apiRequest('/api/sync', {
-    method: 'PUT',
-    headers: { 'X-Sync-Key': syncKey },
-    body: JSON.stringify(statePayload),
-  });
-}
-
-export async function createShareSnapshot(payload) {
-  return apiRequest('/api/share', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
-
+// Existing legacy share links remain readable; new lists use the client-side QR/URL format.
 export async function fetchShareSnapshot(shareId) {
   return apiRequest(`/api/share/${encodeURIComponent(shareId)}`, { method: 'GET' });
 }

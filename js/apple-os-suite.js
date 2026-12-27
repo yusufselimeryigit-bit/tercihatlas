@@ -17,8 +17,8 @@ import {
   RISK_META,
   getUniInitials,
   getAytFieldsForScoreType,
-} from './utils.js?v=40';
-import { getLogoUrl } from './api.js?v=129';
+} from './utils.js?v=198';
+import { getUniMonogramUrl } from './api.js?v=199';
 import { renderSparkline } from './charts.js?v=72';
 import { playHapticTick } from './apple-craft.js?v=145';
 
@@ -215,11 +215,14 @@ export function renderActivityRingsCard(data, { expanded = false } = {}) {
 // Feature 3: iOS "StandBy" Fullscreen YKS 2027 Study & Pomodoro Mode
 // ============================================================================
 const STANDBY_STATS_KEY = 'tercihatlas_standby_stats_v1';
+let activeStorageUid = null;
+export function setStandbyUserScope(uid) { activeStorageUid = uid ? String(uid) : null; }
+function scopedStorageKey() { return activeStorageUid ? `${STANDBY_STATS_KEY}_${activeStorageUid}` : STANDBY_STATS_KEY; }
 
 function loadStandbyStats() {
   const today = new Date().toISOString().slice(0, 10);
   try {
-    const raw = JSON.parse(localStorage.getItem(STANDBY_STATS_KEY) || '{}');
+    const raw = JSON.parse(localStorage.getItem(scopedStorageKey()) || '{}');
     if (raw.date === today) {
       return { date: today, minutes: Number(raw.minutes) || 0, sessions: Number(raw.sessions) || 0, theme: raw.theme || 'night' };
     }
@@ -231,7 +234,7 @@ function loadStandbyStats() {
 
 function saveStandbyStats(stats) {
   try {
-    localStorage.setItem(STANDBY_STATS_KEY, JSON.stringify(stats));
+    localStorage.setItem(scopedStorageKey(), JSON.stringify(stats));
   } catch {
     /* ignore */
   }
@@ -327,7 +330,7 @@ export function createStandbyController({ getState, compareWithMyNets, onToast }
     const state = getState();
     const top = state.programs?.[0] || null;
     const gap = top ? compareWithMyNets?.(top, state.myNets) : null;
-    const logo = top ? getLogoUrl(top.universityId) : '';
+    const logo = top ? getUniMonogramUrl(top.university) : '';
     const initials = top ? escapeHtml(getUniInitials(top.university)) : 'TA';
     const circ = (2 * Math.PI * 86).toFixed(2);
     const frac = remainingSec / Math.max(1, presetMins * 60);
@@ -526,7 +529,7 @@ export function renderStageManagerHtml(state) {
       const progs = sc.programs || [];
       const active = sc.id === state.activeScenarioId;
       const top = progs[0] || null;
-      const logo = top ? getLogoUrl(top.universityId) : '';
+      const logo = top ? getUniMonogramUrl(top.university) : '';
       const initials = top ? escapeHtml(getUniInitials(top.university)) : 'TA';
       const hayal = progs.filter((p) => p.risk === 'hayal').length;
       const hedef = progs.filter((p) => p.risk === 'hedef').length;
@@ -601,7 +604,7 @@ export function renderSplitViewHtml(programs, leftCode, rightCode, { myNets, com
   if (!left || !right) return '';
 
   const renderPane = (p, side, other) => {
-    const logo = getLogoUrl(p.universityId);
+    const logo = getUniMonogramUrl(p.university);
     const initials = escapeHtml(getUniInitials(p.university));
     const proj = compute2027Projection?.(p);
     const gap = compareWithMyNets?.(p, myNets);

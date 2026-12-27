@@ -1,0 +1,36 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "tercihAtlas": {
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && !newData.exists()",
+          "profile": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['displayName','email','targetRank','updatedAt'])",
+            "displayName": {".validate": "newData.isString() && newData.val().length <= 64"},
+            "email": {".validate": "newData.isString() && newData.val().length <= 120"},
+            "targetRank": {".validate": "newData.isNumber() && newData.val() >= 0"},
+            "updatedAt": {".validate": "newData.isString() && newData.val().length <= 64"},
+            "$other": {".validate": false}
+          },
+          "state": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['updatedAt','deviceId','programCount','scenarioCount','examCount','payloadJson'])",
+            "updatedAt": {".validate": "newData.isString() && newData.val().length <= 64"},
+            "deviceId": {".validate": "newData.isString() && newData.val().length <= 128"},
+            "revision": {".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"},
+            "programCount": {".validate": "newData.isNumber() && newData.val() >= 0"},
+            "scenarioCount": {".validate": "newData.isNumber() && newData.val() >= 0"},
+            "examCount": {".validate": "newData.isNumber() && newData.val() >= 0"},
+            "payloadJson": {".validate": "newData.isString() && newData.val().length <= 10485760"},
+            "$other": {".validate": false}
+          },
+          "$other": {".validate": false}
+        }
+      }
+    }
+  }
+}

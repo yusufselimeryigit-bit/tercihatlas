@@ -5,7 +5,7 @@
  * - Displays crisp 7-day per-subject study hours bar chart + total weekly hours
  */
 
-import { escapeHtml } from './utils.js?v=40';
+import { escapeHtml } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
 const FOCUS_LOG_KEY_BASE = 'tercihatlas_focus_log_v1';

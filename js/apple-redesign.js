@@ -19,8 +19,8 @@ import {
   RISK_META,
   getUniInitials,
   getAytFieldsForScoreType,
-} from './utils.js?v=40';
-import { getLogoUrl } from './api.js?v=129';
+} from './utils.js?v=198';
+import { getUniMonogramUrl } from './api.js?v=199';
 import { renderDetailTrendChart, renderSparkline } from './charts.js?v=72';
 
 function fmtSigned(val) {
@@ -68,7 +68,7 @@ export function renderWidgetStudioModalHtml(prefs) {
     { key: 'intelligenceDoctor', title: 'Tercih Doktoru (Akıllı Özet)', desc: 'Parlayan çerçeveli 3 maddelik anlık strateji, ölü tercih ve net reçetesi' },
     { key: 'liveActivity', title: 'Canlı Hedef Şeridi (Live Activity)', desc: 'Üstteki YKS 2027 geri sayım ve sonraki kilit üniversite çubuğu' },
     { key: 'scenarioBar', title: 'Senaryo Çubuğu', desc: 'Plan A / B geçişleri ve Stage Manager kart destesi düğmesi' },
-    { key: 'ambientMesh', title: '1. Tercih Canlı Atmosfer Rengi', desc: '#1 sıradaki üniversitenin logo renginden dinamik iOS Mesh Gradient arka plan' },
+    { key: 'ambientMesh', title: '1. Tercih Canlı Atmosfer Rengi', desc: '#1 sıradaki üniversitenin baş harf simgesinin renginden dinamik iOS Mesh Gradient arka plan' },
   ];
 
   return `
@@ -511,7 +511,7 @@ export function renderMasterDetailViewHtml(
   const isReachable = isProgramCurrentlyReachable?.(active, est);
   const readiness = computeCardReadiness(active, { myNets, est, gap, isReachable });
   const isCompared = (compareCodes || []).includes(active.code);
-  const logo = getLogoUrl(active.universityId);
+  const logo = getUniMonogramUrl(active.university);
   const initials = escapeHtml(getUniInitials(active.university));
   const net0 = active.nets?.[0] || null;
   const aytFields = getAytFieldsForScoreType(active.scoreType);
@@ -523,7 +523,7 @@ export function renderMasterDetailViewHtml(
         ${programs
           .map((p) => {
             const sel = p.code === active.code;
-            const pLogo = getLogoUrl(p.universityId);
+            const pLogo = getUniMonogramUrl(p.university);
             const pInit = escapeHtml(getUniInitials(p.university));
             return `
               <button class="md-row ${sel ? 'active' : ''}" type="button" data-md-select="${escapeHtml(p.code)}" data-code="${escapeHtml(p.code)}">

@@ -7,7 +7,7 @@
  * - Freemium Pro gate: First 10 questions free, unlimited + spaced review queue with TercihAtlas Pro!
  */
 
-import { escapeHtml } from './utils.js?v=40';
+import { escapeHtml } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
 export const FREE_MISTAKE_LIMIT = 10;
@@ -48,6 +48,8 @@ export const MISTAKE_SUBJECTS = [
 
 const STAGE_INTERVAL_DAYS = [3, 7, 14];
 const photoMemoryCache = new Map();
+const pendingPhotoWrites = new Map();
+const deletingPhotoScopes = new Set();
 
 // ---- IndexedDB Photo Store (100% offline, supports hundreds of compressed photos) ----
 function openPhotoDb() {
@@ -68,51 +70,113 @@ function openPhotoDb() {
   });
 }
 
+function photoKey(id, uid = activeMistakeScopeUid) {
+  return JSON.stringify([uid || null, String(id)]);
+}
+function closePhotoDb(db) { try { db.close(); } catch {} }
+function readPhoto(db,key) {
+  return new Promise((resolve,reject) => {
+    const tx=db.transaction(IDB_STORE,'readonly');
+    const req=tx.objectStore(IDB_STORE).get(key);
+    req.onsuccess=()=>resolve(req.result || null); req.onerror=()=>reject(req.error);
+  });
+}
+function writePhoto(db,key,value) {
+  return new Promise((resolve,reject) => {
+    const tx=db.transaction(IDB_STORE,'readwrite');
+    if (value == null) tx.objectStore(IDB_STORE).delete(key); else tx.objectStore(IDB_STORE).put(value,key);
+    tx.oncomplete=()=>resolve(); tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error || new Error('Fotoğraf kaydı tamamlanamadı.'));
+  });
+}
 export async function saveMistakePhoto(id, dataUrl) {
-  photoMemoryCache.set(id, dataUrl);
-  try {
-    const db = await openPhotoDb();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(dataUrl, id);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch {
-    /* keep memory cache fallback */
-  }
+  const uid=activeMistakeScopeUid;
+  if(deletingPhotoScopes.has(uid))throw new Error('Hesap silme sürüyor.');
+  const key=photoKey(id,uid);
+  const promise=(async()=>{
+    const db=await openPhotoDb();
+    try { await writePhoto(db,key,dataUrl); photoMemoryCache.set(key,dataUrl); } finally { closePhotoDb(db); }
+  })();
+  const writes=pendingPhotoWrites.get(uid)||new Set();writes.add(promise);pendingPhotoWrites.set(uid,writes);
+  try{return await promise;}finally{writes.delete(promise);if(!writes.size)pendingPhotoWrites.delete(uid);}
 }
-
 export async function loadMistakePhoto(id) {
-  if (photoMemoryCache.has(id)) return photoMemoryCache.get(id);
+  const uid=activeMistakeScopeUid,key=photoKey(id,uid);
+  if(deletingPhotoScopes.has(uid))return null;
+  const ownsMetadata=loadMistakesList().some(item=>String(item.id)===String(id));
+  if (photoMemoryCache.has(key)) return photoMemoryCache.get(key);
   try {
-    const db = await openPhotoDb();
-    const val = await new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, 'readonly');
-      const req = tx.objectStore(IDB_STORE).get(id);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
-    if (val) photoMemoryCache.set(id, val);
-    return val;
-  } catch {
-    return null;
-  }
+    const db=await openPhotoDb();
+    try {
+      let val=await readPhoto(db,key);
+      // Legacy ID-only images may be migrated exclusively when metadata belongs
+      // to this scope. Never expose another scope's indexedDB image by guessing an ID.
+      if (!val && ownsMetadata && !legacyPhotoReferencedElsewhere(String(id),uid) && !deletingPhotoScopes.has(uid) && activeMistakeScopeUid===uid) {
+        val=await readPhoto(db,String(id));
+        // Keep legacy image in place; no asynchronous read-triggered write.
+      }
+      if(deletingPhotoScopes.has(uid) || activeMistakeScopeUid!==uid)return null;
+      if(val) photoMemoryCache.set(key,val);
+      return val;
+    } finally { closePhotoDb(db); }
+  } catch { return null; }
 }
-
 export async function deleteMistakePhoto(id) {
-  photoMemoryCache.delete(id);
+  const key=photoKey(id);
+  photoMemoryCache.delete(key);
   try {
-    const db = await openPhotoDb();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).delete(id);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch {
-    /* ignore */
+    const db=await openPhotoDb();
+    try { await writePhoto(db,key,null); if (!legacyPhotoReferencedElsewhere(String(id),activeMistakeScopeUid)) await writePhoto(db,String(id),null); }
+    finally { closePhotoDb(db); }
+  } catch { /* metadata flow handles local errors */ }
+}
+function readRecordIds(raw) {
+  if (!raw) return [];
+  const parsed=JSON.parse(raw);
+  const list=Array.isArray(parsed)?parsed:parsed?.mistakes;
+  return Array.isArray(list)?list.map(item=>String(item?.id || '')).filter(Boolean):[];
+}
+function metadataKeysForUid(uid) {
+  return uid ? [`${MISTAKES_META_KEY_BASE}_${uid}`,`tercihatlas_user_state_${uid}`]
+    : [MISTAKES_META_KEY_BASE,'tercihatlas_guest_state_v2'];
+}
+function legacyPhotoReferencedElsewhere(id,uid,storage=localStorage) {
+  const owned=new Set(metadataKeysForUid(uid));
+  for(let i=0;i<storage.length;i++){
+    const key=storage.key(i);
+    if (!key || owned.has(key) || !(key===MISTAKES_META_KEY_BASE || key==='tercihatlas_guest_state_v2' || key.startsWith(MISTAKES_META_KEY_BASE+'_') || key.startsWith('tercihatlas_user_state_'))) continue;
+    try { if(readRecordIds(storage.getItem(key)).includes(id)) return true; }
+    catch { return true; } // corrupted or unknown other scope: preserve, never guess
   }
+  return false;
+}
+export async function deleteUserMistakePhotos(uid, storage=localStorage) {
+  if (!uid) throw new Error('Geçersiz kullanıcı kimliği.');
+  deletingPhotoScopes.add(uid);
+  await Promise.allSettled([...(pendingPhotoWrites.get(uid)||[])]);
+  const legacyIds=new Set();
+  for(const key of metadataKeysForUid(uid)) {
+    for(const id of readRecordIds(storage.getItem(key))) legacyIds.add(id);
+  }
+  const prefix=JSON.stringify([uid]).slice(0,-1)+',';
+  for(const key of photoMemoryCache.keys()) if(key.startsWith(prefix)) photoMemoryCache.delete(key);
+  // A missing IndexedDB API is distinct from a verified deletion; fail closed.
+  const db=await openPhotoDb();
+  try {
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(IDB_STORE,'readwrite');
+      const store=tx.objectStore(IDB_STORE);
+      const req=store.openCursor();
+      req.onsuccess=()=>{
+        const cursor=req.result;
+        if(!cursor)return;
+        const key=String(cursor.key);
+        if(key.startsWith(prefix) || (legacyIds.has(key) && !legacyPhotoReferencedElsewhere(key,uid,storage)))cursor.delete();
+        cursor.continue();
+      };
+      req.onerror=()=>reject(req.error);
+      tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error || new Error('Fotoğraflar silinemedi.'));
+    });
+  } finally {closePhotoDb(db);}
 }
 
 export function compressQuestionImage(file, maxEdge = 1080, quality = 0.74) {

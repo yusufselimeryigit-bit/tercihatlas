@@ -9,7 +9,7 @@
  *  - Exact TYT & AYT/YDT net gap vs last admitted student
  */
 
-import { escapeHtml, formatRank, formatNet } from './utils.js?v=40';
+import { escapeHtml, formatRank, formatNet } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
 const formatSignedNetLocal = (v) => `${Number(v) >= 0 ? '+' : ''}${formatNet(v)}`;

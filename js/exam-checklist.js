@@ -3,7 +3,7 @@
  * Per-user scoped readiness checklist inside Analiz -> Takvim.
  */
 
-import { escapeHtml } from './utils.js?v=40';
+import { escapeHtml } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
 const CHECKLIST_KEY_BASE = 'tercihatlas_readiness_v1';

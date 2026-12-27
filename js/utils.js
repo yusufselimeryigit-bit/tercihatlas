@@ -100,6 +100,42 @@ export function getUniInitials(name) {
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
+const UNI_MONO_PALETTES = [
+  ['#0A84FF', '#0055D4'],
+  ['#5856D6', '#3634A3'],
+  ['#0F766E', '#0D9488'],
+  ['#B91C1C', '#7F1D1D'],
+  ['#1D4ED8', '#1E3A8A'],
+  ['#C2410C', '#9A3412'],
+  ['#6D28D9', '#4C1D95'],
+  ['#15803D', '#166534'],
+  ['#BE123C', '#881337'],
+  ['#334155', '#1E293B'],
+];
+
+export function getUniMonogramPalette(universityName) {
+  const s = String(universityName || 'U');
+  let h = 0;
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0;
+  const [a, b] = UNI_MONO_PALETTES[Math.abs(h) % UNI_MONO_PALETTES.length];
+  return [a, b];
+}
+
+export function getUniMonogramStyle(universityName) {
+  const [a, b] = getUniMonogramPalette(universityName);
+  return `--mono-a:${a};--mono-b:${b};`;
+}
+
+// A local, app-owned SVG, not a university image or logo. Used for image-only
+// widgets, comparing programs and canvas exporters; never fetches any asset.
+export function getUniMonogramUrl(universityName) {
+  if (!String(universityName || '').trim()) return null;
+  const [a,b] = getUniMonogramPalette(universityName);
+  const initials = escapeHtml(getUniInitials(universityName));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="96" height="96" rx="19" fill="url(#g)"/><text x="48" y="50" dominant-baseline="middle" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="35" fill="white">${initials}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
 export const TYT_FIELDS = [
   { key: 'turkce', label: 'TYT Türkçe', max: 40 },
   { key: 'matematik', label: 'TYT Matematik', max: 40 },

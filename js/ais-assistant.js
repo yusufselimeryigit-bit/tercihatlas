@@ -5,7 +5,7 @@
  * Persists entered slots in localStorage so switching to Safari never loses progress.
  */
 
-import { escapeHtml, formatRank } from './utils.js?v=40';
+import { escapeHtml, formatRank } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=181';
 
 const AIS_ENTERED_STORAGE_KEY_BASE = 'tercihatlas_ais_entered_v1';

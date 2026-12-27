@@ -4,7 +4,7 @@
  * so any school/dershane PDF quirk can be corrected in 2 seconds!
  */
 
-import { escapeHtml, formatNet } from './utils.js?v=40';
+import { escapeHtml, formatNet } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
 const TYT_FIELDS = [

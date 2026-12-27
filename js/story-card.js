@@ -7,10 +7,10 @@
  *  - Selectable OLED Dark / Apple Editorial Light themes
  */
 
-import { escapeHtml, formatRank } from './utils.js?v=40';
+import { escapeHtml, formatRank } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=181';
 import { computeWeeklyYksActivity } from './fitness-rings.js?v=181';
-import { computeTopicStats } from './study-topics-interview.js?v=142';
+import { computeTopicStats } from './study-topics-interview.js?v=198';
 
 const RISK_LABELS = {
   hayal: 'Sürpriz Hedef',

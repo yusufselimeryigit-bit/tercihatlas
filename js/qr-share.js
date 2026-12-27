@@ -3,7 +3,7 @@
  * Implements standard ISO/IEC 18004 QR Code Byte Mode (Versions 1–14, ECC Level L) with zero dependencies.
  */
 
-import { escapeHtml } from './utils.js?v=40';
+import { escapeHtml } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
 // ---- Pure-JS GF(256) + Reed-Solomon + QR Matrix Encoder (ISO/IEC 18004, ECC-L, Versions 1..14) ----

@@ -4,23 +4,11 @@
  * email verification, and App Store Guideline 5.1.1(v) permanent account + cloud deletion.
  */
 
-import {
-  getAuth,
-  initializeAuth,
-  browserLocalPersistence,
-  onAuthStateChanged,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  sendPasswordResetEmail,
-  sendEmailVerification,
-  updateProfile,
-  signOut,
-  deleteUser,
-  EmailAuthProvider,
-  reauthenticateWithCredential,
-} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirebaseApp } from './firebase-sync.js?v=136';
+import { loadFirebaseSdk } from './firebase-sdk.js?v=199';
+import { getFirebaseApp } from './firebase-sync.js?v=199';
 
+let authSdk = null;
+let authPromise = null;
 let authInstance = null;
 let currentUser = null;
 
@@ -38,28 +26,23 @@ function withAuthTimeout(promise, ms = 18000) {
   });
 }
 
-function ensureAuth() {
-  if (!authInstance) {
-    const app = getFirebaseApp();
-    const isNative = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
-    if (isNative) {
-      // Capacitor iOS WKWebView (capacitor://localhost) deadlocks on default IndexedDB persistence;
-      // browserLocalPersistence persists sessions cleanly in localStorage with zero hangs.
-      try {
-        authInstance = initializeAuth(app, { persistence: browserLocalPersistence });
-      } catch {
-        authInstance = getAuth(app);
-      }
-    } else {
-      authInstance = getAuth(app);
-    }
+async function ensureAuth() {
+  if (authInstance) return authInstance;
+  if (!authPromise) authPromise = Promise.all([getFirebaseApp(), loadFirebaseSdk('auth')]).then(([app, sdk]) => {
+    authSdk = sdk;
+    const native = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+    if (native) {
+      try { authInstance = sdk.initializeAuth(app, { persistence: sdk.browserLocalPersistence }); }
+      catch { authInstance = sdk.getAuth(app); }
+    } else authInstance = sdk.getAuth(app);
     authInstance.languageCode = 'tr';
-  }
-  return authInstance;
+    return authInstance;
+  });
+  try { return await authPromise; } catch (err) { authPromise = null; throw err; }
 }
 
 export function getCurrentAuthUser() {
-  return currentUser || ensureAuth().currentUser || null;
+  return currentUser || authInstance?.currentUser || null;
 }
 
 export function translateAuthError(err) {
@@ -92,57 +75,69 @@ export function translateAuthError(err) {
 }
 
 export function initAuthListener(callback) {
-  const auth = ensureAuth();
   let resolvedInitial = false;
   let unsub = null;
-
-  const readyPromise = new Promise((resolve) => {
-    unsub = onAuthStateChanged(auth, (user) => {
-      currentUser = user || null;
-      const isInitial = !resolvedInitial;
-      if (!resolvedInitial) {
-        resolvedInitial = true;
-        resolve(currentUser);
-      }
-      callback?.(currentUser, { initial: isInitial });
-    });
-  });
-
-  return { readyPromise, unsubscribe: () => unsub?.() };
+  let stopped = false;
+  let attaching = false;
+  let resolveReady;
+  const readyPromise = new Promise(resolve => { resolveReady = resolve; });
+  const attach = async () => {
+    if (stopped || attaching || unsub) return;
+    attaching = true;
+    try {
+      const auth = await ensureAuth();
+      if (stopped) return;
+      unsub = authSdk.onAuthStateChanged(auth, user => {
+        currentUser = user || null;
+        const isInitial = !resolvedInitial;
+        if (isInitial) { resolvedInitial = true; resolveReady(currentUser); }
+        callback?.(currentUser, { initial: isInitial });
+      });
+    } catch {
+      // Keep the locally rendered guest app available, and retry after reconnect.
+      resolveReady(null);
+    } finally { attaching = false; }
+  };
+  void attach();
+  if (typeof window !== 'undefined') window.addEventListener('online', attach);
+  return { readyPromise, retry: attach, unsubscribe: () => {
+    stopped = true; unsub?.();
+    if (typeof window !== 'undefined') window.removeEventListener('online', attach);
+  }};
 }
 
 export async function signUpWithEmail({ email, password, displayName = '' }) {
-  const auth = ensureAuth();
+  const auth = await ensureAuth();
   const cleanEmail = String(email || '').trim();
   const cleanName = String(displayName || '').trim().slice(0, 48);
-  const cred = await withAuthTimeout(createUserWithEmailAndPassword(auth, cleanEmail, password));
+  const cred = await withAuthTimeout(authSdk.createUserWithEmailAndPassword(auth, cleanEmail, password));
   if (cleanName) {
-    await updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
+    await authSdk.updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
   }
-  sendEmailVerification(cred.user).catch(() => {});
+  authSdk.sendEmailVerification(cred.user).catch(() => {});
   currentUser = cred.user;
   return cred.user;
 }
 
 export async function signInWithEmail({ email, password }) {
-  const auth = ensureAuth();
+  const auth = await ensureAuth();
   const cleanEmail = String(email || '').trim();
-  const cred = await withAuthTimeout(signInWithEmailAndPassword(auth, cleanEmail, password));
+  const cred = await withAuthTimeout(authSdk.signInWithEmailAndPassword(auth, cleanEmail, password));
   currentUser = cred.user;
   return cred.user;
 }
 
 export async function sendPasswordReset(email) {
-  const auth = ensureAuth();
+  const auth = await ensureAuth();
   const cleanEmail = String(email || '').trim();
   if (!cleanEmail) throw new Error('E-posta adresi gir.');
-  await withAuthTimeout(sendPasswordResetEmail(auth, cleanEmail));
+  await withAuthTimeout(authSdk.sendPasswordResetEmail(auth, cleanEmail));
 }
 
 export async function resendVerificationEmail() {
   const user = getCurrentAuthUser();
   if (!user) throw new Error('Aktif oturum bulunamadı.');
-  await sendEmailVerification(user);
+  await authSdk.sendEmailVerification(user);
 }
 
 export async function updateAuthDisplayName(displayName) {
@@ -150,12 +145,12 @@ export async function updateAuthDisplayName(displayName) {
   if (!user) return;
   const clean = String(displayName || '').trim().slice(0, 48);
   if (!clean) return;
-  await updateProfile(user, { displayName: clean }).catch(() => {});
+  await authSdk.updateProfile(user, { displayName: clean }).catch(() => {});
 }
 
 export async function signOutAccount() {
-  const auth = ensureAuth();
-  await signOut(auth);
+  const auth = await ensureAuth();
+  await authSdk.signOut(auth);
   currentUser = null;
 }
 
@@ -166,16 +161,16 @@ export async function signOutAccount() {
  * 3) Permanently deletes the Firebase Authentication account
  */
 export async function deleteCurrentAccount({ password, beforeDeleteCloud }) {
-  const auth = ensureAuth();
+  const auth = await ensureAuth();
   const user = auth.currentUser;
   if (!user || !user.email) {
     throw new Error('Silinecek aktif bir hesap bulunamadı.');
   }
-  const cred = EmailAuthProvider.credential(user.email, String(password || ''));
-  await reauthenticateWithCredential(user, cred);
+  const cred = authSdk.EmailAuthProvider.credential(user.email, String(password || ''));
+  await authSdk.reauthenticateWithCredential(user, cred);
   if (typeof beforeDeleteCloud === 'function') {
     await beforeDeleteCloud(user.uid);
   }
-  await deleteUser(user);
+  await authSdk.deleteUser(user);
   currentUser = null;
 }
