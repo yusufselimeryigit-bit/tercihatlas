@@ -17,3 +17,7 @@ appstore-assets/ipad-13/
 /source-2026-private.json
 /derived-2026/
 /derived-device-2026/
+
+/source-202[345]-private.json
+/derived-history-2026/
+/derived-device-history-2026/

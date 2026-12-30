@@ -13,7 +13,7 @@ import {
 } from './apple-intelligence-v101.js?v=129';
 import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=143';
 
-import { loadOfficial2026Nets, mergeOfficialNetHistory, getOfficial2026Net } from './net-data-2026.js?v=1';
+import { loadOfficial2026Nets, mergeOfficialNetHistory, getOfficial2026Net } from './net-data-2026.js?v=2';
 
 let atlasPromise = null;
 let atlasCache = null;
@@ -417,7 +417,7 @@ export async function loadEaAtlas() {
                   puanTuru: n.puanTuru || fallbackPt || 'EA',
                   tabanPuan: n.tabanPuan ?? null,
                   obp: n.obp ?? null,
-                  katsayi: n.katsayi ?? 0.12,
+                  katsayi: n.katsayi === undefined ? 0.12 : n.katsayi,
                   tyt: {
                     turkce: n.tyt?.turkce ?? null,
                     sosyal: n.tyt?.sosyal ?? null,

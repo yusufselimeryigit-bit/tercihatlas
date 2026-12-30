@@ -4,7 +4,7 @@
  * and program lookup work instantaneously on Mac, iPad, and iPhone on ANY network or offline.
  */
 
-import { loadOfficial2026Nets, getOfficial2026Net, mergeOfficialNetHistory } from './net-data-2026.js?v=1';
+import { loadOfficial2026Nets, getOfficial2026Net, mergeOfficialNetHistory } from './net-data-2026.js?v=2';
 
 let catalogPromise = null;
 let parsedCache = null;

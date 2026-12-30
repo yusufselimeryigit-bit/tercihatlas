@@ -54,6 +54,7 @@ const mustExist = [
   'data/yokatlas-index.json',
   'data/yokatlas-tyt.json',
   'data/yokatlas-netler-2026.json',
+  'data/yokatlas-netler-2023-2025.json',
 ];
 for (const rel of mustExist) {
   if (!fs.existsSync(path.join(WWW, rel))) {

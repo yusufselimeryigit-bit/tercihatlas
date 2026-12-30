@@ -2,7 +2,7 @@
  * TercihAtlas — Backend API, Local YÖK Atlas Catalog & Share Client
  */
 
-import { lookupProgramInCatalog, searchProgramsInCatalog } from './catalog.js?v=200';
+import { lookupProgramInCatalog, searchProgramsInCatalog } from './catalog.js?v=201';
 export { getUniMonogramUrl } from './utils.js?v=198';
 
 // Will be set automatically after Cloudflare Worker deployment.

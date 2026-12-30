@@ -14,11 +14,11 @@ globalThis.fetch=async (url)=>{
 const d=JSON.parse(readFileSync(path.join(bundled,'data/yokatlas-netler-2026.json'),'utf8'));
 const sourceFile=path.join(root,'source-2026-private.json');
 const byCode=existsSync(sourceFile) ? new Map(JSON.parse(readFileSync(sourceFile,'utf8')).rows.map(r=>[String(r.kilavuzKodu),r])) : null;
-const atlasModule=await import('../www/js/ea-yokatlas.js?v=200');
+const atlasModule=await import('../www/js/ea-yokatlas.js?v=201');
 const atlas=await atlasModule.loadEaAtlas();
-const netModule=await import('../www/js/net-data-2026.js?v=1');
+const netModule=await import('../www/js/net-data-2026.js?v=2');
 const utils=await import('../www/js/utils.js?v=198');
-const catModule=await import('../www/js/catalog.js?v=200');
+const catModule=await import('../www/js/catalog.js?v=201');
 assert.equal(atlas.byCode.size,21493);
 assert.equal(Object.keys(d.byCode).length,20718);
 let checked=0;

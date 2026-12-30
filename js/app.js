@@ -25,8 +25,8 @@ import {
   fetchProgramFromApi,
   searchProgramsFromApi,
   fetchShareSnapshot,
-} from './api.js?v=200';
-import { mergeOfficialNetHistory } from './net-data-2026.js?v=1';
+} from './api.js?v=201';
+import { mergeOfficialNetHistory } from './net-data-2026.js?v=2';
 import { classifyCloudSnapshot } from './sync-policy.js?v=199';
 import { deleteScopedUserStorage } from './user-local-data.js?v=199';
 import {
@@ -62,7 +62,7 @@ import {
   renderDgsTransitionCardHtml,
   generate24OsymDraftPlan,
   renderDraft24ModalHtml,
-} from './yks-intelligence.js?v=200';
+} from './yks-intelligence.js?v=201';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -105,7 +105,7 @@ import {
   findGapFillersInCatalog,
   lookupProgramInCatalog,
   searchProgramsInCatalog,
-} from './catalog.js?v=200';
+} from './catalog.js?v=201';
 import {
   EA_ATLAS_DEPTS,
   EA_UNI_TYPE_OPTIONS,
@@ -134,7 +134,7 @@ import {
   parseRankFilterDigits,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=200';
+} from './ea-yokatlas.js?v=201';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -186,6 +186,7 @@ import {
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
 import { renderSettingsViewHtml } from './settings-view.js?v=199';
+import { renderPreferenceTimeTunnelHtml } from './preference-time-tunnel.js?v=1';
 import { openAisCodeAssistant, countAisEnteredForPrograms, setAisUserScope } from './ais-assistant.js?v=191';
 import {
   renderWeeklyFitnessRingsCardHtml,
@@ -606,6 +607,8 @@ const ui = {
   simTytBoost: 0,
   simAytBoost: 0,
   simPlacementRank: null,
+  timeTunnelRank: '',
+  timeTunnelScoreType: '',
   subjectBoostDeltas: {},
   subjectBoostScoreType: null,
   selectMode: false,
@@ -5527,6 +5530,8 @@ function renderSimulatorPanel() {
           </div>`
         : ''}
     </div>
+
+    ${renderPreferenceTimeTunnelHtml({ programs: state.programs, rank: ui.timeTunnelRank, scoreType: ui.timeTunnelScoreType })}
 
     <!-- Feature #8: Interactive Subject Net Boost -> Unlocked Preferences -->
     ${(() => {
@@ -12922,6 +12927,17 @@ function bindAnalysisEvents() {
   document.getElementById('clearMapCityBtn')?.addEventListener('click', () => {
     ui.selectedMapCity = null;
     renderAll();
+  });
+
+  // Historical preference simulation: local UI state only; no server or profile writes.
+  const runTimeTunnel = () => {
+    ui.timeTunnelRank = document.getElementById('timeTunnelRankInput')?.value || '';
+    ui.timeTunnelScoreType = document.getElementById('timeTunnelScoreType')?.value || '';
+    renderAll();
+  };
+  document.getElementById('timeTunnelRunBtn')?.addEventListener('click', runTimeTunnel);
+  document.getElementById('timeTunnelRankInput')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); runTimeTunnel(); }
   });
 
   // ÖSYM placement simulator rank input
