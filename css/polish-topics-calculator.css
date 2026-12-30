@@ -1,0 +1,31 @@
+/* Build 14: compact familiar iOS disclosure cards. Scope all new rules. */
+.topic-subjects-grid { grid-template-columns: 1fr; gap: 8px; }
+.topic-accordion-v14.panel { gap: 8px; padding: 12px 14px; }
+.topic-accordion-v14 .topic-accordion-toggle {
+  width: 100%; min-height: 44px; align-items: center; text-align: left; font: inherit;
+  border: 0; padding: 0; background: transparent; color: var(--text); cursor: pointer;
+}
+.topic-accordion-toggle > div { flex: 1; min-width: 0; }
+.topic-accordion-chevron { flex: none; width: 18px; height: 18px; color: var(--text-secondary); }
+.topic-accordion-toggle[aria-expanded="true"] .topic-accordion-chevron { transform: rotate(90deg); }
+.topic-accordion-toggle:focus-visible, .calc-result-details-v14 > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.topic-accordion-body { display: flex; flex-direction: column; gap: 9px; }
+.topic-accordion-body > .topic-bulk-btn { align-self: flex-end; min-height: 34px; }
+.topic-accordion-body[hidden], .yks-calc-shell [data-calc-ayt-card][hidden], .yks-calc-shell [data-calc-field-types][hidden], .yks-calc-shell [data-calc-group-badge][hidden], .yks-calc-shell [data-calc-group-subtitle][hidden] { display: none !important; }
+.calc-input-head-v14 { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; min-width: 0; }
+.calc-input-head-v14 > strong { font-size: 15px; }
+.calc-input-head-v14 > button { min-height: 36px; white-space: normal; }
+.calc-result-details-v14 { background: var(--surface-secondary); border: 1px solid var(--border); border-radius: 14px; min-width: 0; }
+.calc-result-details-v14 > summary { cursor: pointer; list-style: none; color: var(--text); font-size: 13px; font-weight: 650; padding: 12px 14px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calc-result-details-v14 > summary::-webkit-details-marker { display: none; }
+.calc-result-details-v14 > summary::after { content: ''; flex: none; border-right: 2px solid var(--text-secondary); border-bottom: 2px solid var(--text-secondary); width: 8px; height: 8px; transform: rotate(-45deg); margin-right: 5px; }
+.calc-result-details-v14[open] > summary::after { transform: rotate(45deg); }
+.calc-result-details-content { display: flex; flex-direction: column; gap: 10px; padding: 0 10px 10px; min-width: 0; }
+.calc-result-details-content .yks-table-wrap { max-width: 100%; min-width: 0; overflow-x: auto; }
+@media (max-width: 480px) {
+  .topic-accordion-v14.panel { padding: 10px 12px; }
+  .topic-accordion-v14 .topic-subject-title-row { flex-wrap: wrap; }
+  .yks-calc-shell .yks-hero-result { padding: 14px; gap: 12px; }
+  .calc-result-details-content { padding: 0 5px 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .topic-accordion-chevron { transition: none; } }

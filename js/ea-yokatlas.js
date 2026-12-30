@@ -1986,6 +1986,7 @@ export function renderEaAtlasResultsHtml({
         </div>`
       : ''}
 
+    <div id="eaSearchCompareDockHost"></div>
     ${bodyHtml}
     ${loadMoreHtml}
   </section>`;

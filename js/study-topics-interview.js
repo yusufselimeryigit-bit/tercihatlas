@@ -231,9 +231,10 @@ export function computeTopicStats(topicProgress = {}) {
 
 export function renderTopicTrackerViewHtml(
   topicProgress = {},
-  { examFilter = 'all', statusFilter = 'all', subjectFilter = 'all' } = {},
+  { examFilter = 'all', statusFilter = 'all', subjectFilter = 'all', openSubjects = [] } = {},
 ) {
   const stats = computeTopicStats(topicProgress);
+  const opened = new Set(openSubjects);
   const subjects = YKS_TOPICS_CATALOG.filter((s) => examFilter === 'all' || s.exam === examFilter);
 
   const visibleSubjects = subjects
@@ -312,9 +313,9 @@ export function renderTopicTrackerViewHtml(
       ? `<div class="topic-subjects-grid">
           ${visibleSubjects
             .map(
-              (subj) => `
-              <section class="panel topic-subject-card">
-                <div class="topic-subject-head">
+              (subj) => { const open = opened.has(subj.id) || subjectFilter === subj.id; return `
+              <section class="panel topic-subject-card topic-accordion-v14">
+                <button type="button" class="topic-subject-head topic-accordion-toggle" data-topic-toggle="${subj.id}" aria-expanded="${open}" aria-controls="topics-${subj.id}">
                   <div>
                     <div class="topic-subject-title-row">
                       <span class="topic-exam-tag">${subj.exam}</span>
@@ -322,13 +323,13 @@ export function renderTopicTrackerViewHtml(
                     </div>
                     <span class="topic-subject-stat tabular">${subj.done}/${subj.total} tamam · %${subj.pct}${subj.review ? ` · ${subj.review} tekrar` : ''}</span>
                   </div>
+                  <svg class="topic-accordion-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <div class="topic-mini-bar"><div style="width:${subj.pct}%"></div></div>
+                <div class="topic-accordion-body" id="topics-${subj.id}" ${open ? '' : 'hidden'}>
                   <button class="topic-bulk-btn" type="button" data-topic-bulk="${subj.id}" title="${subj.done === subj.total ? 'Bu dersi sıfırla' : 'Tüm konuları tamamlandı işaretle'}">
                     ${subj.done === subj.total ? 'Sıfırla' : 'Tümünü Tamamla'}
                   </button>
-                </div>
-
-                <div class="topic-mini-bar"><div style="width:${subj.pct}%"></div></div>
-
                 <div class="topic-list">
                   ${subj.filteredTopics
                     .map((t) => {
@@ -350,7 +351,8 @@ export function renderTopicTrackerViewHtml(
                     })
                     .join('')}
                 </div>
-              </section>`,
+                </div>
+              </section>`; },
             )
             .join('')}
         </div>`

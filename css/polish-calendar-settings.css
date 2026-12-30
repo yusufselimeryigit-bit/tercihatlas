@@ -1,0 +1,48 @@
+/* Build 14: focused calendar and compact classic settings. Only view-local selectors. */
+:is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 66px;
+  padding: 14px 16px;
+  list-style: none;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure::-webkit-details-marker { display: none; }
+:is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure::marker { content: ''; }
+:is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 16px; }
+:is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure .ta-polish-disclosure-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+:is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure .ta-polish-disclosure-copy strong { font-size: 15px; line-height: 1.25; font-weight: 700; }
+:is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure .ta-polish-disclosure-copy small { color: var(--text-secondary); font-size: 12px; line-height: 1.35; }
+:is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure .ta-polish-disclosure-chevron { width: 9px; height: 9px; flex: 0 0 9px; border-bottom: 2px solid var(--text-tertiary); border-right: 2px solid var(--text-tertiary); transform: rotate(45deg); margin: -4px 3px 0 0; transition: transform .16s ease; }
+:is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group)[open] > .ta-polish-disclosure .ta-polish-disclosure-chevron { transform: rotate(225deg); margin-top: 4px; }
+.ta-calendar-overview { gap: 12px; }
+.ta-calendar-overview > .ta-calendar-group { grid-column: 1 / -1; min-width: 0; border-radius: 20px; border: 1px solid var(--border); background: var(--surface, #fff); }
+.ta-calendar-group[open] > .ta-polish-disclosure { border-bottom: 1px solid var(--border); }
+.ta-calendar-group-content { padding: 10px; min-width: 0; }
+.ta-calendar-group-content > .panel, .ta-calendar-group-content > .roadmap-wrap { margin: 0; min-width: 0; }
+.ta-calendar-overview .timeline-list { gap: 9px; }
+.ta-calendar-overview .tl-milestone-card { padding: 10px 12px; }
+.ta-calendar-overview .tl-card-title-row { gap: 5px; }
+.ta-calendar-overview .tl-card-desc { margin-top: 5px; }
+.ta-calendar-overview .tl-card-head { gap: 5px; }
+.ta-calendar-overview .tl-remind-btn { min-height: 32px; }
+.ta-settings-overview { gap: 12px; }
+.ta-settings-overview .ta-settings-group { display: block; border: .5px solid rgba(15,23,42,.09); border-radius: 20px; background: #fff; }
+.ta-settings-overview .ta-settings-group[open] > .ta-polish-disclosure { border-bottom: .5px solid rgba(15,23,42,.09); }
+.ta-settings-overview .ta-settings-group > .ios-settings-group { border: 0; border-radius: 0 0 20px 20px; box-shadow: none; }
+.ta-settings-overview .ios-legal-footnote { margin: 3px 12px 0; }
+[data-theme="dark"] .ta-calendar-overview > .ta-calendar-group,
+[data-theme="dark"] .ta-settings-overview .ta-settings-group { background: #1c1c1e; border-color: rgba(255,255,255,.13); }
+[data-theme="dark"] .ta-settings-overview .ta-settings-group[open] > .ta-polish-disclosure,
+[data-theme="dark"] .ta-calendar-group[open] > .ta-polish-disclosure { border-color: rgba(255,255,255,.13); }
+@media (prefers-reduced-motion: reduce) { :is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure .ta-polish-disclosure-chevron { transition: none; } }
+
+.ta-calendar-overview .tl-hero-date{margin:0 0 5px;color:var(--text);font-size:13px;font-weight:650}
+.ta-calendar-overview .ta-calendar-dates{margin-top:10px;border:1px solid var(--border);border-radius:16px;background:var(--surface);min-width:0}
+.ta-calendar-overview .ta-calendar-dates[open]>.ta-polish-disclosure{border-bottom:1px solid var(--border)}
+.ta-calendar-overview .ta-calendar-dates>.timeline-list{padding:10px 10px 8px 22px;margin:0}

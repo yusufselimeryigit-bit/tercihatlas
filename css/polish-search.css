@@ -1,0 +1,48 @@
+/* Build 14 — search results only. All existing buttons, data and event routes retained. */
+#eaAtlasResultsSection .ea-result-card { min-width:0; gap:7px!important; padding:11px!important; }
+#eaAtlasResultsSection .ea-rc-head { gap:8px; }
+#eaAtlasResultsSection .ea-rc-uni-row { gap:4px; min-width:0; }
+#eaAtlasResultsSection .ea-rc-uni { font-size:13px; line-height:1.22; white-space:normal; overflow-wrap:anywhere; }
+#eaAtlasResultsSection .ea-rc-rank-num { font-size:10px; flex-shrink:0; }
+#eaAtlasResultsSection .ea-rc-dept { font-size:13px; line-height:1.25; margin-top:2px; }
+#eaAtlasResultsSection .ea-rc-editorial-meta { font-size:10.5px; gap:3px; margin-top:2px; line-height:1.3; }
+#eaAtlasResultsSection .ea-rc-pills { margin-top:4px; gap:4px; }
+#eaAtlasResultsSection .ea-rc-metrics { grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) minmax(0,1.1fr); gap:5px; }
+#eaAtlasResultsSection .ea-rc-metric { min-width:0; padding:6px 5px; gap:2px; border-radius:10px; }
+#eaAtlasResultsSection .ea-rc-metric > span:first-child { font-size:9px; line-height:1.2; white-space:normal; }
+#eaAtlasResultsSection .ea-rc-metric > strong { font-size:13px; line-height:1.2; letter-spacing:-.025em; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+#eaAtlasResultsSection .ea-rc-metric:first-child > strong { font-size:17px; font-weight:750; }
+#eaAtlasResultsSection .ea-rc-metric small { font-size:9px; line-height:1.2; overflow-wrap:anywhere; }
+#eaAtlasResultsSection .ea-rc-hist-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+#eaAtlasResultsSection .ea-hist-chip { padding:4px 2px; font-size:10px; display:flex; flex-direction:column; align-items:center; text-align:center; line-height:1.18; gap:1px; min-width:0; }
+#eaAtlasResultsSection .ea-hist-chip strong { font-size:10px; overflow-wrap:anywhere; }
+#eaAtlasResultsSection .ea-rc-actions-3 { gap:5px!important; }
+#eaAtlasResultsSection .ea-rc-actions-3 .btn { min-width:0; min-height:36px; padding:5px 3px; font-size:11px; }
+/* Search compare has a normal document-flow home: no floating bar over the results. */
+#eaSearchCompareDockHost:empty { display:none; }
+#eaSearchCompareDockHost:not(:empty) { margin:0 0 10px; min-width:0; }
+#eaSearchCompareDockHost .ea-compare-dock { position:static!important; transform:none!important; width:100%!important; max-width:none!important; box-sizing:border-box; border-radius:14px; box-shadow:none; border:1px solid var(--separator-subtle); background:var(--surface-secondary); animation:none; padding:8px; }
+#eaSearchCompareDockHost .ea-compare-dock-actions { min-width:0; }
+#eaSearchCompareDockHost .ea-compare-dock-actions .btn { white-space:normal; min-height:34px; }
+/* While searching/filtering, saved preference pool is still available in its Compare tab. */
+body:has(#eaAtlasResultsSection) #compareDock,
+body:has(#eaAdvancedFiltersPanel.open) :is(#compareDock,#eaCompareDockHost .ea-compare-dock),
+body:has(#eaAtlasHeroSection.is-apple-expanded) #compareDock { visibility:hidden!important; pointer-events:none!important; }
+@media(max-width:760px) {
+ #eaAtlasResultsSection .ea-results-head { display:flex; gap:8px; padding-bottom:9px; margin-bottom:9px; }
+ #eaAtlasResultsSection .ea-results-head-left { flex:1 1 100%; }
+ #eaAtlasResultsSection .ea-results-title-row { flex-wrap:wrap; gap:5px; }
+ #eaAtlasResultsSection .ea-results-controls { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:5px; width:100%; }
+ #eaAtlasResultsSection .ea-results-controls > :is(.ea-quick-pill-btn,.ea-reachable-toggle-btn,#eaToggleBulkSelectBtn,#eaAtlasCloseResultsBtn) { width:100%; min-width:0; min-height:32px; height:auto; white-space:normal; text-align:center; line-height:1.2; padding:5px 4px; font-size:11px; justify-content:center; }
+ #eaAtlasResultsSection .ea-results-controls .ea-sort-select { grid-column:1 / -1; grid-row:auto; width:100%; min-width:0; max-width:none; min-height:38px; font-size:13px; padding-right:25px; }
+ #eaAtlasResultsSection .ea-cards-grid { gap:7px; }
+ #eaAtlasResultsSection .ea-result-card { border-radius:14px!important; }
+ #eaAtlasResultsSection .ea-rc-head .ea-uni-logo-box { width:35px; height:35px; flex:0 0 35px; }
+}
+@media(max-width:350px) {
+ #eaAtlasResultsSection .ea-result-card { padding:9px!important; }
+ #eaAtlasResultsSection .ea-rc-metric:first-child > strong { font-size:14px; }
+ #eaAtlasResultsSection .ea-rc-metric > strong { font-size:12px; }
+ #eaAtlasResultsSection .ea-hist-chip strong { font-size:9px; }
+ #eaAtlasResultsSection .ea-rc-actions-3 .btn { font-size:10px; min-height:36px; }
+}

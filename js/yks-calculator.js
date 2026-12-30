@@ -732,7 +732,7 @@ function fmtNetVal(val) {
   return Number.isFinite(val) ? val.toFixed(2).replace('.', ',') : '0,00';
 }
 
-export function renderYksResultsBlockHtml(results, { selectedType = 'SAY', selectedYear = 2026 } = {}) {
+export function renderYksResultsBlockHtml(results, { selectedType = 'SAY', selectedYear = 2026, detailsOpen = false } = {}) {
   const st = CALC_SCORE_TYPES.includes(selectedType) ? selectedType : 'SAY';
   const yr = CALC_YEARS.includes(Number(selectedYear)) ? Number(selectedYear) : 2026;
   const activeBranch = results.branches[st] || results.branches.SAY;
@@ -843,6 +843,9 @@ export function renderYksResultsBlockHtml(results, { selectedType = 'SAY', selec
       </div>
     </div>
 
+    <details class="calc-result-details-v14" ${detailsOpen ? 'open' : ''}>
+      <summary>OBP etkisi ve tüm puan türlerinin sonuçları</summary>
+      <div class="calc-result-details-content">
     ${(() => {
       const fullR = activeBranch.fullObpRanks?.[yr];
       const brokenR = activeBranch.brokenObpRanks?.[yr];
@@ -933,10 +936,12 @@ export function renderYksResultsBlockHtml(results, { selectedType = 'SAY', selec
         <tbody>${tableRows}</tbody>
       </table>
     </div>
+    </div>
+    </details>
   `;
 }
 
-export function renderYksCalculatorPanel(calcInput, { hasMyNets = false } = {}) {
+export function renderYksCalculatorPanel(calcInput, { hasMyNets = false, showOtherFields = false } = {}) {
   const input = normalizeCalcInput(calcInput);
   const results = calculateYksResults(input);
   const coeffs = getEffectiveSubjectCoefficients(input.selectedType, input.selectedYear);
@@ -947,7 +952,9 @@ export function renderYksCalculatorPanel(calcInput, { hasMyNets = false } = {}) 
         const st = results[group][f.key];
         const pct = f.max > 0 ? Math.max(0, Math.min(100, (st.net / f.max) * 100)) : 0;
         const cVal = coeffs[f.statKey];
-        return `<div class="yks-field-row" data-calc-row="${group}.${f.key}">
+        const types = String(f.tag || '').split(' · ').join(' ');
+        const isHidden = group === 'ayt' && !showOtherFields && !types.split(' ').includes(input.selectedType);
+        return `<div class="yks-field-row" data-calc-row="${group}.${f.key}" ${group === 'ayt' ? `data-calc-field-types="${types}" ${isHidden ? 'hidden' : ''}` : ''}>
           <div class="yks-field-meta">
             <div class="yks-field-name">
               <span>${escapeHtml(f.label)}</span>
@@ -993,6 +1000,14 @@ export function renderYksCalculatorPanel(calcInput, { hasMyNets = false } = {}) 
         </div>
       </div>
 
+      <!-- Live Results Summary + 2023–2026 Table -->
+      <div id="yksCalcResultsHost" class="yks-results-host">
+        ${renderYksResultsBlockHtml(results, {
+          selectedType: input.selectedType,
+          selectedYear: input.selectedYear,
+        })}
+      </div>
+
       <!-- OBP & Diploma Strip -->
       <div class="yks-obp-card">
         <div class="yks-obp-left">
@@ -1019,8 +1034,8 @@ export function renderYksCalculatorPanel(calcInput, { hasMyNets = false } = {}) 
         </label>
       </div>
 
-      <!-- 2x2 Clean Apple Cards for all 16 Official ÖSYM Tests -->
-      <div class="yks-inputs-grid">
+      <div class="calc-input-head-v14"><strong>Doğru ve yanlışlar</strong><button type="button" id="calcShowOtherFieldsBtn" class="btn btn-sm" aria-expanded="${showOtherFields}" aria-controls="calcInputsGrid">${showOtherFields ? 'Yalnızca seçili puan türünü göster' : 'Diğer dersleri göster'}</button></div>
+      <div class="yks-inputs-grid" id="calcInputsGrid">
         <div class="yks-input-card">
           <div class="yks-input-card-head">
             <div>
@@ -1036,26 +1051,24 @@ export function renderYksCalculatorPanel(calcInput, { hasMyNets = false } = {}) 
           const totalBadgeId = grp.id === 'ayt_say' ? 'calcAytSayTotalBadge' : grp.id === 'ayt_edsos1' ? 'calcAytEdSos1TotalBadge' : 'calcAytSos2TotalBadge';
           const totalVal = grp.id === 'ayt_say' ? results.aytSayTotal : grp.id === 'ayt_edsos1' ? results.aytEdSos1Total : results.aytSos2Total;
           const totalLabel = grp.id === 'ayt_sos2_ydt' ? `Sos-2: ${fmtNetVal(totalVal)}` : `Toplam: ${fmtNetVal(totalVal)}`;
-          return `<div class="yks-input-card">
+          const visible = grp.fields.filter(f => showOtherFields || String(f.tag || '').split(' · ').includes(input.selectedType)).length;
+          const title = !showOtherFields && input.selectedType === 'EA' && grp.id === 'ayt_say' ? 'AYT Matematik' :
+            !showOtherFields && input.selectedType === 'SÖZ' && grp.id === 'ayt_sos2_ydt' ? 'AYT Sosyal Bilimler-2' :
+            !showOtherFields && input.selectedType === 'DİL' && grp.id === 'ayt_sos2_ydt' ? 'YDT (Yabancı Dil)' : grp.title;
+          return `<div class="yks-input-card" data-calc-ayt-card="${grp.id}" ${visible ? '' : 'hidden'}>
             <div class="yks-input-card-head">
               <div>
-                <h4>${escapeHtml(grp.title)}</h4>
-                <span>${escapeHtml(grp.subtitle)}</span>
+                <h4 data-calc-group-title="${escapeHtml(grp.title)}">${escapeHtml(title)}</h4>
+                <span data-calc-group-subtitle ${visible === grp.fields.length ? '' : 'hidden'}>${escapeHtml(grp.subtitle)}</span>
               </div>
-              <span class="pill tabular" id="${totalBadgeId}"><strong>${totalLabel}</strong> net</span>
+              <span class="pill tabular" data-calc-group-badge id="${totalBadgeId}" ${visible === grp.fields.length ? '' : 'hidden'}><strong>${totalLabel}</strong> net</span>
             </div>
             <div class="yks-field-list">${renderInputRows(grp.fields, 'ayt')}</div>
           </div>`;
         }).join('')}
       </div>
 
-      <!-- Live Results Summary + 2023–2026 Table -->
-      <div id="yksCalcResultsHost" class="yks-results-host">
-        ${renderYksResultsBlockHtml(results, {
-          selectedType: input.selectedType,
-          selectedYear: input.selectedYear,
-        })}
-      </div>
+
     </div>
   `;
 }

@@ -100,7 +100,7 @@ import {
   buildTimelineEvents,
   renderTimelineView,
   downloadTimelineIcs,
-} from './map-cost.js?v=172';
+} from './map-cost.js?v=173';
 import {
   findSimilarProgramsInCatalog,
   findGapFillersInCatalog,
@@ -135,7 +135,7 @@ import {
   parseRankFilterDigits,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=202';
+} from './ea-yokatlas.js?v=203';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -171,7 +171,7 @@ import {
   buildCalcInputFromMyNets,
   renderYksCalculatorPanel,
   renderYksResultsBlockHtml,
-} from './yks-calculator.js?v=172';
+} from './yks-calculator.js?v=173';
 import {
   translateBkCondition,
   deriveProgramBkTags,
@@ -186,7 +186,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=199';
+import { renderSettingsViewHtml } from './settings-view.js?v=200';
 import { renderPreferenceCardHistory } from './preference-card-chart.js?v=1';
 import { comparisonScope,renderCompareOverview } from './compare-overview.js?v=1';
 import { renderPreferenceTimeTunnelHtml } from './preference-time-tunnel.js?v=1';
@@ -342,7 +342,7 @@ import {
   YKS_TOPICS_CATALOG,
   computeTopicStats,
   renderTopicTrackerViewHtml,
-} from './study-topics-interview.js?v=198';
+} from './study-topics-interview.js?v=199';
 const GUEST_STATE_KEY = 'tercihatlas_guest_state_v2';
 const ONBOARDING_DONE_KEY = 'tercihatlas_onboarded_v2';
 const THEME_STORAGE = 'tercihatlas_theme_v2';
@@ -558,6 +558,8 @@ const ui = {
   topicExamFilter: 'all',
   topicStatusFilter: 'all',
   topicSubjectFilter: 'all',
+  topicOpenSubjects: new Set(),
+  calcShowOtherFields: false,
   progressionType: 'TYT',
   progressionMetric: 'total', // 'total' | 'rank' | 'subject'
   progressionSubject: 'matematik',
@@ -5374,8 +5376,12 @@ function renderSimulatorPanel() {
   const stressResults = computeExamDayStressTest(state.programs, placementRank, simulateOsymPlacement);
   const stressHtml = renderExamDayStressTestHtml(stressResults);
 
+  const simDisclosure = (key, title, detail, content) => `<details class="ta-polish-disclosure panel-full" data-polish-section="${key}" ${ui.polishSections?.[key] ? 'open' : ''}>
+    <summary><span class="ta-polish-disclosure-copy"><strong>${title}</strong><small>${detail}</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
+    <div class="ta-polish-disclosure-content">${content}</div>
+  </details>`;
+
   return `
-    ${stressHtml}
     <!-- Feature 2: ÖSYM Placement Simulation -->
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
@@ -5413,10 +5419,12 @@ function renderSimulatorPanel() {
         : ''}
     </div>
 
-    ${renderPreferenceTimeTunnelHtml({ programs: state.programs, rank: ui.timeTunnelRank, scoreType: ui.timeTunnelScoreType })}
+    <div class="ta-polish-section-label panel-full">Diğer simülasyonlar</div>
+    ${simDisclosure('sim-stress', 'Sınav günü stres testi', 'Farklı sıralamalarda yerleşme durumunu gör.', stressHtml)}
+    ${simDisclosure('sim-time', 'Tercih zaman tüneli', 'Geçmiş yılların yerleştirme sonuçlarını incele.', renderPreferenceTimeTunnelHtml({ programs: state.programs, rank: ui.timeTunnelRank, scoreType: ui.timeTunnelScoreType }))}
 
     <!-- Feature #8: Interactive Subject Net Boost -> Unlocked Preferences -->
-    ${(() => {
+    ${simDisclosure('sim-boost', 'Ders netlerinin tercih etkisi', 'Her dersten net artırarak açılan tercihleri gör.', (() => {
       const boostSt = ui.subjectBoostScoreType || (SUBJECT_BOOST_PRESETS[primaryScoreType] ? primaryScoreType : 'SAY');
       const presets = SUBJECT_BOOST_PRESETS[boostSt] || SUBJECT_BOOST_PRESETS.SAY;
       const deltas = ui.subjectBoostDeltas || {};
@@ -5478,8 +5486,11 @@ function renderSimulatorPanel() {
                 : ''}`
           : `<div style="font-size:12.5px;color:var(--text-tertiary);">Net simülasyonu için üst çubuktaki <strong>Netlerim</strong> penceresinden TYT/AYT netlerini gir.</div>`}
       </div>`;
-    })()}
+    })())}
 
+    <details class="ta-polish-disclosure panel-full" data-polish-section="sim-whatif" ${ui.polishSections?.['sim-whatif'] ? 'open' : ''}>
+      <summary><span class="ta-polish-disclosure-copy"><strong>Ne olursa?</strong><small>Net ve sıralama değişimini simüle et.</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
+      <div class="ta-polish-disclosure-content">
     <div class="panel panel-full">
       <div class="panel-title">
         <span>"Ne Olursa?" Net & Sıralama Simülatörü</span>
@@ -5527,6 +5538,8 @@ function renderSimulatorPanel() {
           .join('')}
       </div>
     </div>
+      </div>
+    </details>
   `;
 }
 
@@ -5903,72 +5916,20 @@ function renderProgressionPanel() {
   });
 
   return `
-    <!-- 0. Apple Fitness-Style Weekly YKS Activity Rings (v181) -->
-    ${fitnessRingsHtml}
-
-    <!-- 1. Direct Institution PDF Upload & Quick Manual Entry -->
-    <div class="panel panel-full exam-upload-hero">
-      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
-        <div>
-          <span style="display:inline-flex;align-items:center;gap:6px;">Kurum Deneme PDF Yükle ${renderProBadgeHtml({ compact: true })}</span>
-          <div style="font-size:12.5px;font-weight:450;color:var(--text-secondary);margin-top:2px;">Dershaneden gelen sıralı PDF'i seç; adın, netlerin ve kurum sıran otomatik işlenir.</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-          <button class="btn btn-soft btn-sm" type="button" id="toggleQuickExamBtn">${ui.quickExamFormOpen ? 'Kapat' : `+ Elle Deneme Ekle${proLocked && allExams.length >= 3 ? ' PRO' : ''}`}</button>
-          <button class="btn btn-sm" type="button" id="progOpenNetsBtn">Netlerim &amp; OBP</button>
-        </div>
-      </div>
-
-      <div class="exam-pdf-name-row">
-        <label class="field-label" for="progPdfStudentName" style="margin:0;">PDF'de Aranacak Ad Soyad / Öğrenci No</label>
-        <input id="progPdfStudentName" class="input" type="text" value="${escapeHtml(state.studentName || authUser?.displayName || '')}" placeholder="Örn: Adın Soyadın" />
-      </div>
-
-      <div class="pdf-upload-grid">
-        <label class="pdf-drop-card" id="progTytPdfDrop">
-          ${SF.upload}
-          <strong>TYT Kurum PDF Yükle</strong>
-          <span>Tekli veya çoklu PDF seç / sürükle-bırak</span>
-          <input type="file" id="progTytPdfInput" accept="application/pdf,.pdf" multiple style="display:none;" />
-        </label>
-        <label class="pdf-drop-card" id="progAytPdfDrop">
-          ${SF.upload}
-          <strong>AYT Kurum PDF Yükle</strong>
-          <span>Tekli veya çoklu PDF seç / sürükle-bırak</span>
-          <input type="file" id="progAytPdfInput" accept="application/pdf,.pdf" multiple style="display:none;" />
-        </label>
-      </div>
-
-      <div id="progPdfStatus" style="margin-top:10px;">${ui.progPdfMessageHtml || ''}</div>
-
-      ${ui.quickExamFormOpen
-        ? `<div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--separator-subtle);">
-            ${renderQuickExamBarHtml(ui.progressionType, computeWeeklyPaceAndEta(allExams, ui.progressionType, targetNet))}
-          </div>`
-        : ''}
-    </div>
-
-    <!-- 2. Side-by-Side Exam Comparison (Artış & Azalış) -->
-    <div class="panel panel-full">
-      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
-        <div>
-          <span>Deneme Karşılaştırma · Artış &amp; Azalış</span>
-          ${overallDelta !== null
-            ? `<span class="${overallDelta >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular" style="margin-left:8px;">Toplam ${formatSignedNet(overallDelta)} net (${typedChrono.length} deneme)</span>`
-            : ''}
-        </div>
-        <div class="segmented" role="tablist" aria-label="Sınav türü">
-          <button class="seg-btn seg-btn-sm ${ui.progressionType === 'TYT' ? 'active' : ''}" data-prog-type="TYT">TYT</button>
-          <button class="seg-btn seg-btn-sm ${ui.progressionType === 'AYT' ? 'active' : ''}" data-prog-type="AYT">AYT</button>
-        </div>
-      </div>
-      ${cmpHtml}
+    <div class="ta-polish-overview panel-full">
+      <div class="ta-polish-overview-main"><span>Deneme özeti</span><strong>${allExams.length} kayıt</strong></div>
+      <div class="ta-polish-overview-cell"><span>Son ${escapeHtml(ui.progressionType)}</span><strong>${typedNewestFirst.length ? formatNet(typedNewestFirst[0].total) + ' net' : '—'}</strong></div>
+      <div class="ta-polish-overview-cell"><span>Toplam değişim</span><strong class="${overallDelta!==null ? (overallDelta>=0?'net-delta-pos':'net-delta-neg') : ''}">${overallDelta!==null ? formatSignedNet(overallDelta) + ' net' : '—'}</strong></div>
     </div>
 
     <!-- 3. Net Progression Chart (Total Net | Institution Rank | Subject), PRs & Estimated YKS Rank -->
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
         <span>${escapeHtml(ui.progressionType)} Gelişim Grafiği &amp; Rekorlar</span>
+        <div class="segmented" role="tablist" aria-label="Sınav türü">
+          <button class="seg-btn seg-btn-sm ${ui.progressionType === 'TYT' ? 'active' : ''}" data-prog-type="TYT">TYT</button>
+          <button class="seg-btn seg-btn-sm ${ui.progressionType === 'AYT' ? 'active' : ''}" data-prog-type="AYT">AYT</button>
+        </div>
         <div class="segmented" role="tablist" aria-label="Grafik ölçütü">
           <button type="button" class="seg-btn seg-btn-sm ${ui.progressionMetric === 'total' ? 'active' : ''}" data-prog-metric="total">Toplam Net</button>
           <button type="button" class="seg-btn seg-btn-sm ${ui.progressionMetric === 'rank' ? 'active' : ''}" data-prog-metric="rank">Kurum Sırası</button>
@@ -6065,6 +6026,78 @@ function renderProgressionPanel() {
       })()}
     </div>
 
+    <!-- 0. Apple Fitness-Style Weekly YKS Activity Rings (v181) -->
+    ${fitnessRingsHtml}
+
+    <details class="ta-polish-disclosure panel-full" data-polish-section="prog-upload" ${(ui.polishSections?.['prog-upload'] ?? (ui.quickExamFormOpen || allExams.length === 0)) ? 'open' : ''}>
+      <summary><span class="ta-polish-disclosure-copy"><strong>Deneme ekle</strong><small>Kurum PDF, elle giriş ve netlerin.</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
+      <div class="ta-polish-disclosure-content">
+    <!-- 1. Direct Institution PDF Upload & Quick Manual Entry -->
+    <div class="panel panel-full exam-upload-hero">
+      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
+        <div>
+          <span style="display:inline-flex;align-items:center;gap:6px;">Kurum Deneme PDF Yükle ${renderProBadgeHtml({ compact: true })}</span>
+          <div style="font-size:12.5px;font-weight:450;color:var(--text-secondary);margin-top:2px;">Dershaneden gelen sıralı PDF'i seç; adın, netlerin ve kurum sıran otomatik işlenir.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" type="button" id="toggleQuickExamBtn">${ui.quickExamFormOpen ? 'Kapat' : `+ Elle Deneme Ekle${proLocked && allExams.length >= 3 ? ' PRO' : ''}`}</button>
+          <button class="btn btn-sm" type="button" id="progOpenNetsBtn">Netlerim &amp; OBP</button>
+        </div>
+      </div>
+
+      <div class="exam-pdf-name-row">
+        <label class="field-label" for="progPdfStudentName" style="margin:0;">PDF'de Aranacak Ad Soyad / Öğrenci No</label>
+        <input id="progPdfStudentName" class="input" type="text" value="${escapeHtml(state.studentName || authUser?.displayName || '')}" placeholder="Örn: Adın Soyadın" />
+      </div>
+
+      <div class="pdf-upload-grid">
+        <label class="pdf-drop-card" id="progTytPdfDrop">
+          ${SF.upload}
+          <strong>TYT Kurum PDF Yükle</strong>
+          <span>Tekli veya çoklu PDF seç / sürükle-bırak</span>
+          <input type="file" id="progTytPdfInput" accept="application/pdf,.pdf" multiple style="display:none;" />
+        </label>
+        <label class="pdf-drop-card" id="progAytPdfDrop">
+          ${SF.upload}
+          <strong>AYT Kurum PDF Yükle</strong>
+          <span>Tekli veya çoklu PDF seç / sürükle-bırak</span>
+          <input type="file" id="progAytPdfInput" accept="application/pdf,.pdf" multiple style="display:none;" />
+        </label>
+      </div>
+
+      <div id="progPdfStatus" style="margin-top:10px;">${ui.progPdfMessageHtml || ''}</div>
+
+      ${ui.quickExamFormOpen
+        ? `<div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--separator-subtle);">
+            ${renderQuickExamBarHtml(ui.progressionType, computeWeeklyPaceAndEta(allExams, ui.progressionType, targetNet))}
+          </div>`
+        : ''}
+    </div>
+      </div>
+    </details>
+
+    <details class="ta-polish-disclosure panel-full" data-polish-section="prog-compare" ${(ui.polishSections?.['prog-compare'] ?? (false)) ? 'open' : ''}>
+      <summary><span class="ta-polish-disclosure-copy"><strong>Deneme karşılaştırma</strong><small>İki denemenin toplam ve ders farkı.</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
+      <div class="ta-polish-disclosure-content">
+    <!-- 2. Side-by-Side Exam Comparison (Artış & Azalış) -->
+    <div class="panel panel-full">
+      <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
+        <div>
+          <span>Deneme Karşılaştırma · Artış &amp; Azalış</span>
+          ${overallDelta !== null
+            ? `<span class="${overallDelta >= 0 ? 'net-delta-pos' : 'net-delta-neg'} tabular" style="margin-left:8px;">Toplam ${formatSignedNet(overallDelta)} net (${typedChrono.length} deneme)</span>`
+            : ''}
+        </div>
+
+      </div>
+      ${cmpHtml}
+    </div>
+      </div>
+    </details>
+
+    <details class="ta-polish-disclosure panel-full" data-polish-section="prog-history" ${(ui.polishSections?.['prog-history'] ?? (false)) ? 'open' : ''}>
+      <summary><span class="ta-polish-disclosure-copy"><strong>Deneme geçmişi (${allExams.length})</strong><small>Kayıtları düzenle, sırala veya aktif et.</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
+      <div class="ta-polish-disclosure-content">
     <!-- 4. Full Exam Manager List (Reorder, Sort by Date, Edit, Apply, Delete) -->
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
@@ -6128,7 +6161,12 @@ function renderProgressionPanel() {
           </div>`
         : `<div class="chart-empty">Bu filtrede kayıtlı deneme bulunmuyor. Yukarıdan kurum PDF'ini yükleyebilir veya "+ Elle Deneme Ekle" kullanabilirsin.</div>`}
     </div>
+      </div>
+    </details>
 
+    <details class="ta-polish-disclosure panel-full" data-polish-section="prog-leverage" ${(ui.polishSections?.['prog-leverage'] ?? (false)) ? 'open' : ''}>
+      <summary><span class="ta-polish-disclosure-copy"><strong>Ders bazlı zayıf alanlar</strong><small>Hedef farklarını ve gelişim fırsatlarını incele.</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
+      <div class="ta-polish-disclosure-content">
     <!-- 5. Subject Weak Link & Leverage Analysis -->
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:8px;">
@@ -6173,6 +6211,8 @@ function renderProgressionPanel() {
           </div>`
         : `<div class="chart-empty">Ders bazlı kıyaslama için yukarıdan TYT veya AYT deneme PDF'ini yükle.</div>`}
     </div>
+      </div>
+    </details>
   `;
 }
 
@@ -6562,7 +6602,7 @@ function renderAnalysisView() {
 
   if (ui.analysisSubTab === 'calculator') {
     const hasMyNets = Boolean(estimateYksRankFromNets(state.myNets));
-    return `${headerHtml}<section class="analysis-grid">${renderYksCalculatorPanel(state.yksCalculator, { hasMyNets })}${renderWhatIfSimulatorPanelHtml(state, ui.whatIfDeltas, { proLocked: isProFeatureLocked() })}</section>`;
+    return `${headerHtml}<section class="analysis-grid">${renderYksCalculatorPanel(state.yksCalculator, { hasMyNets, showOtherFields: ui.calcShowOtherFields })}${renderWhatIfSimulatorPanelHtml(state, ui.whatIfDeltas, { proLocked: isProFeatureLocked() })}</section>`;
   }
 
   if (ui.analysisSubTab === 'timer') {
@@ -6589,6 +6629,7 @@ function renderAnalysisView() {
       examFilter: ui.topicExamFilter,
       statusFilter: ui.topicStatusFilter,
       subjectFilter: ui.topicSubjectFilter,
+      openSubjects: ui.topicOpenSubjects,
     })}</section>`;
   }
 
@@ -6597,7 +6638,11 @@ function renderAnalysisView() {
   }
 
   if (ui.analysisSubTab === 'timeline') {
-    return `${headerHtml}<section class="analysis-grid">${renderReadinessChecklistHtml({ activeGroup: ui.readinessGroup })}${renderRoadmapPanelHtml(state)}${renderTimelineView(getTimelineReminderMap())}</section>`;
+    // renderAll replaces the DOM after checklist/reminder actions. Read existing
+    // disclosure state before replacing it so an open checklist stays open.
+    const calendarOpen = (key) => document.querySelector(`#mainRoot details[data-calendar-group="${key}"]`)?.open ? ' open' : '';
+    const calendarGroup = (key, title, subtitle, content) => `<details class="ta-calendar-group" data-calendar-group="${key}"${calendarOpen(key)}><summary class="ta-polish-disclosure"><span class="ta-polish-disclosure-copy"><strong>${title}</strong><small>${subtitle}</small></span><span class="ta-polish-disclosure-chevron" aria-hidden="true"></span></summary><div class="ta-calendar-group-content">${content}</div></details>`;
+    return `${headerHtml}<section class="analysis-grid ta-calendar-overview">${renderTimelineView(getTimelineReminderMap(), { datesOpen: Boolean(calendarOpen('dates')) })}${calendarGroup('readiness', 'Sınav ve tercih hazırlığı', 'Sınav sabahı ve tercih haftası kontrol listeleri', renderReadinessChecklistHtml({ activeGroup: ui.readinessGroup }))}${calendarGroup('roadmap', 'YKS yol haritası', 'Başvuru adımları, kişisel hedefler ve tarihler', renderRoadmapPanelHtml(state))}</section>`;
   }
 
   if (ui.analysisSubTab === 'cost') {
@@ -6805,8 +6850,11 @@ function toggleEaCompareCode(code) {
 }
 
 function renderEaCompareDock() {
-  const host = document.getElementById('eaCompareDockHost');
+  const floatingHost = document.getElementById('eaCompareDockHost');
+  const inlineHost = document.getElementById('eaSearchCompareDockHost');
+  const host = inlineHost || floatingHost;
   if (!host) return;
+  if (inlineHost && floatingHost) floatingHost.innerHTML = '';
   const atlas = getCachedEaAtlas();
   const visible =
     ui.region === 'TR' &&
@@ -10894,6 +10942,7 @@ function bindPreferencesEvents() {
         escapeHtml,
       });
       bindEaResultsEvents(host);
+      renderEaCompareDock();
       initSlidingSegmentedControls();
       if (prevTableScrollLeft > 0) {
         const tbl = host.querySelector('.ea-results-table-wrap');
@@ -12021,6 +12070,17 @@ function bindCompareEvents() {
 }
 
 function bindAnalysisEvents() {
+  // Native disclosure open state survives existing renderAll() interactions.
+  document.querySelectorAll('details[data-polish-section]').forEach((el) => {
+    el.addEventListener('toggle', () => {
+      if (!el.isConnected) return;
+      (ui.polishSections ||= {})[el.dataset.polishSection] = el.open;
+      if (el.open) {
+        initSlidingSegmentedControls();
+        enhanceLiquidGlassSliders(el);
+      }
+    });
+  });
   document.querySelectorAll('[data-analysis-pillar]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const pillar = ANALYSIS_PILLARS.find((p) => p.id === btn.dataset.analysisPillar);
@@ -12147,6 +12207,18 @@ function bindAnalysisEvents() {
     ui.topicSubjectFilter = e.target.value;
     playHapticTick('step');
     renderAll();
+  });
+
+  document.querySelectorAll('[data-topic-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.topicToggle;
+      const body = document.getElementById('topics-' + id);
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      if (open) ui.topicOpenSubjects.add(id); else ui.topicOpenSubjects.delete(id);
+      btn.setAttribute('aria-expanded', String(open));
+      if (body) body.hidden = !open;
+      playHapticTick('step');
+    });
   });
 
   document.querySelectorAll('[data-topic-cycle]').forEach((btn) => {
@@ -13161,9 +13233,41 @@ function bindYksCalculatorEvents() {
     });
   };
 
+  const refreshCalcFieldVisibility = () => {
+    const selected = ensureCalcState().selectedType || 'SAY';
+    document.querySelectorAll('[data-calc-ayt-card]').forEach(card => {
+      const rows = [...card.querySelectorAll('[data-calc-field-types]')];
+      let visible = 0;
+      rows.forEach(row => {
+        const show = ui.calcShowOtherFields || row.dataset.calcFieldTypes.split(' ').includes(selected);
+        row.hidden = !show;
+        if (show) visible++;
+      });
+      card.hidden = visible === 0;
+      const badge = card.querySelector('[data-calc-group-badge]');
+      if (badge) badge.hidden = visible !== rows.length;
+      const subtitle = card.querySelector('[data-calc-group-subtitle]');
+      if (subtitle) subtitle.hidden = visible !== rows.length;
+      const heading = card.querySelector('[data-calc-group-title]');
+      if (heading) heading.textContent = !ui.calcShowOtherFields && selected === 'EA' && card.dataset.calcAytCard === 'ayt_say' ? 'AYT Matematik' :
+        !ui.calcShowOtherFields && selected === 'SÖZ' && card.dataset.calcAytCard === 'ayt_sos2_ydt' ? 'AYT Sosyal Bilimler-2' :
+        !ui.calcShowOtherFields && selected === 'DİL' && card.dataset.calcAytCard === 'ayt_sos2_ydt' ? 'YDT (Yabancı Dil)' : heading.dataset.calcGroupTitle;
+    });
+    const toggle = document.getElementById('calcShowOtherFieldsBtn');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(ui.calcShowOtherFields));
+      toggle.textContent = ui.calcShowOtherFields ? 'Yalnızca seçili puan türünü göster' : 'Diğer dersleri göster';
+    }
+  };
+  document.getElementById('calcShowOtherFieldsBtn')?.addEventListener('click', () => {
+    ui.calcShowOtherFields = !ui.calcShowOtherFields;
+    refreshCalcFieldVisibility();
+  });
   const refreshCalcResultsInPlace = () => {
     const calc = ensureCalcState();
     const res = calculateYksResults(calc);
+    refreshCalcFieldVisibility();
+    const detailsOpen = host.querySelector('.calc-result-details-v14')?.open || false;
 
     // Update OBP summary pill
     const obpSummary = document.getElementById('calcObpSummary');
@@ -13216,6 +13320,7 @@ function bindYksCalculatorEvents() {
       host.innerHTML = renderYksResultsBlockHtml(res, {
         selectedType: calc.selectedType || 'SAY',
         selectedYear: calc.selectedYear || 2026,
+        detailsOpen,
       });
       const activeBranch = res.branches[calc.selectedType || 'SAY'] || res.branches.SAY;
       const yrKey = calc.selectedYear || 2026;

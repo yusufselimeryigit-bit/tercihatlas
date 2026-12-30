@@ -320,7 +320,7 @@ export function buildTimelineEvents() {
   return baseEvents.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function renderTimelineView(reminderMap = {}) {
+export function renderTimelineView(reminderMap = {}, { datesOpen = false } = {}) {
   const events = buildTimelineEvents();
   const nowMs = Date.now();
 
@@ -337,6 +337,7 @@ export function renderTimelineView(reminderMap = {}) {
     diff: daysDiff(ev.date),
   }));
   const nextEvent = enriched.find((ev) => ev.diff >= 0) || enriched[enriched.length - 1];
+  const nextDateLabel=nextEvent?new Date(`${nextEvent.date}T12:00:00`).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}):'';
   const passedCount = enriched.filter((ev) => ev.diff < 0).length;
   const activeRemindersCount = enriched.filter((ev) => ev.diff >= 0 && reminderMap?.[ev.id]).length;
   const upcomingCount = enriched.filter((ev) => ev.diff >= 0).length;
@@ -350,8 +351,9 @@ export function renderTimelineView(reminderMap = {}) {
       <div class="tl-hero-card">
         <div class="tl-hero-top">
           <div>
-            <span class="tl-hero-eyebrow">YKS 2027 Resmî Yol Haritası · ${enriched.length} Aşama</span>
+            <span class="tl-hero-eyebrow">YKS 2027 Takvimi · ${enriched.length} Aşama</span>
             <h3 class="tl-hero-title">Sıradaki: ${escapeHtml(nextEvent?.title || 'YKS 2027')}</h3>
+            <p class="tl-hero-date tabular">${escapeHtml(nextDateLabel)}</p>
             <p class="tl-hero-sub">Her aşamanın yanındaki zil ikonuna dokunarak 1 gün öncesi için anında iPhone bildirimi kurabilirsin.</p>
           </div>
           <div class="tl-hero-actions">
@@ -367,6 +369,7 @@ export function renderTimelineView(reminderMap = {}) {
         </div>
       </div>
 
+      <details class="ta-calendar-dates" data-calendar-group="dates"${datesOpen?' open':''}><summary class="ta-polish-disclosure"><span class="ta-polish-disclosure-copy"><strong>Tüm önemli tarihler</strong><small>${enriched.length} aşama · tarih ve hatırlatıcılar</small></span><span class="ta-polish-disclosure-chevron" aria-hidden="true"></span></summary>
       <div class="timeline-list tl-vertical-list">
         ${enriched
           .map((ev) => {
@@ -404,6 +407,7 @@ export function renderTimelineView(reminderMap = {}) {
           })
           .join('')}
       </div>
+      </details>
     </div>
   `;
 }

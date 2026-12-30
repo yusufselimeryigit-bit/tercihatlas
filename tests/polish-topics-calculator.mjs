@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {renderTopicTrackerViewHtml,YKS_TOPICS_CATALOG} from '../js/study-topics-interview.js';
+import {renderYksCalculatorPanel,calculateYksResults,DEFAULT_YKS_CALC_INPUT,CALC_AYT_FIELDS,CALC_TYT_FIELDS} from '../js/yks-calculator.js';
+const total=YKS_TOPICS_CATALOG.reduce((n,s)=>n+s.topics.length,0);
+assert.equal(total,89);
+const closed=renderTopicTrackerViewHtml();
+assert.equal([...closed.matchAll(/data-topic-cycle=/g)].length,total);
+assert.equal([...closed.matchAll(/data-topic-toggle=/g)].length,YKS_TOPICS_CATALOG.length);
+assert.equal([...closed.matchAll(/aria-expanded="false"/g)].length,YKS_TOPICS_CATALOG.length);
+const target=YKS_TOPICS_CATALOG[1];
+const open=renderTopicTrackerViewHtml({[target.topics[0].id]:1},{openSubjects:new Set([target.id])});
+assert(open.includes('data-topic-toggle="'+target.id+'" aria-expanded="true"'));
+assert(open.includes('active-review'));
+const selected=renderTopicTrackerViewHtml({},{subjectFilter:target.id});
+assert(selected.includes('data-topic-toggle="'+target.id+'" aria-expanded="true"'));
+assert.equal([...selected.matchAll(/data-topic-cycle=/g)].length,target.topics.length);
+const filtering=renderTopicTrackerViewHtml({[target.topics[0].id]:1},{statusFilter:'review',openSubjects:[target.id]});
+assert.equal([...filtering.matchAll(/data-topic-cycle=/g)].length,1);
+assert(filtering.includes('data-topic-bulk="'+target.id+'"'));
+const expected={TYT:[],SAY:['matematik','fizik','kimya','biyoloji'],EA:['matematik','edebiyat','tarih1','cografya1'],'SÖZ':['edebiyat','tarih1','cografya1','tarih2','cografya2','felsefe','din'],'DİL':['ydt']};
+for(const [selectedType,keys] of Object.entries(expected)){
+ const input=structuredClone(DEFAULT_YKS_CALC_INPUT);input.selectedType=selectedType;input.ayt.fizik={d:9,y:1};
+ const before=calculateYksResults(input);
+ const html=renderYksCalculatorPanel(input);
+ assert(html.indexOf('id="yksCalcResultsHost"')<html.indexOf('id="calcInputsGrid"'));
+ const fields=[...html.matchAll(/data-calc-row="ayt\.([^"]+)" data-calc-field-types="[^"]+" ([^>]*)>/g)];
+ assert.equal(fields.length,CALC_AYT_FIELDS.length);
+ assert.deepEqual(fields.filter(f=>!f[2].includes('hidden')).map(f=>f[1]),keys);
+ assert.equal([...html.matchAll(/data-calc-part="[dy]"/g)].length,(CALC_TYT_FIELDS.length+CALC_AYT_FIELDS.length)*2);
+ assert(html.includes('value="9" placeholder="0"'));
+ const all=renderYksCalculatorPanel(input,{showOtherFields:true});
+ assert.equal([...all.matchAll(/data-calc-row="ayt\.([^"]+)" data-calc-field-types="[^"]+" hidden/g)].length,0);
+ assert.deepEqual(calculateYksResults(input),before);
+}
+console.log('PASS 89 topics, collapsed and selected disclosure, filter controls and bulk, all 16 preserved fields across score types, result order and unchanged calculation');

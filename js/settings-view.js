@@ -87,7 +87,15 @@ export function renderSettingsViewHtml({
         ? 'is-err'
         : 'is-local';
 
-  return `<div class="ios-settings-page">
+  // Details are replaced on each settings render, so preserve current open
+  // sections across theme, notification and profile changes without saving data.
+  const disclosureOpen = (id, defaultOpen = false) => {
+    const existing = typeof document !== 'undefined' ? document.querySelector(`#mainRoot details[data-settings-group="${id}"]`) : null;
+    return (existing ? existing.open : defaultOpen) ? ' open' : '';
+  };
+  const disclosureHeader = (title, subtitle) => `<summary class="ta-polish-disclosure"><span class="ta-polish-disclosure-copy"><strong>${title}</strong><small>${subtitle}</small></span><span class="ta-polish-disclosure-chevron" aria-hidden="true"></span></summary>`;
+
+  return `<div class="ios-settings-page ta-settings-overview">
     <!-- 1. Apple ID Style Account / Guest Hero -->
     ${!isSignedIn && !readOnlyShare
       ? `<section class="ios-settings-card ios-guest-cta-card">
@@ -234,96 +242,9 @@ export function renderSettingsViewHtml({
       </div>
     </section>
 
-    <!-- 3. YKS & Tercih Araçları -->
-    <section class="ios-settings-section">
-      <div class="ios-settings-label">YKS &amp; Tercih Araçları</div>
-      <div class="ios-settings-group">
-        ${proEnabled
-          ? `<button type="button" class="ios-set-row" id="settingsProBtn">
-              <span class="ios-set-ic" style="background:linear-gradient(135deg,#FF9500,#FF2D55);">${SF_SYM.gem}</span>
-              <div class="ios-set-body">
-                <strong>TercihAtlas Pro</strong>
-                <span>${proStatus?.isPro ? 'Pro paketin aktif · Tüm araçlar sınırsız' : proLocked ? 'YKS 2027 Sezon Paketi · Tüm Pro araçları aç' : 'Erken Erişim · Kilit önizlemesini buradan test et'}</span>
-              </div>
-              <span class="ios-set-val" style="color:${proStatus?.isPro ? 'var(--green)' : proLocked ? '#FF2D55' : 'var(--accent)'};font-weight:680;">${proStatus?.isPro ? 'Aktif ✓' : proLocked ? 'Pro’ya Geç' : 'Erken Erişim'}</span>
-              ${CHEVRON_SVG}
-            </button>`
-          : ''}
-        ${!readOnlyShare
-          ? `<button type="button" class="ios-set-row" id="settingsOpenDraft24Btn">
-              <span class="ios-set-ic" style="background:#5856D6;">${SF_SYM.wand}</span>
-              <div class="ios-set-body">
-                <strong>24’lü ÖSYM Taslak Sihirbazı ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
-                <span>Sıralamana göre dengeli, baraj kontrollü 24’lü liste kur</span>
-              </div>
-              ${CHEVRON_SVG}
-            </button>`
-          : ''}
-
-        <button type="button" class="ios-set-row" id="settingsOpenMyNetsBtn">
-          <span class="ios-set-ic" style="background:#34C759;">${SF_SYM.chart}</span>
-          <div class="ios-set-body">
-            <strong>Netlerim &amp; Deneme PDF</strong>
-            <span>TYT/AYT netlerini ve OBP puanını düzenle</span>
-          </div>
-          <span class="ios-set-val tabular">${examCount} deneme</span>
-          ${CHEVRON_SVG}
-        </button>
-
-        <button type="button" class="ios-set-row" id="settingsParentReportBtn">
-          <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.doc}</span>
-          <div class="ios-set-body">
-            <strong>Veli &amp; Rehberlik Karnesi ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
-            <span>24’lü tercih özetini WhatsApp / PDF kartı olarak paylaş</span>
-          </div>
-          <span class="ios-set-val tabular">${programCount} tercih</span>
-          ${CHEVRON_SVG}
-        </button>
-
-        <button type="button" class="ios-set-row" id="settingsStoryCardBtn">
-          <span class="ios-set-ic" style="background:#FF2D55;">${SF_SYM.sparkles}</span>
-          <div class="ios-set-body">
-            <strong>“Hedefim 2027” Story Kartı ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
-            <span>9:16 Instagram Story &amp; WhatsApp durum posteri oluştur</span>
-          </div>
-          ${CHEVRON_SVG}
-        </button>
-
-        <button type="button" class="ios-set-row" id="settingsQrShareBtn">
-          <span class="ios-set-ic" style="background:#30B0C7;">${SF_SYM.qrcode}</span>
-          <div class="ios-set-body">
-            <strong>QR Kod ile Listeni Paylaş</strong>
-            <span>Arkadaşın veya rehber öğretmenin kamerayla anında okutsun</span>
-          </div>
-          <span class="ios-set-val tabular">${programCount} tercih</span>
-          ${CHEVRON_SVG}
-        </button>
-
-        <button type="button" class="ios-set-row" id="settingsOpenScenariosBtn">
-          <span class="ios-set-ic" style="background:#AF52DE;">${SF_SYM.layers}</span>
-          <div class="ios-set-body">
-            <strong>Senaryo Planları ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
-            <span>Aktif plan: ${escapeHtml(activeScenario)}</span>
-          </div>
-          <span class="ios-set-val tabular">${scenarioCount} plan</span>
-          ${CHEVRON_SVG}
-        </button>
-
-        <button type="button" class="ios-set-row" id="settingsOpenSnapshotsBtn">
-          <span class="ios-set-ic" style="background:#FF9500;">${SF_SYM.clock}</span>
-          <div class="ios-set-body">
-            <strong>Zaman Makinesi ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
-            <span>Eski tercih listesi anlık görüntülerine dön</span>
-          </div>
-          <span class="ios-set-val tabular">${snapshotCount} kayıt</span>
-          ${CHEVRON_SVG}
-        </button>
-      </div>
-    </section>
-
     <!-- 4. Görünüm & Deneyim -->
-    <section class="ios-settings-section">
-      <div class="ios-settings-label">Görünüm &amp; Deneyim</div>
+    <details class="ios-settings-section ta-settings-group" data-settings-group="appearance"${disclosureOpen('appearance', false)}>
+      ${disclosureHeader('Görünüm &amp; Deneyim', 'Tema, renkler, bildirimler ve diğer tercihler')}
       <div class="ios-settings-group">
         <div class="ios-set-row is-static ios-set-row-wrap">
           <div class="ios-set-row-lead">
@@ -422,14 +343,7 @@ export function renderSettingsViewHtml({
           ${CHEVRON_SVG}
         </button>
 
-        <button type="button" class="ios-set-row" id="settingsRateAppBtn">
-          <span class="ios-set-ic" style="background:#FF9500;">${SF_SYM.star}</span>
-          <div class="ios-set-body">
-            <strong>TercihAtlas’ı Değerlendir</strong>
-            <span>App Store’da 5 yıldız vererek gelişmemize destek ol</span>
-          </div>
-          ${CHEVRON_SVG}
-        </button>
+
 
         <div class="ios-set-row is-static">
           <span class="ios-set-ic" style="background:#16A34A;">${SF_SYM.dollar}</span>
@@ -450,11 +364,98 @@ export function renderSettingsViewHtml({
           />
         </div>
       </div>
-    </section>
+    </details>
+
+    <!-- 3. YKS & Tercih Araçları -->
+    <details class="ios-settings-section ta-settings-group" data-settings-group="tools"${disclosureOpen('tools', false)}>
+      ${disclosureHeader('YKS &amp; Tercih Araçları', 'Netlerim, planlar, raporlar ve paylaşım')}
+      <div class="ios-settings-group">
+        ${proEnabled
+          ? `<button type="button" class="ios-set-row" id="settingsProBtn">
+              <span class="ios-set-ic" style="background:linear-gradient(135deg,#FF9500,#FF2D55);">${SF_SYM.gem}</span>
+              <div class="ios-set-body">
+                <strong>TercihAtlas Pro</strong>
+                <span>${proStatus?.isPro ? 'Pro paketin aktif · Tüm araçlar sınırsız' : proLocked ? 'YKS 2027 Sezon Paketi · Tüm Pro araçları aç' : 'Erken Erişim · Kilit önizlemesini buradan test et'}</span>
+              </div>
+              <span class="ios-set-val" style="color:${proStatus?.isPro ? 'var(--green)' : proLocked ? '#FF2D55' : 'var(--accent)'};font-weight:680;">${proStatus?.isPro ? 'Aktif ✓' : proLocked ? 'Pro’ya Geç' : 'Erken Erişim'}</span>
+              ${CHEVRON_SVG}
+            </button>`
+          : ''}
+        ${!readOnlyShare
+          ? `<button type="button" class="ios-set-row" id="settingsOpenDraft24Btn">
+              <span class="ios-set-ic" style="background:#5856D6;">${SF_SYM.wand}</span>
+              <div class="ios-set-body">
+                <strong>24’lü ÖSYM Taslak Sihirbazı ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
+                <span>Sıralamana göre dengeli, baraj kontrollü 24’lü liste kur</span>
+              </div>
+              ${CHEVRON_SVG}
+            </button>`
+          : ''}
+
+        <button type="button" class="ios-set-row" id="settingsOpenMyNetsBtn">
+          <span class="ios-set-ic" style="background:#34C759;">${SF_SYM.chart}</span>
+          <div class="ios-set-body">
+            <strong>Netlerim &amp; Deneme PDF</strong>
+            <span>TYT/AYT netlerini ve OBP puanını düzenle</span>
+          </div>
+          <span class="ios-set-val tabular">${examCount} deneme</span>
+          ${CHEVRON_SVG}
+        </button>
+
+        <button type="button" class="ios-set-row" id="settingsParentReportBtn">
+          <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.doc}</span>
+          <div class="ios-set-body">
+            <strong>Veli &amp; Rehberlik Karnesi ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
+            <span>24’lü tercih özetini WhatsApp / PDF kartı olarak paylaş</span>
+          </div>
+          <span class="ios-set-val tabular">${programCount} tercih</span>
+          ${CHEVRON_SVG}
+        </button>
+
+        <button type="button" class="ios-set-row" id="settingsStoryCardBtn">
+          <span class="ios-set-ic" style="background:#FF2D55;">${SF_SYM.sparkles}</span>
+          <div class="ios-set-body">
+            <strong>“Hedefim 2027” Story Kartı ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
+            <span>9:16 Instagram Story &amp; WhatsApp durum posteri oluştur</span>
+          </div>
+          ${CHEVRON_SVG}
+        </button>
+
+        <button type="button" class="ios-set-row" id="settingsQrShareBtn">
+          <span class="ios-set-ic" style="background:#30B0C7;">${SF_SYM.qrcode}</span>
+          <div class="ios-set-body">
+            <strong>QR Kod ile Listeni Paylaş</strong>
+            <span>Arkadaşın veya rehber öğretmenin kamerayla anında okutsun</span>
+          </div>
+          <span class="ios-set-val tabular">${programCount} tercih</span>
+          ${CHEVRON_SVG}
+        </button>
+
+        <button type="button" class="ios-set-row" id="settingsOpenScenariosBtn">
+          <span class="ios-set-ic" style="background:#AF52DE;">${SF_SYM.layers}</span>
+          <div class="ios-set-body">
+            <strong>Senaryo Planları ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
+            <span>Aktif plan: ${escapeHtml(activeScenario)}</span>
+          </div>
+          <span class="ios-set-val tabular">${scenarioCount} plan</span>
+          ${CHEVRON_SVG}
+        </button>
+
+        <button type="button" class="ios-set-row" id="settingsOpenSnapshotsBtn">
+          <span class="ios-set-ic" style="background:#FF9500;">${SF_SYM.clock}</span>
+          <div class="ios-set-body">
+            <strong>Zaman Makinesi ${proLocked ? '<span class="ta-pro-pill is-compact">PRO</span>' : ''}</strong>
+            <span>Eski tercih listesi anlık görüntülerine dön</span>
+          </div>
+          <span class="ios-set-val tabular">${snapshotCount} kayıt</span>
+          ${CHEVRON_SVG}
+        </button>
+      </div>
+    </details>
 
     <!-- 5. Veri Yönetimi -->
-    <section class="ios-settings-section">
-      <div class="ios-settings-label">Veri Yönetimi</div>
+    <details class="ios-settings-section ta-settings-group" data-settings-group="data"${disclosureOpen('data', false)}>
+      ${disclosureHeader('Veri Yönetimi', 'Yedekleme, geri yükleme ve liste yönetimi')}
       <div class="ios-settings-group">
         <button type="button" class="ios-set-row" id="settingsExportJsonBtn">
           <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.upload}</span>
@@ -489,11 +490,11 @@ export function renderSettingsViewHtml({
             </button>`
           : ''}
       </div>
-    </section>
+    </details>
 
     <!-- 6. Hakkında & Yasal (App Store Zorunlu) -->
-    <section class="ios-settings-section">
-      <div class="ios-settings-label">Hakkında &amp; Yasal</div>
+    <details class="ios-settings-section ta-settings-group" data-settings-group="legal"${disclosureOpen('legal', false)}>
+      ${disclosureHeader('Hakkında &amp; Yasal', 'Gizlilik politikası, destek, değerlendirme ve sürüm')}
       <div class="ios-settings-group">
         <button type="button" class="ios-set-row" id="settingsPrivacyBtn">
           <span class="ios-set-ic" style="background:#007AFF;">${SF_SYM.shield}</span>
@@ -530,9 +531,9 @@ export function renderSettingsViewHtml({
           </div>
         </div>
       </div>
-      <p class="ios-legal-footnote">
-        TercihAtlas bağımsız bir öğrencilik uygulamasıdır; ÖSYM veya YÖK’ün resmi uygulaması değildir. Bölüm verileri ve ücretler kamuya açık YÖK Atlas ile üniversite duyurularından derlenmiştir.
-      </p>
-    </section>
+    </details>
+    <p class="ios-legal-footnote">
+      TercihAtlas bağımsız bir öğrencilik uygulamasıdır; ÖSYM veya YÖK’ün resmi uygulaması değildir. Bölüm verileri ve ücretler kamuya açık YÖK Atlas ile üniversite duyurularından derlenmiştir.
+    </p>
   </div>`;
 }
