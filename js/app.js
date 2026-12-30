@@ -4712,7 +4712,7 @@ function renderCardsView(programs, cached = {}) {
         const metaParts = [p.city, p.scoreType, p.language, p.scholarship].filter(Boolean);
         const netSummary = net0 ? `<div class="pc-net-summary">
           <div class="pc-net-heading"><span>Son yerleşen netleri</span><span>${escapeHtml(net0.year || '—')}${net0.estimated?' · Tahmini':''}</span></div>
-          <div class="pc-net-values"><div><small>TYT</small><strong class="tabular">${formatNet(net0.tytTotal)}</strong></div><div><small>${p.scoreType === 'DİL' ? 'YDT' : 'AYT'}</small><strong class="tabular">${formatNet(p.scoreType === 'DİL' ? net0.ydt : net0.aytTotal)}</strong></div><div><small>Diploma /100</small><strong class="tabular">${formatDiplomaFromObp(net0.obp)}</strong></div></div>
+          <div class="pc-net-values"><div><small>TYT</small><strong class="tabular">${formatNet(net0.tytTotal)}</strong></div><div><small>${p.scoreType === 'DİL' ? 'YDT' : 'AYT'}</small><strong class="tabular">${formatNet(p.scoreType === 'DİL' ? net0.ydt : net0.aytTotal)}</strong></div><div><small>Diploma</small><strong class="tabular">${formatDiplomaFromObp(net0.obp)}</strong></div></div>
         </div>` : '';
 
         let netGapChip = '';
@@ -5130,7 +5130,7 @@ function renderCompareView() {
               ${gap.aytDiff !== null ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${gap.isDil ? 'YDT' : 'AYT'} ${formatSignedNet(gap.aytDiff)}</span>` : ''}
             </div>`
           : '';
-        return `<div class="tabular">TYT <strong>${formatNet(n.tytTotal)}</strong> · ${second}<div style="font-size:12px;color:#b45309;font-weight:600;margin-top:3px;">${n.estimated ? '2026 Tahmin · ' : 'Son Giren '}Diploma ${formatDiplomaFromObp(n.obp)} /100 <span style="color:var(--text-tertiary);font-weight:500;">(${n.year})</span></div>${gapHtml}</div>`;
+        return `<div class="tabular">TYT <strong>${formatNet(n.tytTotal)}</strong> · ${second}<div style="font-size:12px;color:#b45309;font-weight:600;margin-top:3px;">${n.estimated ? '2026 Tahmin · ' : 'Son Giren '}Diploma ${formatDiplomaFromObp(n.obp)} <span style="color:var(--text-tertiary);font-weight:500;">(${n.year})</span></div>${gapHtml}</div>`;
       },
     },
     {
@@ -7590,7 +7590,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
               </div>
             </div>
             ${activeNet
-              ? `<div class="pc-detail-diploma"><span>Diploma notu (100 üzerinden)</span><strong class="tabular">${formatDiplomaFromObp(activeNet.obp)}</strong></div><div class="nets-grid">
+              ? `<div class="pc-detail-diploma"><span>Diploma notu</span><strong class="tabular">${formatDiplomaFromObp(activeNet.obp)}</strong></div><div class="nets-grid">
                   <div class="net-box">
                     <div class="net-box-head"><span>TYT</span><span class="tabular" style="color:var(--accent)">${formatNet(activeNet.tytTotal)} / 120</span></div>
                     ${renderNetBars(TYT_FIELDS, activeNet.tyt, gap?.tytDiffs, 'var(--accent)')}

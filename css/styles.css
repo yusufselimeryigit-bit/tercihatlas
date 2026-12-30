@@ -33915,6 +33915,6 @@ body:has(#detailDrawer.open) :is(#compareDock,.ea-compare-dock){visibility:hidde
   .compare-grid-wrap[data-compare-count="2"] .compare-table .tabular{overflow-wrap:anywhere}
   .compare-scroll-hint:has(+ .compare-grid-wrap[data-compare-count="2"]){display:none!important}
 }
-.classic-preference-card .pc-net-values>div:last-child{flex-direction:column;align-items:center;gap:1px;justify-content:center}
+.classic-preference-card .pc-net-values>div:last-child{flex-direction:row;align-items:baseline;gap:4px;justify-content:center}
 .pc-detail-diploma{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;margin:0 0 10px;border-radius:10px;background:var(--surface-secondary);color:var(--text-secondary);font-size:12px}
 .pc-detail-diploma strong{color:var(--text);font-size:15px}

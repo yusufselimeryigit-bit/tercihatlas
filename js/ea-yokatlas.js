@@ -1888,7 +1888,7 @@ export function renderEaAtlasResultsHtml({
               <div class="ea-rc-metric">
                 <span>${cardNet?.estimated ? (cardNet.personalized ? `2026 · Dip.${(cardNet.obp / 5).toFixed(0)}` : '2026 Tahmin') : `Net &amp; Diploma (${cardNet?.year || '—'})`}</span>
                 <strong class="tabular">${cardNet ? `${fmtNet(cardNet.tytTotal ?? p._tytTotal)} / ${fmtNet(p.scoreType === 'DİL' ? cardNet.ydt : cardNet.aytTotal ?? p._aytTotal)}` : '—'}</strong>
-                <small class="tabular">${cardNet?.obp != null ? `Diploma ${formatDiplomaFromObp(cardNet.obp)} /100` : p.scoreType === 'DİL' ? 'TYT / YDT' : 'TYT / AYT'}</small>
+                <small class="tabular">${cardNet?.obp != null ? `Diploma ${formatDiplomaFromObp(cardNet.obp)}` : p.scoreType === 'DİL' ? 'TYT / YDT' : 'TYT / AYT'}</small>
               </div>
             </div>
 
@@ -2178,7 +2178,7 @@ export function renderEaCompareModalHtml({
           'is-highlight-row',
         )}
         ${renderRow(
-          'Diploma Notu (/100)',
+          'Diploma Notu',
           items.map((p) => {
             const n = netByCode.get(p.code);
             const obp = n?.obp;
