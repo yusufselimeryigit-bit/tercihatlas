@@ -33971,3 +33971,49 @@ body:has(#detailDrawer.open) :is(#compareDock,.ea-compare-dock){visibility:hidde
 .co-table-history .pc-history-empty{font-size:11px;color:var(--text-secondary)}
 @media(max-width:760px){.co-overview{padding:12px}.co-grid[data-count="3"],.co-grid[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}.co-program{padding:9px;gap:8px}.co-program-head{min-height:57px;gap:5px;flex-direction:column}.co-program-head .uni-avatar{width:29px!important;height:29px!important}.co-program-title strong{font-size:12px}.co-program-title small{font-size:10px}.co-rank>div strong{font-size:22px}.co-type{font-size:9px;padding:3px}.co-net-grid{gap:3px}.co-metric strong{font-size:11.5px}.co-metric>span:first-child{font-size:9px}.co-facts{gap:5px}.co-insight strong{font-size:11.5px}.co-gap{font-size:10.5px}.co-table-history .pc-history-years span{font-size:8px}.co-table-history .pc-history-years strong{font-size:9px}}
 @media(max-width:360px){.co-overview{padding:10px}.co-program{padding:7px}.co-rank>div strong{font-size:20px}.co-net-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.co-net-grid>.co-metric:last-child{grid-column:1/-1}.co-facts{grid-template-columns:1fr}.co-facts .co-leading{right:0}.co-facts>.co-metric{min-height:24px}.co-gap{max-width:38%}}
+
+/* v207 – Classic detail focus: key data stays visible; supplementary information is grouped. */
+.drawer-extras{min-width:0;margin:0;padding:0}
+.drawer-extras-header{margin:0 4px 9px}
+.drawer-extras-header h3{font-size:17px;font-weight:730;letter-spacing:-.029em;line-height:1.2;margin:0;color:var(--text)}
+.drawer-extras-header p{margin:4px 0 0;font-size:11.5px;color:var(--text-secondary);line-height:1.35}
+.drawer-extras-list{background:var(--surface);border:1px solid var(--separator-subtle);border-radius:18px;overflow:hidden;min-width:0;box-shadow:var(--shadow-card)}
+.drawer-extra-group{margin:0;min-width:0;border:0;background:var(--surface)}
+.drawer-extra-group+.drawer-extra-group{border-top:1px solid var(--separator-subtle)}
+.drawer-extra-summary{list-style:none;display:flex;align-items:center;gap:11px;padding:13px 14px;min-height:58px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.drawer-extra-summary::-webkit-details-marker{display:none}
+.drawer-extra-summary::marker{content:''}
+.drawer-extra-summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:12px}
+.drawer-extra-icon{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.drawer-extra-icon svg{width:18px;height:18px}
+.drawer-extra-label{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;line-height:1.2}
+.drawer-extra-label strong{font-size:14px;font-weight:690;color:var(--text);overflow-wrap:anywhere}
+.drawer-extra-label small{font-size:11px;font-weight:500;color:var(--text-secondary);overflow-wrap:anywhere}
+.drawer-extra-chevron{display:grid;place-items:center;width:19px;height:19px;color:var(--text-tertiary);flex:none;transition:transform 180ms ease}
+.drawer-extra-group[open]>.drawer-extra-summary .drawer-extra-chevron{transform:rotate(90deg);color:var(--accent)}
+.drawer-extra-group[open]>.drawer-extra-summary{background:var(--surface-secondary)}
+.drawer-extra-content{padding:10px 13px 14px;min-width:0;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--separator-subtle)}
+.drawer-extra-group:not([open])>.drawer-extra-content{display:none}
+.drawer-extra-content>:is(.drawer-section,.detail-section,.home-city-impact){min-width:0;max-width:100%;margin:0!important}
+.drawer-extra-content .section-heading{flex-wrap:wrap;gap:6px}
+.drawer-net-heading{flex-wrap:wrap!important;gap:7px!important}
+.drawer-net-heading>div{display:flex!important;flex-wrap:wrap;align-items:center;max-width:100%;min-width:0}
+.drawer-net-heading [aria-label="Detay net yılı"]{max-width:100%;min-width:0}
+@media(max-width:760px){
+  .drawer-extras-list{border-radius:16px}
+  .drawer-extra-summary{padding:11px 12px;min-height:61px}
+  .drawer-extra-icon{width:32px;height:32px}
+  .drawer-extra-label strong{font-size:13.5px}
+  .drawer-extra-label small{font-size:10.5px}
+  .drawer-extra-content{padding:10px 9px 13px;gap:12px}
+  .drawer-net-heading{align-items:flex-start!important}
+  .drawer-net-heading>div{width:100%;justify-content:space-between}
+  .drawer-net-heading [aria-label="Detay net yılı"]{flex:1 1 180px;min-width:0}
+  .drawer-net-heading [aria-label="Detay net yılı"] .seg-btn{min-width:0!important;flex:1 1 0!important;padding:0 4px!important}
+}
+@media print{
+  .drawer-extra-chevron{display:none}
+  .drawer-extra-summary{padding:7px 0;min-height:0;background:transparent!important}
+  .drawer-extras-list{box-shadow:none!important;border:0!important;overflow:visible!important}
+  .drawer-extra-content{padding:8px 0;overflow:visible!important}
+}

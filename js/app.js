@@ -637,6 +637,7 @@ const ui = {
   editingAbroadId: null,
   drawerCode: null,
   drawerTab: 'overview',
+  drawerExpanded: [],
   drawerChartMode: 'rank',
   drawerNetYear: null,
   compareOnlyDiff: false,
@@ -7042,6 +7043,7 @@ async function hydrateLiveProgramDetailsIfMissing(program) {
 function openDrawer(code, { previewPool = null, initialTab = 'overview' } = {}) {
   ui.drawerCode = code;
   ui.drawerTab = initialTab;
+  ui.drawerExpanded = [];
   ui.tuitionShockFx = null;
   ui.tuitionShockPrep = null;
   ui.previewPool = Array.isArray(previewPool) && previewPool.length ? previewPool : [];
@@ -7061,6 +7063,7 @@ function openDrawer(code, { previewPool = null, initialTab = 'overview' } = {}) 
 
 function closeDrawer() {
   ui.drawerCode = null;
+  ui.drawerExpanded = [];
   ui.previewProgram = null;
   ui.previewPool = [];
   document.getElementById('drawerBackdrop').classList.remove('open');
@@ -7080,6 +7083,7 @@ function stepDrawerProgram(delta) {
   const next = pool[(idx + delta + pool.length) % pool.length];
   if (!next) return;
   ui.drawerCode = next.code;
+  ui.drawerExpanded = [];
   const { program: resolved, isPreview } = resolveDrawerProgramByCode(next.code);
   if (!isPreview) ui.previewProgram = null;
   if (isPreview && ui.drawerTab === 'notes') ui.drawerTab = 'overview';
@@ -7202,6 +7206,10 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   const { program: rawP, isPreview } = resolveDrawerProgramByCode(ui.drawerCode);
   const p = hydrateProgramTuition(rawP);
   if (!container || !p) return;
+  if (!resetScroll && !animateSwap && container.dataset.drawerProgramCode===String(p.code) && container.querySelector('.drawer-extras')) {
+    ui.drawerExpanded=[...container.querySelectorAll('.drawer-extra-group[open]')].map(el=>el.dataset.detailGroup);
+  }
+  container.dataset.drawerProgramCode=String(p.code);
 
   const savedDrawerScrollTop = !resetScroll && !animateSwap && !animateTab ? container.scrollTop || 0 : 0;
 
@@ -7353,7 +7361,6 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
     includePrep: ui.tuitionShockPrep,
     escapeHtml,
   });
-  const drawerHasTuitionCard = Boolean(drawerTuitionCardHtml && drawerTuitionCardHtml.trim());
   const staffTotal = (staff.prof || 0) + (staff.doc || 0) + (staff.drOgr || 0) + (staff.arGor || 0);
   const drawerStaffCardHtml =
     staffTotal > 0 || p.accreditation || p.minRankRequirement
@@ -7376,6 +7383,74 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
       : '';
   const drawerUniLifeCardHtml = renderUniLifeGuideCardHtml(p, { escapeHtml });
   const drawerOutcomeCardHtml = renderProgramOutcomeCardHtml(p, { eurTry: state.costSettings?.eurTry || 39, escapeHtml });
+
+  const drawerConditionsHtml = (() => {
+            const bkList = deriveProgramBkTags(p);
+            const rawConds = Array.isArray(p.conditions) ? p.conditions : [];
+            if (!bkList.length && !rawConds.length) return '';
+            return `<section class="drawer-section">
+              <div class="section-heading">
+                <span>ÖSYM Özel Koşul Tercümanı (Bk.)</span>
+                <span style="font-size:11px;color:var(--text-tertiary);font-weight:500;">Sade Türkçe</span>
+              </div>
+              <div class="bk-drawer-list">
+                ${bkList
+                  .map(
+                    (bk) => `<div class="bk-drawer-card bk-tone-${bk.tone}">
+                      <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;">
+                        <span class="bk-pop-code mono">Bk. ${escapeHtml(bk.code)}</span>
+                        <strong style="font-size:13px;">${escapeHtml(bk.title)}</strong>
+                      </div>
+                      <p style="margin:0;font-size:12.5px;color:var(--text-secondary);line-height:1.45;">${escapeHtml(bk.plainTr)}</p>
+                    </div>`,
+                  )
+                  .join('')}
+              </div>
+              ${rawConds.length
+                ? `<details class="cond-details" style="margin-top:4px;">
+                    <summary>Resmi ÖSYM Ham Metinleri (${rawConds.length} madde)</summary>
+                    <div class="cond-list">
+                      ${rawConds
+                        .map((c) => {
+                          const tr = translateBkCondition(c.code, c.text);
+                          return `<div class="cond-item">
+                            <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+                              <strong class="mono">Bk. ${escapeHtml(c.code)}</strong>
+                              <span style="font-size:11.5px;font-weight:600;color:var(--accent);">${escapeHtml(tr.title)}</span>
+                            </div>
+                            <div>${escapeHtml(c.text)}</div>
+                          </div>`;
+                        })
+                        .join('')}
+                    </div>
+                  </details>`
+                : ''}
+            </section>`;
+          })();
+  const drawerCampusHtml = renderHomeCityImpactBannerHtml(p, state.homeCity, escapeHtml) + renderCampusAndLivingCardHtml(p, {
+    mode: ui.campusLivingMode || 'dorm',
+    includePrep: ui.campusLivingPrep,
+    eurTry: state.costSettings?.eurTry || 39,
+    escapeHtml,
+  });
+  const drawerCareerHtml=renderDgsTransitionCardHtml(p, { escapeHtml }) +
+    renderCareerAndTransferCardHtml(p, { escapeHtml, formatScore }) + drawerOutcomeCardHtml;
+  const drawerExtraGroups=[
+    {id:'conditions',title:'ÖSYM özel koşulları',description:'Başvuru şartları ve açıklamaları',icon:SF_SYM.doc,html:drawerConditionsHtml},
+    {id:'campus',title:'Kampüs, ulaşım ve barınma',description:'Yurtlar, konum ve yaşam maliyeti',icon:SF_SYM.pin,html:drawerCampusHtml},
+    {id:'tuition',title:'Ücretler ve burslar',description:'Okul ücretleri, burs ve çift diploma',icon:SF_SYM.dollar,html:drawerTuitionCardHtml},
+    {id:'academic',title:'Akademik kadro',description:'Öğretim üyeleri, akreditasyon ve baraj',icon:SF_SYM.gradCap,html:drawerStaffCardHtml},
+    {id:'unilife',title:'Üniversite yaşamı',description:'Hazırlık, ulaşım, ÇAP ve Erasmus',icon:SF_SYM.building,html:drawerUniLifeCardHtml},
+    {id:'career',title:'Kariyer ve geçiş olanakları',description:'Mezuniyet, yatay geçiş ve kariyer',icon:SF_SYM.layers,html:drawerCareerHtml},
+    {id:'alternatives',title:'Benzer bölümler',description:'Yakın sıralamadaki alternatifler',icon:SF_SYM.chart,html:drawerAlternativesHtml}
+  ].filter(group=>String(group.html||'').trim());
+  const drawerExtrasHtml=drawerExtraGroups.length?`<section class="drawer-extras" aria-label="Bölüm hakkında ek bilgiler">
+    <header class="drawer-extras-header"><h3>Üniversite hakkında</h3><p>İlgilendiğin konuyu seçerek ayrıntılarını aç.</p></header>
+    <div class="drawer-extras-list">${drawerExtraGroups.map(group=>`<details class="drawer-extra-group" data-detail-group="${group.id}" ${ui.drawerExpanded?.includes(group.id)?'open':''}>
+      <summary class="drawer-extra-summary"><span class="drawer-extra-icon" aria-hidden="true">${group.icon}</span><span class="drawer-extra-label"><strong>${escapeHtml(group.title)}</strong><small>${escapeHtml(group.description)}</small></span><span class="drawer-extra-chevron" aria-hidden="true">${SF_SYM.chevronRight}</span></summary>
+      <div class="drawer-extra-content">${group.html}</div>
+    </details>`).join('')}</div>
+  </section>`:'';
 
   const overviewTabHtml = `
       <section class="detail-hero-metrics tabular">
@@ -7451,9 +7526,10 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
               </table>
             </div>
           </section>
-
-          <section class="drawer-section">
-            <div class="section-heading">
+        </div>
+        <div class="drawer-bento-col drawer-bento-col-side">
+          <section class="drawer-section drawer-net-focus">
+            <div class="section-heading drawer-net-heading">
               <span>Son Yerleşen Kişinin Netleri</span>
               <div style="display:flex;align-items:center;gap:6px;">
                 <button class="mini-action active" id="drawerEditMyNetsBtn" style="height:26px;font-size:11.5px;">Netlerim / PDF</button>
@@ -7488,75 +7564,10 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
               : `<div class="chart-empty">Bu program için YÖK Atlas net ortalaması henüz yayınlanmamış.</div>`}
           </section>
 
-          ${(() => {
-            const bkList = deriveProgramBkTags(p);
-            const rawConds = Array.isArray(p.conditions) ? p.conditions : [];
-            if (!bkList.length && !rawConds.length) return '';
-            return `<section class="drawer-section">
-              <div class="section-heading">
-                <span>ÖSYM Özel Koşul Tercümanı (Bk.)</span>
-                <span style="font-size:11px;color:var(--text-tertiary);font-weight:500;">Sade Türkçe</span>
-              </div>
-              <div class="bk-drawer-list">
-                ${bkList
-                  .map(
-                    (bk) => `<div class="bk-drawer-card bk-tone-${bk.tone}">
-                      <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;">
-                        <span class="bk-pop-code mono">Bk. ${escapeHtml(bk.code)}</span>
-                        <strong style="font-size:13px;">${escapeHtml(bk.title)}</strong>
-                      </div>
-                      <p style="margin:0;font-size:12.5px;color:var(--text-secondary);line-height:1.45;">${escapeHtml(bk.plainTr)}</p>
-                    </div>`,
-                  )
-                  .join('')}
-              </div>
-              ${rawConds.length
-                ? `<details class="cond-details" style="margin-top:4px;">
-                    <summary>Resmi ÖSYM Ham Metinleri (${rawConds.length} madde)</summary>
-                    <div class="cond-list">
-                      ${rawConds
-                        .map((c) => {
-                          const tr = translateBkCondition(c.code, c.text);
-                          return `<div class="cond-item">
-                            <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
-                              <strong class="mono">Bk. ${escapeHtml(c.code)}</strong>
-                              <span style="font-size:11.5px;font-weight:600;color:var(--accent);">${escapeHtml(tr.title)}</span>
-                            </div>
-                            <div>${escapeHtml(c.text)}</div>
-                          </div>`;
-                        })
-                        .join('')}
-                    </div>
-                  </details>`
-                : ''}
-            </section>`;
-          })()}
-
-          ${drawerHasTuitionCard ? drawerStaffCardHtml : ''}
-          ${renderDgsTransitionCardHtml(p, { escapeHtml })}
-          ${renderCareerAndTransferCardHtml(p, { escapeHtml, formatScore })}
-          ${drawerOutcomeCardHtml}
-          ${drawerHasTuitionCard ? drawerUniLifeCardHtml : ''}
-        </div>
-
-        <div class="drawer-bento-col drawer-bento-col-side">
-          ${drawerTuitionCardHtml}
-
-          ${renderHomeCityImpactBannerHtml(p, state.homeCity, escapeHtml)}
-
-          ${renderCampusAndLivingCardHtml(p, {
-            mode: ui.campusLivingMode || 'dorm',
-            includePrep: ui.campusLivingPrep,
-            eurTry: state.costSettings?.eurTry || 39,
-            escapeHtml,
-          })}
-
-          ${!drawerHasTuitionCard ? drawerUniLifeCardHtml : ''}
-          ${!drawerHasTuitionCard ? drawerStaffCardHtml : ''}
         </div>
       </div>
 
-      ${drawerAlternativesHtml}
+      ${drawerExtrasHtml}
 
       <div style="font-size:11.5px;color:var(--text-tertiary);padding:2px 4px;">
         Son YÖK Atlas güncellemesi · ${formatRelativeTime(p.fetchedAt)}
@@ -7865,6 +7876,14 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
     if (slideDir) identityEl?.classList.add(swapClass);
   }
   bindDrawerEvents(p);
+  container.querySelectorAll('.drawer-extra-group').forEach(details=>{
+    details.addEventListener('toggle',()=>{
+      if(!document.body.classList.contains('printing-drawer')){
+        ui.drawerExpanded=[...container.querySelectorAll('.drawer-extra-group[open]')].map(el=>el.dataset.detailGroup);
+        if(details.open)requestAnimationFrame(()=>initSlidingSegmentedControls());
+      }
+    });
+  });
   bindInteractiveCharts(container);
   initSlidingSegmentedControls();
 
@@ -7974,6 +7993,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   });
 }
 
+let drawerPrintDisclosureState=null;
 function syncEditorialPrintState() {
   const drawerOpen = Boolean(document.getElementById('detailDrawer')?.classList.contains('open'));
   const dateStr = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -7981,9 +8001,17 @@ function syncEditorialPrintState() {
   const profileLabel = printOwnerName ? `${printOwnerName} · ` : '';
   document.body.dataset.printStamp = `TercihAtlas · YKS 2027 · ${profileLabel}${dateStr}`;
   document.body.classList.toggle('printing-drawer', drawerOpen);
+  if(drawerOpen && drawerPrintDisclosureState===null){
+    drawerPrintDisclosureState=[...document.querySelectorAll('#drawerContent .drawer-extra-group')].map(el=>({el,open:el.open}));
+    drawerPrintDisclosureState.forEach(({el})=>{el.open=true;});
+  }
 }
 window.addEventListener('beforeprint', syncEditorialPrintState);
-window.addEventListener('afterprint', () => document.body.classList.remove('printing-drawer'));
+window.addEventListener('afterprint', () => {
+  drawerPrintDisclosureState?.forEach(({el,open})=>{if(el.isConnected)el.open=open;});
+  drawerPrintDisclosureState=null;
+  document.body.classList.remove('printing-drawer');
+});
 
 async function shareProgramOrList(program = null) {
   const title = program
