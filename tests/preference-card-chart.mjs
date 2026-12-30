@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {cardHistoryYears,renderPreferenceCardHistory} from '../js/preference-card-chart.js';
+const history=[{year:2026,rank:4229},{year:2024,rank:3831},{year:2023,rank:3353},{year:2025,rank:3532}];
+assert.deepEqual(cardHistoryYears(history).map(x=>x.rank),[3353,3831,3532,4229]);
+const html=renderPreferenceCardHistory(history);
+assert.match(html,/3\.353/);assert.match(html,/4\.229/);assert.match(html,/2026/);
+const incomplete=cardHistoryYears([{year:2023,rank:100},{year:2024,rank:null},{year:2025,rank:0},{year:2026,rank:150}]);
+assert.deepEqual(incomplete.map(x=>x.rank),[100,null,null,150]);assert.match(renderPreferenceCardHistory(incomplete),/veri yok/);
+assert.match(renderPreferenceCardHistory([]),/bulunmuyor/);
+assert.match(renderPreferenceCardHistory([{year:2026,rank:200}]),/200/);
+assert.doesNotMatch(renderPreferenceCardHistory([{year:2026,rank:'bad'}]),/NaN/);
+console.log('PASS actual chronological rank labels, gaps and invalid values, single and absent history');

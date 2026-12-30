@@ -186,6 +186,7 @@ import {
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
 import { renderSettingsViewHtml } from './settings-view.js?v=199';
+import { renderPreferenceCardHistory } from './preference-card-chart.js?v=1';
 import { renderPreferenceTimeTunnelHtml } from './preference-time-tunnel.js?v=1';
 import { openAisCodeAssistant, countAisEnteredForPrograms, setAisUserScope } from './ais-assistant.js?v=191';
 import {
@@ -4708,9 +4709,10 @@ function renderCardsView(programs, cached = {}) {
         const pFeeHydrated = hydrateProgramTuition(p);
         const cardFeeBadge = getCompactTuitionBadge(pFeeHydrated);
         const metaParts = [p.city, p.scoreType, p.language, p.scholarship].filter(Boolean);
-        const netSummary = net0
-          ? `${net0.estimated ? '2026T · ' : ''}TYT ${formatNet(net0.tytTotal)} · ${p.scoreType === 'DİL' ? `YDT ${formatNet(net0.ydt)}` : `AYT ${formatNet(net0.aytTotal)}`}${net0.obp != null ? ` · OBP ${formatNet(net0.obp)}` : ''}`
-          : '';
+        const netSummary = net0 ? `<div class="pc-net-summary">
+          <div class="pc-net-heading"><span>Son yerleşen netleri</span><span>${escapeHtml(net0.year || '—')}${net0.estimated?' · Tahmini':''}</span></div>
+          <div class="pc-net-values"><div><small>TYT</small><strong class="tabular">${formatNet(net0.tytTotal)}</strong></div><div><small>${p.scoreType === 'DİL' ? 'YDT' : 'AYT'}</small><strong class="tabular">${formatNet(p.scoreType === 'DİL' ? net0.ydt : net0.aytTotal)}</strong></div><div><small>OBP</small><strong class="tabular">${formatNet(net0.obp)}</strong></div></div>
+        </div>` : '';
 
         let netGapChip = '';
         if (gap && (gap.tytDiff !== null || gap.aytDiff !== null)) {
@@ -4728,7 +4730,7 @@ function renderCardsView(programs, cached = {}) {
           excludeKeys: cardFeeBadge?.kind === 'uolp' ? ['uolp'] : [],
         });
 
-        return `<article class="prog-card ${isSel ? 'is-selected' : ''} ${isKbd ? 'kbd-focused' : ''} ${deadInfo ? 'is-dead-pref' : ''}" data-code="${escapeHtml(p.code)}" draggable="${manualMode && !ui.selectMode && !ui.jiggleMode ? 'true' : 'false'}">
+        return `<article class="prog-card classic-preference-card ${isSel ? 'is-selected' : ''} ${isKbd ? 'kbd-focused' : ''} ${deadInfo ? 'is-dead-pref' : ''}" data-code="${escapeHtml(p.code)}" draggable="${manualMode && !ui.selectMode && !ui.jiggleMode ? 'true' : 'false'}">
           <div class="card-top">
             <div class="card-left-head">
               ${ui.selectMode ? `<span class="select-check-badge">${isSel ? SF.check : ''}</span>` : ''}
@@ -4771,19 +4773,19 @@ function renderCardsView(programs, cached = {}) {
                 <span class="metric-val-sub tabular">${p.quota ?? '—'}${quotaInfo.increased ? ` <small style="color:var(--green);font-weight:700;">+${quotaInfo.delta}</small>` : ''}</span>
               </div>
             </div>
-            <div class="spark-col">
-              ${renderSparkline(p.history)}
-              ${renderTrendBadge(p)}
+            <div class="pc-history">
+              <div class="pc-history-heading"><span>Sıralama geçmişi</span>${renderTrendBadge(p)}</div>
+              ${renderPreferenceCardHistory(p.history,p.latestYear || 2026)}
             </div>
           </div>
 
+          ${netSummary}
           ${renderReadinessBarHtml(readiness)}
 
           <div class="card-footer">
             <div class="card-footer-left">
               ${isReachable ? `<span class="reachable-dot-label"><i></i>Giriyorsun</span>` : ''}
               ${netGapChip}
-              ${netSummary ? `<span class="card-net-summary tabular">${escapeHtml(netSummary)}</span>` : ''}
               ${renderStarsInline(p.rating)}
               ${p.notes ? `<span class="card-note-ic" title="Kişisel not var">${SF.note}</span>` : ''}
             </div>
