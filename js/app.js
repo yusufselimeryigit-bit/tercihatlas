@@ -4,6 +4,7 @@ import {
   formatRank,
   formatScore,
   formatNet,
+  formatDiplomaFromObp,
   formatCurrency,
   formatRelativeTime,
   suggestRisk,
@@ -14,7 +15,7 @@ import {
   getAytFieldsForScoreType,
   generateSyncKey,
   exportProgramsToCsv,
-} from './utils.js?v=198';
+} from './utils.js?v=199';
 import {
   getApiBase,
   setCustomApiBase,
@@ -134,7 +135,7 @@ import {
   parseRankFilterDigits,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=201';
+} from './ea-yokatlas.js?v=202';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -296,7 +297,7 @@ import {
   renderQuickLookHtml,
   renderCompareDockHtml,
   initScrollEdgeFades,
-} from './apple-signature.js?v=199';
+} from './apple-signature.js?v=200';
 import {
   computeActivityRings,
   createStandbyController,
@@ -306,7 +307,7 @@ import {
   bindSplitDivider,
   bindSwipeActions,
   closeActiveSwipe,
-} from './apple-os-suite.js?v=199';
+} from './apple-os-suite.js?v=200';
 import {
   DEFAULT_WIDGET_PREFS,
   loadWidgetPrefs,
@@ -321,7 +322,7 @@ import {
   renderMasterDetailViewHtml,
   buildProgressionThresholds,
   renderThresholdUnlockStripHtml,
-} from './apple-redesign.js?v=198';
+} from './apple-redesign.js?v=199';
 import {
   countActiveAdvancedFilters,
   renderFilterPopoverHtml,
@@ -1433,7 +1434,7 @@ function renderCompareDock() {
   const shouldShow =
     selected.length >= 1 &&
     ui.region === 'TR' &&
-    ui.tab !== 'compare' &&
+    ui.tab === 'preferences' &&
     !ui.selectMode &&
     !eaDockActive &&
     !document.body.classList.contains('presentation-mode');
@@ -4711,7 +4712,7 @@ function renderCardsView(programs, cached = {}) {
         const metaParts = [p.city, p.scoreType, p.language, p.scholarship].filter(Boolean);
         const netSummary = net0 ? `<div class="pc-net-summary">
           <div class="pc-net-heading"><span>Son yerleşen netleri</span><span>${escapeHtml(net0.year || '—')}${net0.estimated?' · Tahmini':''}</span></div>
-          <div class="pc-net-values"><div><small>TYT</small><strong class="tabular">${formatNet(net0.tytTotal)}</strong></div><div><small>${p.scoreType === 'DİL' ? 'YDT' : 'AYT'}</small><strong class="tabular">${formatNet(p.scoreType === 'DİL' ? net0.ydt : net0.aytTotal)}</strong></div><div><small>OBP</small><strong class="tabular">${formatNet(net0.obp)}</strong></div></div>
+          <div class="pc-net-values"><div><small>TYT</small><strong class="tabular">${formatNet(net0.tytTotal)}</strong></div><div><small>${p.scoreType === 'DİL' ? 'YDT' : 'AYT'}</small><strong class="tabular">${formatNet(p.scoreType === 'DİL' ? net0.ydt : net0.aytTotal)}</strong></div><div><small>Diploma /100</small><strong class="tabular">${formatDiplomaFromObp(net0.obp)}</strong></div></div>
         </div>` : '';
 
         let netGapChip = '';
@@ -5129,8 +5130,7 @@ function renderCompareView() {
               ${gap.aytDiff !== null ? `<span class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${gap.isDil ? 'YDT' : 'AYT'} ${formatSignedNet(gap.aytDiff)}</span>` : ''}
             </div>`
           : '';
-        const dipTxt = n.obp != null ? ` · Dip. ${(n.obp / 5).toFixed(1).replace('.', ',')}` : '';
-        return `<div class="tabular">TYT <strong>${formatNet(n.tytTotal)}</strong> · ${second}<div style="font-size:12px;color:#b45309;font-weight:600;margin-top:3px;">${n.estimated ? '2026 Tahmin · ' : 'Son Giren '}OBP ${formatScore(n.obp)}${dipTxt} <span style="color:var(--text-tertiary);font-weight:500;">(${n.year})</span></div>${gapHtml}</div>`;
+        return `<div class="tabular">TYT <strong>${formatNet(n.tytTotal)}</strong> · ${second}<div style="font-size:12px;color:#b45309;font-weight:600;margin-top:3px;">${n.estimated ? '2026 Tahmin · ' : 'Son Giren '}Diploma ${formatDiplomaFromObp(n.obp)} /100 <span style="color:var(--text-tertiary);font-weight:500;">(${n.year})</span></div>${gapHtml}</div>`;
       },
     },
     {
@@ -5243,7 +5243,7 @@ function renderCompareView() {
 
   const tableHtml = `
   ${selected.length >= 2 ? `<div class="compare-scroll-hint">← Tabloyu yana kaydırarak tüm üniversiteleri incele →</div>` : ''}
-  <div class="compare-grid-wrap">
+  <div class="compare-grid-wrap" data-compare-count="${selected.length}">
     <table class="compare-table">
       <thead>
         <tr>
@@ -7590,7 +7590,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
               </div>
             </div>
             ${activeNet
-              ? `<div class="nets-grid">
+              ? `<div class="pc-detail-diploma"><span>Diploma notu (100 üzerinden)</span><strong class="tabular">${formatDiplomaFromObp(activeNet.obp)}</strong></div><div class="nets-grid">
                   <div class="net-box">
                     <div class="net-box-head"><span>TYT</span><span class="tabular" style="color:var(--accent)">${formatNet(activeNet.tytTotal)} / 120</span></div>
                     ${renderNetBars(TYT_FIELDS, activeNet.tyt, gap?.tytDiffs, 'var(--accent)')}
@@ -7948,7 +7948,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 
       <div class="drawer-mobile-actions-strip">
         ${!isPreview
-          ? `<button type="button" class="drawer-mob-act ${state.compareCodes.includes(p.code) ? 'is-active' : ''}" id="drawerMobileCompareBtn">${state.compareCodes.includes(p.code) ? `${SF.check} Kıyaslada` : `${SF.plus} Kıyasla`}</button>`
+          ? `<button type="button" class="drawer-mob-act ${state.compareCodes.includes(p.code) ? 'is-active' : ''}" id="drawerMobileCompareBtn">${state.compareCodes.includes(p.code) ? `${SF.check} Kıyaslandı` : `${SF.plus} Kıyasla`}</button>`
           : ''}
         <a class="drawer-mob-act" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
         <button type="button" class="drawer-mob-act mono" id="drawerMobileCodeBtn">${escapeHtml(p.code)} ${SF.copy}</button>
@@ -14030,6 +14030,7 @@ async function init() {
   window.addEventListener('resize', () => {
     if (window.innerWidth === lastResizeW) return; // Ignore iOS Safari URL-bar height-only resize storms during scroll
     lastResizeW = window.innerWidth;
+    closeActiveSwipe();
     if (resizeRafId) return;
     resizeRafId = requestAnimationFrame(() => {
       resizeRafId = 0;

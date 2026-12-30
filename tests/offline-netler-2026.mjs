@@ -55,7 +55,9 @@ const renderArgs={results:sample,filters,savedCodes:new Set(),getUniMonogramUrl:
 const table=atlasModule.renderEaAtlasResultsHtml(renderArgs);
 assert(table.includes('2026 Gerçek')); assert(table.includes('YDT'));
 const cards=atlasModule.renderEaAtlasResultsHtml({...renderArgs,filters:{...filters,viewMode:'cards'}});
-assert(cards.includes('Net &amp; OBP (2026)'));
+assert(cards.includes('Net &amp; Diploma (2026)'));
+assert(cards.includes('Diploma'));
+assert.equal(lookup.nets[0].obp,479.1465);
 const comparison=atlasModule.renderEaCompareModalHtml({atlas,compareCodes:[sample[0].code,sample[1].code],escapeHtml:utils.escapeHtml,getUniMonogramUrl:utils.getUniMonogramUrl});
 assert(comparison.includes('Son Yerleşen TYT Netleri'));
 const nativeFile=path.join(root,'ios/App/App/public/data/yokatlas-netler-2026.json');

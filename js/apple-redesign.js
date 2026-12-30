@@ -15,11 +15,12 @@ import {
   formatRank,
   formatScore,
   formatNet,
+  formatDiplomaFromObp,
   formatCurrency,
   RISK_META,
   getUniInitials,
   getAytFieldsForScoreType,
-} from './utils.js?v=198';
+} from './utils.js?v=199';
 import { getUniMonogramUrl } from './api.js?v=199';
 import { renderDetailTrendChart, renderSparkline } from './charts.js?v=72';
 
@@ -596,7 +597,7 @@ export function renderMasterDetailViewHtml(
               <div class="split-net-pills tabular" style="margin-bottom:8px;">
                 <span class="pill">TYT <strong>${formatNet(net0.tytTotal)}</strong>${gap?.tytDiff != null ? ` <em class="${gap.tytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${fmtSigned(gap.tytDiff)}</em>` : ''}</span>
                 <span class="pill">${active.scoreType === 'DİL' ? 'YDT' : 'AYT'} <strong>${formatNet(active.scoreType === 'DİL' ? net0.ydt : net0.aytTotal)}</strong>${gap?.aytDiff != null ? ` <em class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${fmtSigned(gap.aytDiff)}</em>` : ''}</span>
-                ${net0.obp != null ? `<span class="pill" style="background:rgba(255,149,0,0.1);color:#b45309;">OBP <strong>${formatNet(net0.obp)}</strong> <small style="opacity:0.75;">(${(net0.obp / 5).toFixed(1).replace('.', ',')})</small></span>` : ''}
+                ${net0.obp != null ? `<span class="pill" style="background:rgba(255,149,0,0.1);color:#b45309;">Diploma <strong>${formatDiplomaFromObp(net0.obp)} /100</strong></span>` : ''}
               </div>
               <div class="split-sub-nets tabular">
                 ${aytFields

@@ -1,3 +1,4 @@
+import { formatDiplomaFromObp } from './utils.js?v=199';
 /**
  * TercihAtlas — Built-In Full YKS YÖK Atlas Engine (v140 · All 12,239 Lisans Programs)
  * Merges the complete 12,239-program YÖK Atlas catalog (SAY, EA, SÖZ, DİL) with rich offline
@@ -1688,7 +1689,7 @@ export function renderEaAtlasResultsHtml({
             <th class="ea-col-quota">Kont. / Yerl.</th>
             <th class="ea-col-rank">Başarı Sırası</th>
             <th class="ea-col-score">Taban Puan</th>
-            <th class="ea-col-nets">Net &amp; OBP</th>
+            <th class="ea-col-nets">Net &amp; Diploma</th>
             <th class="ea-col-act">İşlem</th>
           </tr>
         </thead>
@@ -1738,7 +1739,7 @@ export function renderEaAtlasResultsHtml({
                 ? `<div class="ea-net-pill-stack">
                     <div class="ea-net-pill"><span>TYT</span><strong class="tabular">${fmtNet(dispNet.tytTotal ?? p._tytTotal)}</strong></div>
                     <div class="ea-net-pill is-ayt"><span>${p.scoreType === 'DİL' ? 'YDT' : 'AYT'}</span><strong class="tabular">${fmtNet(p.scoreType === 'DİL' ? dispNet.ydt : dispNet.aytTotal ?? p._aytTotal)}</strong></div>
-                    ${obpVal !== null ? `<div class="ea-net-pill is-obp" title="${isEst26 ? (dispNet.personalized ? `Kişisel OBP (${obpDip}${dispNet.brokenObp ? ' · Kırık' : ''}) bazlı canlı 2026 tahmini` : 'Standart 85 Diploma (425 OBP) bazlı 2026 tahmini') : `Son giren OBP: ${fmtScore(obpVal)} (Diploma ~${obpDip})`}"><span>OBP</span><strong class="tabular">${fmtNet(obpVal)}</strong></div>` : ''}
+                    ${obpVal !== null ? `<div class="ea-net-pill is-obp" title="${isEst26 ? (dispNet.personalized ? `Kişisel OBP (${obpDip}${dispNet.brokenObp ? ' · Kırık' : ''}) bazlı canlı 2026 tahmini` : 'Standart 85 Diploma (425 OBP) bazlı 2026 tahmini') : `Son giren OBP: ${fmtScore(obpVal)} (Diploma ~${obpDip})`}"><span>Diploma</span><strong class="tabular">${formatDiplomaFromObp(obpVal)}</strong></div>` : ''}
                     <div class="ea-net-yr ${isEst26 ? 'is-est' : ''}" title="${isEst26 ? '2025 gerçek verisi + 2026 sıralamasına göre hesaplandı' : ''}">${isEst26 ? (dispNet.personalized ? `2026 · Dip.${obpDip}` : '2026 Tahmin') : `${dispNet.year} Gerçek`}</div>
                   </div>`
                 : `<span class="ea-net-empty">Veri yok</span>`;
@@ -1885,9 +1886,9 @@ export function renderEaAtlasResultsHtml({
                 <small class="tabular">Kont: ${p.quota ?? '—'}${p.placed !== null ? ` / ${p.placed}` : ''}</small>
               </div>
               <div class="ea-rc-metric">
-                <span>${cardNet?.estimated ? (cardNet.personalized ? `2026 · Dip.${(cardNet.obp / 5).toFixed(0)}` : '2026 Tahmin') : `Net &amp; OBP (${cardNet?.year || '—'})`}</span>
+                <span>${cardNet?.estimated ? (cardNet.personalized ? `2026 · Dip.${(cardNet.obp / 5).toFixed(0)}` : '2026 Tahmin') : `Net &amp; Diploma (${cardNet?.year || '—'})`}</span>
                 <strong class="tabular">${cardNet ? `${fmtNet(cardNet.tytTotal ?? p._tytTotal)} / ${fmtNet(p.scoreType === 'DİL' ? cardNet.ydt : cardNet.aytTotal ?? p._aytTotal)}` : '—'}</strong>
-                <small class="tabular">${cardNet?.obp != null ? `OBP ${fmtNet(cardNet.obp)} (${(cardNet.obp / 5).toFixed(0)})` : p.scoreType === 'DİL' ? 'TYT / YDT' : 'TYT / AYT'}</small>
+                <small class="tabular">${cardNet?.obp != null ? `Diploma ${formatDiplomaFromObp(cardNet.obp)} /100` : p.scoreType === 'DİL' ? 'TYT / YDT' : 'TYT / AYT'}</small>
               </div>
             </div>
 
@@ -2166,7 +2167,7 @@ export function renderEaCompareModalHtml({
           'is-highlight-row',
         )}
 
-        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Son Yerleşen AYT (EA) Netleri &amp; OBP</td></tr>
+        <tr class="ea-cmp-section-row"><td colspan="${items.length + 1}">Son Yerleşen AYT (EA) Netleri &amp; Diploma</td></tr>
         ${renderRow('AYT Matematik (40)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.matematik)}</span>`))}
         ${renderRow('AYT Edebiyat (24)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.edebiyat)}</span>`))}
         ${renderRow('AYT Tarih-1 (10)', items.map((p) => `<span class="tabular">${fmtNet(netByCode.get(p.code)?.ayt?.tarih1)}</span>`))}
@@ -2177,14 +2178,13 @@ export function renderEaCompareModalHtml({
           'is-highlight-row',
         )}
         ${renderRow(
-          'Baz OBP / Diploma',
+          'Diploma Notu (/100)',
           items.map((p) => {
             const n = netByCode.get(p.code);
             const obp = n?.obp;
             if (obp == null) return '—';
-            const dip = (obp / 5).toFixed(1).replace('.', ',');
             const estTag = n?.estimated ? ' <span class="ea-badge ea-badge-est">2026 Tahmin</span>' : '';
-            return `<strong class="tabular ea-cmp-obp">${fmtScore(obp)}</strong> <small style="color:var(--text-tertiary);">(Dip. ${dip})</small>${estTag}`;
+            return `<strong class="tabular ea-cmp-obp">${formatDiplomaFromObp(obp)}</strong>${estTag}`;
           }),
           'is-highlight-row',
         )}

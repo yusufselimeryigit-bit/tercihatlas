@@ -58,6 +58,12 @@ export function formatNet(net) {
   return Number(net).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 }
 
+/** Display only: official OBP stays on its 500-point scale in data/calculations. */
+export function formatDiplomaFromObp(obp) {
+  if(obp===null||obp===undefined||obp===''||!Number.isFinite(Number(obp))||Number(obp)<250||Number(obp)>500)return '—';
+  return (Number(obp)/5).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:2});
+}
+
 export function formatCurrency(amount) {
   if (!amount || !Number.isFinite(Number(amount))) return null;
   return `${Number(amount).toLocaleString('tr-TR')} ₺`;

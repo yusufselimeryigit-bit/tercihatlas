@@ -13,11 +13,12 @@ import {
   formatRank,
   formatScore,
   formatNet,
+  formatDiplomaFromObp,
   formatCurrency,
   RISK_META,
   getUniInitials,
   getAytFieldsForScoreType,
-} from './utils.js?v=198';
+} from './utils.js?v=199';
 import { getUniMonogramUrl } from './api.js?v=199';
 import { renderSparkline } from './charts.js?v=72';
 import { playHapticTick } from './apple-craft.js?v=145';
@@ -679,7 +680,7 @@ export function renderSplitViewHtml(programs, leftCode, rightCode, { myNets, com
               <div class="split-net-pills tabular">
                 <span class="pill">TYT <strong>${formatNet(net0.tytTotal)}</strong>${gap?.tytDiff !== null && gap?.tytDiff !== undefined ? ` <em class="${gap.tytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.tytDiff)}</em>` : ''}</span>
                 <span class="pill">${p.scoreType === 'DİL' ? 'YDT' : 'AYT'} <strong>${formatNet(p.scoreType === 'DİL' ? net0.ydt : net0.aytTotal)}</strong>${gap?.aytDiff !== null && gap?.aytDiff !== undefined ? ` <em class="${gap.aytDiff >= 0 ? 'net-delta-pos' : 'net-delta-neg'}">${formatSignedNet(gap.aytDiff)}</em>` : ''}</span>
-                ${net0.obp != null ? `<span class="pill" style="background:rgba(255,149,0,0.1);color:#b45309;">OBP <strong>${formatNet(net0.obp)}</strong></span>` : ''}
+                ${net0.obp != null ? `<span class="pill" style="background:rgba(255,149,0,0.1);color:#b45309;">Diploma <strong>${formatDiplomaFromObp(net0.obp)} /100</strong></span>` : ''}
               </div>
               <div class="split-sub-nets tabular">
                 ${aytFields
@@ -967,188 +968,111 @@ export function closeActiveSwipe() {
   }
 }
 
+/** Calculate only the exposed strip of the card, not the shifted card bounds. */
+export function computeSwipeReveal(rect,offset,viewportWidth,viewportHeight) {
+  const amount=Math.min(Math.abs(offset),Math.max(0,rect.width-44));
+  const width=Math.max(0,amount-8);
+  const left=offset>0?rect.left+4:rect.right-amount+4;
+  const x1=Math.max(0,left),x2=Math.min(viewportWidth,left+width);
+  const top=Math.max(0,rect.top),bottom=Math.min(viewportHeight,rect.bottom);
+  const height=Math.min(48,Math.max(0,bottom-top-8));
+  return {left:x1,top:top+Math.max(0,(bottom-top-height)/2),width:Math.max(0,x2-x1),height};
+}
 export function bindSwipeActions(listEl, { isCompared, onCompare, onMoveTop, onCycleRisk, onDelete, disabled = false }) {
   closeActiveSwipe();
   if (!listEl || disabled) return;
-
   const hud = document.getElementById('swipeActionHud');
   if (!hud) return;
-
-  const items = listEl.querySelectorAll('[data-code]');
-  items.forEach((el) => {
-    const code = el.dataset.code;
-    if (!code) return;
-
-    let startX = 0;
-    let startY = 0;
-    let locked = null; // 'h' | 'v' | null
-    let dx = 0;
-    let armedDir = null; // 'left' | 'right' | null
-
-    const snapBack = () => {
-      el.style.transition = 'transform 280ms cubic-bezier(0.22, 1.12, 0.36, 1)';
-      el.style.transform = '';
-      el.classList.remove('swiping-active');
-      hud.classList.remove('open');
-      hud.innerHTML = '';
-      setTimeout(() => {
-        el.style.transition = '';
-      }, 290);
-      if (activeSwipeClose === snapBack) activeSwipeClose = null;
+  listEl.querySelectorAll('[data-code]').forEach(el => {
+    const code=el.dataset.code;if(!code)return;
+    let startX=0,startY=0,locked=null,dx=0,armedDir=null,gesture=false,base=null;
+    let wheelAccum=0,wheelTimer=null,cleanup=null,buttonKey='';
+    const hideHud=()=>{hud.classList.remove('open');hud.setAttribute('aria-hidden','true');hud.innerHTML='';buttonKey='';};
+    const measure=()=>{
+      const r=el.getBoundingClientRect();let x=0;
+      try{const transform=getComputedStyle(el).transform;if(transform&&transform!=='none')x=new DOMMatrixReadOnly(transform).m41;}catch{}
+      return {left:r.left-x,right:r.right-x,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
     };
-
-    const positionHud = (offsetX, committed) => {
-      const rect = el.getBoundingClientRect();
-      const absX = Math.abs(offsetX);
-      if (absX < 18) {
-        hud.classList.remove('open');
-        return;
-      }
-      const isRight = offsetX > 0;
-      const cmpNow = isCompared?.(code);
-      hud.style.top = `${Math.round(rect.top)}px`;
-      hud.style.height = `${Math.round(rect.height)}px`;
-
-      if (isRight) {
-        hud.style.left = `${Math.round(rect.left - offsetX)}px`;
-        hud.style.width = `${Math.max(76, Math.round(offsetX - 6))}px`;
-        hud.innerHTML = committed
-          ? `<button class="swipe-pill swipe-blue swipe-armed" type="button" data-sw-act="compare">${cmpNow ? 'Çıkar' : 'Kıyasla'}</button>`
-          : `<button class="swipe-pill swipe-blue" type="button" data-sw-act="compare">${cmpNow ? 'Çıkar' : 'Kıyasla'}</button>
-             <button class="swipe-pill swipe-indigo" type="button" data-sw-act="top">#1 Yap</button>`;
-      } else {
-        hud.style.left = `${Math.round(rect.right + 6)}px`;
-        hud.style.width = `${Math.max(76, Math.round(absX - 6))}px`;
-        hud.innerHTML = committed
-          ? `<button class="swipe-pill swipe-red swipe-armed" type="button" data-sw-act="delete">Bırak · Sil</button>`
-          : `<button class="swipe-pill swipe-amber" type="button" data-sw-act="risk">Risk</button>
-             <button class="swipe-pill swipe-red" type="button" data-sw-act="delete">Sil</button>`;
-      }
-
-      hud.classList.add('open');
-      hud.querySelectorAll('[data-sw-act]').forEach((btn) => {
-        btn.onclick = (ev) => {
-          ev.stopPropagation();
-          const act = btn.dataset.swAct;
-          snapBack();
-          if (act === 'compare') onCompare?.(code);
-          else if (act === 'top') onMoveTop?.(code);
-          else if (act === 'risk') onCycleRisk?.(code);
-          else if (act === 'delete') onDelete?.(code);
-        };
-      });
+    const shift=(offset)=>{
+      dx=offset;el.style.transition='none';
+      el.style.transform=`translate3d(${offset.toFixed(1)}px,0,0)`;
+      const n=Math.abs(offset);
+      el.style.clipPath=offset>0?`inset(0 ${n}px 0 0)`:`inset(0 0 0 ${n}px)`;
     };
-
-    // Touch swipe (iPhone / iPad)
-    el.addEventListener(
-      'touchstart',
-      (e) => {
-        if (e.touches.length !== 1) return;
-        if (e.target.closest('button, a, input, select')) return;
-        if (activeSwipeClose && activeSwipeClose !== snapBack) closeActiveSwipe();
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        locked = null;
-        dx = 0;
-        armedDir = null;
-      },
-      { passive: true },
-    );
-
-    el.addEventListener(
-      'touchmove',
-      (e) => {
-        if (e.touches.length !== 1 || locked === 'v') return;
-        const curX = e.touches[0].clientX - startX;
-        const curY = e.touches[0].clientY - startY;
-
-        if (!locked) {
-          if (Math.abs(curY) > 10 && Math.abs(curY) >= Math.abs(curX) * 0.9) {
-            locked = 'v';
-            return;
-          }
-          if (Math.abs(curX) > 12 && Math.abs(curX) > Math.abs(curY) * 1.35) {
-            locked = 'h';
-            el.classList.add('swiping-active');
-            el.style.transition = 'none';
-          } else {
-            return;
-          }
-        }
-
-        e.preventDefault();
-        // Rubber-band past 148px
-        const limit = 152;
-        dx = Math.abs(curX) > limit ? Math.sign(curX) * (limit + (Math.abs(curX) - limit) * 0.25) : curX;
-        el.style.transform = `translate3d(${dx.toFixed(1)}px, 0, 0)`;
-
-        const nextArmed = dx >= 118 ? 'right' : dx <= -118 ? 'left' : null;
-        if (nextArmed !== armedDir) {
-          armedDir = nextArmed;
-          if (armedDir) playHapticTick('commit');
-        }
-        positionHud(dx, Boolean(armedDir));
-      },
-      { passive: false },
-    );
-
-    const endTouch = () => {
-      if (locked !== 'h') return;
-      locked = null;
-      if (armedDir === 'right') {
-        snapBack();
-        onCompare?.(code);
-        return;
-      }
-      if (armedDir === 'left') {
-        snapBack();
-        onDelete?.(code);
-        return;
-      }
-      if (Math.abs(dx) >= 54) {
-        const openX = dx > 0 ? 128 : -128;
-        el.style.transition = 'transform 260ms cubic-bezier(0.22, 1.12, 0.36, 1)';
-        el.style.transform = `translate3d(${openX}px, 0, 0)`;
-        setTimeout(() => positionHud(openX, false), 40);
-        activeSwipeClose = snapBack;
-        playHapticTick('step');
-      } else {
-        snapBack();
-      }
+    const snapBack=()=>{
+      clearTimeout(wheelTimer);clearTimeout(cleanup);gesture=false;locked=null;armedDir=null;wheelAccum=0;dx=0;base=null;
+      el.style.transition='transform 240ms cubic-bezier(0.22,1,0.36,1), clip-path 240ms cubic-bezier(0.22,1,0.36,1)';
+      el.style.transform='';el.style.clipPath='inset(0)';el.classList.remove('swiping-active');
+      hideHud();
+      cleanup=setTimeout(()=>{el.style.transition='';el.style.clipPath='';},250);
+      if(activeSwipeClose===snapBack)activeSwipeClose=null;
     };
-
-    el.addEventListener('touchend', endTouch, { passive: true });
-    el.addEventListener('touchcancel', snapBack, { passive: true });
-
-    // macOS Trackpad two-finger horizontal swipe
-    let wheelAccum = 0;
-    let wheelTimer = null;
-    el.addEventListener(
-      'wheel',
-      (e) => {
-        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.8 || Math.abs(e.deltaX) < 10) return;
-        e.preventDefault();
-        if (activeSwipeClose && activeSwipeClose !== snapBack) closeActiveSwipe();
-        wheelAccum = Math.max(-132, Math.min(132, wheelAccum - e.deltaX * 0.9));
-        el.style.transition = 'none';
-        el.style.transform = `translate3d(${wheelAccum.toFixed(1)}px, 0, 0)`;
-        positionHud(wheelAccum, false);
-        clearTimeout(wheelTimer);
-        wheelTimer = setTimeout(() => {
-          if (Math.abs(wheelAccum) >= 56) {
-            const openX = wheelAccum > 0 ? 128 : -128;
-            el.style.transition = 'transform 240ms cubic-bezier(0.22, 1.12, 0.36, 1)';
-            el.style.transform = `translate3d(${openX}px, 0, 0)`;
-            setTimeout(() => positionHud(openX, false), 30);
-            activeSwipeClose = snapBack;
-            playHapticTick('step');
-          } else {
-            snapBack();
-          }
-          wheelAccum = 0;
-        }, 120);
-      },
-      { passive: false },
-    );
+    const begin=()=>{
+      if(activeSwipeClose)closeActiveSwipe();
+      clearTimeout(cleanup);base=measure();el.style.transition='none';el.style.transform='';el.style.clipPath='';
+      el.classList.add('swiping-active');activeSwipeClose=snapBack;
+    };
+    const positionHud=(offset,committed)=>{
+      if(!base)return;
+      const g=computeSwipeReveal(base,offset,window.innerWidth,window.innerHeight);
+      if(g.width<44||g.height<30){hideHud();return;}
+      Object.assign(hud.style,{left:g.left+'px',top:g.top+'px',width:g.width+'px',height:g.height+'px'});
+      const right=offset>0,cmpNow=Boolean(isCompared?.(code)),two=!committed&&g.width>=110;
+      const key=[right,committed,two,cmpNow].join(':');
+      if(key!==buttonKey){
+        buttonKey=key;
+        hud.innerHTML=right
+          ? `<button class="swipe-pill swipe-blue" type="button" data-sw-act="compare">${cmpNow?'Çıkar':'Kıyasla'}</button>${two?'<button class="swipe-pill swipe-indigo" type="button" data-sw-act="top">#1 Yap</button>':''}`
+          : committed?`<button class="swipe-pill swipe-red" type="button" data-sw-act="delete">Sil</button>`:`<button class="swipe-pill swipe-amber" type="button" data-sw-act="risk">Risk</button>${two?'<button class="swipe-pill swipe-red" type="button" data-sw-act="delete">Sil</button>':''}`;
+        hud.querySelectorAll('[data-sw-act]').forEach(btn=>btn.onclick=ev=>{
+          ev.stopPropagation();const act=btn.dataset.swAct;snapBack();
+          if(act==='compare')onCompare?.(code);else if(act==='top')onMoveTop?.(code);else if(act==='risk')onCycleRisk?.(code);else if(act==='delete')onDelete?.(code);
+        });
+      }
+      hud.classList.add('open');hud.setAttribute('aria-hidden','false');
+    };
+    const open=(direction)=>{
+      const limit=Math.min(128,Math.max(0,(base?.width||0)-44));
+      if(limit<54){snapBack();return;}
+      // Snap card and revealed action strip together, with no delayed HUD placement.
+      shift(direction*limit);positionHud(dx,false);activeSwipeClose=snapBack;playHapticTick('step');
+    };
+    el.addEventListener('touchstart',e=>{
+      gesture=false;
+      if(e.touches.length!==1||e.target.closest('button,a,input,select,textarea'))return;
+      if(activeSwipeClose)closeActiveSwipe();
+      startX=e.touches[0].clientX;startY=e.touches[0].clientY;locked=null;dx=0;armedDir=null;gesture=true;
+    },{passive:true});
+    el.addEventListener('touchmove',e=>{
+      if(!gesture||e.touches.length!==1||locked==='v')return;
+      const curX=e.touches[0].clientX-startX,curY=e.touches[0].clientY-startY;
+      if(!locked){
+        if(Math.abs(curY)>10&&Math.abs(curY)>=Math.abs(curX)*.9){locked='v';return;}
+        if(Math.abs(curX)>12&&Math.abs(curX)>Math.abs(curY)*1.35){begin();gesture=true;locked='h';}else return;
+      }
+      e.preventDefault();
+      const limit=Math.min(152,Math.max(0,base.width-44));
+      const abs=Math.min(Math.max(0,base.width-44),Math.abs(curX)>limit?limit+(Math.abs(curX)-limit)*.25:Math.abs(curX));
+      shift(Math.sign(curX)*abs);
+      const next=dx>=118?'right':dx<=-118?'left':null;
+      if(next!==armedDir){armedDir=next;if(next)playHapticTick('commit');}
+      positionHud(dx,Boolean(armedDir));
+    },{passive:false});
+    el.addEventListener('touchend',()=>{
+      gesture=false;if(locked!=='h')return;locked=null;
+      if(armedDir==='right'){snapBack();onCompare?.(code);return;}
+      if(armedDir==='left'){snapBack();onDelete?.(code);return;}
+      if(Math.abs(dx)>=54)open(Math.sign(dx));else snapBack();
+    },{passive:true});
+    el.addEventListener('touchcancel',()=>{if(activeSwipeClose===snapBack)snapBack();gesture=false;},{passive:true});
+    el.addEventListener('wheel',e=>{
+      if(Math.abs(e.deltaX)<=Math.abs(e.deltaY)*1.8||Math.abs(e.deltaX)<10)return;
+      e.preventDefault();
+      if(activeSwipeClose!==snapBack||!base)begin();
+      const limit=Math.min(128,Math.max(0,base.width-44));
+      wheelAccum=Math.max(-limit,Math.min(limit,wheelAccum-e.deltaX*.9));
+      shift(wheelAccum);positionHud(dx,false);clearTimeout(wheelTimer);
+      wheelTimer=setTimeout(()=>{if(Math.abs(wheelAccum)>=56)open(Math.sign(wheelAccum));else snapBack();wheelAccum=0;},120);
+    },{passive:false});
   });
 }
