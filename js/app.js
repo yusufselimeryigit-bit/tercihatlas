@@ -25,7 +25,8 @@ import {
   fetchProgramFromApi,
   searchProgramsFromApi,
   fetchShareSnapshot,
-} from './api.js?v=199';
+} from './api.js?v=200';
+import { mergeOfficialNetHistory } from './net-data-2026.js?v=1';
 import { classifyCloudSnapshot } from './sync-policy.js?v=199';
 import { deleteScopedUserStorage } from './user-local-data.js?v=199';
 import {
@@ -61,7 +62,7 @@ import {
   renderDgsTransitionCardHtml,
   generate24OsymDraftPlan,
   renderDraft24ModalHtml,
-} from './yks-intelligence.js?v=176';
+} from './yks-intelligence.js?v=200';
 import {
   renderSparkline,
   renderDetailTrendChart,
@@ -104,7 +105,7 @@ import {
   findGapFillersInCatalog,
   lookupProgramInCatalog,
   searchProgramsInCatalog,
-} from './catalog.js?v=129';
+} from './catalog.js?v=200';
 import {
   EA_ATLAS_DEPTS,
   EA_UNI_TYPE_OPTIONS,
@@ -133,7 +134,7 @@ import {
   parseRankFilterDigits,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=198';
+} from './ea-yokatlas.js?v=200';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -1123,11 +1124,10 @@ function healMissingProgramUniversityIds({ pushIfHealed = false } = {}) {
         p.placed = full.placed;
         healed = true;
       }
-      if (!Array.isArray(p.nets) || p.nets.length === 0) {
-        if (full.nets?.length) {
-          p.nets = full.nets;
-          healed = true;
-        }
+      const mergedNets = mergeOfficialNetHistory(p.code, p.nets, full.nets);
+      if (mergedNets.length && JSON.stringify(mergedNets) !== JSON.stringify(p.nets || [])) {
+        p.nets = mergedNets;
+        healed = true;
       }
       if (staffSum(p.academicStaff) === 0 && staffSum(full.academicStaff) > 0) {
         p.academicStaff = { ...full.academicStaff };
@@ -2850,6 +2850,7 @@ function getFilteredPrograms() {
 }
 
 function addProgramToState(rawProgram, chosenRisk) {
+  rawProgram = { ...rawProgram, nets: mergeOfficialNetHistory(rawProgram.code, rawProgram.nets, getCachedEaAtlas()?.byCode?.get(String(rawProgram.code))?.nets) };
   const existingIdx = state.programs.findIndex((p) => p.code === rawProgram.code);
   const risk = chosenRisk || suggestRisk(rawProgram.latestRank, state.targetRank);
 
@@ -2857,7 +2858,7 @@ function addProgramToState(rawProgram, chosenRisk) {
     const prev = state.programs[existingIdx];
     state.programs[existingIdx] = {
       ...rawProgram,
-      nets: rawProgram.nets?.length ? rawProgram.nets : prev.nets || [],
+      nets: mergeOfficialNetHistory(rawProgram.code, rawProgram.nets, prev.nets, getCachedEaAtlas()?.byCode?.get(String(rawProgram.code))?.nets),
       conditions: rawProgram.conditions?.length ? rawProgram.conditions : prev.conditions || [],
       risk: chosenRisk || prev.risk,
       rating: prev.rating || 0,
@@ -7067,10 +7068,8 @@ function hydrateProgramTuition(p) {
 }
 
 function getProgramNetsWith2026(p) {
-  const existing = (Array.isArray(p?.nets) ? p.nets : []).filter((n) => !n?.estimated);
-  if (existing.length) return existing;
-  const atlasHit = getCachedEaAtlas()?.byCode?.get(p?.code);
-  return (Array.isArray(atlasHit?.nets) ? atlasHit.nets : []).filter((n) => !n?.estimated);
+  const atlasHit = getCachedEaAtlas()?.byCode?.get(String(p?.code ?? ''));
+  return mergeOfficialNetHistory(p?.code, p?.nets, atlasHit?.nets);
 }
 
 function getDrawerPool() {
@@ -7569,7 +7568,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 
           <section class="drawer-section">
             <div class="section-heading">
-              <span>Son Yerleşen Ortalama Netleri</span>
+              <span>Son Yerleşen Kişinin Netleri</span>
               <div style="display:flex;align-items:center;gap:6px;">
                 <button class="mini-action active" id="drawerEditMyNetsBtn" style="height:26px;font-size:11.5px;">Netlerim / PDF</button>
                 ${drawerNets.length > 1

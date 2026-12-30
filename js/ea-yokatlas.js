@@ -13,6 +13,8 @@ import {
 } from './apple-intelligence-v101.js?v=129';
 import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=143';
 
+import { loadOfficial2026Nets, mergeOfficialNetHistory, getOfficial2026Net } from './net-data-2026.js?v=1';
+
 let atlasPromise = null;
 let atlasCache = null;
 
@@ -388,6 +390,7 @@ export async function loadEaAtlas() {
       fetch('./data/yokatlas-tyt.json?v=141')
         .then((res) => (res.ok ? res.json() : null))
         .catch(() => null),
+      loadOfficial2026Nets().catch(() => null),
     ])
       .then(([idxRaw, eaRaw, tytRaw]) => {
         const conditionsMap = { ...(tytRaw?.conditions || {}), ...(eaRaw?.conditions || {}) };
@@ -424,6 +427,7 @@ export async function loadEaAtlas() {
                   tytTotal: n.tytTotal ?? null,
                   ayt: { ...(n.ayt || {}) },
                   aytTotal: n.aytTotal ?? null,
+                  ydt: n.ydt ?? null,
                 }))
             : [];
 
@@ -459,7 +463,7 @@ export async function loadEaAtlas() {
                   rank: h.rank ?? null,
                 }))
               : [],
-            nets: normalizeRichNets(rawP.nets, rawP.scoreType),
+            nets: normalizeRichNets(mergeOfficialNetHistory(rawP.code, rawP.nets), rawP.scoreType),
             yokAtlasUrl: rawP.yokAtlasUrl || `https://yokatlas.yok.gov.tr/lisans.php?y=${rawP.code}`,
           };
 
@@ -530,7 +534,7 @@ export async function loadEaAtlas() {
           const uniType = mapCatalogUniType(uni[2]);
           const faculty = idxRaw.faculties[r[3]] || '';
           const city = idxRaw.cities[r[4]] || '';
-          const scoreType = idxRaw.scoreTypes[r[5]] || 'EA';
+          const scoreType = idxRaw.scoreTypes[r[5]] || getOfficial2026Net(code)?.puanTuru || 'EA';
           const language = idxRaw.langs[r[6]] || 'Türkçe';
           const scholarship = idxRaw.schols[r[7]] || '';
           const tuition = r[8] || null;
@@ -1733,7 +1737,7 @@ export function renderEaAtlasResultsHtml({
               const netHtml = dispNet
                 ? `<div class="ea-net-pill-stack">
                     <div class="ea-net-pill"><span>TYT</span><strong class="tabular">${fmtNet(dispNet.tytTotal ?? p._tytTotal)}</strong></div>
-                    <div class="ea-net-pill is-ayt"><span>AYT</span><strong class="tabular">${fmtNet(dispNet.aytTotal ?? p._aytTotal)}</strong></div>
+                    <div class="ea-net-pill is-ayt"><span>${p.scoreType === 'DİL' ? 'YDT' : 'AYT'}</span><strong class="tabular">${fmtNet(p.scoreType === 'DİL' ? dispNet.ydt : dispNet.aytTotal ?? p._aytTotal)}</strong></div>
                     ${obpVal !== null ? `<div class="ea-net-pill is-obp" title="${isEst26 ? (dispNet.personalized ? `Kişisel OBP (${obpDip}${dispNet.brokenObp ? ' · Kırık' : ''}) bazlı canlı 2026 tahmini` : 'Standart 85 Diploma (425 OBP) bazlı 2026 tahmini') : `Son giren OBP: ${fmtScore(obpVal)} (Diploma ~${obpDip})`}"><span>OBP</span><strong class="tabular">${fmtNet(obpVal)}</strong></div>` : ''}
                     <div class="ea-net-yr ${isEst26 ? 'is-est' : ''}" title="${isEst26 ? '2025 gerçek verisi + 2026 sıralamasına göre hesaplandı' : ''}">${isEst26 ? (dispNet.personalized ? `2026 · Dip.${obpDip}` : '2026 Tahmin') : `${dispNet.year} Gerçek`}</div>
                   </div>`
@@ -1882,8 +1886,8 @@ export function renderEaAtlasResultsHtml({
               </div>
               <div class="ea-rc-metric">
                 <span>${cardNet?.estimated ? (cardNet.personalized ? `2026 · Dip.${(cardNet.obp / 5).toFixed(0)}` : '2026 Tahmin') : `Net &amp; OBP (${cardNet?.year || '—'})`}</span>
-                <strong class="tabular">${cardNet ? `${fmtNet(cardNet.tytTotal ?? p._tytTotal)} / ${fmtNet(cardNet.aytTotal ?? p._aytTotal)}` : '—'}</strong>
-                <small class="tabular">${cardNet?.obp != null ? `OBP ${fmtNet(cardNet.obp)} (${(cardNet.obp / 5).toFixed(0)})` : 'TYT / AYT'}</small>
+                <strong class="tabular">${cardNet ? `${fmtNet(cardNet.tytTotal ?? p._tytTotal)} / ${fmtNet(p.scoreType === 'DİL' ? cardNet.ydt : cardNet.aytTotal ?? p._aytTotal)}` : '—'}</strong>
+                <small class="tabular">${cardNet?.obp != null ? `OBP ${fmtNet(cardNet.obp)} (${(cardNet.obp / 5).toFixed(0)})` : p.scoreType === 'DİL' ? 'TYT / YDT' : 'TYT / AYT'}</small>
               </div>
             </div>
 

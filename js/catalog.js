@@ -4,6 +4,8 @@
  * and program lookup work instantaneously on Mac, iPad, and iPhone on ANY network or offline.
  */
 
+import { loadOfficial2026Nets, getOfficial2026Net, mergeOfficialNetHistory } from './net-data-2026.js?v=1';
+
 let catalogPromise = null;
 let parsedCache = null;
 
@@ -63,18 +65,19 @@ const TOKEN_ALIASES = {
 export async function loadCatalog() {
   if (parsedCache) return parsedCache;
   if (!catalogPromise) {
-    catalogPromise = fetch('./data/yokatlas-index.json?v=129')
+    catalogPromise = Promise.all([fetch('./data/yokatlas-index.json?v=129')
       .then((r) => {
         if (!r.ok) throw new Error(`Katalog yüklenemedi (${r.status})`);
         return r.json();
-      })
-      .then((raw) => {
+      }),
+      loadOfficial2026Nets().catch(() => null)])
+      .then(([raw]) => {
         const byCode = new Map();
         const items = raw.rows.map((r) => {
           const uni = raw.unis[r[1]] || [0, '', 'D'];
           const uniType = uni[2] === 'D' ? 'DEVLET' : uni[2] === 'V' ? 'VAKIF' : 'KKTC/DİĞER';
           const city = raw.cities[r[4]] || '';
-          const scoreType = raw.scoreTypes[r[5]] || '';
+          const scoreType = raw.scoreTypes[r[5]] || getOfficial2026Net(r[0])?.puanTuru || '';
           const language = raw.langs[r[6]] || 'Türkçe';
           const scholarship = raw.schols[r[7]] || '';
           const faculty = raw.faculties[r[3]] || '';
@@ -162,7 +165,7 @@ function expandToFullProgram(entry) {
     placed: entry.placed,
     rankTrendDelta,
     history,
-    nets: [],
+    nets: mergeOfficialNetHistory(entry.code),
     academicStaff: {
       prof: r[23] || 0,
       doc: r[24] || 0,

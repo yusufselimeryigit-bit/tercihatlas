@@ -5,7 +5,7 @@
  * 3) Official ÖSYM DGS Transition Map (Önlisans TYT -> 4-Year Lisans Pathways)
  */
 
-import { foldTrText, getScoreTypeDeptRibbon } from './ea-yokatlas.js?v=198';
+import { foldTrText, getScoreTypeDeptRibbon } from './ea-yokatlas.js?v=200';
 import { SF_SYM } from './sf-symbols.js?v=176';
 
 export const USER_SCORE_TYPES = [

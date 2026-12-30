@@ -12,3 +12,8 @@ ios/App/Pods/
 ios/App/App/public/
 appstore-assets/iphone-6.9/
 appstore-assets/ipad-13/
+
+# Private verification artifacts (do not publish)
+/source-2026-private.json
+/derived-2026/
+/derived-device-2026/
