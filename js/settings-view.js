@@ -50,7 +50,6 @@ export function renderSettingsViewHtml({
   currentTheme = 'light',
   currentAccent = 'blue',
   currentSurface = 'classic',
-  currentDesign = 'classic',
   hapticsEnabled = true,
   yksNotificationsEnabled = false,
   readOnlyShare = false,
@@ -326,10 +325,6 @@ export function renderSettingsViewHtml({
     <section class="ios-settings-section">
       <div class="ios-settings-label">Görünüm &amp; Deneyim</div>
       <div class="ios-settings-group">
-        <div class="ios-set-row is-static ios-set-row-wrap">
-          <div class="ios-set-row-lead"><span class="ios-set-ic" style="background:#3154df;">${SF_SYM.sparkles}</span><div class="ios-set-body"><strong>Uygulama Tasarımı</strong><span>Klasik veya TercihAtlas Pulse</span></div></div>
-          <div class="segmented" role="group" aria-label="Uygulama tasarımı">${[{id:'classic',label:'Klasik'},{id:'pulse',label:'Pulse'}].map(d=>`<button type="button" class="seg-btn seg-btn-sm ${currentDesign===d.id?'active':''}" data-settings-design="${d.id}" aria-pressed="${currentDesign===d.id}">${d.label}</button>`).join('')}</div>
-        </div>
         <div class="ios-set-row is-static ios-set-row-wrap">
           <div class="ios-set-row-lead">
             <span class="ios-set-ic" style="background:#1C1C1E;">${SF_SYM.moon}</span>

@@ -185,8 +185,7 @@ import {
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
-import { renderSettingsViewHtml } from './settings-view.js?v=200';
-import { readDesignMode,applyDesignMode,renderPulseNav,renderPulseHeading,renderPulseDashboard,renderPulsePreferenceMetrics,mountPulseParticles,stopPulseParticles } from './pulse-design.js?v=1';
+import { renderSettingsViewHtml } from './settings-view.js?v=199';
 import { renderPreferenceTimeTunnelHtml } from './preference-time-tunnel.js?v=1';
 import { openAisCodeAssistant, countAisEnteredForPrograms, setAisUserScope } from './ais-assistant.js?v=191';
 import {
@@ -1210,8 +1209,6 @@ function initTheme() {
   const savedTheme = getSavedThemePref();
   const savedAccent = localStorage.getItem(ACCENT_STORAGE) || 'blue';
   const savedSurface = localStorage.getItem(SURFACE_STORAGE) || 'classic';
-  applyDesignMode(readDesignMode());
-  if(readDesignMode()==='pulse' && !ui.readOnlyShare) ui.tab='pulse';
   applyThemeMode(savedTheme);
   applyAccent(savedAccent);
   applySurfaceStyle(savedSurface);
@@ -1231,7 +1228,7 @@ function applyThemeMode(mode = getSavedThemePref()) {
   const isDark = effective === 'dark';
   document.documentElement.setAttribute('data-theme', effective);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', readDesignMode()==='pulse' ? (isDark?'#0d1422':'#f8f9fc') : (isDark ? '#000000' : '#F2F2F7'));
+  if (meta) meta.setAttribute('content', isDark ? '#000000' : '#F2F2F7');
   const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   if (statusMeta) statusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
   setNativeStatusBarTheme(isDark);
@@ -2462,7 +2459,7 @@ function closeWalletCardModal() {
 function renderLiveActivityHost() {
   const host = document.getElementById('liveActivityHost');
   if (!host) return;
-  if (ui.tab==='pulse' || !isLiveActivityEnabled() || ui.widgetPrefs?.liveActivity === false || document.body.classList.contains('presentation-mode')) {
+  if (!isLiveActivityEnabled() || ui.widgetPrefs?.liveActivity === false || document.body.classList.contains('presentation-mode')) {
     host.innerHTML = '';
     return;
   }
@@ -4251,13 +4248,6 @@ function restoreInnerScrollers(root, saved) {
 }
 
 function renderAll() {
-  const pulse=readDesignMode()==='pulse' && !ui.readOnlyShare;
-  if(ui.readOnlyShare){document.documentElement.removeAttribute('data-atlas-design');document.querySelectorAll('[data-atlas-pulse-css]').forEach(el=>el.media='not all');}
-  if (ui.tab==='pulse' && !pulse) ui.tab='preferences';
-  document.documentElement.toggleAttribute('data-pulse-overview',pulse && ui.tab==='pulse');
-  const nav=document.getElementById('pulseNav');
-  if(nav){nav.hidden=!pulse;nav.innerHTML=pulse?renderPulseNav(ui.tab,state,estimateYksRankFromNets(state.myNets)):'';}
-  stopPulseParticles();
   renderShareBanner();
   renderLiveActivityHost();
   updateHeaderBadges();
@@ -4300,14 +4290,8 @@ function renderAll() {
   };
 
   const renderBody = () => {
-    if (pulse && ui.tab==='pulse') {
-      root.innerHTML=renderPulseDashboard({state,estimate:estimateYksRankFromNets(state.myNets),days:getDaysUntil('2027-06-19')});
-      mountPulseParticles(root);
-      finishRender();
-      return;
-    }
     if (ui.tab === 'settings') {
-      root.innerHTML = (pulse?renderPulseHeading('settings'):'') + renderSettingsViewHtml({
+      root.innerHTML = renderSettingsViewHtml({
         state,
         authUser,
         syncStatus: ui.syncStatus,
@@ -4315,7 +4299,6 @@ function renderAll() {
         currentTheme: getSavedThemePref(),
         currentAccent: localStorage.getItem(ACCENT_STORAGE) || 'blue',
         currentSurface: localStorage.getItem(SURFACE_STORAGE) || 'classic',
-        currentDesign: readDesignMode(),
         hapticsEnabled: isHapticsEnabled(),
         yksNotificationsEnabled: isYksNotificationsEnabled(),
         readOnlyShare: ui.readOnlyShare,
@@ -4331,21 +4314,21 @@ function renderAll() {
     }
 
     if (ui.tab === 'compare') {
-      root.innerHTML = (pulse?renderPulseHeading('compare'):'') + renderCompareView();
+      root.innerHTML = renderCompareView();
       bindCompareEvents();
       finishRender();
       return;
     }
 
     if (ui.tab === 'analysis') {
-      root.innerHTML = (pulse?renderPulseHeading('analysis'):'') + renderAnalysisView();
+      root.innerHTML = renderAnalysisView();
       bindAnalysisEvents();
       bindInteractiveCharts(root);
       finishRender();
       return;
     }
 
-    root.innerHTML = (pulse?renderPulseHeading('preferences')+renderPulsePreferenceMetrics(state,estimateYksRankFromNets(state.myNets)):'') + renderPreferencesView();
+    root.innerHTML = renderPreferencesView();
     bindPreferencesEvents();
     finishRender();
   };
@@ -9987,11 +9970,6 @@ function bindSettingsEvents() {
     });
   });
 
-  document.querySelectorAll('[data-settings-design]').forEach(btn=>btn.addEventListener('click',()=>{
-    const mode=btn.dataset.settingsDesign;
-    if(!['classic','pulse'].includes(mode))return;
-    applyDesignMode(mode);applyThemeMode(getSavedThemePref());playHapticTick('step');renderAll();
-  }));
   document.querySelectorAll('[data-settings-theme]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.settingsTheme;
@@ -13787,16 +13765,7 @@ async function init() {
     renderAll();
   };
 
-  document.addEventListener('click',e=>{
-    if(readDesignMode()!=='pulse'||ui.readOnlyShare)return;
-    const b=e.target.closest?.('[data-pulse-tab],[data-pulse-action],[data-pulse-code]');if(!b)return;
-    const target=b.dataset.pulseTab||b.dataset.pulseAction;
-    if(['pulse','preferences','compare','analysis','settings'].includes(target)){handleMainNavSelect(target);window.scrollTo(0,0);}
-    else if(target==='search')openAddModal();
-    else if(target==='nets')openMyNetsModal();
-    else if(b.dataset.pulseCode)openDrawer(b.dataset.pulseCode);
-  });
-  const initialNavKey = ui.tab==='pulse'?'preferences':(ui.tab || 'preferences');
+  const initialNavKey = ui.tab || 'preferences';
   const desktopNavEl = document.getElementById('desktopNav');
   if (desktopNavEl) {
     desktopLgNav = createLiquidGlassTabBar(desktopNavEl, {
