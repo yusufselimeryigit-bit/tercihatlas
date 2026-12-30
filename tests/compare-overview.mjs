@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {comparisonScope,buildComparisonOverview,renderCompareOverview} from '../js/compare-overview.js';
+const a={code:'a',university:'Türk-Alman Üniversitesi',department:'İşletme',latestYear:2026,latestRank:4229,scoreType:'EA'};
+const b={code:'b',university:'Koç Üniversitesi',department:'Hukuk',latestYear:2026,latestRank:105,scoreType:'EA'};
+const options={netsByCode:new Map([['a',{year:2026,tytTotal:87,aytTotal:56.75,obp:453.13}],['b',{year:2026,tytTotal:108.75,aytTotal:70.5,obp:483.67}]]),budgetTotals:new Map([['a',100000],['b',250000]]),staffTotals:new Map([['a',18],['b',26]])};
+assert.equal(comparisonScope([a,b]),true);
+const r=buildComparisonOverview([a,b],options);
+assert.deepEqual(r.insights.map(i=>[i.key,i.code]),[['rank','b'],['budget','a'],['staff','b']]);
+const mixed=buildComparisonOverview([a,{...b,scoreType:'SAY'}],options);assert.equal(mixed.comparable,false);assert(!mixed.insights.some(i=>i.key==='rank'));
+assert.equal(comparisonScope([a,{...b,latestYear:2025}]),false);
+assert(!buildComparisonOverview([a,{...b,latestRank:4229}],options).insights.some(i=>i.key==='rank'));
+assert(!buildComparisonOverview([a,b],{...options,budgetTotals:new Map([['a',100000]])}).insights.some(i=>i.key==='budget'));
+const html=renderCompareOverview([a,b],options);assert.match(html,/4\.229/);assert.match(html,/90,63/);assert.match(html,/4\.124 sıra fark/);assert.match(html,/ÖNE ÇIKAN FARKLAR/);
+assert.equal(renderCompareOverview([a],options),'');assert(!renderCompareOverview([{...a,department:'<script>bad</script>'},b],options).includes('<script>'));
+console.log('PASS comparison scope, ties and missing data, factual ranks, budget/staff differences, diploma format and HTML escaping');

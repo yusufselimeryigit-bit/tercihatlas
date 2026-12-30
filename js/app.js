@@ -188,6 +188,7 @@ import {
 import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
 import { renderSettingsViewHtml } from './settings-view.js?v=199';
 import { renderPreferenceCardHistory } from './preference-card-chart.js?v=1';
+import { comparisonScope,renderCompareOverview } from './compare-overview.js?v=1';
 import { renderPreferenceTimeTunnelHtml } from './preference-time-tunnel.js?v=1';
 import { openAisCodeAssistant, countAisEnteredForPrograms, setAisUserScope } from './ais-assistant.js?v=191';
 import {
@@ -5026,17 +5027,19 @@ function renderCompareView() {
     </div>`;
   }
 
+  const sameRankScope=comparisonScope(selected);
   const validRanks = selected.map((p) => p.latestRank).filter((r) => Number.isFinite(r) && r > 0);
   const validScores = selected.map((p) => p.latestScore).filter((s) => Number.isFinite(s) && s > 0);
-  const bestRank = validRanks.length ? Math.min(...validRanks) : null;
-  const bestScore = validScores.length ? Math.max(...validScores) : null;
+  const bestRank = sameRankScope && validRanks.length===selected.length && validRanks.length>=2 && new Set(validRanks).size>1 ? Math.min(...validRanks) : null;
+  const bestScore = sameRankScope && validScores.length===selected.length && validScores.length>=2 && new Set(validScores).size>1 ? Math.max(...validScores) : null;
   const staffTotals = new Map(
     selected.map((p) => {
       const s = p.academicStaff || {};
       return [p.code, (s.prof || 0) + (s.doc || 0) + (s.drOgr || 0) + (s.arGor || 0)];
     }),
   );
-  const maxStaff = Math.max(0, ...staffTotals.values());
+  const staffValues=[...staffTotals.values()];
+  const maxStaff=staffValues.every(x=>x>0)&&new Set(staffValues).size>1?Math.max(...staffValues):0;
   const budgetTotals = new Map(
     selected.map((p) => {
       const b = estimateReal4YearBudget(p, state.costSettings?.eurTry || 39);
@@ -5044,7 +5047,7 @@ function renderCompareView() {
     }),
   );
   const validBudgets = [...budgetTotals.values()].filter((v) => v !== null);
-  const bestBudget = validBudgets.length ? Math.min(...validBudgets) : null;
+  const bestBudget=validBudgets.length===selected.length&&validBudgets.length>=2&&new Set(validBudgets).size>1?Math.min(...validBudgets):null;
   const personalAvgMap = new Map(
     selected.map((p) => {
       const subVals = PROGRAM_SUBRATING_ITEMS.map((it) => Number(p.subRatings?.[it.key]) || 0).filter((v) => v > 0);
@@ -5080,7 +5083,7 @@ function renderCompareView() {
       keyFn: (p) => String(p.latestRank ?? ''),
       isBest: (p) => hasMulti && bestRank !== null && p.latestRank === bestRank,
       render: (p) =>
-        `<div class="cmp-val-row"><span class="tabular ${hasMulti && p.latestRank === bestRank ? 'compare-best' : ''}" style="font-family:var(--font-display);font-size:17px;font-weight:700;">${formatRank(p.latestRank)}</span>${hasMulti && bestRank !== null && p.latestRank === bestRank ? bestBadge('En İyi') : ''}</div>`,
+        `<div class="cmp-val-row"><span class="tabular ${hasMulti && p.latestRank === bestRank ? 'compare-best' : ''}" style="font-family:var(--font-display);font-size:17px;font-weight:700;">${formatRank(p.latestRank)}</span>${hasMulti && bestRank !== null && p.latestRank === bestRank ? bestBadge('Daha seçici') : ''}</div>`,
     },
     {
       label: '2027 Tahmini Bandı',
@@ -5105,7 +5108,7 @@ function renderCompareView() {
     {
       label: '4 Yıllık Trend',
       keyFn: (p) => (p.history || []).map((h) => `${h.year}:${h.rank ?? ''}`).join(','),
-      render: (p) => `<div style="display:flex;flex-direction:column;gap:5px;">${renderSparkline(p.history, { width: 120, height: 32 })}${renderTrendBadge(p)}</div>`,
+      render: (p) => `<div style="display:flex;flex-direction:column;gap:5px;"><div class="co-table-history">${renderPreferenceCardHistory(p.history,p.latestYear||2026)}</div>${renderTrendBadge(p)}</div>`,
     },
     {
       label: 'Kontenjan / Yerleşen',
@@ -5141,7 +5144,7 @@ function renderCompareView() {
         const s = p.academicStaff || {};
         const tot = staffTotals.get(p.code) || 0;
         const win = hasMulti && maxStaff > 0 && tot === maxStaff;
-        return `<div class="tabular"><div class="cmp-val-row"><strong>${tot}</strong> akademisyen${win ? bestBadge('En Güçlü') : ''}</div><div style="font-size:12px;color:var(--text-tertiary);">${s.prof || 0} Prof · ${s.doc || 0} Doç · ${s.drOgr || 0} Dr.</div></div>`;
+        return `<div class="tabular"><div class="cmp-val-row"><strong>${tot}</strong> akademisyen${win ? bestBadge('En geniş') : ''}</div><div style="font-size:12px;color:var(--text-tertiary);">${s.prof || 0} Prof · ${s.doc || 0} Doç · ${s.drOgr || 0} Dr.</div></div>`;
       },
     },
     {
@@ -5224,6 +5227,19 @@ function renderCompareView() {
   });
   const sameRowCount = rowsWithDiffMeta.filter((r) => r.allSame).length;
   const visibleRows = ui.compareOnlyDiff && hasMulti ? rowsWithDiffMeta.filter((r) => !r.allSame) : rowsWithDiffMeta;
+  const compareGroups=[
+    ['Temel bilgiler',['Şehir & Dil','Tür & Burs','Kategori']],
+    ['Yerleşme verileri',['Son Taban Sıralama','2027 Tahmini Bandı','Son Taban Puan','4 Yıllık Trend','Kontenjan / Yerleşen','Ort. Net & Senin Farkın']],
+    ['Kampüs ve bütçe',['Akademik Kadro','Akreditasyon','Kampüs & Resmi Yurtlar','4+1 Yıllık Tahmini Bütçe']],
+    ['Kişisel değerlendirme',['Kişisel Kampüs Karnesi','Artı / Eksi Defteri']]
+  ];
+  const groupedVisibleRows=compareGroups.flatMap(([name,labels])=>{
+    const group=visibleRows.filter(r=>labels.includes(r.label));
+    return group.length?[{group:name},...group]:[];
+  });
+  // Preserve any future row even if it has not been assigned to a group.
+  groupedVisibleRows.push(...visibleRows.filter(r=>!compareGroups.some(([,labels])=>labels.includes(r.label))));
+
 
   const cmpSub = ['table', 'radar', 'matrix'].includes(ui.compareSubTab) ? ui.compareSubTab : 'table';
   const subBarHtml = `<div class="subtab-bar-wrap cmp-subbar-flex">
@@ -5268,9 +5284,9 @@ function renderCompareView() {
       </thead>
       <tbody>
         ${visibleRows.length
-          ? visibleRows
+          ? groupedVisibleRows
               .map(
-                (r) => `<tr class="${r.allSame ? 'compare-row-same' : ''}">
+                (r) => r.group?`<tr class="co-table-section"><th colspan="${selected.length+1}" scope="colgroup">${escapeHtml(r.group)}</th></tr>`:`<tr class="${r.allSame ? 'compare-row-same' : ''}">
                   <td class="compare-row-label">${r.label}</td>
                   ${selected
                     .map((p) => {
@@ -5293,149 +5309,12 @@ function renderCompareView() {
 
   const matrixHtml = renderCompareDecisionMatrix(selected);
 
-  // v172 Feature #4: Executive Smart Decision Verdict Banner (Karşılaştırma Özet Karar Bandı)
-  const cmpVerdictHtml = (() => {
-    if (selected.length < 2) return '';
-    const shortUniName = (u) => {
-      const s = String(u || '').trim();
-      const up = s.toLocaleUpperCase('tr-TR');
-      if (up.includes('ORTA DOĞU TEKNİK')) return 'ODTÜ';
-      if (up.includes('İSTANBUL TEKNİK')) return 'İTÜ';
-      if (up.includes('YILDIZ TEKNİK')) return 'YTÜ';
-      if (up.includes('BOĞAZİÇİ')) return 'Boğaziçi';
-      if (up.includes('GALATASARAY')) return 'Galatasaray';
-      if (up.includes('TÜRK-ALMAN')) return 'Türk-Alman';
-      const cleaned = s.replace(/\s+ÜNİVERSİTESİ$/i, '').trim();
-      return cleaned.length > 22 ? `${cleaned.slice(0, 20)}…` : cleaned;
-    };
-    const fmtTryShort = (val) => {
-      if (!Number.isFinite(val) || val <= 0) return '—';
-      if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(2).replace('.', ',')}M ₺`;
-      return `${Math.round(val / 1000).toLocaleString('tr-TR')}.000 ₺`;
-    };
+  const summaryHtml=cmpSub==='table'?renderCompareOverview(selected,{
+    netsByCode:new Map(selected.map(p=>[p.code,getProgramNetsWith2026(p)[0]||null])),
+    budgetTotals,staffTotals,renderAvatar,
+  }):'';
+  return `${headerHtml}${subBarHtml}${summaryHtml}${cmpSub === 'table' ? tableHtml : cmpSub === 'radar' ? radarHtml : matrixHtml}`;
 
-    const insights = [];
-    const rankedByLatest = selected
-      .filter((p) => Number.isFinite(p.latestRank) && p.latestRank > 0)
-      .sort((a, b) => a.latestRank - b.latestRank);
-    if (rankedByLatest.length >= 2) {
-      const top = rankedByLatest[0];
-      const next = rankedByLatest[1];
-      const gap = next.latestRank - top.latestRank;
-      insights.push({
-        tag: 'Taban Sıralama',
-        tone: 'blue',
-        headline: `${shortUniName(top.university)} (#${formatRank(top.latestRank)})`,
-        detail: gap > 0 ? `en yakın seçeneğe göre ${formatRank(gap)} sıra daha yüksek taban` : 'aynı taban sıralama bandında',
-      });
-    }
-
-    const withBudgets = selected
-      .map((p) => ({ p, total: budgetTotals.get(p.code) }))
-      .filter((x) => Number.isFinite(x.total) && x.total > 0)
-      .sort((a, b) => a.total - b.total);
-    if (withBudgets.length >= 2) {
-      const cheapest = withBudgets[0];
-      const priciest = withBudgets[withBudgets.length - 1];
-      const diff = priciest.total - cheapest.total;
-      const pct = priciest.total > 0 ? Math.round((diff / priciest.total) * 100) : 0;
-      if (diff >= 25000) {
-        insights.push({
-          tag: '4+1 Yıllık Maliyet',
-          tone: 'green',
-          headline: `${shortUniName(cheapest.p.university)} daha ekonomik`,
-          detail: `${shortUniName(priciest.p.university)} seçeneğine göre ${fmtTryShort(diff)} (%${pct}) daha düşük toplam maliyet`,
-        });
-      } else {
-        insights.push({
-          tag: '4+1 Yıllık Maliyet',
-          tone: 'neutral',
-          headline: `Benzer bütçe (~${fmtTryShort(cheapest.total)})`,
-          detail: 'Seçenekler arasında belirgin bir toplam maliyet farkı yok',
-        });
-      }
-    }
-
-    const byStaff = selected
-      .map((p) => ({ p, count: staffTotals.get(p.code) || 0 }))
-      .filter((x) => x.count > 0)
-      .sort((a, b) => b.count - a.count);
-    const homeCityUp = String(state.homeCity || '').trim().toLocaleUpperCase('tr-TR');
-    const homeMatches = homeCityUp
-      ? selected.filter((p) => String(p.city || '').toLocaleUpperCase('tr-TR').includes(homeCityUp))
-      : [];
-
-    if (byStaff.length >= 2 && byStaff[0].count > byStaff[1].count) {
-      insights.push({
-        tag: 'Akademik Kadro',
-        tone: 'purple',
-        headline: `${shortUniName(byStaff[0].p.university)} (${byStaff[0].count} akademisyen)`,
-        detail: `kıyaslanan programlar içinde en geniş akademik kadro (+${byStaff[0].count - byStaff[1].count})`,
-      });
-    } else if (homeMatches.length > 0 && homeMatches.length < selected.length) {
-      insights.push({
-        tag: 'Ev Şehri Avantajı',
-        tone: 'amber',
-        headline: `${homeMatches.map((p) => shortUniName(p.university)).join(' & ')}`,
-        detail: `ev şehrin ${escapeHtml(state.homeCity)} içinde — yurt/ulaşım tasarrufu sağlar`,
-      });
-    } else {
-      const foreigns = selected.filter((p) => p.language && p.language !== 'Türkçe');
-      if (foreigns.length > 0 && foreigns.length < selected.length) {
-        insights.push({
-          tag: 'Yabancı Dil',
-          tone: 'amber',
-          headline: `${foreigns.map((p) => `${shortUniName(p.university)} (${p.language})`).join(', ')}`,
-          detail: 'yabancı dilde eğitim avantajı sunuyor',
-        });
-      }
-    }
-
-    if (!insights.length) return '';
-
-    const summarySentence = insights
-      .slice(0, 2)
-      .map((it) => `<strong>${escapeHtml(it.headline)}</strong> ${escapeHtml(it.detail)}`)
-      .join(' · ');
-
-    const maxBud = withBudgets.length >= 2 ? withBudgets[withBudgets.length - 1].total : 0;
-    const costBarsHtml =
-      withBudgets.length >= 2 && maxBud > 0 && withBudgets[withBudgets.length - 1].total - withBudgets[0].total >= 25000
-        ? `<div class="cmp-verdict-bars">
-            ${withBudgets
-              .map((item, idx) => {
-                const wPct = Math.max(18, Math.round((item.total / maxBud) * 100));
-                return `<div class="cmp-vbar-row">
-                  <span class="cmp-vbar-name">${escapeHtml(shortUniName(item.p.university))}</span>
-                  <div class="cmp-vbar-track"><i class="${idx === 0 ? 'best' : ''}" style="width:${wPct}%;"></i></div>
-                  <span class="cmp-vbar-val tabular">${fmtTryShort(item.total)}</span>
-                </div>`;
-              })
-              .join('')}
-          </div>`
-        : '';
-
-    return `<section class="cmp-verdict-card" aria-label="Karşılaştırma özet kararı">
-      <div class="cmp-verdict-head">
-        <span class="cmp-verdict-badge">${SF.sparkles} Özet Karar Bandı</span>
-        <p class="cmp-verdict-lead">${summarySentence}.</p>
-      </div>
-      <div class="cmp-verdict-grid">
-        ${insights
-          .map(
-            (it) => `<div class="cmp-verdict-pill tone-${it.tone}">
-              <span class="cmp-vp-tag">${escapeHtml(it.tag)}</span>
-              <strong class="cmp-vp-val">${escapeHtml(it.headline)}</strong>
-              <span class="cmp-vp-sub">${escapeHtml(it.detail)}</span>
-            </div>`,
-          )
-          .join('')}
-      </div>
-      ${costBarsHtml}
-    </section>`;
-  })();
-
-  return `${headerHtml}${subBarHtml}${cmpVerdictHtml}${cmpSub === 'table' ? tableHtml : cmpSub === 'radar' ? radarHtml : matrixHtml}`;
 }
 
 // ============================================================================
