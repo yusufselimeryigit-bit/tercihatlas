@@ -34,8 +34,14 @@ private struct StudyTimerDigits: View {
 struct StudyTimerLiveActivityWidget: Widget {
     private let timerURL = URL(string: "tercihatlas://open?tab=timer")!
 
-    private func icon(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> String {
-        context.state.running ? (context.attributes.timerKind == "exam" ? "timer" : "stopwatch") : "pause.circle.fill"
+    private func activityLogo(size: CGFloat) -> some View {
+        Image(size > 18 ? "ActivityLogo" : "ActivityLogoSmall")
+            .renderingMode(.original)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.22))
+            .accessibilityHidden(true)
     }
 
     private func status(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> String {
@@ -110,10 +116,7 @@ struct StudyTimerLiveActivityWidget: Widget {
         ActivityConfiguration(for: StudyTimerActivityAttributes.self) { context in
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .center, spacing: 10) {
-                    Image(systemName: icon(context))
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(.cyan)
-                        .frame(width: 28)
+                    activityLogo(size: 28)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("TercihAtlas · \(status(context))")
                             .font(.caption2.weight(.semibold))
@@ -143,10 +146,13 @@ struct StudyTimerLiveActivityWidget: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("TercihAtlas", systemImage: icon(context))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.cyan)
-                        .lineLimit(1)
+                    HStack(spacing: 5) {
+                        activityLogo(size: 17)
+                        Text("TercihAtlas")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.cyan)
+                            .lineLimit(1)
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(status(context))
@@ -172,8 +178,7 @@ struct StudyTimerLiveActivityWidget: Widget {
                   .padding(.bottom, 5)
                 }
             } compactLeading: {
-                Image(systemName: icon(context))
-                    .foregroundStyle(.cyan)
+                activityLogo(size: 17)
             } compactTrailing: {
                 StudyTimerDigits(state: context.state, stale: context.isStale)
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
@@ -181,8 +186,7 @@ struct StudyTimerLiveActivityWidget: Widget {
                     .frame(width: 62, alignment: .trailing)
                     .foregroundStyle(.cyan)
             } minimal: {
-                Image(systemName: icon(context))
-                    .foregroundStyle(.cyan)
+                activityLogo(size: 17)
             }
             .widgetURL(timerURL)
             .keylineTint(.cyan)
