@@ -1,0 +1,47 @@
+/* Native Apple-silicon Mac only. iPhone, iPad and browser layouts stay unchanged. */
+html.ta-mac-device .main,
+html.ta-mac-device body.presentation-mode .main,
+html.ta-mac-device .topbar-inner {
+  width: 100%;
+  max-width: 1720px;
+  box-sizing: border-box;
+}
+html.ta-mac-device .main { padding-inline: clamp(16px, 2.2vw, 36px); }
+html.ta-mac-device body.presentation-mode .main { padding-top: 26px; padding-bottom: 60px; }
+html.ta-mac-device .cards-grid { gap: 18px; }
+html.ta-mac-device .prog-card.classic-preference-card { padding: 20px !important; }
+html.ta-mac-device .classic-preference-card .card-top { gap: 12px !important; padding-bottom: 13px !important; }
+html.ta-mac-device .classic-preference-card .card-dept { font-size: 20px !important; line-height: 1.24 !important; }
+html.ta-mac-device .classic-preference-card .card-uni { font-size: 15px !important; }
+html.ta-mac-device .classic-preference-card .card-meta-line { font-size: 13px !important; }
+html.ta-mac-device .classic-preference-card .uni-avatar { width: 52px !important; height: 52px !important; min-width: 52px !important; }
+html.ta-mac-device .classic-preference-card .metric-item { min-height: 67px; padding: 10px !important; }
+html.ta-mac-device .classic-preference-card .metric-label { font-size: 12px !important; }
+html.ta-mac-device .classic-preference-card .metric-val { font-size: 23px !important; }
+html.ta-mac-device .classic-preference-card .metric-val-sub { font-size: 16px !important; }
+html.ta-mac-device .classic-preference-card :is(.pc-history-heading,.pc-net-heading,.pc-fee-heading) { font-size: 13px; }
+html.ta-mac-device .classic-preference-card .pc-history-plot { height: 58px; }
+html.ta-mac-device .classic-preference-card .pc-history-years span,
+html.ta-mac-device .classic-preference-card .pc-net-values small,
+html.ta-mac-device .classic-preference-card .pc-fee-heading small { font-size: 12px; }
+html.ta-mac-device .classic-preference-card .pc-history-years strong,
+html.ta-mac-device .classic-preference-card .pc-net-values strong { font-size: 15px; }
+html.ta-mac-device .classic-preference-card .pc-fee-values strong,
+html.ta-mac-device .classic-preference-card .pc-fee-value { font-size: 15px; }
+html.ta-mac-device .classic-preference-card .pc-fee-values small { font-size: 12px; }
+html.ta-mac-device .classic-preference-card :is(.pc-history,.pc-net-summary,.pc-fee-summary) { padding: 12px; }
+html.ta-mac-device .classic-preference-card .card-footer { padding-top: 11px !important; }
+html.ta-mac-device .presentation-exit-pill { top: max(14px,env(safe-area-inset-top)); right: 22px; }
+@media (min-width: 1000px) {
+  html.ta-mac-device .cards-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  html.ta-mac-device .drawer { width: min(1480px, calc(100vw - 48px)); }
+}
+@media (max-width: 999px) {
+  html.ta-mac-device .cards-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 520px) {
+  html.ta-mac-device .prog-card.classic-preference-card { padding: 13px !important; }
+  html.ta-mac-device .classic-preference-card .metric-val { font-size: 17px !important; }
+  html.ta-mac-device .classic-preference-card .metric-val-sub { font-size: 13px !important; }
+  html.ta-mac-device .classic-preference-card .metric-item { padding: 6px !important; }
+}

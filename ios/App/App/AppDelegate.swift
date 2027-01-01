@@ -1,4 +1,5 @@
 import UIKit
+import WebKit
 import Capacitor
 import StoreKit
 import Security
@@ -477,6 +478,29 @@ public class TercihAtlasQuestionOCRPlugin: CAPPlugin, CAPBridgedPlugin {
 class TercihAtlasBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        // Mac-on-iPad apps use the desktop window, not phone-sized visual density.
+        // Explicit native check keeps real iPad/iPhone layouts untouched.
+        if #available(iOS 14.0, *), ProcessInfo.processInfo.isiOSAppOnMac {
+            webView?.pageZoom = 1.16
+            let markMac = """
+            (function () {
+                function apply() {
+                    if (!document.documentElement) { return false; }
+                    document.documentElement.classList.add('ta-mac-device');
+                    return true;
+                }
+                if (!apply()) {
+                    const observer = new MutationObserver(function () {
+                        if (apply()) observer.disconnect();
+                    });
+                    observer.observe(document, {childList: true, subtree: true});
+                }
+            })();
+            """
+            webView?.configuration.userContentController.addUserScript(
+                WKUserScript(source: markMac, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+            )
+        }
         bridge?.registerPluginInstance(TercihAtlasStorePlugin())
         bridge?.registerPluginInstance(TercihAtlasQuestionScannerPlugin())
         bridge?.registerPluginInstance(TercihAtlasQuestionOCRPlugin())
