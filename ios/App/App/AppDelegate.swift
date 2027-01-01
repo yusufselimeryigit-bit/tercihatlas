@@ -568,47 +568,110 @@ final class DeviceCatalogSpotlight {
     static let domain = "com.tercihatlas.local.catalog"
     static let prefix = "ta-catalog:"
     private let fingerprintKey = "ta_spotlight_catalog_fingerprint_v1"
+    private let progressFingerprintKey = "ta_spotlight_catalog_progress_v2"
+    private let progressOffsetKey = "ta_spotlight_catalog_offset_v2"
+    private let diagnosticKey = "ta_spotlight_catalog_diagnostic_v2"
     private let queue = DispatchQueue(label: "tercihatlas.catalog.spotlight", qos: .utility)
-    private var attempted = false
+    private var running = false
+    private var lastAttempt = Date.distantPast
     private lazy var index = CSSearchableIndex(name: "TercihAtlasCatalog", protectionClass: .completeUntilFirstUserAuthentication)
+    private var verificationQuery: CSSearchQuery?
 
-    // Called once the WebView is ready; disk decoding and indexing are not
-    // on the main thread. Retry on a later launch if any batch was interrupted.
+    private func record(_ state: String, count: Int = 0, total: Int = 0, error: Error? = nil) {
+        var diagnostic: [String: Any] = ["state": state, "count": count, "total": total,
+                                        "updatedAt": Date().timeIntervalSince1970]
+        if let e = error as NSError? { diagnostic["errorDomain"] = e.domain; diagnostic["errorCode"] = e.code }
+        UserDefaults.standard.set(diagnostic, forKey: diagnosticKey)
+    }
+
+    private func fail(_ state: String, count: Int = 0, total: Int = 0, error: Error? = nil) {
+        record(state, count: count, total: total, error: error)
+        running = false
+    }
+
+    // Native activation starts indexing without waiting for the WebView or auth.
+    // Resume journaled batches after interruption rather than clearing the index.
     func beginIfNeeded() {
         queue.async { [self] in
-            guard !attempted, CSSearchableIndex.isIndexingAvailable() else { return }
-            attempted = true
+            guard !running, Date().timeIntervalSince(lastAttempt) > 8 else { return }
+            lastAttempt = Date()
+            guard CSSearchableIndex.isIndexingAvailable() else { record("unavailable"); return }
+            running = true
+            record("reading")
             do {
-                guard let base = Bundle.main.url(forResource: "public", withExtension: nil) else { return }
-                let folder = base.appendingPathComponent("data", isDirectory: true)
+                guard let root = Bundle.main.resourceURL else { fail("missingBundle"); return }
+                let folder = root.appendingPathComponent("public/data", isDirectory: true)
                 let files = ["yokatlas-index.json", "yokatlas-ea3.json", "yokatlas-tyt.json"]
                 let data = try files.map { try Data(contentsOf: folder.appendingPathComponent($0), options: .mappedIfSafe) }
                 var hash = SHA256()
-                hash.update(data: Data("TercihAtlasSpotlightSchema1".utf8))
+                hash.update(data: Data("TercihAtlasSpotlightSchema2".utf8))
                 for bytes in data { hash.update(data: bytes); hash.update(data: Data([0])) }
                 let fingerprint = hash.finalize().map { String(format: "%02x", $0) }.joined()
-                guard UserDefaults.standard.string(forKey: fingerprintKey) != fingerprint else { return }
                 let entries = try SpotlightCatalogEntry.decode(index: data[0], rich: data[1], tyt: data[2])
-                guard !entries.isEmpty else { return }
-                // Remove only our catalog domain (obsolete public programs).
-                // The fingerprint commits only after every new batch succeeds.
-                UserDefaults.standard.removeObject(forKey: fingerprintKey)
-                index.deleteSearchableItems(withDomainIdentifiers: [Self.domain]) { [weak self] error in
-                    guard let self, error == nil else { return }
-                    self.queue.async { self.indexBatch(entries, offset: 0, fingerprint: fingerprint) }
+                guard let first = entries.first else { fail("emptyCatalog"); return }
+                let defaults = UserDefaults.standard
+                if defaults.string(forKey: fingerprintKey) == fingerprint {
+                    record("journaled", count: entries.count, total: entries.count)
+                    running = false
+                    verifyFirst(code: first.code, total: entries.count)
+                    return
                 }
-            } catch { /* Keep previous successful index on malformed assets. */ }
+                if defaults.string(forKey: progressFingerprintKey) == fingerprint {
+                    indexBatch(entries, offset: min(entries.count, max(0, defaults.integer(forKey: progressOffsetKey))), fingerprint: fingerprint)
+                    return
+                }
+                record("preparing", total: entries.count)
+                index.deleteSearchableItems(withDomainIdentifiers: [Self.domain]) { [weak self] error in
+                    guard let self else { return }
+                    self.queue.async {
+                        if let error { self.fail("deleteError", total: entries.count, error: error); return }
+                        defaults.removeObject(forKey: self.fingerprintKey)
+                        defaults.set(fingerprint, forKey: self.progressFingerprintKey)
+                        defaults.set(0, forKey: self.progressOffsetKey)
+                        self.indexBatch(entries, offset: 0, fingerprint: fingerprint)
+                    }
+                }
+            } catch { fail("catalogReadError", error: error) }
         }
+    }
+
+    private func verifyFirst(code: String, total: Int) {
+        guard #available(iOS 16.0, *), verificationQuery == nil else { return }
+        let context = CSSearchQueryContext()
+        context.fetchAttributes = ["title"]
+        let query = CSSearchQuery(queryString: "uniqueIdentifier == \"\(Self.prefix)\(code)\"", queryContext: context)
+        verificationQuery = query
+        query.completionHandler = { [weak self, weak query] error in
+            guard let self else { return }
+            let count = Int(query?.foundItemCount ?? 0)
+            self.queue.async {
+                var diagnostic = UserDefaults.standard.dictionary(forKey: self.diagnosticKey) ?? [:]
+                diagnostic["verifiedResults"] = count
+                if let e = error as NSError? {
+                    diagnostic["queryErrorDomain"] = e.domain
+                    diagnostic["queryErrorCode"] = e.code
+                }
+                UserDefaults.standard.set(diagnostic, forKey: self.diagnosticKey)
+                self.verificationQuery = nil
+            }
+        }
+        query.start()
     }
 
     private func indexBatch(_ entries: [SpotlightCatalogEntry], offset: Int, fingerprint: String) {
         guard offset < entries.count else {
             UserDefaults.standard.set(fingerprint, forKey: fingerprintKey)
+            UserDefaults.standard.removeObject(forKey: progressFingerprintKey)
+            UserDefaults.standard.removeObject(forKey: progressOffsetKey)
+            record("journaled", count: entries.count, total: entries.count)
+            running = false
+            if let first = entries.first { verifyFirst(code: first.code, total: entries.count) }
             return
         }
-        let end = min(offset + 250, entries.count)
+        let end = min(offset + 500, entries.count)
+        record("indexing", count: offset, total: entries.count)
         let items = entries[offset..<end].map { entry -> CSSearchableItem in
-            let attrs = CSSearchableItemAttributeSet(contentType: .content)
+            let attrs = CSSearchableItemAttributeSet(contentType: .text)
             attrs.title = "\(entry.department) · \(entry.university)"
             attrs.displayName = attrs.title
             attrs.contentDescription = [entry.city, entry.scoreType, entry.language, "ÖSYM: " + entry.code]
@@ -620,8 +683,12 @@ final class DeviceCatalogSpotlight {
             return item
         }
         index.indexSearchableItems(items) { [weak self] error in
-            guard let self, error == nil else { return }
-            self.queue.async { self.indexBatch(entries, offset: end, fingerprint: fingerprint) }
+            guard let self else { return }
+            self.queue.async {
+                if let error { self.fail("indexError", count: offset, total: entries.count, error: error); return }
+                UserDefaults.standard.set(end, forKey: self.progressOffsetKey)
+                self.indexBatch(entries, offset: end, fingerprint: fingerprint)
+            }
         }
     }
 }
@@ -721,6 +788,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let launchUrl = connectionOptions.urlContexts.first?.url {
             forwardWidgetDeepLink(launchUrl, delaySeconds: 0.75)
         }
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        DeviceCatalogSpotlight.shared.beginIfNeeded()
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
