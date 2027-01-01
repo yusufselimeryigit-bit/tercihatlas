@@ -1,4 +1,4 @@
-import { inkToolbarHtml, mountMistakeInk, sanitizeInk, compositeMistakePhoto } from './mistake-ink.js?v=17';
+import { inkToolbarHtml, mountMistakeInk, sanitizeInk, compositeMistakePhoto } from './mistake-ink.js?v=18';
 /**
  * TercihAtlas — Akıllı Hata Defteri (Yanlış Soru Fotoğraf & Aralıklı Tekrar Kutusu) (v186)
  * - Stores lightweight metadata in localStorage (`tercihatlas_mistakes_v1`)
@@ -629,6 +629,7 @@ export async function openMistakePhotoLightbox(id, { onSolve, playHapticFn } = {
   let ink;
   const close = async () => {
     if(ink && !await ink.persist())return false;
+    ink?.dispose?.();
     overlay.remove();
     return true;
   };
@@ -640,9 +641,10 @@ export async function openMistakePhotoLightbox(id, { onSolve, playHapticFn } = {
           <strong>${escapeHtml(item.examType)} · ${escapeHtml(item.subject)}</strong>
           ${item.topic ? `<span>${escapeHtml(item.topic)}</span>` : ''}
         </div>
+        <div class="en-ink-head-actions"><button class="btn btn-sm btn-soft" type="button" data-ink-fullscreen aria-pressed="false">Tam ekran</button><button class="btn btn-sm btn-ghost" type="button" data-ink-collapse aria-expanded="true" hidden>Araçları gizle</button>
         <button type="button" class="drawer-close-circle" id="enLightboxCloseBtn" aria-label="Kapat">
           <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
+        </button></div>
       </div>
       ${inkToolbarHtml()}
       <div class="en-lightbox-stage en-ink-stage">

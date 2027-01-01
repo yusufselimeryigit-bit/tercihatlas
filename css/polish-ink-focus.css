@@ -1,0 +1,50 @@
+/* The original Classic lightbox can be restored without losing a stroke. */
+.en-ink-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.en-ink-head-actions .btn{min-height:36px;white-space:nowrap}
+.en-ink-head-actions [data-ink-collapse][hidden]{display:none!important}
+.en-lightbox-overlay.open .en-ink-modal.is-ink-fullscreen{
+  position:fixed;inset:0;margin:0!important;transform:none!important;
+  width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+  padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  border:0;border-radius:0;background:var(--bg,var(--surface));overflow:hidden;
+  display:grid;grid-template-columns:minmax(170px,196px) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  grid-template-areas:"head head" "tools stage" "tools note" "tools foot";
+  align-items:stretch;gap:10px;box-sizing:border-box;overscroll-behavior:none
+}
+.is-ink-fullscreen .en-lightbox-head{grid-area:head;min-width:0;padding:0 3px}
+.is-ink-fullscreen .en-lightbox-head>div:first-child{min-width:0}
+.is-ink-fullscreen .en-lightbox-head strong{font-size:16px;line-height:1.2}
+.is-ink-fullscreen .en-lightbox-head span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw}
+.is-ink-fullscreen .en-ink-toolbar{grid-area:tools;align-self:start;padding:10px;overflow:auto;max-height:100%;box-shadow:var(--shadow-card);border-radius:20px;gap:10px}
+.is-ink-fullscreen .en-ink-tools,.is-ink-fullscreen .en-ink-actions{gap:6px}
+.is-ink-fullscreen .en-ink-tools>button{flex:1 1 28%;padding:8px 3px}
+.is-ink-fullscreen .en-ink-colors{width:100%;flex-wrap:wrap;justify-content:center}
+.is-ink-fullscreen .en-ink-colors button[data-ink-color]{width:28px;min-height:28px;padding:0}
+.is-ink-fullscreen .en-ink-width{width:100%;justify-content:space-between}
+.is-ink-fullscreen .en-ink-actions>button{flex:1 1 44%;margin:0;padding:8px 5px}
+.is-ink-fullscreen .en-ink-actions>button:is([data-ink-hide],[data-ink-clear],[data-ink-save]){flex-basis:100%}
+.is-ink-fullscreen .en-ink-bottom{display:grid;gap:8px}
+.is-ink-fullscreen .en-ink-bottom label{flex-wrap:wrap}
+.is-ink-fullscreen .en-ink-bottom input{width:100%;min-height:24px}
+.is-ink-fullscreen .en-ink-stage{grid-area:stage;display:flex;justify-content:safe center;align-items:safe center;max-height:none;min-height:0;min-width:0;border-radius:20px;border:1px solid var(--separator-subtle);background:var(--fill-quaternary);overflow:auto;overscroll-behavior:contain}
+.is-ink-fullscreen .en-ink-imagewrap{min-width:0;flex:0 0 auto;box-shadow:0 3px 16px rgba(0,0,0,.06)}
+.is-ink-fullscreen .en-lightbox-note{grid-area:note;max-height:70px;overflow:auto;margin:0}
+.is-ink-fullscreen .en-lightbox-foot{grid-area:foot;min-height:44px}
+.is-ink-fullscreen .en-lightbox-foot .btn{min-height:44px}
+.en-lightbox-overlay.open .en-ink-modal.is-ink-fullscreen.ink-tools-hidden{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "stage" "note" "foot"}
+.is-ink-fullscreen.ink-tools-hidden .en-ink-toolbar{display:none}
+@media(max-width:700px){
+  .en-lightbox-overlay.open .en-ink-modal.is-ink-fullscreen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;grid-template-areas:"head" "stage" "tools" "note" "foot";gap:7px;padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}
+  .en-lightbox-overlay.open .en-ink-modal.is-ink-fullscreen.ink-tools-hidden{grid-template-rows:auto minmax(0,1fr) auto auto}
+  .is-ink-fullscreen .en-ink-toolbar{max-height:min(235px,33dvh);padding:7px;gap:6px}
+  .is-ink-fullscreen .en-ink-tools>button,.is-ink-fullscreen .en-ink-actions>button{flex:0 1 auto;padding:5px 8px}
+  .is-ink-fullscreen .en-ink-colors,.is-ink-fullscreen .en-ink-width{width:auto;justify-content:flex-start}
+  .is-ink-fullscreen .en-ink-actions>button:is([data-ink-hide],[data-ink-clear],[data-ink-save]){flex-basis:auto}
+  .is-ink-fullscreen .en-ink-bottom{display:flex;gap:5px}
+  .is-ink-fullscreen .en-ink-bottom label{flex-wrap:nowrap}
+  .is-ink-fullscreen .en-ink-bottom input{width:65px}
+  .en-ink-head-actions{gap:5px}
+  .en-ink-head-actions .btn{font-size:11px;padding:6px 8px;min-height:32px}
+  .is-ink-fullscreen .en-lightbox-head strong{font-size:13px}
+}

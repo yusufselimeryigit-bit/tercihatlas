@@ -1,3 +1,5 @@
+import { renderIpadExamWorkspace, bindIpadExamWorkspace } from './ipad-exam-workspace.js?v=18';
+import { renderClassicHomeSummary } from './classic-home-summary.js?v=18';
 import { cropQuestionPhoto } from './question-crop.js?v=17';
 import { bindMistakePdfExport } from './mistake-pdf.js?v=17';
 import { bindMistakeImageDrop } from './mistake-drop.js?v=17';
@@ -233,7 +235,7 @@ import {
   renderErrorNotebookViewHtml,
   hydrateErrorNotebookThumbnails,
   openMistakePhotoLightbox,
-} from './error-notebook.js?v=217';
+} from './error-notebook.js?v=218';
 import { renderPlacementProbabilityCardHtml } from './placement-probability.js?v=186';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
@@ -607,6 +609,8 @@ const ui = {
   aiDoctorCollapsed: true,
   masterDetailCode: null,
   masterDetailNetYear: null,
+  ipadExamKey: null,
+  ipadExamFilter: 'ALL',
   discover: {
     dept: '',
     city: '',
@@ -4245,6 +4249,7 @@ function captureInnerScrollers(root) {
     '.analysis-tabs-scroll',
     '.md-list-pane',
     '.md-detail-pane',
+    '.ipad-ex-rows',
     '.ea-results-table-wrap',
     '.compare-matrix',
     '.scenario-bar',
@@ -4393,6 +4398,9 @@ function renderPreferencesView() {
 
   const wp = ui.widgetPrefs || DEFAULT_WIDGET_PREFS;
   const daysToYks = getDaysUntil('2027-06-19');
+  // Independent trial: disable this one flag to remove the new summary without other UI changes.
+  const showClassicHomeSummary = true;
+  const homeSummaryHtml = showClassicHomeSummary && !ui.eaSearchExpanded && !ui.eaAtlasFilters.searched ? renderClassicHomeSummary(state,{daysToYks,parseExamDate:parseExamDateToTimestamp,readOnlyShare:ui.readOnlyShare}) : '';
   const prefAudit = state.programs.length >= 2 ? auditPreferenceOrder(state.programs, state.targetRank) : null;
   const deadCount = prefAudit?.deadPreferences?.length || 0;
 
@@ -4414,7 +4422,7 @@ function renderPreferencesView() {
   }
 
   const homeAddHeroHtml = !ui.readOnlyShare
-    ? `${renderEaAtlasWidgetHtml({
+    ? `${homeSummaryHtml}${renderEaAtlasWidgetHtml({
         atlas: eaAtlas,
         filters: ui.eaAtlasFilters,
         matchCount: eaLiveMatches.length,
@@ -5937,6 +5945,8 @@ function renderProgressionPanel() {
   });
 
   return `
+    ${ipadDevice ? renderIpadExamWorkspace(allExams,{selectedKey:ui.ipadExamKey,filterType:ui.ipadExamFilter}) : ''}
+    ${ipadDevice ? `<details class="ta-polish-disclosure panel-full" data-polish-section="ipad-prog-advanced" ${ui.polishSections?.['ipad-prog-advanced']?'open':''}><summary><span class="ta-polish-disclosure-copy"><strong>Ayrıntılı gelişim grafikleri</strong><small>Kurum sırası, ders grafikleri, rekorlar ve haftalık çalışma.</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary><div class="ta-polish-disclosure-content">` : ''}
     <div class="ta-polish-overview panel-full">
       <div class="ta-polish-overview-main"><span>Deneme özeti</span><strong>${allExams.length} kayıt</strong></div>
       <div class="ta-polish-overview-cell"><span>Son ${escapeHtml(ui.progressionType)}</span><strong>${typedNewestFirst.length ? formatNet(typedNewestFirst[0].total) + ' net' : '—'}</strong></div>
@@ -6049,6 +6059,7 @@ function renderProgressionPanel() {
 
     <!-- 0. Apple Fitness-Style Weekly YKS Activity Rings (v181) -->
     ${fitnessRingsHtml}
+    ${ipadDevice ? '</div></details>' : ''}
 
     <details class="ta-polish-disclosure panel-full" data-polish-section="prog-upload" ${(ui.polishSections?.['prog-upload'] ?? (ui.quickExamFormOpen || allExams.length === 0)) ? 'open' : ''}>
       <summary><span class="ta-polish-disclosure-copy"><strong>Deneme ekle</strong><small>Kurum PDF, elle giriş ve netlerin.</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
@@ -11754,6 +11765,7 @@ function bindPreferencesEvents() {
     });
   });
 
+  document.querySelector('[data-home-countdown]')?.addEventListener('click',()=>document.getElementById('eaYksCountdownPill')?.click());
   document.getElementById('eaYksCountdownPill')?.addEventListener('click', () => {
     playHapticTick('step');
     ui.tab = 'analysis';
@@ -12100,6 +12112,11 @@ function bindCompareEvents() {
 }
 
 function bindAnalysisEvents() {
+  if(ipadDevice&&ui.analysisSubTab==='progression')bindIpadExamWorkspace(document,state.examHistory||[],{
+    selectedKey:ui.ipadExamKey,filterType:ui.ipadExamFilter,
+    onStateChange:({selectedKey,filterType})=>{ui.ipadExamKey=selectedKey;ui.ipadExamFilter=filterType;},
+    playHapticFn:playHapticTick,onApply:applyExamHistoryRecord,onEdit:editExamHistoryRecord,
+  });
   // Native disclosure open state survives existing renderAll() interactions.
   document.querySelectorAll('details[data-polish-section]').forEach((el) => {
     el.addEventListener('toggle', () => {

@@ -59,9 +59,10 @@ export function inkToolbarHtml() {
 export function mountMistakeInk(overlay,{strokes:initial,save,onError}){
   const img=overlay.querySelector('.en-ink-photo'),canvas=overlay.querySelector('.en-ink-canvas'),wrap=overlay.querySelector('.en-ink-imagewrap');
   const ctx=canvas.getContext('2d'),q=s=>overlay.querySelector(s),all=s=>[...overlay.querySelectorAll(s)];
+  const modal=q('.en-ink-modal'),stage=q('.en-ink-stage');
   let strokes=sanitizeInk(initial),redo=[],current=null,pointer=null,tool='pen',color=COLORS[0],width=.004;
   let dirty=false,saving=null,hidden=false,revision=0;
-  const ipad=/iPad/i.test(navigator.userAgent)||(/Macintosh|MacIntel/i.test([navigator.userAgent,navigator.platform].join(' '))&&navigator.maxTouchPoints>1);
+  const ipad=!/iPhone|iPod/i.test(navigator.userAgent)&&(/iPad/i.test(navigator.userAgent)||(/Macintosh|MacIntel/i.test([navigator.userAgent,navigator.platform].join(' '))&&navigator.maxTouchPoints>1));
   let finger=!ipad;
   const status=t=>{q('[data-ink-status]').textContent=t};
   const update=()=>{
@@ -74,7 +75,29 @@ export function mountMistakeInk(overlay,{strokes:initial,save,onError}){
     q('[data-ink-clear]').disabled=!strokes.length||hidden;q('[data-ink-save]').disabled=!!saving||!dirty;
   };
   const redraw=()=>{if(canvas.width&&canvas.height)drawInk(canvas,strokes);update()};
-  const ready=()=>{if(!img.naturalWidth)return;canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;redraw()};
+  let fullscreen=false,toolsHidden=false,zoom=100;
+  const fitPhoto=()=>{
+    if(!fullscreen||!img.naturalWidth||!stage.clientWidth||!stage.clientHeight){wrap.style.width=zoom+'%';return;}
+    const ratio=img.naturalWidth/img.naturalHeight;
+    const base=Math.min(stage.clientWidth-2,(stage.clientHeight-2)*ratio);
+    wrap.style.width=Math.max(1,Math.floor(base*zoom/100))+'px';
+  };
+  const syncLayout=()=>{
+    modal.classList.toggle('is-ink-fullscreen',fullscreen);
+    modal.classList.toggle('ink-tools-hidden',fullscreen&&toolsHidden);
+    q('[data-ink-fullscreen]').setAttribute('aria-pressed',String(fullscreen));
+    q('[data-ink-fullscreen]').textContent=fullscreen?'Küçült':'Tam ekran';
+    q('[data-ink-collapse]').hidden=!fullscreen;
+    q('[data-ink-collapse]').setAttribute('aria-expanded',String(!toolsHidden));
+    q('[data-ink-collapse]').textContent=toolsHidden?'Araçları göster':'Araçları gizle';
+    requestAnimationFrame(fitPhoto);
+  };
+  q('[data-ink-fullscreen]').onclick=()=>{fullscreen=!fullscreen;toolsHidden=false;syncLayout()};
+  q('[data-ink-collapse]').onclick=()=>{toolsHidden=!toolsHidden;syncLayout()};
+  const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!overlay.isConnected){observer.disconnect();return;}fitPhoto();}):null;
+  observer?.observe(stage);
+  const ready=()=>{if(!img.naturalWidth)return;canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;redraw();fitPhoto()};
+
   if(img.complete)ready();else img.addEventListener('load',ready,{once:true});
   const changed=()=>{dirty=true;revision++;status('Kaydedilmemiş çizim');update()};
   const setTool=t=>{tool=t;hidden=false;update()};
@@ -107,7 +130,7 @@ export function mountMistakeInk(overlay,{strokes:initial,save,onError}){
   q('[data-ink-undo]').onclick=()=>{if(strokes.length){redo.push(strokes.pop());changed();redraw()}};
   q('[data-ink-redo]').onclick=()=>{if(redo.length){strokes.push(redo.pop());changed();redraw()}};
   q('[data-ink-clear]').onclick=()=>{if(strokes.length){redo=strokes.slice().reverse();strokes=[];changed();redraw()}};
-  q('[data-ink-zoom]').oninput=e=>{wrap.style.width=e.target.value+'%';q('[data-ink-zoom-label]').textContent='%'+e.target.value;setTool('pan')};
+  q('[data-ink-zoom]').oninput=e=>{zoom=Number(e.target.value);fitPhoto();q('[data-ink-zoom-label]').textContent='%'+zoom;setTool('pan')};
   const persist=async()=>{
     if(saving)await saving;
     if(!dirty)return true;
@@ -118,6 +141,15 @@ export function mountMistakeInk(overlay,{strokes:initial,save,onError}){
     finally{if(saving===pending)saving=null;update()}
   };
   q('[data-ink-save]').onclick=()=>void persist();
-  update();
-  return {persist,getStrokes:()=>sanitizeInk(strokes)};
+  const keyHandler=e=>{
+    if(!overlay.isConnected)return;
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();q('#enLightboxCloseBtn')?.click();}
+    else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopImmediatePropagation();q(e.shiftKey?'[data-ink-redo]':'[data-ink-undo]')?.click();}
+  };
+  overlay.addEventListener('keydown',keyHandler,true);
+  // Default to study workspace on iPad, preserve the normal iPhone lightbox.
+  fullscreen=ipad&&window.innerWidth>=700;
+  syncLayout();update();
+  return {persist,getStrokes:()=>sanitizeInk(strokes),dispose:()=>observer?.disconnect()};
+
 }
