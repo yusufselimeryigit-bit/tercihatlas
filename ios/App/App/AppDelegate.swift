@@ -604,10 +604,15 @@ final class DeviceCatalogSpotlight {
                 let files = ["yokatlas-index.json", "yokatlas-ea3.json", "yokatlas-tyt.json"]
                 let data = try files.map { try Data(contentsOf: folder.appendingPathComponent($0), options: .mappedIfSafe) }
                 var hash = SHA256()
-                hash.update(data: Data("TercihAtlasSpotlightSchema2".utf8))
+                hash.update(data: Data("TercihAtlasSpotlightSchema3".utf8))
                 for bytes in data { hash.update(data: bytes); hash.update(data: Data([0])) }
                 let fingerprint = hash.finalize().map { String(format: "%02x", $0) }.joined()
-                let entries = try SpotlightCatalogEntry.decode(index: data[0], rich: data[1], tyt: data[2])
+                var entries = try SpotlightCatalogEntry.decode(index: data[0], rich: data[1], tyt: data[2])
+                // Index a representative catalog record first; live verification can
+                // query the real code even while the remaining items are processed.
+                if let sample = entries.firstIndex(where: { $0.code == "109610022" }) {
+                    entries.swapAt(0, sample)
+                }
                 guard let first = entries.first else { fail("emptyCatalog"); return }
                 let defaults = UserDefaults.standard
                 if defaults.string(forKey: fingerprintKey) == fingerprint {
@@ -637,16 +642,24 @@ final class DeviceCatalogSpotlight {
 
     private func verifyFirst(code: String, total: Int) {
         guard #available(iOS 16.0, *), verificationQuery == nil else { return }
-        let context = CSSearchQueryContext()
-        context.fetchAttributes = ["title"]
-        let query = CSSearchQuery(queryString: "uniqueIdentifier == \"\(Self.prefix)\(code)\"", queryContext: context)
+        let context = CSUserQueryContext()
+        context.fetchAttributes = ["title", "displayName"]
+        context.maxResultCount = 20
+        if #available(iOS 18.0, *) { context.disableSemanticSearch = true }
+        let query = CSUserQuery(userQueryString: code, userQueryContext: context)
         verificationQuery = query
+        var matched = false
+        query.foundItemsHandler = { items in
+            if items.contains(where: { $0.uniqueIdentifier == Self.prefix + code }) { matched = true }
+        }
         query.completionHandler = { [weak self, weak query] error in
             guard let self else { return }
             let count = Int(query?.foundItemCount ?? 0)
+            let matchedCode = matched
             self.queue.async {
                 var diagnostic = UserDefaults.standard.dictionary(forKey: self.diagnosticKey) ?? [:]
                 diagnostic["verifiedResults"] = count
+                diagnostic["matchedSample"] = matchedCode
                 if let e = error as NSError? {
                     diagnostic["queryErrorDomain"] = e.domain
                     diagnostic["queryErrorCode"] = e.code
@@ -672,10 +685,12 @@ final class DeviceCatalogSpotlight {
         record("indexing", count: offset, total: entries.count)
         let items = entries[offset..<end].map { entry -> CSSearchableItem in
             let attrs = CSSearchableItemAttributeSet(contentType: .text)
-            attrs.title = "\(entry.department) · \(entry.university)"
+            attrs.title = "\(entry.department) · \(entry.university) · \(entry.code)"
             attrs.displayName = attrs.title
             attrs.contentDescription = [entry.city, entry.scoreType, entry.language, "ÖSYM: " + entry.code]
                 .filter { !$0.isEmpty }.joined(separator: " · ")
+            attrs.alternateNames = [entry.code, "\(entry.university) \(entry.department)"]
+            attrs.textContent = [entry.department, entry.university, entry.city, entry.scoreType, entry.language, entry.code].joined(separator: " ")
             attrs.keywords = [entry.department, entry.university, entry.city, entry.scoreType, entry.language, entry.code]
                 .filter { !$0.isEmpty }
             let item = CSSearchableItem(uniqueIdentifier: Self.prefix + entry.code, domainIdentifier: Self.domain, attributeSet: attrs)
