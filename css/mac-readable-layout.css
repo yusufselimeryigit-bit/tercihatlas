@@ -87,3 +87,61 @@ html.ta-mac-device .classic-preference-card .card-dept {
   white-space:normal !important; max-height:none !important; overflow:visible !important;
   overflow-wrap:anywhere;
 }
+
+/* WebKit on Apple-silicon can misplace the transformed desktop sheet.
+   Anchor the real sheet on all four viewport edges and center via auto margins. */
+html.ta-mac-device body:not(.printing-drawer) #detailDrawer {
+  position:fixed !important;
+  inset:0 !important;
+  margin:auto !important;
+  width:min(1500px, calc(100% - 40px)) !important;
+  max-width:calc(100% - 40px) !important;
+  height:min(1000px, calc(100dvh - 40px)) !important;
+  max-height:calc(100dvh - 40px) !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  box-sizing:border-box !important;
+  transform:none !important;
+  translate:none !important;
+  scale:none !important;
+  rotate:none !important;
+  animation:none !important;
+  transition:opacity 160ms ease !important;
+  will-change:auto !important;
+  border-radius:24px !important;
+  overflow:hidden !important;
+}
+html.ta-mac-device body:not(.printing-drawer) #detailDrawer.open {
+  opacity:1 !important; pointer-events:auto !important; visibility:visible !important;
+  transform:none !important; translate:none !important;
+}
+html.ta-mac-device #detailDrawer #drawerContent {
+  min-width:0 !important; min-height:0 !important; height:100% !important;
+  overflow-y:auto !important; overflow-x:hidden !important;
+  overscroll-behavior:contain !important;
+  transform:none !important; translate:none !important;
+}
+html.ta-mac-device #detailDrawer #drawerHeaderBar {
+  max-width:100% !important; box-sizing:border-box !important;
+}
+html.ta-mac-device #detailDrawer :is(.drawer-data-card,.drawer-section,.drawer-bento-col,.drawer-bento-grid,.detail-metric-tile,.net-card) {
+  min-width:0 !important; max-width:100% !important;
+}
+html.ta-mac-device #detailDrawer :is(.drawer-identity-text .drawer-title-text,.detail-metric-tile strong) {
+  font-size:calc(25px * var(--mac-type-scale)) !important;
+  line-height:1.22 !important;
+}
+html.ta-mac-device #detailDrawer :is(.net-row-top,.drawer-data-label,.detail-metric-tile small,.drawer-identity-text .drawer-meta-line,.drawer-data-card th,.drawer-data-card td) {
+  font-size:calc(16px * var(--mac-type-scale)) !important;
+}
+html.ta-mac-device #detailDrawer .drawer-bento-grid { gap:16px; }
+@media (max-width:1150px) {
+  html.ta-mac-device #detailDrawer .drawer-bento-grid { grid-template-columns:minmax(0,1fr) !important; }
+}
+@media (max-width:650px) {
+  html.ta-mac-device body:not(.printing-drawer) #detailDrawer {
+    width:calc(100% - 20px) !important; max-width:calc(100% - 20px) !important;
+    height:calc(100dvh - 20px) !important; max-height:calc(100dvh - 20px) !important;
+    border-radius:16px !important;
+  }
+}
