@@ -109,13 +109,13 @@ import {
   buildTimelineEvents,
   renderTimelineView,
   downloadTimelineIcs,
-} from './map-cost.js?v=174';
+} from './map-cost.js?v=235';
 import {
   findSimilarProgramsInCatalog,
   findGapFillersInCatalog,
   lookupProgramInCatalog,
   searchProgramsInCatalog,
-} from './catalog.js?v=201';
+} from './catalog.js?v=235';
 import {
   EA_ATLAS_DEPTS,
   EA_UNI_TYPE_OPTIONS,
@@ -134,6 +134,7 @@ import {
   countActiveEaFilters,
   countDetailedEaFilters,
   matchEaOptionSearch,
+  findEaAtlasSpotlightMatches,
   formatMultiTriggerSummary,
   eaAtlasProgramToFullProgram,
   resolveOfficialProgramFromAtlas,
@@ -144,7 +145,7 @@ import {
   parseRankFilterDigits,
   renderEaCompareDockHtml,
   renderEaCompareModalHtml,
-} from './ea-yokatlas.js?v=203';
+} from './ea-yokatlas.js?v=235';
 import {
   adjustNetForPersonalObp,
   computeSubjectRoiCompass,
@@ -154,13 +155,15 @@ import {
   estimateReal4YearBudget,
   renderProgramOutcomeCardHtml,
   parseNaturalSpotlightCommands,
-} from './apple-intelligence-v101.js?v=129';
+} from './apple-intelligence-v101.js?v=235';
 import {
   getCompactTuitionBadge,
   renderTuitionAndUolpDetailHtml,
   renderTuitionShockSimBodyHtml,
-} from './uolp-tuition-guide.js?v=179';
-import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=176';
+} from './uolp-tuition-guide.js?v=235';
+import { applyTuitionVerification, tuitionStatus, formatAuditTuition, isJointDegree } from './tuition-2026.js?v=35';
+import { renderTargetNetPlanHtml } from './target-net-plan.js?v=1';
+import { getCompactDormSummary, renderCampusAndLivingCardHtml } from './campus-living-guide.js?v=235';
 import { SF_SYM } from './sf-symbols.js?v=196';
 import { renderUniLifeGuideCardHtml } from './uni-life-guide.js?v=120';
 import {
@@ -1156,30 +1159,27 @@ function healMissingProgramUniversityIds({ pushIfHealed = false } = {}) {
         p.district = full.district;
         healed = true;
       }
-      if (Number.isFinite(Number(full.tuition)) && Number(full.tuition) > 0 && Number(p.tuition) !== Number(full.tuition)) {
+      const oldFee = JSON.stringify([p.tuition,p.tuitionEur,p.tuitionVerification,p.tuitionAmount,p.tuitionCurrency,p.tuitionSourceUrl]);
+      applyTuitionVerification(p);
+      if (oldFee !== JSON.stringify([p.tuition,p.tuitionEur,p.tuitionVerification,p.tuitionAmount,p.tuitionCurrency,p.tuitionSourceUrl])) healed = true;
+      if (p.tuitionVerification === 'unverified' && Number.isFinite(Number(full.tuition)) && Number(full.tuition) > 0 && Number(p.tuition) !== Number(full.tuition)) {
         p.tuition = full.tuition;
         healed = true;
       }
-      if (full.tuitionEur && p.tuitionEur !== full.tuitionEur) {
+      if (p.tuitionVerification === 'unverified' && full.tuitionEur && p.tuitionEur !== full.tuitionEur) {
         p.tuitionEur = full.tuitionEur;
         healed = true;
       }
-      if (!Array.isArray(p.history) || p.history.length === 0) {
-        if (full.history?.length) {
-          p.history = full.history;
-          p.latestYear = full.latestYear;
-          p.latestRank = full.latestRank;
-          p.latestScore = full.latestScore;
-          p.quota = full.quota;
-          p.placed = full.placed;
-          p.rankTrendDelta = full.rankTrendDelta;
-          healed = true;
+      // Catalog data is authoritative for placement facts, not personal preferences.
+      if (full.history?.length) {
+        for (const key of ['history','latestYear','latestRank','latestScore','quota','placed','rankTrendDelta']) {
+          if (JSON.stringify(p[key]) !== JSON.stringify(full[key])) {
+            p[key] = full[key];
+            healed = true;
+          }
         }
       }
-      if (p.placed == null && full.placed != null) {
-        p.placed = full.placed;
-        healed = true;
-      }
+      applyTuitionVerification(p);
       const mergedNets = mergeOfficialNetHistory(p.code, p.nets, full.nets);
       if (mergedNets.length && JSON.stringify(mergedNets) !== JSON.stringify(p.nets || [])) {
         p.nets = mergedNets;
@@ -4438,9 +4438,10 @@ function renderPreferencesView() {
   const savedCodesSet = new Set(state.programs.map((item) => item.code));
   const estEaRank = getEstimatedEaRankNow();
   const personalObpCfg = getActivePersonalObpConfig();
-  const eaLiveMatches = eaAtlas
+  const eaLiveMatches = eaAtlas && ui.eaAtlasFilters.searched
     ? filterEaAtlasPrograms(eaAtlas, ui.eaAtlasFilters, { estimatedEaRank: estEaRank, savedCodes: savedCodesSet })
     : [];
+  const eaMatchCount = eaAtlas ? (ui.eaAtlasFilters.searched ? eaLiveMatches.length : filterEaAtlasPrograms(eaAtlas,ui.eaAtlasFilters,{estimatedEaRank:estEaRank,savedCodes:savedCodesSet,countOnly:true})) : 0;
   if (ui.eaAtlasFilters.searched) {
     ui.eaAtlasResults = eaLiveMatches;
   }
@@ -4449,7 +4450,7 @@ function renderPreferencesView() {
     ? `${renderEaAtlasWidgetHtml({
         atlas: eaAtlas,
         filters: ui.eaAtlasFilters,
-        matchCount: eaLiveMatches.length,
+        matchCount: eaMatchCount,
         filtersOpen: ui.eaFiltersPanelOpen,
         searchExpanded: Boolean(ui.eaSearchExpanded),
         actionsMenuHtml,
@@ -4773,7 +4774,7 @@ function renderCardsView(programs, cached = {}) {
           return colon > 0 ? { label: part.slice(0, colon).trim(), value: part.slice(colon + 1).trim() } : { label: '', value: part };
         }) : [];
         const cardFeeHtml = cardFeeBadge ? `<section class="pc-fee-summary ${feeParts.length > 1 ? 'pc-fee-multi' : 'pc-fee-single'}" aria-label="Öğrenim ücreti" title="${escapeHtml(cardFeeBadge.title)}">
-          <div class="pc-fee-heading"><span>Öğrenim ücreti</span>${feeParts.length > 1 ? '<small>Çift diploma</small>' : ''}</div>
+          <div class="pc-fee-heading"><span>Öğrenim ücreti</span>${cardFeeBadge.kind === 'uolp' ? `<small>Çift diploma · ${cardFeeBadge.verification==='verified'?'2026–27':'Tahmini/teyitsiz'}</small>` : `<small>${escapeHtml(tuitionStatus(pFeeHydrated))}</small>`}</div>
           ${feeParts.length > 1 ? `<div class="pc-fee-values">${feeParts.map(part => `<div><small>${escapeHtml(part.label)}</small><strong class="tabular">${escapeHtml(part.value)}</strong></div>`).join('')}</div>` : `<strong class="pc-fee-value tabular">${escapeHtml(cardFeeBadge.text)}</strong>`}
         </section>` : '';
         const metaParts = [p.city, p.scoreType, p.language, p.scholarship].filter(Boolean);
@@ -5135,7 +5136,7 @@ function renderCompareView() {
       label: 'Tür & Burs',
       keyFn: (p) => `${p.universityType || ''}|${p.scholarship || ''}|${p.tuition || 0}`,
       render: (p) =>
-        `${escapeHtml(p.universityType)} · ${escapeHtml(p.scholarship)}${p.tuition ? `<div class="tabular" style="font-size:12px;color:var(--text-tertiary);margin-top:2px;">${formatCurrency(p.tuition)}</div>` : ''}`,
+        `${escapeHtml(p.universityType)} · ${escapeHtml(p.scholarship)}${getCompactTuitionBadge(hydrateProgramTuition(p)) ? `<div class="tabular" style="font-size:12px;color:var(--text-tertiary);margin-top:2px;">${escapeHtml(getCompactTuitionBadge(p).text)}</div>` : ''}`,
     },
     {
       label: 'Kategori',
@@ -5451,6 +5452,7 @@ function renderSimulatorPanel() {
   </details>`;
 
   return `
+      ${renderTargetNetPlanHtml({ programs:state.programs, myNets:state.myNets, examHistory:state.examHistory, getNets:getProgramNetsWith2026, selectedCode:ui.targetNetPlanCode })}
     <!-- Feature 2: ÖSYM Placement Simulation -->
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
@@ -7137,10 +7139,9 @@ function getEstimatedEaRankNow() {
 
 function hydrateProgramTuition(p) {
   if (!p) return p;
-  if (Number(p.tuition) > 0) return p;
-  const hit = getCachedEaAtlas()?.byCode?.get(p.code);
-  if (hit && Number(hit.tuition) > 0) p.tuition = hit.tuition;
-  return p;
+  const hit = getCachedEaAtlas()?.byCode?.get(String(p.code));
+  if (hit && !Number(p.tuition) && !Number(p.tuitionEur)) { p.tuition = hit.tuition; p.tuitionEur = hit.tuitionEur; }
+  return applyTuitionVerification(p);
 }
 
 function getProgramNetsWith2026(p) {
@@ -7424,7 +7425,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
     p.scoreType || null,
     p.language || null,
     p.scholarship || null,
-    p.tuition ? formatCurrency(p.tuition) : null,
+    null, // ücret ayrıntılı ve kaynaklı bölümde gösterilir
   ].filter(Boolean);
 
   const renderNetBars = (fields, valuesObj, diffMap = {}, fillColor = 'var(--accent)') =>
@@ -8213,7 +8214,7 @@ async function shareProgramOrList(program = null) {
     ? [
         `${program.university} — ${program.department}`,
         `ÖSYM Kodu: ${program.code} · Puan Türü: ${program.scoreType || 'EA'}`,
-        `2026 Taban Sıralama: ${program.latestRank ? `#${formatRank(program.latestRank)}` : 'Yeni'} · Puan: ${formatScore(program.latestScore)}`,
+        `${program.latestYear || 2026} Taban Sıralama: ${program.latestRank ? `#${formatRank(program.latestRank)}` : 'Yeni'} · Puan: ${formatScore(program.latestScore)}`,
         `Şehir: ${program.city || '—'} · Dil: ${program.language || 'Türkçe'}${program.scholarship ? ` · ${program.scholarship}` : ''}`,
       ].join('\n')
     : state.programs.length
@@ -8724,27 +8725,9 @@ function renderSpotlightLocalHits(rawQuery) {
   const atlas = getCachedEaAtlas();
   const savedCodesSet = new Set(state.programs.map((p) => p.code));
   const trHitCodes = new Set(trHits.map((p) => p.code));
-  let eaAtlasHits = [];
-  let eaAtlasTotal = 0;
-  if (q.length >= 2 && atlas?.programs?.length) {
-    const matched = atlas.programs.filter((p) => {
-      if (trHitCodes.has(p.code)) return false;
-      return matchEaOptionSearch(
-        p._search || `${p.code} ${p.university} ${p.department} ${p.city} ${p.scholarship} ${p.language}`,
-        rawQuery,
-      );
-    });
-    eaAtlasTotal = matched.length;
-    matched.sort((a, b) => {
-      const aExact = a.code === q ? 0 : 1;
-      const bExact = b.code === q ? 0 : 1;
-      if (aExact !== bExact) return aExact - bExact;
-      const ar = a.latestRank && a.latestRank > 0 ? a.latestRank : 9e9;
-      const br = b.latestRank && b.latestRank > 0 ? b.latestRank : 9e9;
-      return ar - br;
-    });
-    eaAtlasHits = matched.slice(0, 8);
-  }
+  const { items: eaAtlasHits, total: eaAtlasTotal } = findEaAtlasSpotlightMatches(atlas, rawQuery, {
+    excludeCodes: trHitCodes,
+  });
 
   const naturalCmds = parseNaturalSpotlightCommands(rawQuery, atlas);
 
@@ -10878,11 +10861,12 @@ function bindPreferencesEvents() {
     const countEl = document.getElementById('eaAtlasLiveCount');
     if (atlas && countEl) {
       const savedSet = new Set(state.programs.map((item) => item.code));
-      const hits = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, {
+      const hitCount = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, {
         estimatedEaRank: getEstimatedEaRankNow(),
         savedCodes: savedSet,
+        countOnly: true,
       });
-      countEl.textContent = hits.length.toLocaleString('tr-TR');
+      countEl.textContent = hitCount.toLocaleString('tr-TR');
     }
     const resetBtn = document.getElementById('eaAtlasResetBtn');
     if (resetBtn) {
@@ -11124,11 +11108,6 @@ function bindPreferencesEvents() {
       const atlas = getCachedEaAtlas() || (await loadEaAtlas());
       ui.eaAtlasFilters.searched = true;
       ui.eaAtlasFilters.visibleLimit = 30;
-      const savedSet = new Set(state.programs.map((item) => item.code));
-      ui.eaAtlasResults = filterEaAtlasPrograms(atlas, ui.eaAtlasFilters, {
-        estimatedEaRank: getEstimatedEaRankNow(),
-        savedCodes: savedSet,
-      });
       playHapticTick('commit');
       refreshEaResultsInPlace();
       updateEaLiveCount();
@@ -12223,6 +12202,7 @@ function bindCompareEvents() {
 }
 
 function bindAnalysisEvents() {
+  document.getElementById('targetNetProgramSelect')?.addEventListener('change', e=>{ui.targetNetPlanCode=e.target.value; renderAll();});
   if(ipadDevice&&ui.analysisSubTab==='progression')bindIpadExamWorkspace(document,state.examHistory||[],{
     selectedKey:ui.ipadExamKey,filterType:ui.ipadExamFilter,
     onStateChange:({selectedKey,filterType})=>{ui.ipadExamKey=selectedKey;ui.ipadExamFilter=filterType;},

@@ -313,3 +313,6 @@ details.ta-analysis-disclosure > summary {
 .classic-preference-card .pc-fee-value { font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
 .classic-preference-card .pc-fee-single { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
 .classic-preference-card .pc-fee-single .pc-fee-value { text-align: right; margin-left: auto; }
+
+.classic-preference-card .pc-fee-heading {flex-wrap: wrap;}
+.classic-preference-card .pc-fee-heading small {text-align: end; overflow-wrap:anywhere;}

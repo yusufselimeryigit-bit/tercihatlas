@@ -15,7 +15,8 @@ import {
   OSYM_YEAR_STATS,
   YKS_RANK_TABLES,
 } from './yks-calculator.js?v=172';
-import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=143';
+import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=235';
+import { applyTuitionVerification, getVerifiedAnnualTry, getKnownAdditionalFee, isJointDegree, tuitionStatus } from './tuition-2026.js?v=35';
 
 const BASE_OBP_2026 = 425; // 85.0 diploma * 5
 const BASE_OBP_PLACEMENT_PTS = BASE_OBP_2026 * 0.12; // 51.00 pts
@@ -665,21 +666,23 @@ const DEPT_OUTCOME_SYNERGY = {
 
 export function estimateReal4YearBudget(program, eurTry = 39) {
   if (!program) return null;
+  program=applyTuitionVerification({...program});
   const lang = foldTr(program.language || '');
   const cityKey = foldTr(program.city || '');
   const uolp = getUolpGuideForProgram(program);
   const isUolp = Boolean(uolp) || Boolean(program._isUolp) || /\buolp\b|çift diploma|suny/i.test(program.department || '');
   const hasPrep = isUolp || /ingilizce|almanca|fransizca|rusca|arapca/.test(lang);
-  const studyYears = hasPrep ? 5 : 4;
+  const degreeYears = Number(program.durationYears) || (program.scoreType==='TYT'?2:4);
+  const studyYears = degreeYears+(hasPrep?1:0);
   const monthlyLiving = CITY_MONTHLY_LIVING_TRY[cityKey] || 13500;
 
-  if (uolp) {
+  if (uolp && !uolp.projectionUnavailable) {
     const eur = Number(eurTry) || 39;
     const usd = Math.round(eur * 0.93);
     const cad = Math.round(eur * 0.67);
     const fxRate = uolp.abroadCurrency === 'EUR' ? eur : uolp.abroadCurrency === 'CAD' ? cad : usd;
 
-    const trTuitionTotal = Math.round((uolp.trTuitionAnnual || 0) * (uolp.trYears || 2));
+    const trTuitionTotal = Math.round((uolp.trTuitionAnnual || 0) * (uolp.trFeeYears ?? uolp.trYears ?? 2) + (uolp.registrationFeeAnnual || 0)*(uolp.trFeeYears ?? uolp.trYears ?? 2));
     const abroadTuitionTotal = Math.round((uolp.abroadTuitionAnnual || 0) * (uolp.abroadYears || 2) * fxRate);
     const tuitionTotal = trTuitionTotal + abroadTuitionTotal;
 
@@ -694,33 +697,32 @@ export function estimateReal4YearBudget(program, eurTry = 39) {
       isUolp: true,
       annualTuition: uolp.trTuitionAnnual || 0,
       tuitionTotal,
+      totalTry:uolp.tuitionVerification==='verified'?grandTotal:null,
       monthlyLiving,
       livingTotal,
       grandTotal,
       summaryShort: `4 yıl (TR + ${uolp.country}) · ~${fmtMoneyTr(grandTotal)}`,
-      tuitionNote: `${uolp.shortBadge} (Hazırlık hariç 4 yıllık okul + yaşam tahmini)`,
+      tuitionNote: `${uolp.shortBadge} (Hazırlık hariç 4 yıllık tahmin; ücret/yurt dışı gideri kesin olmayabilir)`,
     };
   }
 
-  const annualTuition = Number(program.tuition) > 0 ? Number(program.tuition) : 0;
-  const tuitionTotal = annualTuition * studyYears;
+  const annualTuition = isUolp?null:getVerifiedAnnualTry(program,eurTry);
+  const tuitionTotal = annualTuition===null?null:(annualTuition+getKnownAdditionalFee(program))*studyYears;
   const livingTotal = monthlyLiving * 9 * studyYears;
-  const grandTotal = tuitionTotal + livingTotal;
+  const grandTotal = tuitionTotal===null?null:tuitionTotal+livingTotal;
 
   return {
     studyYears,
     hasPrep,
-    isUolp: false,
+    isUolp,
+    totalTry:grandTotal,
     annualTuition,
     tuitionTotal,
     monthlyLiving,
     livingTotal,
     grandTotal,
-    summaryShort: `${studyYears} yıl · ~${fmtMoneyTr(grandTotal)}`,
-    tuitionNote:
-      annualTuition > 0
-        ? `Yıllık ${fmtMoneyTr(annualTuition)} × ${studyYears} yıl (cari fiyatla)`
-        : `Devlet / %100 Burslu (0 ₺ okul ücreti)`,
+    summaryShort: grandTotal===null?'Toplam hesaplanamadı':`${studyYears} yıl · ~${fmtMoneyTr(grandTotal)}`,
+    tuitionNote: annualTuition===null?'Öğrenim ücreti doğrulanmadı; yaşam gideri ayrı tahmindir.':getKnownAdditionalFee(program)>0?`Öğrenim ${fmtMoneyTr(annualTuition)} + materyal ${fmtMoneyTr(getKnownAdditionalFee(program))}/yıl (2026–27)`:annualTuition>0?`Yıllık ${fmtMoneyTr(annualTuition)} × ${studyYears} yıl (2026–27 baz tarife)`:'Ücretsiz / %100 burslu kontenjan (özel koşullar hariç)',
   };
 }
 
@@ -805,11 +807,11 @@ export function renderProgramOutcomeCardHtml(program, { eurTry = 39, escapeHtml 
         <div class="outcome-budget-row">
           <div>
             <span class="outcome-kicker">${info.budget.studyYears} Yıllık Tahmini Toplam Bütçe (${info.budget.hasPrep ? 'Hazırlık + 4 Yıl' : '4 Yıl'})</span>
-            <strong class="outcome-val tabular">${fmtMoneyTr(info.budget.grandTotal)}</strong>
+            <strong class="outcome-val tabular">${info.budget.grandTotal===null?'Doğrulanmadı':fmtMoneyTr(info.budget.grandTotal)}</strong>
             <span class="outcome-sub">${escapeHtml(info.budget.tuitionNote)} · Şehir yaşamı ~${fmtMoneyTr(info.budget.monthlyLiving)}/ay</span>
           </div>
           <div class="outcome-budget-split tabular">
-            <span>Okul: <strong>${info.budget.tuitionTotal > 0 ? fmtMoneyTr(info.budget.tuitionTotal) : '0 ₺'}</strong></span>
+            <span>Okul: <strong>${info.budget.tuitionTotal===null?'Bilinmiyor':fmtMoneyTr(info.budget.tuitionTotal)}</strong></span>
             <span>Yaşam: <strong>${fmtMoneyTr(info.budget.livingTotal)}</strong></span>
           </div>
         </div>

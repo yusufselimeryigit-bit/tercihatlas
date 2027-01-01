@@ -3,6 +3,7 @@
  * 4-Year Cost Calculator (TR + DE/IT) & YKS 2027 Timeline (.ics Export)
  */
 
+import { applyTuitionVerification, getVerifiedAnnualTry, getKnownAdditionalFee, isJointDegree, formatAuditTuition, tuitionStatus } from './tuition-2026.js?v=35';
 import { escapeHtml, formatRank, formatCurrency } from './utils.js?v=198';
 
 // Normalized coordinates on viewBox="0 0 1000 440" covering Turkey (lon 25.8..44.8, lat 35.8..42.2)
@@ -188,12 +189,15 @@ export function renderCostCalculator(programs, _abroadPrograms, costSettings, { 
   };
 
   const trRows = programs.map((p) => {
-    const years = p.durationYears || 4;
-    const annualTuition = p.tuition || 0;
+    p=applyTuitionVerification({...p});
+    const years = p.durationYears || (p.scoreType==='TYT'?2:4);
+    const joint=isJointDegree(p);
+    const annualTuition = joint?null:getVerifiedAnnualTry(p,cfg.eurTry);
     const annualLiving = getMonthlyForCity(p.city) * monthsPerYear;
-    const totalAnnual = annualTuition + annualLiving;
-    const totalDegree = totalAnnual * years;
-    return { p, years, annualTuition, annualLiving, totalAnnual, totalDegree };
+    const additionalFee=getKnownAdditionalFee(p);
+    const totalAnnual = annualTuition===null?null:annualTuition+additionalFee+annualLiving;
+    const totalDegree = totalAnnual===null?null:totalAnnual*years;
+    return { p, years, joint, annualTuition, additionalFee, annualLiving, totalAnnual, totalDegree };
   });
 
   return `
@@ -243,9 +247,9 @@ export function renderCostCalculator(programs, _abroadPrograms, costSettings, { 
                     (r) => `<tr data-open-code="${escapeHtml(r.p.code)}">
                       <td><strong>${escapeHtml(r.p.department)}</strong><div style="font-size:12px;color:var(--text-secondary);">${escapeHtml(r.p.university)}</div></td>
                       <td class="ta-cost-location">${escapeHtml(r.p.city)} · ${escapeHtml(r.p.scholarship)}</td>
-                      <td data-cost-label="Yıllık okul ücreti">${r.annualTuition ? formatCurrency(r.annualTuition) : '<span style="color:var(--green);font-weight:600;">Ücretsiz</span>'}</td>
+                      <td data-cost-label="Yıllık okul ücreti">${r.joint?'Çift diploma · bölüm detayına bak':r.annualTuition===null?escapeHtml(formatAuditTuition(r.p)):r.annualTuition>0?formatCurrency(r.annualTuition):'<span style="color:var(--green);font-weight:600;">0 ₺</span>'}<small class="ta-cost-years">${r.joint?'':escapeHtml(tuitionStatus(r.p))}${r.additionalFee>0?' · Materyal '+formatCurrency(r.additionalFee)+'/yıl':''}</small></td>
                       <td data-cost-label="Yıllık yaşam (${monthsPerYear} ay)">${formatCurrency(r.annualLiving)}</td>
-                      <td data-cost-label="Toplam (${r.years} yıl)" style="font-weight:700;">${formatCurrency(r.totalDegree)} <small class="ta-cost-years">(${r.years} yıl)</small></td>
+                      <td data-cost-label="Toplam (${r.years} yıl)" style="font-weight:700;">${r.totalDegree===null?'Hesaplanmadı':formatCurrency(r.totalDegree)} <small class="ta-cost-years">(${r.years} yıl)</small></td>
                     </tr>`,
                   )
                   .join('')}

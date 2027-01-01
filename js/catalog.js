@@ -6,6 +6,8 @@
 
 import { loadOfficial2026Nets, getOfficial2026Net, mergeOfficialNetHistory } from './net-data-2026.js?v=2';
 
+import { applyTuitionVerification } from './tuition-2026.js?v=35';
+
 let catalogPromise = null;
 let parsedCache = null;
 
@@ -108,6 +110,7 @@ export async function loadCatalog() {
             accreditation: accred || null,
             _search: foldTr(`${r[0]} ${uni[1]} ${r[2]} ${city} ${scoreType} ${language} ${scholarship} ${uniType}`),
           };
+          applyTuitionVerification(entry);
           byCode.set(entry.code, entry);
           return entry;
         });
@@ -155,6 +158,10 @@ function expandToFullProgram(entry) {
     language: entry.language,
     scholarship: entry.scholarship,
     tuition: entry.tuition,
+    tuitionEur: entry.tuitionEur,
+    tuitionVerification: entry.tuitionVerification, tuitionYear: entry.tuitionYear,
+    tuitionAmount: entry.tuitionAmount, tuitionCurrency: entry.tuitionCurrency,
+    tuitionSourceUrl: entry.tuitionSourceUrl, tuitionNote: entry.tuitionNote, tuitionAdditionalFee: entry.tuitionAdditionalFee,
     accreditation: entry.accreditation,
     accreditationDesc: '',
     minRankRequirement: '',

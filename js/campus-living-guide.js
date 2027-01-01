@@ -6,7 +6,8 @@ import { SF_SYM } from './sf-symbols.js?v=176';
  * İETT/EGO/İzmirim öğrenci abonmanları ve yemekhane verileriyle hazırlanmıştır.
  */
 
-import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=143';
+import { getUolpGuideForProgram } from './uolp-tuition-guide.js?v=235';
+import { applyTuitionVerification, getVerifiedAnnualTry, getKnownAdditionalFee, isJointDegree } from './tuition-2026.js?v=35';
 
 function foldTr(s) {
   return String(s || '')
@@ -987,10 +988,12 @@ export function getCampusProfileForProgram(program) {
 export function computeCampusLivingCost(program, { mode = 'dorm', includePrep = null, eurTry = 39 } = {}) {
   const campus = getCampusProfileForProgram(program);
   const city = campus.cityProfile;
+  program=applyTuitionVerification({...program});
   const uolp = getUolpGuideForProgram(program);
   const isVakif = String(program?.universityType || '').toUpperCase() === 'VAKIF';
   const isEnglish = /ingilizce|fransizca|almanca|arapca|rusca/i.test(foldTr(`${program?.language} ${program?.department}`));
-  const years = includePrep === null ? (isEnglish ? 5 : 4) : includePrep ? 5 : 4;
+  const degreeYears=Number(program.durationYears)||(program.scoreType==='TYT'?2:4);
+  const years=degreeYears+(includePrep===null?Number(isEnglish):Number(Boolean(includePrep)));
   const activeMonthsPerYear = 9; // Akademik yıl (Ekim–Haziran)
 
   // 1. Okul yıllık ücreti (TL) + UOLP yurt dışı yılları
@@ -1000,7 +1003,7 @@ export function computeCampusLivingCost(program, { mode = 'dorm', includePrep = 
   let trLivingYears = years;
   let abroadLivingTotal = 0;
 
-  if (uolp) {
+  if (uolp && !uolp.projectionUnavailable) {
     const rate =
       uolp.abroadCurrency === 'EUR'
         ? eurTry
@@ -1009,24 +1012,24 @@ export function computeCampusLivingCost(program, { mode = 'dorm', includePrep = 
           : uolp.abroadCurrency === 'TRY'
             ? 1
             : Math.round(eurTry * 0.92);
-    const trAnnual = Number(uolp.trTuitionAnnual) || Number(program?.tuition) || 0;
-    const trPrep = Number(uolp.trPrepTuition) || trAnnual;
+    const trAnnual = Number(uolp.trTuitionAnnual)||0;
+    const trPrep = Number(uolp.trPrepTuition ?? trAnnual)||0;
     const abroadAnnualTry = Math.round((Number(uolp.abroadTuitionAnnual) || 0) * rate);
     const abroadLivingAnnualTry = Math.round((Number(uolp.abroadLivingAnnual) || 0) * rate);
     const trYrs = Number(uolp.trYears) || 2;
     const abYrs = Number(uolp.abroadYears) || 2;
-    const prepYrs = years === 5 ? 1 : 0;
-    totalTuition = trAnnual * trYrs + trPrep * prepYrs + abroadAnnualTry * abYrs;
+    const prepYrs=years>degreeYears?1:0;
+    const prepAbroad = (uolp.prepSide==='abroad'||Number(uolp.abroadPrepTuition)>0) && prepYrs;
+    const feeYears=uolp.trFeeYears??trYrs;
+    totalTuition = trAnnual*feeYears + (Number(uolp.registrationFeeAnnual)||0)*feeYears + (prepAbroad?(Number(uolp.abroadPrepTuition)||0)*rate:trPrep*prepYrs) + abroadAnnualTry*abYrs;
     annualTuition = Math.round(totalTuition / years);
-    trLivingYears = trYrs + prepYrs;
-    abroadLivingTotal = abroadLivingAnnualTry * abYrs;
+    trLivingYears=trYrs+(prepAbroad?0:prepYrs);
+    abroadLivingTotal=abroadLivingAnnualTry*(abYrs+(prepAbroad?1:0));
     tuitionLabel = `UOLP (${trYrs}y TR + ${abYrs}y ${uolp.country || 'Yurt Dışı'})`;
-  } else if (Number(program?.tuition) > 0 && !/burslu/i.test(foldTr(program?.scholarship || ''))) {
-    annualTuition = Number(program.tuition);
-    totalTuition = annualTuition * years;
-    tuitionLabel = `Vakıf / Ücretli (${fmtTl(annualTuition)}/yıl)`;
-  } else if (/burslu/i.test(foldTr(program?.scholarship || ''))) {
-    tuitionLabel = 'Tam Burslu (0 ₺)';
+  } else {
+    annualTuition=isJointDegree(program)?null:getVerifiedAnnualTry(program,eurTry);
+    totalTuition=annualTuition===null?null:(annualTuition+getKnownAdditionalFee(program))*years;
+    tuitionLabel=annualTuition===null?'Ücret doğrulanmadı':annualTuition>0?`2026–27 (${fmtTl(annualTuition)}/yıl)`:'Ücretsiz / Tam burslu (0 ₺)';
   }
 
   // 2. Barınma (9 aylık akademik yıl)
@@ -1057,7 +1060,7 @@ export function computeCampusLivingCost(program, { mode = 'dorm', includePrep = 
   const monthlyLiving = housingMonthly + foodMonthly + transitMonthly + socialMonthly;
   const annualLiving = monthlyLiving * activeMonthsPerYear + flightAnnual;
   const totalLiving = Math.round(annualLiving * trLivingYears + abroadLivingTotal);
-  const grandTotal = totalTuition + totalLiving;
+  const grandTotal = totalTuition===null?null:totalTuition+totalLiving;
 
   // 4. Akıllı Kıyaslama: "Bu bölüm Aile Evinde" vs "Ankara Devlet + Özel Yurt / KYK"
   const ankCity = CITY_LIVING_PROFILES.ankara;
@@ -1065,7 +1068,8 @@ export function computeCampusLivingCost(program, { mode = 'dorm', includePrep = 
   const ankStatePrivTotal = (Math.round((ankCity.privateDormMonthly + ankCity.sharedRentMonthly) / 2) + ankCity.foodAwayStateMonthly + ankCity.transitMonthly + ankCity.socialMonthly) * activeMonthsPerYear * years;
 
   let strategicInsight = '';
-  if (mode === 'family' && totalTuition > 0) {
+  if (totalTuition===null) { strategicInsight='Öğrenim ücreti doğrulanmadığından toplam bütçe hesaplanmadı. Yaşam gideri ayrı tahmindir.'; }
+  else if (mode === 'family' && totalTuition > 0) {
     const diffVsAnkPriv = grandTotal - ankStatePrivTotal;
     if (diffVsAnkPriv <= 150000) {
       strategicInsight = `Aile evinde bu ücretli/indirimli bölüm (${fmtTlCompact(grandTotal)}), Ankara'da devlet + özel yurt/ev maliyetine (${fmtTlCompact(ankStatePrivTotal)}) ${diffVsAnkPriv <= 0 ? `${fmtTlCompact(Math.abs(diffVsAnkPriv))} daha ekonomik!` : `çok yakın (+${fmtTlCompact(diffVsAnkPriv)}).`}`;
@@ -1193,7 +1197,7 @@ export function renderCampusAndLivingCardHtml(program, { mode = 'dorm', includeP
       <div class="cl-summary-bar tabular">
         <div class="cl-sum-col">
           <span>${calc.years} Yıllık Okul</span>
-          <strong>${fmtTlCompact(calc.totalTuition)}</strong>
+          <strong>${calc.totalTuition===null?'Bilinmiyor':fmtTlCompact(calc.totalTuition)}</strong>
         </div>
         <div class="cl-sum-plus">+</div>
         <div class="cl-sum-col">
@@ -1202,8 +1206,8 @@ export function renderCampusAndLivingCardHtml(program, { mode = 'dorm', includeP
         </div>
         <div class="cl-sum-eq">=</div>
         <div class="cl-sum-col is-grand">
-          <span>${calc.years} Yıllık Gerçek Toplam</span>
-          <strong>${fmtTlCompact(calc.grandTotal)}</strong>
+          <span>${calc.years} Yıllık Tahmini Toplam</span>
+          <strong>${calc.grandTotal===null?'Hesaplanmadı':fmtTlCompact(calc.grandTotal)}</strong>
         </div>
       </div>
 

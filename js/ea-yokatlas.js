@@ -11,10 +11,12 @@ import {
   evaluateEaProgramReach,
   estimateReal4YearBudget,
   deriveProgramOutcomeInsights,
-} from './apple-intelligence-v101.js?v=129';
-import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=143';
+} from './apple-intelligence-v101.js?v=235';
+import { getCompactTuitionBadge, getUolpGuideForProgram } from './uolp-tuition-guide.js?v=235';
 
 import { loadOfficial2026Nets, mergeOfficialNetHistory, getOfficial2026Net } from './net-data-2026.js?v=2';
+
+import { applyTuitionVerification, getVerifiedAnnualTry } from './tuition-2026.js?v=35';
 
 let atlasPromise = null;
 let atlasCache = null;
@@ -289,38 +291,58 @@ const UNI_ALIASES = {
   onlisans: 'tyt',
 };
 
+const TR_SEARCH_REPLACEMENTS = { İ: 'i', I: 'i', ı: 'i', Ş: 's', ş: 's', Ğ: 'g', ğ: 'g', Ü: 'u', ü: 'u', Ö: 'o', ö: 'o', Ç: 'c', ç: 'c' };
+const TURKISH_COLLATOR = new Intl.Collator('tr');
+
 export function foldTrText(str) {
   return String(str || '')
-    .replace(/İ/g, 'i')
-    .replace(/I/g, 'i')
-    .replace(/ı/g, 'i')
-    .replace(/Ş/g, 's')
-    .replace(/ş/g, 's')
-    .replace(/Ğ/g, 'g')
-    .replace(/ğ/g, 'g')
-    .replace(/Ü/g, 'u')
-    .replace(/ü/g, 'u')
-    .replace(/Ö/g, 'o')
-    .replace(/ö/g, 'o')
-    .replace(/Ç/g, 'c')
-    .replace(/ç/g, 'c')
+    .replace(/[İIıŞşĞğÜüÖöÇç]/g, (ch) => TR_SEARCH_REPLACEMENTS[ch])
     .toLowerCase()
     .replace(/[-/(),.]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-export function matchEaOptionSearch(label, rawQuery) {
-  const qTokens = foldTrText(rawQuery).split(' ').filter(Boolean);
-  if (!qTokens.length) return true;
-  const hay = foldTrText(label);
+function parseEaSearchTerms(rawQuery) {
+  const rawTokens = foldTrText(rawQuery).split(' ').filter(Boolean);
   const terms = [];
-  for (const tok of qTokens) {
-    const aliased = UNI_ALIASES[tok];
+  for (const tok of rawTokens) {
+    const aliased = Object.prototype.hasOwnProperty.call(UNI_ALIASES, tok) ? UNI_ALIASES[tok] : null;
     if (aliased) terms.push(...aliased.split(' '));
     else terms.push(tok);
   }
+  return terms;
+}
+
+export function matchEaOptionSearch(label, rawQuery) {
+  const terms = parseEaSearchTerms(rawQuery);
+  if (!terms.length) return true;
+  const hay = foldTrText(label);
   return terms.every((t) => hay.includes(t));
+}
+
+/** Search the already folded offline index once per query, not once per program.
+ * Keep total hits, exact-code precedence, rank ordering and stable ties. */
+export function findEaAtlasSpotlightMatches(atlas, rawQuery, { excludeCodes = new Set(), limit = 8 } = {}) {
+  const q = String(rawQuery || '').trim().toLocaleLowerCase('tr');
+  if (q.length < 2 || !atlas?.programs?.length) return { items: [], total: 0 };
+  const terms = parseEaSearchTerms(rawQuery);
+  const hits = [];
+  for (const p of atlas.programs) {
+    if (excludeCodes.has(p.code)) continue;
+    const hay = p._search || foldTrText(`${p.code} ${p.university} ${p.department} ${p.city} ${p.scholarship} ${p.language}`);
+    if (!terms.every((t) => hay.includes(t))) continue;
+    hits.push(p);
+  }
+  hits.sort((a, b) => {
+    const aExact = a.code === q ? 0 : 1;
+    const bExact = b.code === q ? 0 : 1;
+    if (aExact !== bExact) return aExact - bExact;
+    const ar = a.latestRank && a.latestRank > 0 ? a.latestRank : 9e9;
+    const br = b.latestRank && b.latestRank > 0 ? b.latestRank : 9e9;
+    return ar - br;
+  });
+  return { items: hits.slice(0, limit), total: hits.length };
 }
 
 export function createDefaultEaAtlasFilters() {
@@ -468,6 +490,7 @@ export async function loadEaAtlas() {
             yokAtlasUrl: rawP.yokAtlasUrl || `https://yokatlas.yok.gov.tr/lisans.php?y=${rawP.code}`,
           };
 
+          applyTuitionVerification(p);
           const latestNet = p.nets.length ? p.nets[0] : null;
           const tytTotal = latestNet?.tytTotal ?? null;
           const aytTotal = latestNet?.aytTotal ?? null;
@@ -492,16 +515,7 @@ export async function loadEaAtlas() {
             p.quota !== null && p.quota > 0 && p.placed !== null && p.placed !== undefined && p.placed < p.quota,
           );
           const unfilledSeats = isUnfilled ? Math.max(0, Number(p.quota) - Number(p.placed)) : 0;
-          const isFreeOrFullSchol =
-            (p.universityType === 'DEVLET' && !isUolp) ||
-            /%100|\bburslu\b|ücretsiz/i.test(p.scholarship || '');
-          const annualTuitionTry = isFreeOrFullSchol
-            ? 0
-            : Number(p.tuition) > 0
-              ? Number(p.tuition)
-              : Number(p.tuitionEur) > 0
-                ? Math.round(Number(p.tuitionEur) * 42)
-                : null;
+          const annualTuitionTry = isUolp ? null : getVerifiedAnnualTry(p,42);
 
           return {
             ...p,
@@ -830,6 +844,9 @@ export function eaAtlasProgramToFullProgram(item, conditionsDict = {}) {
     scholarship: item.scholarship || '',
     tuition: item.tuition ?? null,
     tuitionEur: item.tuitionEur ?? null,
+    tuitionVerification: item.tuitionVerification, tuitionYear: item.tuitionYear,
+    tuitionAmount: item.tuitionAmount, tuitionCurrency: item.tuitionCurrency,
+    tuitionSourceUrl: item.tuitionSourceUrl, tuitionNote: item.tuitionNote, tuitionAdditionalFee: item.tuitionAdditionalFee,
     latestYear: item.latestYear || 2026,
     latestRank: item.latestRank ?? null,
     latestScore: item.latestScore ?? null,
@@ -892,8 +909,8 @@ export function parseRankFilterDigits(raw) {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
-export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = null, savedCodes = null } = {}) {
-  if (!atlas?.programs) return [];
+export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = null, savedCodes = null, countOnly = false } = {}) {
+  if (!atlas?.programs) return countOnly ? 0 : [];
   const activePt = filters.scoreType && filters.scoreType !== 'ALL' ? filters.scoreType : null;
   const depts = Array.isArray(filters.depts) ? filters.depts : [];
   const universities = Array.isArray(filters.universities) ? filters.universities : [];
@@ -919,15 +936,10 @@ export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = n
   const maxTuitionTry = parseRankFilterDigits(filters.maxTuition);
   const hideSavedSet = filters.hideSaved && savedCodes ? (savedCodes instanceof Set ? savedCodes : new Set(savedCodes)) : null;
 
-  const rawTokens = foldTrText(filters.q || '').split(' ').filter(Boolean);
-  const terms = [];
-  for (const tok of rawTokens) {
-    const aliased = UNI_ALIASES[tok];
-    if (aliased) terms.push(...aliased.split(' '));
-    else terms.push(tok);
-  }
+  const terms = parseEaSearchTerms(filters.q || '');
 
   const out = [];
+  let matchCount = 0;
   for (const p of atlas.programs) {
     if (activePt && p.scoreType !== activePt) continue;
     if (deptSet && !deptSet.has(p.deptGroup)) continue;
@@ -953,8 +965,10 @@ export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = n
       if (p.latestRank === null || p.latestRank < Number(estimatedEaRank) * 0.97) continue;
     }
     if (terms.length && !terms.every((t) => p._search.includes(t))) continue;
-    out.push(p);
+    if (countOnly) matchCount++;
+    else out.push(p);
   }
+  if (countOnly) return matchCount;
 
   const sort = filters.sort || 'rank-asc';
   out.sort((a, b) => {
@@ -969,7 +983,7 @@ export function filterEaAtlasPrograms(atlas, filters = {}, { estimatedEaRank = n
     }
     if (sort === 'net-desc') return (b._totalNet ?? -1) - (a._totalNet ?? -1);
     if (sort === 'uni-asc') {
-      return a.university.localeCompare(b.university, 'tr') || (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
+      return TURKISH_COLLATOR.compare(a.university, b.university) || (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
     }
     return (a.latestRank ?? 9e9) - (b.latestRank ?? 9e9);
   });

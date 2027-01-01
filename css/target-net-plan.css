@@ -1,0 +1,30 @@
+/* Classic analysis card — compact, accessible and scoped to the new panel. */
+.target-net-plan { min-width: 0; max-width: 100%; }
+.target-net-plan .tnp-title { margin-bottom: 13px; }
+.tnp-select-label { display: grid; gap: 5px; min-width: 0; margin-bottom: 12px; color: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+.target-net-plan .tnp-select { width: 100%; min-width: 0; max-width: 100%; min-height: 42px; font-size: 14px; text-overflow: ellipsis; }
+.tnp-reference { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--text-secondary); font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.tnp-highlight { display: grid; gap: 4px; padding: 11px 13px; background: var(--accent-soft); border-radius: 14px; margin-bottom: 12px; overflow-wrap: anywhere; }
+.tnp-highlight strong { color: var(--accent); font-size: 14px; }
+.tnp-highlight small, .tnp-group-head small { display: block; color: var(--text-secondary); font-size: 11.5px; font-weight: 500; }
+.tnp-groups { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+.tnp-group { min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-secondary); padding: 10px 11px; }
+.tnp-group-head { display: flex; justify-content: space-between; align-items: start; gap: 6px; margin-bottom: 10px; }
+.tnp-group-head > div, .tnp-group-gap { min-width: 0; overflow-wrap: anywhere; }
+.tnp-group-head strong { font-size: 14px; }
+.tnp-group-gap { font-size: 14px; font-weight: 700; color: var(--text); text-align: right; }
+.tnp-row { display: grid; grid-template-columns: minmax(0,1.5fr) repeat(3,minmax(0,.78fr)); gap: 4px; align-items: center; min-height: 30px; padding: 5px 0; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-secondary); }
+.tnp-row > * { min-width: 0; overflow-wrap: anywhere; }
+.tnp-row > :not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.tnp-cols { min-height: 24px; border-top: 0; padding-top: 0; color: var(--text-secondary); font-size: 11.5px; font-weight: 600; }
+.tnp-subject { color: var(--text); font-weight: 600; }
+.tnp-delta.needs-net { color: var(--rose); }
+.tnp-delta.met-net { color: var(--green); }
+.tnp-note { font-size: 11.5px; line-height: 1.45; color: var(--text-secondary); margin: 10px 0 0; }
+.tnp-empty { font-size: 13px; line-height: 1.5; color: var(--text-secondary); padding: 12px; background: var(--surface-secondary); border-radius: 14px; }
+@media (min-width: 768px) { .tnp-groups { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 360px) {
+  .tnp-group { padding: 8px; }
+  .tnp-row { font-size: 12px; gap: 3px; grid-template-columns: minmax(0,1.35fr) repeat(3,minmax(0,.8fr)); }
+  .tnp-cols { font-size: 11px; }
+}
