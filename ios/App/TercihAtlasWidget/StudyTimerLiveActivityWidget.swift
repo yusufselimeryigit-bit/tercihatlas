@@ -55,130 +55,87 @@ struct StudyTimerLiveActivityWidget: Widget {
             }.accessibilityLabel("Günlük çalışma: \(daily) / \(goal) dakika")
         }
     }
-    @ViewBuilder private func extras(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> some View {
-        if #available(iOS 17.0, *), let sessionID = context.state.sessionID, context.state.countsDown {
-            if context.isStale && context.state.running && context.attributes.timerKind == "focus" && context.state.subject != nil {
-                let isBreak = context.state.phase == "Mola"
-                Button(intent: StudyTimerControlIntent(kind: "focus", sessionID: sessionID, action: isBreak ? "round" : "break")) {
-                    Label(isBreak ? "Yeni tur" : "5 dk mola", systemImage: isBreak ? "play.fill" : "cup.and.saucer.fill")
-                        .font(.caption.weight(.semibold)).frame(maxWidth: .infinity)
-                }.buttonStyle(.borderedProminent).tint(.cyan).foregroundStyle(.black)
-            } else if !context.isStale && context.state.endDate.timeIntervalSince(context.state.startDate) < 480 * 60 - 299 {
-                HStack(spacing: 8) {
-                    ForEach([5,10], id: \.self) { minutes in
-                        if context.state.endDate.timeIntervalSince(context.state.startDate) + Double(minutes * 60) <= 480 * 60 {
-                            Button(intent: StudyTimerControlIntent(kind: context.attributes.timerKind, sessionID: sessionID, action: "plus\(minutes)")) {
-                                Text("+\(minutes) dk").font(.caption.weight(.semibold)).frame(maxWidth: .infinity)
-                            }.buttonStyle(.bordered).tint(.cyan)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func controls(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> some View {
-        if #available(iOS 17.0, *), let sessionID = context.state.sessionID {
-            HStack(spacing: 10) {
-                if !(context.isStale && context.state.countsDown && context.state.running) {
-                    Button(intent: StudyTimerControlIntent(kind: context.attributes.timerKind, sessionID: sessionID, action: context.state.running ? "pause" : "resume")) {
-                        Label(context.state.running ? "Duraklat" : status(context) == "Mola hazır" ? "Molayı başlat" : status(context) == "Yeni tur hazır" ? "Yeni tur" : "Devam et", systemImage: context.state.running ? "pause.fill" : "play.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .frame(maxWidth: .infinity, minHeight: 25)
-                    }.buttonStyle(.borderedProminent).tint(.cyan).foregroundStyle(.black)
-                }
-                Button(intent: StudyTimerControlIntent(kind: context.attributes.timerKind, sessionID: sessionID, action: "stop")) {
-                    Label("Bitir", systemImage: "stop.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .frame(maxWidth: .infinity, minHeight: 25)
-                }.buttonStyle(.bordered).tint(.white)
-            }
-        }
-    }
-
-
-    // Dynamic Island has a system-defined vertical limit. Keep all four
-    // interactive actions in one row; Lock Screen keeps the larger controls.
+    // Both system surfaces have a bounded height. One action row keeps every
+    // control readable; the Lock Screen uses larger touch targets.
     @available(iOS 17.0, *)
     private func islandButton(_ title: String, kind: String, sessionID: String, action: String,
-                              primary: Bool = false, stop: Bool = false, minWidth: CGFloat = 40) -> some View {
+                              primary: Bool = false, stop: Bool = false, minWidth: CGFloat = 40, lockScreen: Bool = false) -> some View {
         Button(intent: StudyTimerControlIntent(kind: kind, sessionID: sessionID, action: action)) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: lockScreen ? 13 : 12, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .padding(.horizontal, 5)
                 .frame(minWidth: minWidth, maxWidth: .infinity)
-                .frame(height: 34)
+                .frame(height: lockScreen ? 40 : 34)
                 .foregroundStyle(primary ? Color.black : stop ? Color.white : Color.cyan)
                 .background(primary ? Color.cyan : stop ? Color.white.opacity(0.19) : Color.cyan.opacity(0.19),
-                            in: RoundedRectangle(cornerRadius: 12))
+                            in: RoundedRectangle(cornerRadius: lockScreen ? 14 : 12))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
     }
 
-    @ViewBuilder private func islandControls(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> some View {
+    @ViewBuilder private func islandControls(_ context: ActivityViewContext<StudyTimerActivityAttributes>, lockScreen: Bool = false) -> some View {
         if #available(iOS 17.0, *), let sessionID = context.state.sessionID {
             let kind = context.attributes.timerKind
             let expired = context.isStale && context.state.countsDown && context.state.running
             let total = context.state.endDate.timeIntervalSince(context.state.startDate)
             let ready = !context.state.running && (status(context) == "Mola hazır" || status(context) == "Yeni tur hazır")
-            HStack(spacing: 5) {
+            HStack(spacing: lockScreen ? 6 : 5) {
                 if expired && kind == "focus" && context.state.subject != nil {
                     let isBreak = context.state.phase == "Mola"
                     islandButton(isBreak ? "Yeni tur" : "5 dk mola", kind: kind, sessionID: sessionID,
-                                 action: isBreak ? "round" : "break", primary: true, minWidth: 82)
+                                 action: isBreak ? "round" : "break", primary: true, minWidth: 82, lockScreen: lockScreen)
                 } else if !expired {
                     let title = context.state.running ? "Duraklat" : status(context) == "Mola hazır" ? "Molayı başlat" : status(context) == "Yeni tur hazır" ? "Yeni tur" : "Devam et"
                     islandButton(title, kind: kind, sessionID: sessionID,
-                                 action: context.state.running ? "pause" : "resume", primary: true, minWidth: 76)
+                                 action: context.state.running ? "pause" : "resume", primary: true, minWidth: 76, lockScreen: lockScreen)
                 }
                 if context.state.countsDown && !expired && !ready {
                     ForEach([5, 10], id: \.self) { minutes in
                         if total + Double(minutes * 60) <= 480 * 60 {
                             islandButton("+\(minutes) dk", kind: kind, sessionID: sessionID,
-                                         action: "plus\(minutes)", minWidth: 44)
+                                         action: "plus\(minutes)", minWidth: 44, lockScreen: lockScreen)
                         }
                     }
                 }
-                islandButton("Bitir", kind: kind, sessionID: sessionID, action: "stop", stop: true, minWidth: 43)
+                islandButton("Bitir", kind: kind, sessionID: sessionID, action: "stop", stop: true, minWidth: 43, lockScreen: lockScreen)
             }
         }
     }
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StudyTimerActivityAttributes.self) { context in
-            VStack(spacing: 12) {
-              HStack(spacing: 16) {
-                Image(systemName: icon(context))
-                    .font(.system(size: 29, weight: .semibold))
-                    .foregroundStyle(.cyan)
-                    .frame(width: 42)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("TercihAtlas")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Text(context.state.title)
-                        .font(.system(size: 17, weight: .semibold))
-                        .lineLimit(1)
-                    Text(status(context))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .center, spacing: 10) {
+                    Image(systemName: icon(context))
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(.cyan)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("TercihAtlas · \(status(context))")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Text(context.state.title)
+                            .font(.system(size: 16, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    Spacer(minLength: 8)
+                    StudyTimerDigits(state: context.state, stale: context.isStale)
+                        .font(.system(size: 27, weight: .bold, design: .rounded))
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 112, alignment: .trailing)
                 }
-                Spacer(minLength: 10)
-                StudyTimerDigits(state: context.state, stale: context.isStale)
-                    .font(.system(size: 29, weight: .bold, design: .rounded))
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 132, alignment: .trailing)
-              }
-              goalProgress(context)
-              extras(context)
-              controls(context)
+                goalProgress(context)
+                islandControls(context, lockScreen: true)
             }
-            .padding(16)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
             .widgetURL(timerURL)
             .activityBackgroundTint(Color(red: 0.06, green: 0.09, blue: 0.15))
             .activitySystemActionForegroundColor(.white)
