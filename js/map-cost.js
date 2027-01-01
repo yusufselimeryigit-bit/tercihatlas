@@ -170,7 +170,7 @@ export function renderTurkeyCampusMap(programs, selectedCity = null) {
 // ============================================================================
 // 4-Year Education & Living Cost Calculator (TR Universities & Cities)
 // ============================================================================
-export function renderCostCalculator(programs, _abroadPrograms, costSettings) {
+export function renderCostCalculator(programs, _abroadPrograms, costSettings, { budgetOpen = false } = {}) {
   const cfg = {
     monthlyIstanbul: 22000,
     monthlyMetro: 17000, // Ankara, İzmir
@@ -199,11 +199,13 @@ export function renderCostCalculator(programs, _abroadPrograms, costSettings) {
   return `
     <div class="panel panel-full">
       <div class="panel-title">
-        <span>4 Yıllık Eğitim & Yaşam Maliyeti Hesaplayıcısı</span>
+        <span>Eğitim ve Yaşam Maliyeti</span>
         <span style="font-size:12.5px;font-weight:500;color:var(--text-tertiary)">Vakıf ücretleri + şehir bazlı yurt & yaşam bütçesi</span>
       </div>
 
-      <div class="cost-controls">
+      <details class="ta-polish-disclosure ta-analysis-disclosure" data-polish-section="cost-budget" ${budgetOpen ? 'open' : ''}>
+        <summary><span class="ta-polish-disclosure-copy"><strong>Bütçe varsayımlarını düzenle</strong><small>Şehir bazlı aylık yaşam gideri · ${monthsPerYear} ay/yıl</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
+        <div class="cost-controls ta-density-inner">
         <div>
           <label class="field-label" for="costIst">İstanbul Aylık (₺)</label>
           <input id="costIst" class="input tabular" type="number" inputmode="numeric" min="0" step="1" value="${cfg.monthlyIstanbul}" />
@@ -220,10 +222,11 @@ export function renderCostCalculator(programs, _abroadPrograms, costSettings) {
           <label class="field-label" for="costMonths">Yıllık Eğitim Ayı</label>
           <input id="costMonths" class="input tabular" type="number" min="6" max="12" step="1" value="${monthsPerYear}" />
         </div>
-      </div>
+        </div>
+      </details>
 
       ${trRows.length
-        ? `<div class="table-wrap" style="margin-top:16px;box-shadow:none;border:0.5px solid var(--separator-subtle);">
+        ? `<div class="table-wrap ta-cost-table" style="margin-top:16px;box-shadow:none;border:0.5px solid var(--separator-subtle);">
             <table class="prog-table" style="min-width:680px;">
               <thead>
                 <tr>
@@ -231,7 +234,7 @@ export function renderCostCalculator(programs, _abroadPrograms, costSettings) {
                   <th>Şehir / Burs</th>
                   <th>Yıllık Okul Ücreti</th>
                   <th>Yıllık Yaşam (${monthsPerYear} ay)</th>
-                  <th>Toplam (${trRows[0].years} Yıl)</th>
+                  <th>Toplam Eğitim Maliyeti</th>
                 </tr>
               </thead>
               <tbody class="tabular">
@@ -239,10 +242,10 @@ export function renderCostCalculator(programs, _abroadPrograms, costSettings) {
                   .map(
                     (r) => `<tr data-open-code="${escapeHtml(r.p.code)}">
                       <td><strong>${escapeHtml(r.p.department)}</strong><div style="font-size:12px;color:var(--text-secondary);">${escapeHtml(r.p.university)}</div></td>
-                      <td>${escapeHtml(r.p.city)} · ${escapeHtml(r.p.scholarship)}</td>
-                      <td>${r.annualTuition ? formatCurrency(r.annualTuition) : '<span style="color:var(--green);font-weight:600;">Ücretsiz</span>'}</td>
-                      <td>${formatCurrency(r.annualLiving)}</td>
-                      <td style="font-weight:700;">${formatCurrency(r.totalDegree)}</td>
+                      <td class="ta-cost-location">${escapeHtml(r.p.city)} · ${escapeHtml(r.p.scholarship)}</td>
+                      <td data-cost-label="Yıllık okul ücreti">${r.annualTuition ? formatCurrency(r.annualTuition) : '<span style="color:var(--green);font-weight:600;">Ücretsiz</span>'}</td>
+                      <td data-cost-label="Yıllık yaşam (${monthsPerYear} ay)">${formatCurrency(r.annualLiving)}</td>
+                      <td data-cost-label="Toplam (${r.years} yıl)" style="font-weight:700;">${formatCurrency(r.totalDegree)} <small class="ta-cost-years">(${r.years} yıl)</small></td>
                     </tr>`,
                   )
                   .join('')}

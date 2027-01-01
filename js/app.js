@@ -109,7 +109,7 @@ import {
   buildTimelineEvents,
   renderTimelineView,
   downloadTimelineIcs,
-} from './map-cost.js?v=173';
+} from './map-cost.js?v=174';
 import {
   findSimilarProgramsInCatalog,
   findGapFillersInCatalog,
@@ -5376,6 +5376,13 @@ function renderCompareView() {
 // ============================================================================
 // Analysis Hub (Genel & Sağlık | Harita | Net Simülatörü | Maliyet | Takvim)
 // ============================================================================
+function renderAnalysisDisclosure(key, title, subtitle, content, extraClass = '') {
+  return `<details class="ta-polish-disclosure panel-full ta-analysis-disclosure ${extraClass}" data-polish-section="${key}" ${ui.polishSections?.[key] ? 'open' : ''}>
+    <summary><span class="ta-polish-disclosure-copy"><strong>${title}</strong><small>${subtitle}</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
+    <div class="ta-polish-disclosure-content">${content}</div>
+  </details>`;
+}
+
 function renderSimulatorPanel() {
   const est = estimateYksRankFromNets(state.myNets);
   const primaryScoreType = state.programs[0]?.scoreType || 'SAY';
@@ -5450,7 +5457,7 @@ function renderSimulatorPanel() {
       ${verdictHtml}
 
       ${simPlace
-        ? `<div class="sim-unlock-list">
+        ? renderAnalysisDisclosure('sim-placement-rows', 'Tüm tercihlerin sonucu', `${simPlace.rows.length} tercih · Yerleşme ve risk ayrıntıları`, `<div class="sim-unlock-list ta-density-inner">
             ${simPlace.rows
               .map(
                 (r) => `<div class="sim-unlock-row ${r.isWinner ? 'winner' : ''}" style="cursor:pointer;" data-open-code="${escapeHtml(r.program.code)}">
@@ -5468,7 +5475,7 @@ function renderSimulatorPanel() {
                 </div>`,
               )
               .join('')}
-          </div>`
+          </div>`)
         : ''}
     </div>
 
@@ -6023,26 +6030,6 @@ function renderProgressionPanel() {
           </div>`
         : ''}
 
-      ${hasPrs
-        ? `<div class="pr-strip tabular" style="margin-bottom:14px;">
-            <div class="pr-tile">
-              <span>En Yüksek TYT (PR)</span>
-              <strong>${prs.bestTyt ? `${formatNet(prs.bestTyt.total)} net` : '—'}</strong>
-              <small>${escapeHtml(prs.bestTyt?.examName || 'TYT PDF bekleniyor')}</small>
-            </div>
-            <div class="pr-tile">
-              <span>En Yüksek AYT (PR)</span>
-              <strong>${prs.bestAyt ? `${formatNet(prs.bestAyt.total)} net` : '—'}</strong>
-              <small>${escapeHtml(prs.bestAyt?.examName || 'AYT PDF bekleniyor')}</small>
-            </div>
-            <div class="pr-tile">
-              <span>En İyi Kurum Sırası</span>
-              <strong>${prs.bestInstRank ? `#${prs.bestInstRank.rank}${prs.bestInstRank.totalParticipants ? ` / ${prs.bestInstRank.totalParticipants}` : ''}` : '—'}</strong>
-              <small>${escapeHtml(prs.bestInstRank?.examName || 'Sıralı PDF bekleniyor')}</small>
-            </div>
-          </div>`
-        : ''}
-
       ${(() => {
         const thresholds = buildProgressionThresholds(state.programs, ui.progressionType);
         const subMap = {
@@ -6073,6 +6060,25 @@ function renderProgressionPanel() {
         const unlockHtml = ui.progressionMetric === 'total' ? renderThresholdUnlockStripHtml(allExams, thresholds, ui.progressionType) : '';
         return `${chartHtml}${unlockHtml}`;
       })()}
+      ${hasPrs
+        ? renderAnalysisDisclosure('prog-records', 'Kişisel rekorlar', 'En yüksek TYT, AYT ve kurum sırası', `<div class="pr-strip tabular ta-density-inner">
+            <div class="pr-tile">
+              <span>En Yüksek TYT (PR)</span>
+              <strong>${prs.bestTyt ? `${formatNet(prs.bestTyt.total)} net` : '—'}</strong>
+              <small>${escapeHtml(prs.bestTyt?.examName || 'TYT PDF bekleniyor')}</small>
+            </div>
+            <div class="pr-tile">
+              <span>En Yüksek AYT (PR)</span>
+              <strong>${prs.bestAyt ? `${formatNet(prs.bestAyt.total)} net` : '—'}</strong>
+              <small>${escapeHtml(prs.bestAyt?.examName || 'AYT PDF bekleniyor')}</small>
+            </div>
+            <div class="pr-tile">
+              <span>En İyi Kurum Sırası</span>
+              <strong>${prs.bestInstRank ? `#${prs.bestInstRank.rank}${prs.bestInstRank.totalParticipants ? ` / ${prs.bestInstRank.totalParticipants}` : ''}` : '—'}</strong>
+              <small>${escapeHtml(prs.bestInstRank?.examName || 'Sıralı PDF bekleniyor')}</small>
+            </div>
+          </div>`)
+        : ''}
     </div>
 
     <!-- 0. Apple Fitness-Style Weekly YKS Activity Rings (v181) -->
@@ -6396,12 +6402,16 @@ function renderDiscoverPanel() {
         ${est?.[pt] ? `<span class="pill pill-accent tabular">Netlerinden tahmini ${pt}: ${formatRank(est[pt].rank)}</span>` : ''}
       </div>
 
-      <form id="discoverForm" class="discover-form-grid" novalidate>
+      <form id="discoverForm" class="discover-form-grid ta-discover-compact" novalidate>
         <div>
           <label class="field-label" for="discPuan">Puan Türü</label>
           <select id="discPuan" class="select">
             ${scoreChoices.map((t) => `<option value="${t.value}" ${pt === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
           </select>
+        </div>
+        <div>
+          <label class="field-label" for="discRank">Baz Sıralama</label>
+          <input id="discRank" class="input tabular" type="number" inputmode="numeric" min="1" max="3500000" step="1" value="${escapeHtml(suggestedRank)}" />
         </div>
         <div>
           <label class="field-label" for="discDept">Bölüm</label>
@@ -6418,7 +6428,7 @@ function renderDiscoverPanel() {
         <div>
           <label class="field-label" for="discCity">Şehir</label>
           <select id="discCity" class="select">
-            <option value="" ${!ui.discover.city ? 'selected' : ''}>Tüm Şehirler (81 İl + KKTC)</option>
+            <option value="" ${!ui.discover.city ? 'selected' : ''}>Tüm şehirler</option>
             ${cityOptions
               .map(
                 (c) =>
@@ -6428,15 +6438,11 @@ function renderDiscoverPanel() {
           </select>
         </div>
         <div>
-          <label class="field-label" for="discRank">Baz Sıralama</label>
-          <input id="discRank" class="input tabular" type="number" inputmode="numeric" min="1" max="3500000" step="1" value="${escapeHtml(suggestedRank)}" />
-        </div>
-        <div>
           <label class="field-label" for="discUniType">Üniversite</label>
           <select id="discUniType" class="select">
-            <option value="" ${!ui.discover.uniTuru ? 'selected' : ''}>Devlet + Vakıf</option>
-            <option value="DEVLET" ${ui.discover.uniTuru === 'DEVLET' ? 'selected' : ''}>Sadece Devlet</option>
-            <option value="VAKIF" ${ui.discover.uniTuru === 'VAKIF' ? 'selected' : ''}>Sadece Vakıf</option>
+            <option value="" ${!ui.discover.uniTuru ? 'selected' : ''}>Tümü</option>
+            <option value="DEVLET" ${ui.discover.uniTuru === 'DEVLET' ? 'selected' : ''}>Devlet</option>
+            <option value="VAKIF" ${ui.discover.uniTuru === 'VAKIF' ? 'selected' : ''}>Vakıf</option>
           </select>
         </div>
         <button class="btn btn-primary" type="submit" ${ui.discover.loading ? 'disabled' : ''}>
@@ -6515,7 +6521,7 @@ function renderDecisionScorePanel() {
           : ''}
       </div>
 
-      <div class="weights-grid">
+      ${renderAnalysisDisclosure('decision-weights', 'Kriter ağırlıklarını düzenle', 'Sıralama, kadro, dil, maliyet ve kişisel puan', `<div class="weights-grid ta-density-inner">
         ${weightItems
           .map(
             (it) => `<div class="sim-slider-card">
@@ -6527,7 +6533,7 @@ function renderDecisionScorePanel() {
             </div>`,
           )
           .join('')}
-      </div>
+      </div>`)}
 
       <div class="sim-unlock-list" id="decisionRankedList" style="margin-top:16px;">
         ${renderDecisionRankedListHtml(ranked)}
@@ -6772,7 +6778,7 @@ function renderAnalysisView() {
   }
 
   if (ui.analysisSubTab === 'cost') {
-    return `${headerHtml}<section class="analysis-grid">${renderCostCalculator(state.programs, [], state.costSettings)}</section>`;
+    return `${headerHtml}<section class="analysis-grid">${renderCostCalculator(state.programs, [], state.costSettings, { budgetOpen: Boolean(ui.polishSections?.['cost-budget']) })}</section>`;
   }
 
   if (ui.analysisSubTab === 'map') {
@@ -6866,10 +6872,10 @@ function renderAnalysisView() {
       <div class="health-alerts">
         ${health.alerts
           .map(
-            (a) => `<div class="health-alert ${a.level}">
-              <strong>${escapeHtml(a.title)}</strong>
-              <span>${escapeHtml(a.detail)}</span>
-            </div>`,
+            (a, idx) => `<details class="health-alert ta-health-finding ${a.level}" data-polish-section="health-finding-${idx}" ${ui.polishSections?.['health-finding-'+idx] ? 'open' : ''}>
+              <summary><strong>${escapeHtml(a.title)}</strong><span class="ta-polish-chevron" aria-hidden="true"></span></summary>
+              <span class="ta-health-explanation">${escapeHtml(a.detail)}</span>
+            </details>`,
           )
           .join('')}
       </div>
