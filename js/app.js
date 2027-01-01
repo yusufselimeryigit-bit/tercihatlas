@@ -7636,33 +7636,24 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   </section>`:'';
 
   const overviewTabHtml = `
-      <section class="detail-hero-metrics tabular">
+      <section class="detail-hero-metrics detail-metrics-group tabular" aria-label="Yerleşme özeti">
         <div class="detail-metric-tile">
-          <span>${escapeHtml(p.latestYear || 2026)} Taban Sıralama</span>
+          <span>${escapeHtml(p.latestYear || 2026)} Taban sıralama</span>
           <strong>${formatRank(p.latestRank)}</strong>
         </div>
-        <div class="detail-metric-tile">
-          <span>2027 Tahmini Bandı</span>
-          <strong style="color:var(--accent);font-size:19px;">${proj ? `${formatRank(proj.low)} – ${formatRank(proj.high)}` : '—'}</strong>
+        <div class="detail-metric-tile detail-metric-projection">
+          <span>2027 tahmini</span>
+          <strong class="detail-projection-value">${proj ? `${formatRank(proj.low)} – ${formatRank(proj.high)}` : '—'}</strong>
         </div>
-        <div class="detail-metric-tile">
-          <span>${escapeHtml(p.latestYear || 2026)} Taban Puan</span>
+        <div class="detail-metric-tile detail-metric-secondary">
+          <span>${escapeHtml(p.latestYear || 2026)} Taban puan</span>
           <strong>${formatScore(p.latestScore)}</strong>
         </div>
-        <div class="detail-metric-tile">
-          <span>Kontenjan / Yerleşen</span>
+        <div class="detail-metric-tile detail-metric-secondary">
+          <span>Kontenjan / yerleşen</span>
           <strong>${p.quota ?? '—'} <span style="font-size:15px;font-weight:500;color:var(--text-tertiary)">/ ${p.placed ?? '—'}</span></strong>
         </div>
       </section>
-
-      ${renderPlacementProbabilityCardHtml(p, {
-        proj,
-        estRanks: estimateYksRankFromNets(state.myNets),
-        targetRank: state.targetRank,
-        netGap: compareWithMyNets({ ...p, nets: drawerNets }, state.myNets),
-        quotaInfo: getQuotaChangeInfo(p),
-        proLocked: isProFeatureLocked(),
-      })}
 
       ${renderOsymGuardBannerHtml(
         evaluateOsymGuards(p, { targetRank: state.targetRank, estimatedRanks: estimateYksRankFromNets(state.myNets) }),
@@ -7671,9 +7662,9 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
 
       <div class="drawer-bento-grid">
         <div class="drawer-bento-col drawer-bento-col-main">
-          <section class="drawer-section">
+          <section class="drawer-section drawer-data-card drawer-trend-focus">
             <div class="section-heading">
-              <span>4 Yıllık Taban Trendi</span>
+              <span>4 yıllık taban trendi</span>
               <div class="segmented" role="tablist" aria-label="Detay grafik modu">
                 <button class="seg-btn seg-btn-sm ${ui.drawerChartMode === 'rank' ? 'active' : ''}" data-chart-mode="rank">Sıralama</button>
                 <button class="seg-btn seg-btn-sm ${ui.drawerChartMode === 'score' ? 'active' : ''}" data-chart-mode="score">Puan</button>
@@ -7681,8 +7672,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
             </div>
             ${proj
               ? `<div class="proj-banner">
-                  <span><strong>2027 Öngörüsü:</strong> ${escapeHtml(proj.summary)}</span>
-                  <span class="tabular" style="font-weight:700;">${formatRank(proj.low)} – ${formatRank(proj.high)}</span>
+                  <span><strong>2027 öngörüsü:</strong> ${escapeHtml(proj.summary)}</span>
                 </div>`
               : ''}
             ${proj?.quotaAlert ? `<div class="${proj.quotaAlert.type === 'warn' ? 'quota-alert-warn' : 'quota-alert-good'}">${escapeHtml(proj.quotaAlert.text)}</div>` : ''}
@@ -7711,10 +7701,10 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           </section>
         </div>
         <div class="drawer-bento-col drawer-bento-col-side">
-          <section class="drawer-section drawer-net-focus">
+          <section class="drawer-section drawer-data-card drawer-net-focus">
             <div class="section-heading drawer-net-heading">
-              <span>Son Yerleşen Kişinin Netleri</span>
-              <div style="display:flex;align-items:center;gap:6px;">
+              <span>Son yerleşen kişinin netleri</span>
+              <div class="drawer-net-controls">
                 <button class="mini-action active" id="drawerEditMyNetsBtn" style="height:26px;font-size:11.5px;">Netlerim / PDF</button>
                 ${drawerNets.length > 1
                   ? `<div class="segmented" role="tablist" aria-label="Detay net yılı">
@@ -7750,6 +7740,15 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         </div>
       </div>
 
+      ${renderPlacementProbabilityCardHtml(p, {
+        proj,
+        estRanks: estimateYksRankFromNets(state.myNets),
+        targetRank: state.targetRank,
+        netGap: compareWithMyNets({ ...p, nets: drawerNets }, state.myNets),
+        quotaInfo: getQuotaChangeInfo(p),
+        proLocked: isProFeatureLocked(),
+      })}
+
       ${drawerExtrasHtml}
 
       <div style="font-size:11.5px;color:var(--text-tertiary);padding:2px 4px;">
@@ -7769,24 +7768,25 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           })()}
         </div>
         <div class="sheet-card" style="display:flex;flex-direction:column;gap:14px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-            <div class="segmented" role="tablist" aria-label="Detay risk kategorisi">
+          <div class="drawer-personal-controls">
+            <div class="drawer-control-line"><span class="drawer-control-label">Tercih kategorisi</span><div class="segmented" role="tablist" aria-label="Detay risk kategorisi">
               ${['hayal', 'hedef', 'guvenli']
                 .map(
                   (rk) => `<button class="seg-btn seg-btn-sm ${p.risk === rk ? 'active' : ''}" data-set-risk="${rk}">${RISK_META[rk].label}</button>`,
                 )
                 .join('')}
-            </div>
-            <div class="rating-stars" aria-label="Genel yıldız puanı">
+            </div></div>
+            <div class="drawer-control-line"><span class="drawer-control-label">Genel puanın</span><div class="rating-stars" aria-label="Genel yıldız puanı">
               ${[1, 2, 3, 4, 5]
                 .map(
                   (n) => `<button class="star-btn ${(p.rating || 0) >= n ? 'filled' : ''}" data-set-star="${n}" title="${n} yıldız">${(p.rating || 0) >= n ? SF.starFilled(18) : SF.starEmpty(18)}</button>`,
                 )
                 .join('')}
-            </div>
+            </div></div>
           </div>
 
           <!-- 4 Sub-Criteria Ratings -->
+          <div class="drawer-control-label drawer-subratings-label">Ayrıntılı değerlendirme</div>
           <div class="subrating-grid">
             ${PROGRAM_SUBRATING_ITEMS.map((it) => {
               const v = Number(p.subRatings?.[it.key]) || 0;
@@ -7897,7 +7897,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
           <span class="tabular">${checkDone} / ${PROGRAM_CHECKLIST_ITEMS.length}</span>
         </div>
         <div class="sheet-card" style="display:flex;flex-direction:column;gap:14px;">
-          <div style="display:flex;flex-wrap:wrap;gap:7px;">
+          <div class="drawer-checklist-grid">
             ${PROGRAM_CHECKLIST_ITEMS.map((it) => {
               const checked = Boolean(p.checklist?.[it.key]);
               return `<button class="check-chip ${checked ? 'checked' : ''}" data-prog-check="${it.key}">
@@ -7939,10 +7939,10 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
                     .join('')}
                 </div>`
               : ''}
-            <form id="addLinkForm" style="display:flex;gap:6px;flex-wrap:wrap;">
+            <form id="addLinkForm" class="drawer-link-form">
               <input class="input" id="addLinkTitle" placeholder="Başlık (ör. Ders Programı)" style="flex:1;min-width:120px;padding:6px 12px;font-size:12.5px;border-radius:999px;" />
               <input class="input" id="addLinkUrl" type="url" placeholder="https://..." style="flex:1.4;min-width:140px;padding:6px 12px;font-size:12.5px;border-radius:999px;" />
-              <button class="btn btn-sm btn-icon" type="submit" title="Link ekle">${SF.plus}</button>
+              <button class="btn btn-sm drawer-link-submit" type="submit" title="Link ekle">${SF.plus} Link ekle</button>
             </form>
           </div>
         </div>
@@ -7951,7 +7951,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
       <section class="drawer-section">
         <div class="section-heading">
           <span>Buna Benzer 5 Alternatif</span>
-          <span style="font-size:11.5px;color:var(--text-tertiary);font-weight:500;">12.239 Katalog · 0 ms</span>
+          <span style="font-size:11.5px;color:var(--text-secondary);font-weight:500;">Yakın sıralamalar</span>
         </div>
         <div class="similar-list" id="drawerSimilarHost">
           ${renderShimmerSkeleton(3)}
@@ -8019,14 +8019,14 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         </div>
       </div>
 
-      <div class="drawer-mobile-actions-strip">
+      <div class="drawer-mobile-actions-strip drawer-actions-compact ${isPreview ? 'is-preview' : ''}">
         ${!isPreview
           ? `<button type="button" class="drawer-mob-act ${state.compareCodes.includes(p.code) ? 'is-active' : ''}" id="drawerMobileCompareBtn">${state.compareCodes.includes(p.code) ? `${SF.check} Kıyaslandı` : `${SF.plus} Kıyasla`}</button>`
           : ''}
         <a class="drawer-mob-act" href="${escapeHtml(p.yokAtlasUrl)}" target="_blank" rel="noopener">YÖK Atlas ${SF.external}</a>
         <button type="button" class="drawer-mob-act mono" id="drawerMobileCodeBtn">${escapeHtml(p.code)} ${SF.copy}</button>
         ${!isPreview && !ui.readOnlyShare
-          ? `<button type="button" class="drawer-mob-act" id="drawerMobileRefreshBtn">${SF.refresh} Güncelle</button>`
+          ? `<button type="button" class="drawer-mob-act drawer-refresh-icon" id="drawerMobileRefreshBtn" aria-label="YÖK Atlas verisini güncelle" title="Güncelle">${SF.refresh}<span class="drawer-refresh-label">Güncelle</span></button>`
           : ''}
       </div>
 
@@ -8034,13 +8034,13 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
         <div class="segmented drawer-tab-segmented" role="tablist" aria-label="Bölüm detay sekmeleri">
           <button type="button" class="seg-btn ${drawerTab === 'overview' ? 'active' : ''}" data-drawer-tab="overview"><span class="tab-lbl-full">Veriler &amp; Netler</span><span class="tab-lbl-short">Veriler</span></button>
           ${!isPreview ? `<button type="button" class="seg-btn ${drawerTab === 'notes' ? 'active' : ''}" data-drawer-tab="notes"><span class="tab-lbl-full">Değerlendirme &amp; Notlar</span><span class="tab-lbl-short">Notlar</span></button>` : ''}
-          <button type="button" class="seg-btn ${drawerTab === 'research' ? 'active' : ''}" data-drawer-tab="research"><span class="tab-lbl-full">Araştırma &amp; Benzerler</span><span class="tab-lbl-short">Benzerler</span></button>
+          <button type="button" class="seg-btn ${drawerTab === 'research' ? 'active' : ''}" data-drawer-tab="research"><span class="tab-lbl-full">Araştırma &amp; Benzerler</span><span class="tab-lbl-short">Araştırma</span></button>
         </div>
       </div>
     </div>
 
     <div class="drawer-body drawer-body-clean">
-      <div class="drawer-flow ${animateTab ? 'drawer-tab-enter' : ''}">
+      <div class="drawer-flow drawer-flow-${drawerTab} ${animateTab ? 'drawer-tab-enter' : ''}">
         ${drawerTab === 'overview' ? overviewTabHtml : drawerTab === 'notes' ? notesTabHtml : researchTabHtml}
       </div>
     </div>
