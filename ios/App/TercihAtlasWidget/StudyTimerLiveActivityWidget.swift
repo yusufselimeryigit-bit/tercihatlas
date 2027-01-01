@@ -1,0 +1,118 @@
+import ActivityKit
+import SwiftUI
+import WidgetKit
+
+@available(iOS 16.2, *)
+private struct StudyTimerDigits: View {
+    var state: StudyTimerActivityAttributes.ContentState
+    var stale: Bool = false
+
+    private var staticClock: String {
+        let sec = stale && state.countsDown && state.running ? 0 : max(0, state.frozenSeconds)
+        return sec >= 3600
+            ? String(format: "%d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60)
+            : String(format: "%02d:%02d", sec / 60, sec % 60)
+    }
+
+    var body: some View {
+        Group {
+            if state.running && !stale {
+                Text(timerInterval: state.startDate...state.endDate, countsDown: state.countsDown, showsHours: true)
+            } else {
+                Text(staticClock)
+            }
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.65)
+        .contentTransition(.numericText())
+    }
+}
+
+@available(iOS 16.2, *)
+struct StudyTimerLiveActivityWidget: Widget {
+    private let timerURL = URL(string: "tercihatlas://open?tab=timer")!
+
+    private func icon(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> String {
+        context.state.running ? (context.attributes.timerKind == "exam" ? "timer" : "stopwatch") : "pause.circle.fill"
+    }
+
+    private func status(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> String {
+        if context.isStale && context.state.countsDown && context.state.running { return "Süre doldu" }
+        return context.state.running ? context.state.phase : "Duraklatıldı"
+    }
+
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: StudyTimerActivityAttributes.self) { context in
+            HStack(spacing: 16) {
+                Image(systemName: icon(context))
+                    .font(.system(size: 29, weight: .semibold))
+                    .foregroundStyle(.cyan)
+                    .frame(width: 42)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("TercihAtlas")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(context.state.title)
+                        .font(.system(size: 17, weight: .semibold))
+                        .lineLimit(1)
+                    Text(status(context))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 10)
+                StudyTimerDigits(state: context.state, stale: context.isStale)
+                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 132, alignment: .trailing)
+            }
+            .padding(16)
+            .widgetURL(timerURL)
+            .activityBackgroundTint(Color(red: 0.06, green: 0.09, blue: 0.15))
+            .activitySystemActionForegroundColor(.white)
+            .foregroundStyle(.white)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label("TercihAtlas", systemImage: icon(context))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.cyan)
+                        .lineLimit(1)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Text(status(context))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    HStack(alignment: .center) {
+                        Text(context.state.title)
+                            .font(.system(size: 15, weight: .semibold))
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        StudyTimerDigits(state: context.state, stale: context.isStale)
+                            .font(.system(size: 25, weight: .bold, design: .rounded))
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 115, alignment: .trailing)
+                    }
+                }
+            } compactLeading: {
+                Image(systemName: icon(context))
+                    .foregroundStyle(.cyan)
+            } compactTrailing: {
+                StudyTimerDigits(state: context.state, stale: context.isStale)
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 62, alignment: .trailing)
+                    .foregroundStyle(.cyan)
+            } minimal: {
+                Image(systemName: icon(context))
+                    .foregroundStyle(.cyan)
+            }
+            .widgetURL(timerURL)
+            .keylineTint(.cyan)
+        }
+    }
+}

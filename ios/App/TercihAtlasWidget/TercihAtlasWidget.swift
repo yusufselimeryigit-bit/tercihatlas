@@ -1382,5 +1382,6 @@ struct TercihAtlasWidgetBundle: WidgetBundle {
         TercihAtlasStudyRingsWidget()
         TercihAtlasQuickToolsWidget()
         TercihAtlasMistakeReviewWidget()
+        if #available(iOS 16.2, *) { StudyTimerLiveActivityWidget() }
     }
 }

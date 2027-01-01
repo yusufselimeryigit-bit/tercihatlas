@@ -1,3 +1,4 @@
+import { resetMistakeOcrUi } from './mistake-ocr.js?v=20';
 import { inkToolbarHtml, mountMistakeInk, sanitizeInk, compositeMistakePhoto } from './mistake-ink.js?v=18';
 /**
  * TercihAtlas — Akıllı Hata Defteri (Yanlış Soru Fotoğraf & Aralıklı Tekrar Kutusu) (v186)
@@ -20,6 +21,7 @@ let activeMistakeScopeUid = null;
 
 export function setErrorNotebookUserScope(uid) {
   activeMistakeScopeUid = uid ? String(uid) : null;
+  resetMistakeOcrUi(activeMistakeScopeUid);
   syncMistakeReviewWidget();
 }
 
@@ -122,6 +124,24 @@ export async function loadMistakePhoto(id) {
     } finally { closePhotoDb(db); }
   } catch { return null; }
 }
+// OCR is a separate, scoped, device-only IndexedDB value; never part of synced metadata.
+function ocrKey(id,uid=activeMistakeScopeUid){return JSON.stringify([uid||null,String(id),'ocr']);}
+export async function loadMistakeOcr(id) {
+  const uid=activeMistakeScopeUid;
+  if(deletingPhotoScopes.has(uid)||!loadMistakesList().some(x=>String(x.id)===String(id))) return null;
+  const db=await openPhotoDb();
+  try {
+    const value=await readPhoto(db,ocrKey(id,uid));
+    return activeMistakeScopeUid===uid&&!deletingPhotoScopes.has(uid)&&value?.version===1&&typeof value.text==='string'?value:null;
+  } finally{closePhotoDb(db);}
+}
+export async function saveMistakeOcr(id,text,uid=activeMistakeScopeUid) {
+  if(activeMistakeScopeUid!==uid||deletingPhotoScopes.has(uid)||!loadMistakesList().some(x=>String(x.id)===String(id)&&x.hasPhoto))throw Error('Soru bu hesapta bulunamadı.');
+  const value={version:1,text:String(text??'').slice(0,30000)};
+  const promise=(async()=>{const db=await openPhotoDb();try{await writePhoto(db,ocrKey(id,uid),value);}finally{closePhotoDb(db);}})();
+  const writes=pendingPhotoWrites.get(uid)||new Set();writes.add(promise);pendingPhotoWrites.set(uid,writes);
+  try{return await promise;}finally{writes.delete(promise);if(!writes.size)pendingPhotoWrites.delete(uid);}
+}
 function inkKey(id,uid=activeMistakeScopeUid){return JSON.stringify([uid||null,String(id),'ink']);}
 export async function loadMistakeAnnotation(id) {
   const uid=activeMistakeScopeUid;
@@ -150,7 +170,7 @@ export async function deleteMistakePhoto(id) {
   photoMemoryCache.delete(key);
   try {
     const db=await openPhotoDb();
-    try { await writePhoto(db,key,null); await writePhoto(db,inkKey(id,uid),null); if (!legacyPhotoReferencedElsewhere(String(id),uid)) await writePhoto(db,String(id),null); }
+    try { await writePhoto(db,key,null); await writePhoto(db,inkKey(id,uid),null); await writePhoto(db,ocrKey(id,uid),null); if (!legacyPhotoReferencedElsewhere(String(id),uid)) await writePhoto(db,String(id),null); }
     finally { closePhotoDb(db); }
   } catch { /* metadata flow handles local errors */ }
 }
@@ -519,7 +539,7 @@ export function renderErrorNotebookViewHtml({
             const due = isMistakeDueNow(item);
             const solved = Number(item.stage) >= 3;
             const stageTxt = solved ? 'Tamamlandı' : `Aşama ${Number(item.stage) + 1}/3`;
-            return `<article class="en-card ${due ? 'is-due' : ''} ${solved ? 'is-solved' : ''}">
+            return `<article class="en-card ${due ? 'is-due' : ''} ${solved ? 'is-solved' : ''}" data-en-card-id="${escapeHtml(item.id)}">
               <div class="en-card-top">
                 <div class="en-card-badges">
                   <span class="pill pill-accent">${escapeHtml(item.examType)}</span>
@@ -581,6 +601,7 @@ export function renderErrorNotebookViewHtml({
 
       <div class="en-filter-bar">
         <div class="segmented" role="tablist" aria-label="Hata defteri filtresi">
+          <button type="button" class="seg-btn seg-btn-sm ${filterMode === 'all' ? 'active' : ''}" data-en-filter="all">Tümü</button>
           <button type="button" class="seg-btn seg-btn-sm ${filterMode === 'active' ? 'active' : ''}" data-en-filter="active">Aktif (${stats.active})</button>
           <button type="button" class="seg-btn seg-btn-sm ${filterMode === 'due' ? 'active' : ''}" data-en-filter="due">Tekrar (${stats.dueCount})</button>
           <button type="button" class="seg-btn seg-btn-sm ${filterMode === 'solved' ? 'active' : ''}" data-en-filter="solved">Öğrendim (${stats.solved})</button>

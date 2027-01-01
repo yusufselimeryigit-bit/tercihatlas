@@ -24,7 +24,15 @@ export const FOCUS_MODES = [
   { id: 'deep50', label: '50+10', workMin: 50, breakMin: 10, stopwatch: false },
   { id: 'mara90', label: '90+15', workMin: 90, breakMin: 15, stopwatch: false },
   { id: 'free', label: 'Serbest', workMin: 0, breakMin: 0, stopwatch: true },
+  { id: 'custom', label: 'Özel süre', workMin: 60, breakMin: 0, stopwatch: false },
 ];
+
+export function getFocusMode(ft) {
+  const mode=FOCUS_MODES.find(m=>m.id===ft.modeId)||FOCUS_MODES[0];
+  if(mode.id!=='custom')return mode;
+  const minutes=Number(ft.customDurationMin);
+  return {...mode,workMin:Number.isInteger(minutes)&&minutes>=1&&minutes<=480?minutes:60};
+}
 
 export const FOCUS_SUBJECTS = [
   { key: 'Matematik', color: '#007AFF' },
@@ -124,6 +132,7 @@ export function formatClockMmSs(totalSec) {
 export function createInitialFocusTimerState() {
   return {
     modeId: 'pomo25',
+    customDurationMin: 60,
     phase: 'work', // 'work' | 'break'
     subject: 'Matematik',
     running: false,
@@ -138,7 +147,7 @@ export function getFocusElapsedSec(ft) {
 }
 
 export function renderFocusPomodoroPanelHtml(ft) {
-  const mode = FOCUS_MODES.find((m) => m.id === ft.modeId) || FOCUS_MODES[0];
+  const mode = getFocusMode(ft);
   const elapsedSec = getFocusElapsedSec(ft);
   const targetMin = mode.stopwatch ? 0 : ft.phase === 'break' ? mode.breakMin : mode.workMin;
   const targetSec = targetMin * 60;
@@ -176,6 +185,11 @@ export function renderFocusPomodoroPanelHtml(ft) {
         ).join('')}
       </div>
 
+      ${mode.id==='custom' ? `<div class="pf-custom-duration" aria-label="Özel çalışma süresi">
+        <label><span>Saat</span><input class="input tabular" type="number" min="0" max="8" step="1" inputmode="numeric" id="pfCustomHours" value="${Math.floor(mode.workMin/60)}" ${ft.running||ft.elapsedBeforeMs>0?'disabled':''} /></label>
+        <label><span>Dakika</span><input class="input tabular" type="number" min="0" max="59" step="1" inputmode="numeric" id="pfCustomMinutes" value="${mode.workMin%60}" ${ft.running||ft.elapsedBeforeMs>0?'disabled':''} /></label>
+        <div id="pfCustomDurationHint" role="status">${ft.running||ft.elapsedBeforeMs>0?'Süreyi değiştirmek için sıfırla.':'1 dakika – 8 saat arasında istediğin süreyi gir.'}</div>
+      </div>` : ''}
       <div class="pf-stage">
         <div class="pf-clock-wrap">
           <svg class="pf-ring-svg" viewBox="0 0 184 184" width="176" height="176" aria-hidden="true">
@@ -198,19 +212,19 @@ export function renderFocusPomodoroPanelHtml(ft) {
           <div class="pf-clock-center">
             <span class="pf-phase-lbl" id="pfPhaseLabel">${mode.stopwatch ? escapeHtml(ft.subject) : ft.phase === 'break' ? 'MOLA ZAMANI' : escapeHtml(ft.subject)}</span>
             <strong class="pf-clock-digits tabular" id="pfClockDigits">${formatClockMmSs(displaySec)}</strong>
-            <span class="pf-clock-hint">${ft.running ? 'Odak devam ediyor' : elapsedSec > 0 ? 'Duraklatıldı' : 'Hazır'}</span>
+            <span class="pf-clock-hint">${ft.running ? 'Odak devam ediyor' : ft.elapsedBeforeMs > 0 ? 'Duraklatıldı' : 'Hazır'}</span>
           </div>
         </div>
 
         <div class="pf-controls">
           <button type="button" class="btn btn-primary pf-main-btn" id="pfToggleRunBtn">
-            ${ft.running ? 'Duraklat' : elapsedSec > 0 ? 'Devam Et' : 'Odaklanmaya Başla'}
+            ${ft.running ? 'Duraklat' : ft.elapsedBeforeMs > 0 ? 'Devam Et' : 'Odaklanmaya Başla'}
           </button>
           <div class="pf-sub-controls">
             <button type="button" class="btn btn-sm btn-soft" id="pfSaveSessionBtn" ${canLogNow ? '' : 'disabled'} title="Geçen süreyi haftalık ders grafiğine kaydet">
               ${SF_SYM.checkCircle} Kaydet (${Math.max(1, Math.round(elapsedSec / 60))} dk)
             </button>
-            <button type="button" class="btn btn-sm btn-ghost" id="pfResetBtn" ${elapsedSec === 0 && !ft.running ? 'disabled' : ''}>Sıfırla</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="pfResetBtn" ${ft.elapsedBeforeMs === 0 && !ft.running ? 'disabled' : ''}>Sıfırla</button>
             <button type="button" class="btn btn-sm btn-soft" id="pfQuickAdd25Btn" title="Önceden bitirdiğin 25 dakikalık etüdü hızlı ekle">+25 dk Ekle</button>
           </div>
         </div>

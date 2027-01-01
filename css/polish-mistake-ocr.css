@@ -1,0 +1,9 @@
+.en-ocr-search{display:grid;gap:7px;border:1px solid var(--separator-subtle);border-radius:16px;background:var(--surface);padding:10px 12px;min-width:0;margin:0 0 9px}
+.en-ocr-head{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}
+.en-ocr-head strong,.en-ocr-head small{display:block}
+.en-ocr-head strong{font-size:13px;font-weight:700;color:var(--text)}
+.en-ocr-head small,.en-ocr-search [data-en-ocr-status]{font-size:11px;color:var(--text-secondary);line-height:1.4}
+.en-ocr-search [data-en-ocr-status]{margin:0}
+.en-ocr-search input{width:100%;min-width:0;box-sizing:border-box}
+.en-ocr-search [hidden],.en-card[hidden],.en-ocr-empty[hidden]{display:none!important}
+.en-ocr-empty{color:var(--text-secondary);font-size:13px;text-align:center;padding:10px;margin:0}

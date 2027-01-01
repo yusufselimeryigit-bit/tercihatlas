@@ -4,6 +4,8 @@ import StoreKit
 import Security
 import WidgetKit
 import VisionKit
+import Vision
+import ImageIO
 import AVFoundation
 
 // MARK: - Native StoreKit 2 Plugin (TercihAtlas Pro — Guideline 3.1.1 & 3.1.2 Ready)
@@ -420,11 +422,63 @@ public class TercihAtlasQuestionScannerPlugin: CAPPlugin, CAPBridgedPlugin, VNDo
     }
 }
 
+// MARK: - Local Photo Text Recognition (Apple Vision)
+@objc(TercihAtlasQuestionOCRPlugin)
+public class TercihAtlasQuestionOCRPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "TercihAtlasQuestionOCRPlugin"
+    public let jsName = "TercihAtlasQuestionOCR"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "recognizeText", returnType: CAPPluginReturnPromise)
+    ]
+    private let workQueue = DispatchQueue(label: "tercihatlas.questionOCR", qos: .userInitiated)
+
+    @objc func recognizeText(_ call: CAPPluginCall) {
+        guard let raw = call.getString("dataUrl"), raw.count <= 10_000_000,
+              let comma = raw.firstIndex(of: ","),
+              ["data:image/jpeg;base64", "data:image/png;base64", "data:image/webp;base64"].contains(String(raw[..<comma]).lowercased()),
+              let bytes = Data(base64Encoded: String(raw[raw.index(after: comma)...])), !bytes.isEmpty else {
+            call.reject("Soru görseli okunamadı.")
+            return
+        }
+        workQueue.async {
+            do {
+                // Decode bounded image on this device; no network or external service.
+                guard let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+                      let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                        kCGImageSourceCreateThumbnailFromImageAlways: true,
+                        kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceThumbnailMaxPixelSize: 2200
+                      ] as CFDictionary) else {
+                    DispatchQueue.main.async { call.reject("Soru görseli açılamadı.") }
+                    return
+                }
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = .accurate
+                request.usesLanguageCorrection = true
+                if let languages = try? request.supportedRecognitionLanguages() {
+                    let preferred = ["tr-TR", "en-US"].filter { languages.contains($0) }
+                    if !preferred.isEmpty { request.recognitionLanguages = preferred }
+                }
+                if #available(iOS 16.0, *) { request.automaticallyDetectsLanguage = true }
+                try VNImageRequestHandler(cgImage: image, orientation: .up).perform([request])
+                let joined = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+                let text = String(joined.prefix(30_000))
+                DispatchQueue.main.async { call.resolve(["text": text]) }
+            } catch {
+                DispatchQueue.main.async { call.reject("Metin okuma tamamlanamadı.") }
+            }
+        }
+    }
+}
+
 class TercihAtlasBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(TercihAtlasStorePlugin())
         bridge?.registerPluginInstance(TercihAtlasQuestionScannerPlugin())
+        bridge?.registerPluginInstance(TercihAtlasQuestionOCRPlugin())
+        bridge?.registerPluginInstance(TercihAtlasShareInboxPlugin())
+        if #available(iOS 16.2, *) { bridge?.registerPluginInstance(StudyTimerActivityPlugin()) }
     }
 }
 

@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        B02000000000000000000001 /* StudyTimerActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B02000000000000000000005 /* StudyTimerActivityAttributes.swift */; };
+        B02000000000000000000002 /* StudyTimerActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B02000000000000000000005 /* StudyTimerActivityAttributes.swift */; };
+        B02000000000000000000003 /* StudyTimerActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B02000000000000000000006 /* StudyTimerActivityPlugin.swift */; };
+        B02000000000000000000004 /* StudyTimerLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B02000000000000000000007 /* StudyTimerLiveActivityWidget.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -21,6 +25,12 @@
 		AA0100142026000000000014 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA0100122026000000000012 /* SwiftUI.framework */; };
 		AA0100212026000000000021 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA0100202026000000000020 /* PrivacyInfo.xcprivacy */; };
 		AA0100232026000000000023 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA0100222026000000000022 /* PrivacyInfo.xcprivacy */; };
+		AB0200002027000000000007 /* TercihAtlasShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AB0200002027000000000001; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AB0200002027000000000008 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0200002027000000000002; };
+		AB0200002027000000000009 /* SharedPhotoInbox.swift in Sources (extension) */ = {isa = PBXBuildFile; fileRef = AB0200002027000000000003; };
+		AB020000202700000000000A /* SharedPhotoInbox.swift in Sources (host) */ = {isa = PBXBuildFile; fileRef = AB0200002027000000000003; };
+		AB020000202700000000000B /* ShareInboxPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0200002027000000000004; };
+		AB0200002027000000000018 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AB0200002027000000000017; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,6 +41,7 @@
 			remoteGlobalIDString = AA0100012026000000000001;
 			remoteInfo = TercihAtlasWidget;
 		};
+		AB0200002027000000000012 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F; proxyType = 1; remoteGlobalIDString = AB020000202700000000000E; remoteInfo = TercihAtlasShare; };
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -41,6 +52,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				AA0100072026000000000007 /* TercihAtlasWidget.appex in Embed Foundation Extensions */,
+				AB0200002027000000000007 /* TercihAtlasShare.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -48,6 +60,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+        B02000000000000000000005 /* StudyTimerActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/StudyTimerActivityAttributes.swift; sourceTree = SOURCE_ROOT; };
+        B02000000000000000000006 /* StudyTimerActivityPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyTimerActivityPlugin.swift; sourceTree = "<group>"; };
+        B02000000000000000000007 /* StudyTimerLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyTimerLiveActivityWidget.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -66,6 +81,13 @@
 		AA0100202026000000000020 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AA0100222026000000000022 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AA0100242026000000000024 /* TercihAtlas.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = TercihAtlas.storekit; sourceTree = "<group>"; };
+		AB0200002027000000000001 /* TercihAtlasShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TercihAtlasShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AB0200002027000000000002 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		AB0200002027000000000003 /* SharedPhotoInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedPhotoInbox.swift; sourceTree = "<group>"; };
+		AB0200002027000000000004 /* ShareInboxPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareInboxPlugin.swift; sourceTree = "<group>"; };
+		AB0200002027000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AB0200002027000000000006 /* Share.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Share.entitlements; sourceTree = "<group>"; };
+		AB0200002027000000000017 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -86,6 +108,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AB0200002027000000000010 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -103,7 +126,10 @@
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+                B02000000000000000000005 /* StudyTimerActivityAttributes.swift */,
 				AA0100052026000000000005 /* TercihAtlasWidget */,
+				AB020000202700000000000C /* TercihAtlasShare */,
+				AB020000202700000000000D /* Shared */,
 				504EC3051FED79650016851F /* Products */,
 				18798A4D30D64E45005A1214 /* Recovered References */,
 			);
@@ -114,6 +140,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				AA0100022026000000000002 /* TercihAtlasWidget.appex */,
+				AB0200002027000000000001 /* TercihAtlasShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -123,6 +150,8 @@
 			children = (
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				AB0200002027000000000004 /* ShareInboxPlugin.swift */,
+                B02000000000000000000006 /* StudyTimerActivityPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -139,11 +168,18 @@
 			isa = PBXGroup;
 			children = (
 				AA0100032026000000000003 /* TercihAtlasWidget.swift */,
+                B02000000000000000000007 /* StudyTimerLiveActivityWidget.swift */,
 				AA0100042026000000000004 /* Info.plist */,
 				AA0100222026000000000022 /* PrivacyInfo.xcprivacy */,
 			);
 			path = TercihAtlasWidget;
 			sourceTree = "<group>";
+		};
+		AB020000202700000000000C /* TercihAtlasShare */ = {
+			isa = PBXGroup; children = (AB0200002027000000000002, AB0200002027000000000005, AB0200002027000000000006, AB0200002027000000000017, ); path = TercihAtlasShare; sourceTree = "<group>";
+		};
+		AB020000202700000000000D /* Shared */ = {
+			isa = PBXGroup; children = (AB0200002027000000000003, ); path = Shared; sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
@@ -161,6 +197,7 @@
 			);
 			dependencies = (
 				AA01000D202600000000000D /* PBXTargetDependency */,
+				AB0200002027000000000013 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -187,6 +224,14 @@
 			productReference = AA0100022026000000000002 /* TercihAtlasWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		AB020000202700000000000E /* TercihAtlasShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB0200002027000000000014;
+			buildPhases = (AB020000202700000000000F, AB0200002027000000000010, AB0200002027000000000011, );
+			buildRules = (); dependencies = (); name = TercihAtlasShare; productName = TercihAtlasShare;
+			productReference = AB0200002027000000000001;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -197,10 +242,12 @@
 				LastSwiftUpdateCheck = 0920;
 				LastUpgradeCheck = 2730;
 				TargetAttributes = {
+					AB020000202700000000000E = { CreatedOnToolsVersion = 16.0; ProvisioningStyle = Automatic; SystemCapabilities = { com.apple.ApplicationGroups.iOS = { enabled = 1; }; }; };
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
 						ProvisioningStyle = Automatic;
+						SystemCapabilities = { com.apple.ApplicationGroups.iOS = { enabled = 1; }; };
 					};
 					AA0100012026000000000001 = {
 						CreatedOnToolsVersion = 16.0;
@@ -226,6 +273,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				AA0100012026000000000001 /* TercihAtlasWidget */,
+				AB020000202700000000000E /* TercihAtlasShare */,
 			);
 		};
 /* End PBXProject section */
@@ -253,6 +301,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AB0200002027000000000011 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (AB0200002027000000000018, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -261,6 +310,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				AB020000202700000000000A /* SharedPhotoInbox.swift in Sources */,
+				AB020000202700000000000B /* ShareInboxPlugin.swift in Sources */,
+                B02000000000000000000001 /* StudyTimerActivityAttributes.swift in Sources */,
+                B02000000000000000000003 /* StudyTimerActivityPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,9 +322,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0100062026000000000006 /* TercihAtlasWidget.swift in Sources */,
+                B02000000000000000000002 /* StudyTimerActivityAttributes.swift in Sources */,
+                B02000000000000000000004 /* StudyTimerLiveActivityWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AB020000202700000000000F /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AB0200002027000000000008, AB0200002027000000000009, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -280,6 +336,7 @@
 			target = AA0100012026000000000001 /* TercihAtlasWidget */;
 			targetProxy = AA01000C202600000000000C /* PBXContainerItemProxy */;
 		};
+		AB0200002027000000000013 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = AB020000202700000000000E; targetProxy = AB0200002027000000000012; };
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
@@ -429,7 +486,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				ENABLE_DEBUG_DYLIB = NO;
 				CODE_SIGN_ENTITLEMENTS = App/MistakeWidget.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
@@ -454,7 +511,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CAPACITOR_DEBUG = false;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				ENABLE_DEBUG_DYLIB = NO;
 				CODE_SIGN_ENTITLEMENTS = App/MistakeWidget.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
@@ -477,7 +534,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				ENABLE_DEBUG_DYLIB = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				CODE_SIGN_ENTITLEMENTS = TercihAtlasWidget/MistakeWidget.entitlements;
@@ -503,7 +560,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				ENABLE_DEBUG_DYLIB = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				CODE_SIGN_ENTITLEMENTS = TercihAtlasWidget/MistakeWidget.entitlements;
@@ -516,6 +573,50 @@
 				);
 				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tercihatlas.app.Widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AB0200002027000000000015 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 20;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = TercihAtlasShare/Share.entitlements;
+				INFOPLIST_FILE = TercihAtlasShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tercihatlas.app.Share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AB0200002027000000000016 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 20;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = TercihAtlasShare/Share.entitlements;
+				INFOPLIST_FILE = TercihAtlasShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tercihatlas.app.Share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -554,6 +655,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AB0200002027000000000014 /* Build configuration list */ = {isa = XCConfigurationList; buildConfigurations = (AB0200002027000000000015, AB0200002027000000000016, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
