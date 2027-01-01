@@ -1,0 +1,62 @@
+/* Build 29: small, targeted layout corrections; preserve the Classic design. */
+
+/* Score labels should remain readable, with values aligned beneath them. */
+@media (max-width: 480px) {
+  .yks-calc-shell .yks-hero-scores .yks-score-pill-box > span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    min-height: 2.4em;
+  }
+  #drawerContent .drawer-meta-pills {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    min-width: 0;
+  }
+  #drawerContent .drawer-meta-chip {
+    max-width: 100%;
+    min-height: 20px;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+}
+@media (max-width: 360px) {
+  .yks-calc-shell .yks-hero-scores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .yks-calc-shell .yks-hero-scores .yks-score-pill-box {
+    padding: 8px 5px;
+  }
+  .yks-calc-shell .yks-hero-scores .yks-score-pill-box strong {
+    font-size: 14px;
+  }
+}
+
+/* In the decision matrix, the university and department must not disappear
+   behind the score badge even on a narrow phone or multi-column iPad. */
+.matrix-card-head > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.matrix-card-head > div > :is(strong,span) {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+/* Portrait iPad list rows have room for a second metadata line, but not
+   for the entire catalogue description on a single line. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .apple-list-row .apple-list-sub {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+}

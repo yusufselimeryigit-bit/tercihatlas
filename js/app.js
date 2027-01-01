@@ -5971,12 +5971,6 @@ function renderProgressionPanel() {
   return `
     ${ipadDevice ? renderIpadExamWorkspace(allExams,{selectedKey:ui.ipadExamKey,filterType:ui.ipadExamFilter}) : ''}
     ${ipadDevice ? `<details class="ta-polish-disclosure panel-full" data-polish-section="ipad-prog-advanced" ${ui.polishSections?.['ipad-prog-advanced']?'open':''}><summary><span class="ta-polish-disclosure-copy"><strong>Ayrıntılı gelişim grafikleri</strong><small>Kurum sırası, ders grafikleri, rekorlar ve haftalık çalışma.</small></span><span class="ta-polish-chevron" aria-hidden="true"></span></summary><div class="ta-polish-disclosure-content">` : ''}
-    <div class="ta-polish-overview panel-full">
-      <div class="ta-polish-overview-main"><span>Deneme özeti</span><strong>${allExams.length} kayıt</strong></div>
-      <div class="ta-polish-overview-cell"><span>Son ${escapeHtml(ui.progressionType)}</span><strong>${typedNewestFirst.length ? formatNet(typedNewestFirst[0].total) + ' net' : '—'}</strong></div>
-      <div class="ta-polish-overview-cell"><span>Toplam değişim</span><strong class="${overallDelta!==null ? (overallDelta>=0?'net-delta-pos':'net-delta-neg') : ''}">${overallDelta!==null ? formatSignedNet(overallDelta) + ' net' : '—'}</strong></div>
-    </div>
-
     <!-- 3. Net Progression Chart (Total Net | Institution Rank | Subject), PRs & Estimated YKS Rank -->
     <div class="panel panel-full">
       <div class="panel-title" style="flex-wrap:wrap;gap:10px;">
