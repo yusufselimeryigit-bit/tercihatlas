@@ -185,7 +185,7 @@ import {
   buildOsymOfficialTableText,
   openOfficialOsymPrintWindow,
 } from './dss-tools.js?v=40';
-import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=144';
+import { createLiquidGlassTabBar, enhanceLiquidGlassSegmented, LG_ICONS } from './liquid-glass-tabs.js?v=145';
 import { renderSettingsViewHtml } from './settings-view.js?v=200';
 import { renderPreferenceCardHistory } from './preference-card-chart.js?v=1';
 import { comparisonScope,renderCompareOverview } from './compare-overview.js?v=1';
@@ -13779,6 +13779,18 @@ async function init() {
     renderAll();
   };
 
+  // A deliberate second tap returns to the top without rebuilding the current view.
+  const handleMainNavReselect = (target) => {
+    if (target !== ui.tab) return;
+    dismissMobileKeyboardIfFocused();
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    // Tablet master-detail panes and comparison/results may scroll independently.
+    document.querySelectorAll('#mainRoot .md-list-pane, #mainRoot .md-detail-pane, #mainRoot .ea-results-table-wrap, #mainRoot .compare-matrix').forEach((pane) => {
+      if (pane.scrollTop > 0) pane.scrollTo({ top: 0, behavior });
+    });
+    window.scrollTo({ top: 0, behavior });
+  };
+
   const initialNavKey = ui.tab || 'preferences';
   const desktopNavEl = document.getElementById('desktopNav');
   if (desktopNavEl) {
@@ -13793,6 +13805,7 @@ async function init() {
         { id: 'settings', label: 'Ayarlar', icon: LG_ICONS.settings, hasBadge: false },
       ],
       onChange: handleMainNavSelect,
+      onReselect: handleMainNavReselect,
     });
   }
 
@@ -13809,6 +13822,7 @@ async function init() {
         { id: 'settings', label: 'Ayarlar', icon: LG_ICONS.settings, hasBadge: false },
       ],
       onChange: handleMainNavSelect,
+      onReselect: handleMainNavReselect,
     });
   }
 

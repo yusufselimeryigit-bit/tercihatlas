@@ -32,12 +32,13 @@
 .ta-calendar-overview .tl-card-head { gap: 5px; }
 .ta-calendar-overview .tl-remind-btn { min-height: 32px; }
 .ta-settings-overview { gap: 12px; }
-.ta-settings-overview .ta-settings-group { display: block; border: .5px solid rgba(15,23,42,.09); border-radius: 20px; background: #fff; }
+.ta-settings-overview .ta-settings-group { display: block; min-width: 0; overflow: hidden; border: .5px solid rgba(15,23,42,.09); border-radius: 20px; background: #fff; box-shadow: 0 2px 12px rgba(15,23,42,.03); }
+.ta-settings-overview .ta-settings-group > .ta-polish-disclosure { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .ta-settings-overview .ta-settings-group[open] > .ta-polish-disclosure { border-bottom: .5px solid rgba(15,23,42,.09); }
-.ta-settings-overview .ta-settings-group > .ios-settings-group { border: 0; border-radius: 0 0 20px 20px; box-shadow: none; }
+.ta-settings-overview .ta-settings-group > .ios-settings-group { background: transparent !important; border: 0; border-radius: 0; box-shadow: none; min-width: 0; }
 .ta-settings-overview .ios-legal-footnote { margin: 3px 12px 0; }
 [data-theme="dark"] .ta-calendar-overview > .ta-calendar-group,
-[data-theme="dark"] .ta-settings-overview .ta-settings-group { background: #1c1c1e; border-color: rgba(255,255,255,.13); }
+[data-theme="dark"] .ta-settings-overview .ta-settings-group { background: #242426; border-color: rgba(255,255,255,.13); }
 [data-theme="dark"] .ta-settings-overview .ta-settings-group[open] > .ta-polish-disclosure,
 [data-theme="dark"] .ta-calendar-group[open] > .ta-polish-disclosure { border-color: rgba(255,255,255,.13); }
 @media (prefers-reduced-motion: reduce) { :is(.ta-calendar-group, .ta-calendar-dates, .ta-settings-group) > .ta-polish-disclosure .ta-polish-disclosure-chevron { transition: none; } }

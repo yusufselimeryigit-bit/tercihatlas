@@ -45,6 +45,7 @@ export function createLiquidGlassTabBar(
     variant = 'mobile',
     ariaLabel = 'App Navigation',
     onChange = null,
+    onReselect = null,
   } = {},
 ) {
   if (!container || !items.length) return null;
@@ -291,7 +292,7 @@ export function createLiquidGlassTabBar(
     return Math.max(0, Math.min(items.length - 1, rawIdx));
   };
 
-  const commitTab = (index, withFlight = false) => {
+  const commitTab = (index, withFlight = false, allowReselect = false) => {
     const clamped = Math.max(0, Math.min(items.length - 1, index));
     const targetItem = items[clamped];
     if (!targetItem) return;
@@ -318,6 +319,8 @@ export function createLiquidGlassTabBar(
     if (changed) {
       playHapticTick('commit');
       if (typeof onChange === 'function') onChange(targetItem.id);
+    } else if (allowReselect && typeof onReselect === 'function') {
+      onReselect(targetItem.id);
     }
   };
 
@@ -410,10 +413,10 @@ export function createLiquidGlassTabBar(
     const targetIdx = findNearestIndex(projectedX, physics.slotWidth, physics.padding);
 
     if (isQuickTap) {
-      commitTab(targetIdx, true);
+      commitTab(targetIdx, true, true);
     } else {
       physics.targetLift = 0;
-      commitTab(targetIdx, false);
+      commitTab(targetIdx, false, !gesture.didDrag);
     }
   };
 
@@ -422,7 +425,10 @@ export function createLiquidGlassTabBar(
   barEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
   barEl.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      commitTab(activeIndex, true, true);
+    } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       commitTab((activeIndex + 1) % items.length, true);
     } else if (e.key === 'ArrowLeft') {
