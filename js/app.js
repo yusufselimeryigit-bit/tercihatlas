@@ -4766,6 +4766,16 @@ function renderCardsView(programs, cached = {}) {
         const riskMeta = RISK_META[p.risk] || RISK_META.hedef;
         const pFeeHydrated = hydrateProgramTuition(p);
         const cardFeeBadge = getCompactTuitionBadge(pFeeHydrated);
+        // Keep the financial details out of the identity block. UOLP fees
+        // have distinct institutions/currencies; never combine or convert them.
+        const feeParts = cardFeeBadge?.kind === 'uolp' ? cardFeeBadge.text.split(' · ').map(part => {
+          const colon = part.indexOf(':');
+          return colon > 0 ? { label: part.slice(0, colon).trim(), value: part.slice(colon + 1).trim() } : { label: '', value: part };
+        }) : [];
+        const cardFeeHtml = cardFeeBadge ? `<section class="pc-fee-summary ${feeParts.length > 1 ? 'pc-fee-multi' : 'pc-fee-single'}" aria-label="Öğrenim ücreti" title="${escapeHtml(cardFeeBadge.title)}">
+          <div class="pc-fee-heading"><span>Öğrenim ücreti</span>${feeParts.length > 1 ? '<small>Çift diploma</small>' : ''}</div>
+          ${feeParts.length > 1 ? `<div class="pc-fee-values">${feeParts.map(part => `<div><small>${escapeHtml(part.label)}</small><strong class="tabular">${escapeHtml(part.value)}</strong></div>`).join('')}</div>` : `<strong class="pc-fee-value tabular">${escapeHtml(cardFeeBadge.text)}</strong>`}
+        </section>` : '';
         const metaParts = [p.city, p.scoreType, p.language, p.scholarship].filter(Boolean);
         const netSummary = net0 ? `<div class="pc-net-summary">
           <div class="pc-net-heading"><span>Son yerleşen netleri</span><span>${escapeHtml(net0.year || '—')}${net0.estimated?' · Tahmini':''}</span></div>
@@ -4797,9 +4807,7 @@ function renderCardsView(programs, cached = {}) {
                 <div class="card-dept">${escapeHtml(p.department)}</div>
                 <div class="card-uni">${escapeHtml(p.university)}</div>
                 <div class="card-meta-line">${escapeHtml(metaParts.join(' · '))}</div>
-                ${cardFeeBadge || cardGuardPillsHtml
-                  ? `<div class="card-badge-rail">${cardFeeBadge ? `<span class="ea-tuition-badge is-${cardFeeBadge.kind} tabular" title="${escapeHtml(cardFeeBadge.title)}">${escapeHtml(cardFeeBadge.text)}</span>` : ''}${cardGuardPillsHtml}</div>`
-                  : ''}
+                ${cardGuardPillsHtml ? `<div class="card-badge-rail">${cardGuardPillsHtml}</div>` : ''}
               </div>
             </div>
             <div class="card-top-right">
@@ -4838,6 +4846,7 @@ function renderCardsView(programs, cached = {}) {
           </div>
 
           ${netSummary}
+          ${cardFeeHtml}
           ${renderReadinessBarHtml(readiness)}
 
           <div class="card-footer">
