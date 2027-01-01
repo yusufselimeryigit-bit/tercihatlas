@@ -1,5 +1,4 @@
 import { renderIpadExamWorkspace, bindIpadExamWorkspace } from './ipad-exam-workspace.js?v=18';
-import { renderClassicHomeSummary } from './classic-home-summary.js?v=18';
 import { cropQuestionPhoto } from './question-crop.js?v=17';
 import { bindMistakePdfExport } from './mistake-pdf.js?v=17';
 import { bindMistakeImageDrop } from './mistake-drop.js?v=17';
@@ -4398,9 +4397,6 @@ function renderPreferencesView() {
 
   const wp = ui.widgetPrefs || DEFAULT_WIDGET_PREFS;
   const daysToYks = getDaysUntil('2027-06-19');
-  // Independent trial: disable this one flag to remove the new summary without other UI changes.
-  const showClassicHomeSummary = true;
-  const homeSummaryHtml = showClassicHomeSummary && !ui.eaSearchExpanded && !ui.eaAtlasFilters.searched ? renderClassicHomeSummary(state,{daysToYks,parseExamDate:parseExamDateToTimestamp,readOnlyShare:ui.readOnlyShare}) : '';
   const prefAudit = state.programs.length >= 2 ? auditPreferenceOrder(state.programs, state.targetRank) : null;
   const deadCount = prefAudit?.deadPreferences?.length || 0;
 
@@ -4422,7 +4418,7 @@ function renderPreferencesView() {
   }
 
   const homeAddHeroHtml = !ui.readOnlyShare
-    ? `${homeSummaryHtml}${renderEaAtlasWidgetHtml({
+    ? `${renderEaAtlasWidgetHtml({
         atlas: eaAtlas,
         filters: ui.eaAtlasFilters,
         matchCount: eaLiveMatches.length,
@@ -11765,7 +11761,6 @@ function bindPreferencesEvents() {
     });
   });
 
-  document.querySelector('[data-home-countdown]')?.addEventListener('click',()=>document.getElementById('eaYksCountdownPill')?.click());
   document.getElementById('eaYksCountdownPill')?.addEventListener('click', () => {
     playHapticTick('step');
     ui.tab = 'analysis';
