@@ -40,7 +40,41 @@ struct StudyTimerLiveActivityWidget: Widget {
 
     private func status(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> String {
         if context.isStale && context.state.countsDown && context.state.running { return "Süre doldu" }
+        if !context.state.running, context.attributes.timerKind == "focus", context.state.countsDown,
+           context.state.frozenSeconds == Int(context.state.endDate.timeIntervalSince(context.state.startDate).rounded()) {
+            return context.state.phase == "Mola" ? "Mola hazır" : "Yeni tur hazır"
+        }
         return context.state.running ? context.state.phase : "Duraklatıldı"
+    }
+
+    @ViewBuilder private func goalProgress(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> some View {
+        if let daily = context.state.dailyMinutes, let goal = context.state.goalMinutes, goal > 0 {
+            HStack(spacing: 6) {
+                ProgressView(value: Double(min(daily,goal)), total: Double(goal)).tint(.cyan)
+                Text("\(daily)/\(goal) dk").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+            }.accessibilityLabel("Günlük çalışma: \(daily) / \(goal) dakika")
+        }
+    }
+    @ViewBuilder private func extras(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> some View {
+        if #available(iOS 17.0, *), let sessionID = context.state.sessionID, context.state.countsDown {
+            if context.isStale && context.state.running && context.attributes.timerKind == "focus" && context.state.subject != nil {
+                let isBreak = context.state.phase == "Mola"
+                Button(intent: StudyTimerControlIntent(kind: "focus", sessionID: sessionID, action: isBreak ? "round" : "break")) {
+                    Label(isBreak ? "Yeni tur" : "5 dk mola", systemImage: isBreak ? "play.fill" : "cup.and.saucer.fill")
+                        .font(.caption.weight(.semibold)).frame(maxWidth: .infinity)
+                }.buttonStyle(.borderedProminent).tint(.cyan).foregroundStyle(.black)
+            } else if !context.isStale && context.state.endDate.timeIntervalSince(context.state.startDate) < 480 * 60 - 299 {
+                HStack(spacing: 8) {
+                    ForEach([5,10], id: \.self) { minutes in
+                        if context.state.endDate.timeIntervalSince(context.state.startDate) + Double(minutes * 60) <= 480 * 60 {
+                            Button(intent: StudyTimerControlIntent(kind: context.attributes.timerKind, sessionID: sessionID, action: "plus\(minutes)")) {
+                                Text("+\(minutes) dk").font(.caption.weight(.semibold)).frame(maxWidth: .infinity)
+                            }.buttonStyle(.bordered).tint(.cyan)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder private func controls(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> some View {
@@ -48,7 +82,7 @@ struct StudyTimerLiveActivityWidget: Widget {
             HStack(spacing: 10) {
                 if !(context.isStale && context.state.countsDown && context.state.running) {
                     Button(intent: StudyTimerControlIntent(kind: context.attributes.timerKind, sessionID: sessionID, action: context.state.running ? "pause" : "resume")) {
-                        Label(context.state.running ? "Duraklat" : "Devam et", systemImage: context.state.running ? "pause.fill" : "play.fill")
+                        Label(context.state.running ? "Duraklat" : status(context) == "Mola hazır" ? "Molayı başlat" : status(context) == "Yeni tur hazır" ? "Yeni tur" : "Devam et", systemImage: context.state.running ? "pause.fill" : "play.fill")
                             .font(.system(size: 13, weight: .semibold))
                             .frame(maxWidth: .infinity, minHeight: 25)
                     }.buttonStyle(.borderedProminent).tint(.cyan).foregroundStyle(.black)
@@ -88,6 +122,8 @@ struct StudyTimerLiveActivityWidget: Widget {
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 132, alignment: .trailing)
               }
+              goalProgress(context)
+              extras(context)
               controls(context)
             }
             .padding(16)
@@ -121,6 +157,8 @@ struct StudyTimerLiveActivityWidget: Widget {
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 115, alignment: .trailing)
                     }
+                    goalProgress(context)
+                    extras(context)
                     controls(context)
                   }
                 }

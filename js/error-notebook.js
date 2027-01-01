@@ -4,7 +4,7 @@ import { inkToolbarHtml, mountMistakeInk, sanitizeInk, compositeMistakePhoto } f
  * TercihAtlas — Akıllı Hata Defteri (Yanlış Soru Fotoğraf & Aralıklı Tekrar Kutusu) (v186)
  * - Stores lightweight metadata in localStorage (`tercihatlas_mistakes_v1`)
  * - Stores compressed JPEG photos (max 1080px, ~75KB) 100% offline in IndexedDB (`TercihAtlasMistakesDB`)
- * - Spaced repetition stages: 0 (3 gün) -> 1 (7 gün) -> 2 (14 gün) -> 3 (Öğrendim ✓)
+ * - Spaced repetition: new 3 days; Again 1 day; Hard 3 days; correct advances through 7/14 days and mastered.
  * - Root-cause breakdown: Dikkat Hatası · Konu Eksiği · Süre Yetmedi · İşlem Hatası
  * - Freemium Pro gate: First 10 questions free, unlimited + spaced review queue with TercihAtlas Pro!
  */
@@ -326,7 +326,7 @@ export function syncMistakeReviewWidget(list = loadMistakesList()) {
     if (!item || Number(item.stage) >= 3) return [];
     if (!item.nextReviewAt) return [0];
     const time = Date.parse(item.nextReviewAt) / 1000;
-    return Number.isFinite(time) ? [Math.max(0, time)] : [];
+    return [Number.isFinite(time) ? Math.max(0, time) : 0];
   }).sort((a,b) => a-b);
   mistakeWidgetSyncQueue = mistakeWidgetSyncQueue.catch(() => {}).then(() =>
     store.setMistakeReviewWidget({ dueTimes })
@@ -341,7 +341,8 @@ function addDaysIso(days) {
 export function isMistakeDueNow(item) {
   if (!item || Number(item.stage) >= 3) return false;
   if (!item.nextReviewAt) return true;
-  return Date.parse(item.nextReviewAt) <= Date.now();
+  const due = Date.parse(item.nextReviewAt);
+  return !Number.isFinite(due) || due <= Date.now();
 }
 
 export function createMistakeRecord({
@@ -366,23 +367,48 @@ export function createMistakeRecord({
   };
 }
 
-export function advanceMistakeReview(id, solvedCorrectly = true) {
+// Keep the existing record schema and account-scoped storage; ratings change
+// only the existing stage and review timestamps. Old records need no migration.
+export function getMistakeReviewPlan(item, rating) {
+  const stage = Math.min(3, Math.max(0, Math.floor(Number(item?.stage) || 0)));
+  if (rating === true) rating = 'correct';
+  if (rating === false) rating = 'again';
+  if (rating === 'requeue') return { stage: 0, days: 3 };
+  if (stage >= 3) return null;
+  if (rating === 'again') return { stage: 0, days: 1 };
+  if (rating === 'hard') return { stage, days: 3 };
+  if (rating === 'correct') {
+    const nextStage = Math.min(3, stage + 1);
+    return { stage: nextStage, days: nextStage < 3 ? STAGE_INTERVAL_DAYS[nextStage] : null };
+  }
+  return null;
+}
+
+export function advanceMistakeReview(id, rating = 'correct') {
   const list = loadMistakesList();
   const idx = list.findIndex((x) => x.id === id);
   if (idx === -1) return null;
   const item = { ...list[idx] };
-  if (solvedCorrectly) {
-    const nextStage = Math.min(3, (Number(item.stage) || 0) + 1);
-    item.stage = nextStage;
-    item.nextReviewAt = nextStage < 3 ? addDaysIso(STAGE_INTERVAL_DAYS[nextStage]) : null;
-  } else {
-    item.stage = 0;
-    item.nextReviewAt = addDaysIso(STAGE_INTERVAL_DAYS[0]);
-  }
+  const plan = getMistakeReviewPlan(item, rating);
+  if (!plan) return null;
+  item.stage = plan.stage;
+  item.nextReviewAt = plan.days === null ? null : addDaysIso(plan.days);
   item.lastReviewedAt = new Date().toISOString();
   list[idx] = item;
   saveMistakesList(list);
   return item;
+}
+
+function ratingButtons(item, attr = 'data-en-rate') {
+  const plan = getMistakeReviewPlan(item, 'correct');
+  if (!plan) return '';
+  const id = escapeHtml(item.id);
+  const correctDue = plan.days === null ? 'Öğrendim' : plan.days + ' gün';
+  return `<div class="en-review-ratings" role="group" aria-label="Soru çözüm değerlendirmesi">
+    <button type="button" class="btn btn-sm btn-soft en-review-rating" ${attr}="again" data-en-review-id="${id}"><strong>Yanlış</strong><small>1 gün</small></button>
+    <button type="button" class="btn btn-sm btn-soft en-review-rating" ${attr}="hard" data-en-review-id="${id}"><strong>Zorlandım</strong><small>3 gün</small></button>
+    <button type="button" class="btn btn-sm btn-primary en-review-rating" ${attr}="correct" data-en-review-id="${id}"><strong>Doğru</strong><small>${correctDue}</small></button>
+  </div>`;
 }
 
 export async function removeMistakeRecord(id) {
@@ -449,6 +475,11 @@ export function renderErrorNotebookViewHtml({
     if (filterMode === 'solved' && Number(item.stage) < 3) return false;
     if (subjectFilter !== 'ALL' && item.subject !== subjectFilter) return false;
     return true;
+  }).sort((a, b) => {
+    if (filterMode === 'solved') return 0;
+    const priority = item => Number(item.stage) >= 3 ? Infinity : (Date.parse(item.nextReviewAt) || 0);
+    const first = priority(a), second = priority(b);
+    return first === second ? 0 : first < second ? -1 : 1;
   });
 
   const reasonMeta = (key) => MISTAKE_REASONS.find((r) => r.key === key) || MISTAKE_REASONS[0];
@@ -562,9 +593,8 @@ export function renderErrorNotebookViewHtml({
 
               <div class="en-card-actions">
                 ${!solved
-                  ? `<button type="button" class="btn btn-sm btn-primary en-act-solve" data-en-solve="${escapeHtml(item.id)}">${SF_SYM.checkCircle} Doğru Çözdüm</button>
-                     <button type="button" class="btn btn-sm btn-soft" data-en-retry="${escapeHtml(item.id)}">Tekrarla (3g)</button>`
-                  : `<button type="button" class="btn btn-sm btn-soft" data-en-retry="${escapeHtml(item.id)}">Tekrar Kutuya Al</button>`}
+                  ? ratingButtons(item)
+                  : `<button type="button" class="btn btn-sm btn-soft" data-en-rate="requeue" data-en-review-id="${escapeHtml(item.id)}">Tekrar Kutuya Al</button>`}
                 <button type="button" class="btn btn-sm btn-ghost en-act-del" data-en-del="${escapeHtml(item.id)}" title="Sil">${SF_SYM.trash}</button>
               </div>
             </article>`;
@@ -574,7 +604,7 @@ export function renderErrorNotebookViewHtml({
     : `<div class="en-empty-box">
         <div class="en-empty-ic">${SF_SYM.camera}</div>
         <strong>${list.length === 0 ? 'Akıllı Hata Defterin Hazır' : 'Bu filtrede soru yok'}</strong>
-        <p>${list.length === 0 ? 'Denemelerde yanlış yaptığın soruları fotoğraf veya notla ekle; uygulama 3, 7 ve 14 gün sonra tekrar çözmen için önüne getirsin.' : 'Başka bir filtre seçebilir veya yeni yanlış soru ekleyebilirsin.'}</p>
+        <p>${list.length === 0 ? 'Denemelerde yanlış yaptığın soruları fotoğraf veya notla ekle; ilk tekrar 3 gün sonra gelsin; sonraki aralık çözüm değerlendirmene göre belirlensin.' : 'Başka bir filtre seçebilir veya yeni yanlış soru ekleyebilirsin.'}</p>
         ${list.length === 0 ? `<button type="button" class="btn btn-primary btn-sm" id="enEmptyAddBtn">+ İlk Yanlış Sorunu Ekle</button>` : ''}
       </div>`;
 
@@ -582,7 +612,7 @@ export function renderErrorNotebookViewHtml({
     <div class="panel panel-full en-shell" aria-label="Akıllı Hata Defteri">
       <div class="en-head">
         <div>
-          <div class="fitness-eyebrow">ARALIKLI TEKRAR · 3G → 7G → 14G</div>
+          <div class="fitness-eyebrow">AKILLI TEKRAR · SONUCUNA GÖRE</div>
           <div class="en-title-row">
             <h3 class="en-title">Akıllı Hata Defteri</h3>
             ${proLocked ? `<span class="en-quota-pill tabular">${list.length}/${FREE_MISTAKE_LIMIT} ücretsiz</span>` : ''}
@@ -631,7 +661,7 @@ export function hydrateErrorNotebookThumbnails() {
   });
 }
 
-export async function openMistakePhotoLightbox(id, { onSolve, playHapticFn } = {}) {
+export async function openMistakePhotoLightbox(id, { onSolve, onRate, playHapticFn } = {}) {
   const scope=activeMistakeScopeUid;
   const item = loadMistakesList().find((x) => x.id === id);
   const dataUrl = await loadMistakePhoto(id);
@@ -674,18 +704,24 @@ export async function openMistakePhotoLightbox(id, { onSolve, playHapticFn } = {
       ${item.note ? `<div class="en-lightbox-note">${escapeHtml(item.note)}</div>` : ''}
       ${Number(item.stage) < 3
         ? `<div class="en-lightbox-foot">
-            <button type="button" class="btn btn-primary" id="enLightboxSolveBtn">${SF_SYM.checkCircle} Doğru Çözdüm → Sonraki Aşama</button>
+            ${ratingButtons(item, 'data-en-photo-rate')}
           </div>`
         : ''}
     </div>`;
 
   ink=mountMistakeInk(overlay,{strokes,save:value=>saveMistakeAnnotation(id,value,scope)});
   overlay.querySelector('#enLightboxCloseBtn')?.addEventListener('click', close);
-  overlay.querySelector('#enLightboxSolveBtn')?.addEventListener('click', async () => {
-    if(!await close())return;
+  let ratingBusy = false;
+  overlay.querySelectorAll('[data-en-photo-rate]').forEach(btn => btn.addEventListener('click', async () => {
+    if (ratingBusy) return;
+    ratingBusy = true;
+    if(!await close()) { ratingBusy = false; return; }
+    if (scope !== activeMistakeScopeUid) return;
+    const rating = btn.dataset.enPhotoRate;
     playHapticFn?.('commit');
-    onSolve?.(id);
-  });
+    if (onRate) onRate(id, rating);
+    else if (rating === 'correct') onSolve?.(id);
+  }));
   overlay.onclick = (e) => {
     if (e.target === overlay) close();
   };

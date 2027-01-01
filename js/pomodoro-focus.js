@@ -9,6 +9,8 @@ import { escapeHtml } from './utils.js?v=198';
 import { SF_SYM } from './sf-symbols.js?v=186';
 
 const FOCUS_LOG_KEY_BASE = 'tercihatlas_focus_log_v1';
+const FOCUS_GOAL_KEY_BASE = 'tercihatlas_focus_goal_v1';
+const DAILY_GOAL_CHOICES = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, 360, 420, 480];
 let activeFocusScopeUid = null;
 
 export function setFocusLogUserScope(uid) {
@@ -17,6 +19,35 @@ export function setFocusLogUserScope(uid) {
 
 function getFocusLogKey() {
   return activeFocusScopeUid ? `${FOCUS_LOG_KEY_BASE}_${activeFocusScopeUid}` : FOCUS_LOG_KEY_BASE;
+}
+
+function dailyFocusGoalKey() {
+  return activeFocusScopeUid ? `${FOCUS_GOAL_KEY_BASE}_${activeFocusScopeUid}` : FOCUS_GOAL_KEY_BASE;
+}
+
+export function loadDailyFocusGoal() {
+  try {
+    const minutes=Number(localStorage.getItem(dailyFocusGoalKey()));
+    return Number.isInteger(minutes)&&minutes>=15&&minutes<=480 ? minutes : 120;
+  } catch { return 120; }
+}
+
+export function saveDailyFocusGoal(minutes) {
+  const n=Number(minutes);
+  if (!Number.isInteger(n)||n<15||n>480) return loadDailyFocusGoal();
+  try { localStorage.setItem(dailyFocusGoalKey(),String(n)); } catch { return loadDailyFocusGoal(); }
+  return n;
+}
+
+function sameLocalDay(a,b) {
+  return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+}
+export function computeTodayFocusMinutes(sessions=loadFocusSessions(), date=new Date()) {
+  return (sessions||[]).reduce((sum,s)=>{
+    const at=new Date(s?.at||'');
+    const minutes=Number(s?.minutes);
+    return Number.isFinite(at.getTime())&&at<=date&&sameLocalDay(at,date)&&Number.isFinite(minutes)&&minutes>0 ? sum+minutes : sum;
+  },0);
 }
 
 export const FOCUS_MODES = [
@@ -29,9 +60,11 @@ export const FOCUS_MODES = [
 
 export function getFocusMode(ft) {
   const mode=FOCUS_MODES.find(m=>m.id===ft.modeId)||FOCUS_MODES[0];
-  if(mode.id!=='custom')return mode;
+  const valid=v=>Number.isInteger(v)&&v>=1&&v<=480;
+  if(mode.stopwatch)return mode;
   const minutes=Number(ft.customDurationMin);
-  return {...mode,workMin:Number.isInteger(minutes)&&minutes>=1&&minutes<=480?minutes:60};
+  const workMin=valid(ft.liveWorkMinutes)?ft.liveWorkMinutes:mode.id==='custom'?(valid(minutes)?minutes:60):mode.workMin;
+  return {...mode,workMin,breakMin:valid(ft.liveBreakMinutes)?ft.liveBreakMinutes:mode.breakMin};
 }
 
 export const FOCUS_SUBJECTS = [
@@ -66,15 +99,16 @@ export function saveFocusSessions(list) {
   }
 }
 
-export function recordFocusSession({ subject = 'Matematik', minutes = 25, mode = 'pomo25' } = {}) {
+export function recordFocusSession({ subject = 'Matematik', minutes = 25, mode = 'pomo25', eventID=null, at=null } = {}) {
   const mins = Math.max(1, Math.round(Number(minutes) || 0));
   const list = loadFocusSessions();
+  if(eventID&&list.some(x=>x.id===eventID))return list.find(x=>x.id===eventID);
   const entry = {
-    id: `fc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: eventID || `fc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     subject,
     minutes: mins,
     mode,
-    at: new Date().toISOString(),
+    at: at || new Date().toISOString(),
   };
   list.unshift(entry);
   saveFocusSessions(list);
@@ -84,10 +118,9 @@ export function recordFocusSession({ subject = 'Matematik', minutes = 25, mode =
 export function computeWeeklyFocusSummary(sessions = loadFocusSessions()) {
   const now = Date.now();
   const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-  const todayStr = new Date().toISOString().slice(0, 10);
 
   let totalWeekMin = 0;
-  let todayMin = 0;
+  const todayMin = computeTodayFocusMinutes(sessions,new Date(now));
   let sessionCount = 0;
   const bySubject = new Map();
 
@@ -98,7 +131,6 @@ export function computeWeeklyFocusSummary(sessions = loadFocusSessions()) {
     const m = Math.max(0, Number(s.minutes));
     totalWeekMin += m;
     sessionCount += 1;
-    if (String(s.at || '').slice(0, 10) === todayStr) todayMin += m;
     const subj = s.subject || 'Matematik';
     bySubject.set(subj, (bySubject.get(subj) || 0) + m);
   }
@@ -134,6 +166,8 @@ export function createInitialFocusTimerState() {
     modeId: 'pomo25',
     customDurationMin: 60,
     liveSessionID: null,
+    liveWorkMinutes: null,
+    liveBreakMinutes: null,
     phase: 'work', // 'work' | 'break'
     subject: 'Matematik',
     running: false,
@@ -149,10 +183,12 @@ export function loadFocusTimerState(uid=null) {
   try{
     const raw=JSON.parse(localStorage.getItem(focusTimerKey(uid))||'null');
     if(!raw||!FOCUS_MODES.some(m=>m.id===raw.modeId))return base;
-    return {...base,modeId:raw.modeId,customDurationMin:getFocusMode(raw).id==='custom'?getFocusMode(raw).workMin:base.customDurationMin,
+    return {...base,modeId:raw.modeId,customDurationMin:raw.modeId==='custom'&&Number.isInteger(raw.customDurationMin)&&raw.customDurationMin>=1&&raw.customDurationMin<=480?raw.customDurationMin:base.customDurationMin,
       phase:raw.phase==='break'?'break':'work',subject:FOCUS_SUBJECTS.some(s=>s.key===raw.subject)?raw.subject:base.subject,
       running:!!raw.running&&Number.isFinite(raw.startedAt)&&raw.startedAt>0,startedAt:Number(raw.startedAt)||null,
-      elapsedBeforeMs:Math.max(0,Number(raw.elapsedBeforeMs)||0),liveSessionID:typeof raw.liveSessionID==='string'?raw.liveSessionID:null};
+      elapsedBeforeMs:Math.max(0,Number(raw.elapsedBeforeMs)||0),liveSessionID:typeof raw.liveSessionID==='string'?raw.liveSessionID:null,
+      liveWorkMinutes:Number.isInteger(raw.liveWorkMinutes)&&raw.liveWorkMinutes>=1&&raw.liveWorkMinutes<=480?raw.liveWorkMinutes:null,
+      liveBreakMinutes:Number.isInteger(raw.liveBreakMinutes)&&raw.liveBreakMinutes>=1&&raw.liveBreakMinutes<=480?raw.liveBreakMinutes:null};
   }catch{return base;}
 }
 export function saveFocusTimerState(ft,uid=null){try{localStorage.setItem(focusTimerKey(uid),JSON.stringify(ft))}catch{}}
@@ -180,6 +216,8 @@ export function renderFocusPomodoroPanelHtml(ft) {
   const ringColor = ft.phase === 'break' ? '#34C759' : FOCUS_SUBJECTS.find((s) => s.key === ft.subject)?.color || '#007AFF';
 
   const summary = computeWeeklyFocusSummary();
+  const dailyGoal=loadDailyFocusGoal();
+  const goalChoices=[...new Set([...DAILY_GOAL_CHOICES,dailyGoal])].sort((a,b)=>a-b);
   const canLogNow = !ft.phase || ft.phase === 'work' ? elapsedSec >= 60 : false;
 
   return `
@@ -188,10 +226,13 @@ export function renderFocusPomodoroPanelHtml(ft) {
         <div>
           <div class="fitness-eyebrow">GÜNLÜK ODAK &amp; POMODORO</div>
           <h3 class="pf-title">Çalışma Sayacı &amp; Ders Saatleri</h3>
-          <div class="pf-sub tabular">Bugün <strong>${formatDurationLabel(summary.todayMin)}</strong> · Son 7 gün <strong>${formatDurationLabel(summary.totalWeekMin)}</strong> (${summary.sessionCount} oturum)</div>
+          <div class="pf-sub tabular">Bugün <strong>${formatDurationLabel(summary.todayMin)}</strong> / ${formatDurationLabel(dailyGoal)} · Son 7 gün <strong>${formatDurationLabel(summary.totalWeekMin)}</strong> (${summary.sessionCount} oturum)</div>
         </div>
         <select class="select pf-subj-select" id="pfSubjectSelect" aria-label="Çalışılan ders" ${ft.running ? 'disabled' : ''}>
           ${FOCUS_SUBJECTS.map((s) => `<option value="${escapeHtml(s.key)}" ${ft.subject === s.key ? 'selected' : ''}>${escapeHtml(s.key)}</option>`).join('')}
+        </select>
+        <select class="select pf-subj-select" id="pfDailyGoalSelect" aria-label="Günlük çalışma hedefi">
+          ${goalChoices.map(m=>`<option value="${m}" ${m===dailyGoal?'selected':''}>Hedef · ${formatDurationLabel(m)}</option>`).join('')}
         </select>
       </div>
 
@@ -202,9 +243,9 @@ export function renderFocusPomodoroPanelHtml(ft) {
       </div>
 
       ${mode.id==='custom' ? `<div class="pf-custom-duration" aria-label="Özel çalışma süresi">
-        <label><span>Saat</span><input class="input tabular" type="number" min="0" max="8" step="1" inputmode="numeric" id="pfCustomHours" value="${Math.floor(mode.workMin/60)}" ${ft.running||ft.elapsedBeforeMs>0?'disabled':''} /></label>
-        <label><span>Dakika</span><input class="input tabular" type="number" min="0" max="59" step="1" inputmode="numeric" id="pfCustomMinutes" value="${mode.workMin%60}" ${ft.running||ft.elapsedBeforeMs>0?'disabled':''} /></label>
-        <div id="pfCustomDurationHint" role="status">${ft.running||ft.elapsedBeforeMs>0?'Süreyi değiştirmek için sıfırla.':'1 dakika – 8 saat arasında istediğin süreyi gir.'}</div>
+        <label><span>Saat</span><input class="input tabular" type="number" min="0" max="8" step="1" inputmode="numeric" id="pfCustomHours" value="${Math.floor(mode.workMin/60)}" ${ft.running||ft.elapsedBeforeMs>0||ft.phase==='break'?'disabled':''} /></label>
+        <label><span>Dakika</span><input class="input tabular" type="number" min="0" max="59" step="1" inputmode="numeric" id="pfCustomMinutes" value="${mode.workMin%60}" ${ft.running||ft.elapsedBeforeMs>0||ft.phase==='break'?'disabled':''} /></label>
+        <div id="pfCustomDurationHint" role="status">${ft.running||ft.elapsedBeforeMs>0||ft.phase==='break'?'Süreyi değiştirmek için sıfırla.':'1 dakika – 8 saat arasında istediğin süreyi gir.'}</div>
       </div>` : ''}
       <div class="pf-stage">
         <div class="pf-clock-wrap">

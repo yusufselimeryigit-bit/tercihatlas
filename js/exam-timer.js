@@ -77,6 +77,7 @@ export function loadExamTimerState() {
         laps: Array.isArray(raw.laps) ? raw.laps : [],
         completed: !!raw.completed,
         liveSessionID: typeof raw.liveSessionID==='string'?raw.liveSessionID:null,
+        liveDurationSec: Number.isInteger(raw.liveDurationSec)&&raw.liveDurationSec<=28800&&raw.liveDurationSec>0?raw.liveDurationSec:null,
       };
     }
   } catch {
@@ -90,6 +91,7 @@ export function loadExamTimerState() {
     laps: [],
     completed: false,
     liveSessionID: null,
+    liveDurationSec: null,
   };
 }
 
@@ -161,7 +163,7 @@ export function playTimerCompletionTone() {
 export function renderExamTimerPanelHtml(st, escapeHtml) {
   const preset = getPreset(st.presetId);
   const rem = getEffectiveRemainingSec(st);
-  const total = preset.durationSec;
+  const total = st.liveDurationSec || preset.durationSec;
   const elapsed = Math.max(0, total - rem);
   const pct = total > 0 ? Math.min(1, Math.max(0, elapsed / total)) : 0;
   const isDone = rem <= 0;
@@ -288,7 +290,7 @@ export function updateExamTimerLiveDom(st) {
   if (!clockEl) return false;
   const preset = getPreset(st.presetId);
   const rem = getEffectiveRemainingSec(st);
-  const total = preset.durationSec;
+  const total = st.liveDurationSec || preset.durationSec;
   const elapsed = Math.max(0, total - rem);
   const pct = total > 0 ? Math.min(1, Math.max(0, elapsed / total)) : 0;
   const ringR = 104;

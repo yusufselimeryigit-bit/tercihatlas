@@ -357,12 +357,22 @@ export async function scheduleAllTimelineMilestones(events = []) {
  * Schedules a coalesced on-device iOS notification for the earliest upcoming
  * spaced-repetition review in Akıllı Hata Defteri (notification ID 1201).
  */
-export async function scheduleMistakeReviewReminder(mistakeList = [], { requestPermission = false } = {}) {
+let mistakeReminderQueue = Promise.resolve();
+export function scheduleMistakeReviewReminder(mistakeList = [], options = {}) {
+  // Serialize cancel/schedule so a prior account can never finish after the
+  // new scope's cancellation or replacement.
+  const records = (Array.isArray(mistakeList) ? mistakeList : []).map(m => ({...m}));
+  const next = mistakeReminderQueue.catch(() => {}).then(() => scheduleMistakeReviewReminderNow(records, options));
+  mistakeReminderQueue = next;
+  return next;
+}
+
+async function scheduleMistakeReviewReminderNow(mistakeList, { requestPermission = false } = {}) {
   const ln = typeof window !== 'undefined' ? window.Capacitor?.Plugins?.LocalNotifications : null;
   if (!isNativeIosApp() || !ln) return { ok: false, native: false };
   try {
     await ln.cancel({ notifications: [{ id: 1201 }] }).catch(() => {});
-    const active = (mistakeList || []).filter((m) => m && Number(m.stage) < 3 && m.nextReviewAt);
+    const active = (mistakeList || []).filter((m) => m && !(Number(m.stage) >= 3));
     if (!active.length) return { ok: true, scheduled: false };
 
     let granted = false;
@@ -378,7 +388,7 @@ export async function scheduleMistakeReviewReminder(mistakeList = [], { requestP
 
     const sortedMs = active
       .map((m) => Date.parse(m.nextReviewAt))
-      .filter((t) => Number.isFinite(t))
+      .map(t => Number.isFinite(t) ? t : Date.now())
       .sort((a, b) => a - b);
     if (!sortedMs.length) return { ok: true, scheduled: false };
 
@@ -397,7 +407,7 @@ export async function scheduleMistakeReviewReminder(mistakeList = [], { requestP
         {
           id: 1201,
           title: 'Hata Defteri Tekrar Zamanı',
-          body: `${active.length} aktif yanlış sorundan tekrar zamanı gelenler hazır — hemen çöz ve kalıcı öğren!`,
+          body: 'Tekrar zamanı gelen soruların hazır. Hata Defterini açıp çözebilirsin.',
           schedule: { at: fireAt, allowWhileIdle: true },
         },
       ],

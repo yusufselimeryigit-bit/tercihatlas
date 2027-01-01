@@ -1378,10 +1378,62 @@ struct TercihAtlasWidgetBundle: WidgetBundle {
         TercihAtlasCountdownWidget()
         if #available(iOS 17.0, *) {
             TercihAtlasTargetGoalWidget()
+            TercihAtlasStudyStartWidget()
         }
         TercihAtlasStudyRingsWidget()
         TercihAtlasQuickToolsWidget()
         TercihAtlasMistakeReviewWidget()
         if #available(iOS 16.2, *) { StudyTimerLiveActivityWidget() }
+    }
+}
+
+@available(iOS 17.0, *)
+struct StudyStartWidgetConfiguration: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Hızlı Ders Çalışması"
+    @Parameter(title: "Ders", default: .math) var subject: StudyShortcutSubject
+    @Parameter(title: "Dakika", default: 25, inclusiveRange: (1, 480)) var minutes: Int
+}
+
+@available(iOS 17.0, *)
+struct StudyStartWidgetEntry: TimelineEntry {
+    let date: Date
+    let subject: StudyShortcutSubject
+    let minutes: Int
+}
+
+@available(iOS 17.0, *)
+struct StudyStartWidgetProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> StudyStartWidgetEntry { .init(date: Date(), subject: .math, minutes: 25) }
+    func snapshot(for configuration: StudyStartWidgetConfiguration, in context: Context) async -> StudyStartWidgetEntry {
+        .init(date: Date(), subject: configuration.subject, minutes: min(480,max(1,configuration.minutes)))
+    }
+    func timeline(for configuration: StudyStartWidgetConfiguration, in context: Context) async -> Timeline<StudyStartWidgetEntry> {
+        Timeline(entries: [await snapshot(for: configuration, in: context)], policy: .never)
+    }
+}
+
+@available(iOS 17.0, *)
+struct TercihAtlasStudyStartWidget: Widget {
+    let kind = "TercihAtlasStudyStartWidget"
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: kind, intent: StudyStartWidgetConfiguration.self, provider: StudyStartWidgetProvider()) { entry in
+            VStack(alignment: .leading, spacing: 7) {
+                Label("Odaklan", systemImage: "timer")
+                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Text(entry.subject.subjectName).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                Text("\(entry.minutes) dk").font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
+                Button(intent: StartStudyTimerIntent(subject: entry.subject, minutes: entry.minutes)) {
+                    Label("Başlat", systemImage: "play.fill").font(.caption.weight(.semibold)).frame(maxWidth: .infinity)
+                }.buttonStyle(.borderedProminent).tint(.indigo)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(14)
+            .tercihAtlasWidgetBackground(accentTint: .indigo)
+        }
+        .configurationDisplayName("Hızlı Ders Çalışması")
+        .description("Ders ve süreyi düzenle; Başlat ile TercihAtlas'ı açmadan gerçek bir çalışma sayacı başlat.")
+        .supportedFamilies([.systemSmall,.systemMedium])
+        .disableMarginsIfAvailable()
     }
 }

@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import Capacitor
 import Foundation
 
@@ -12,6 +13,7 @@ public class StudyTimerActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getControls", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setDailyProgress", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ackControls", returnType: CAPPluginReturnPromise)
     ]
 
@@ -32,13 +34,16 @@ public class StudyTimerActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         let state = StudyTimerActivityAttributes.ContentState(
             title: String(title.prefix(64)), phase: String(phase.prefix(32)),
             running: running, countsDown: countsDown, startDate: startDate,
-            endDate: endDate, frozenSeconds: frozen, sessionID: call.getString("sessionID"))
+            endDate: endDate, frozenSeconds: frozen, sessionID: call.getString("sessionID"), subject: call.getString("subject"),
+            durationMinutes: call.getInt("durationMinutes"), breakMinutes: call.getInt("breakMinutes"),
+            dailyMinutes: call.getInt("dailyMinutes"), goalMinutes: call.getInt("goalMinutes"))
         Task { @MainActor in
             let matches = Activity<StudyTimerActivityAttributes>.activities.filter { $0.attributes.timerKind == kind }
-            if let pending = StudyTimerControlJournal.read(kind), pending.sessionID == state.sessionID {
+            if let pending = StudyTimerControlJournal.read(kind), pending.sessionID == state.sessionID || pending.launchID != nil {
                 call.resolve(["status": "controlPending"]); return
             }
 
+            if kind == "focus" { StudyTimerControlJournal.setFocusOccupied(state.sessionID != nil) }
             guard ActivityAuthorizationInfo().areActivitiesEnabled else {
                 for item in matches { await item.end(nil, dismissalPolicy: .immediate) }
                 call.resolve(["status": "disabled"])
@@ -70,6 +75,14 @@ public class StudyTimerActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    @objc func setDailyProgress(_ call: CAPPluginCall) {
+        let minutes = call.getInt("minutes"), goal = call.getInt("goal")
+        Task { @MainActor in
+            StudyTimerControlJournal.setDailyProgress(minutes, goal: goal)
+            call.resolve()
+        }
+    }
+
     @objc func getControls(_ call: CAPPluginCall) {
         Task { @MainActor in
             call.resolve(["events": ["exam","focus"].compactMap { StudyTimerControlJournal.read($0)?.payload }])
@@ -86,12 +99,31 @@ public class StudyTimerActivityPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func end(_ call: CAPPluginCall) {
         let kind = call.getString("kind")
+        let preservePending = call.getBool("preservePending") ?? false
         Task { @MainActor in
+            if preservePending, ["exam","focus"].contains(where: { (kind == nil || kind == $0) && StudyTimerControlJournal.read($0) != nil }) {
+                call.resolve(["status": "controlPending"]); return
+            }
             for key in ["exam","focus"] where kind == nil || key == kind { StudyTimerControlJournal.clear(key) }
+            if kind == nil || kind == "focus" { StudyTimerControlJournal.setFocusOccupied(false) }
+            if kind == nil { StudyTimerControlJournal.setDailyProgress(nil, goal: nil) }
             for item in Activity<StudyTimerActivityAttributes>.activities where kind == nil || item.attributes.timerKind == kind {
                 await item.end(nil, dismissalPolicy: .immediate)
             }
             call.resolve(["status": "ended"])
         }
+    }
+}
+
+
+@available(iOS 17.0, *)
+struct TercihAtlasStudyShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: StartStudyTimerIntent(), phrases: [
+            "\(.applicationName) ile ders çalışmaya başla",
+            "\(.applicationName) ile \(\.$subject) çalışmaya başla",
+            "Start studying with \(.applicationName)",
+            "Start \(\.$subject) study with \(.applicationName)"
+        ], shortTitle: "Ders çalışması başlat", systemImageName: "timer")
     }
 }

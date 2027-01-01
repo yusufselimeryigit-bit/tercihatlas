@@ -33459,6 +33459,35 @@ select.toolbar-select {
   flex: 1;
   justify-content: center;
 }
+.en-review-ratings {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.en-review-ratings .en-review-rating {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 2px;
+  white-space: normal;
+  line-height: 1.15;
+  text-align: center;
+}
+.en-review-rating strong { font-size: 11px; }
+.en-review-rating small { font-size: 10px; font-weight: 500; opacity: .82; }
+.en-lightbox-foot .en-review-ratings { width: 100%; }
+@media(max-width:340px) {
+  .en-card-actions { flex-wrap: wrap; }
+  .en-card-actions .en-review-ratings { flex-basis: 100%; }
+}
 
 .en-act-del {
   color: var(--text-tertiary);
