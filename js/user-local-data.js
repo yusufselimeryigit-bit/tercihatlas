@@ -1,7 +1,7 @@
 /** Only account-specific keys are removed; device preferences and other accounts stay intact. */
 export const USER_SCOPED_KEYS = [
   'tercihatlas_user_state', 'tercihatlas_mistakes_v1', 'tercihatlas_ais_entered_v1',
-  'tercihatlas_weekly_goals_v1', 'tercihatlas_focus_log_v1', 'tercihatlas_readiness_v1',
+  'tercihatlas_weekly_goals_v1', 'tercihatlas_focus_log_v1', 'tercihatlas_focus_timer_v1', 'tercihatlas_readiness_v1',
   'tercihatlas_pending_sync_v1', 'tercihatlas_sync_base_v2', 'tercihatlas_sync_backup_v2',
   'tercihatlas_exam_timer_v1', 'tercihatlas_standby_stats_v1',
 ];

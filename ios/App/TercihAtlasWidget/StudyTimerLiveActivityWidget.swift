@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -42,9 +43,29 @@ struct StudyTimerLiveActivityWidget: Widget {
         return context.state.running ? context.state.phase : "Duraklatıldı"
     }
 
+    @ViewBuilder private func controls(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> some View {
+        if #available(iOS 17.0, *), let sessionID = context.state.sessionID {
+            HStack(spacing: 10) {
+                if !(context.isStale && context.state.countsDown && context.state.running) {
+                    Button(intent: StudyTimerControlIntent(kind: context.attributes.timerKind, sessionID: sessionID, action: context.state.running ? "pause" : "resume")) {
+                        Label(context.state.running ? "Duraklat" : "Devam et", systemImage: context.state.running ? "pause.fill" : "play.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .frame(maxWidth: .infinity, minHeight: 25)
+                    }.buttonStyle(.borderedProminent).tint(.cyan).foregroundStyle(.black)
+                }
+                Button(intent: StudyTimerControlIntent(kind: context.attributes.timerKind, sessionID: sessionID, action: "stop")) {
+                    Label("Bitir", systemImage: "stop.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: 25)
+                }.buttonStyle(.bordered).tint(.white)
+            }
+        }
+    }
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StudyTimerActivityAttributes.self) { context in
-            HStack(spacing: 16) {
+            VStack(spacing: 12) {
+              HStack(spacing: 16) {
                 Image(systemName: icon(context))
                     .font(.system(size: 29, weight: .semibold))
                     .foregroundStyle(.cyan)
@@ -66,6 +87,8 @@ struct StudyTimerLiveActivityWidget: Widget {
                     .font(.system(size: 29, weight: .bold, design: .rounded))
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 132, alignment: .trailing)
+              }
+              controls(context)
             }
             .padding(16)
             .widgetURL(timerURL)
@@ -87,6 +110,7 @@ struct StudyTimerLiveActivityWidget: Widget {
                         .lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
+                  VStack(spacing: 8) {
                     HStack(alignment: .center) {
                         Text(context.state.title)
                             .font(.system(size: 15, weight: .semibold))
@@ -97,6 +121,8 @@ struct StudyTimerLiveActivityWidget: Widget {
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 115, alignment: .trailing)
                     }
+                    controls(context)
+                  }
                 }
             } compactLeading: {
                 Image(systemName: icon(context))

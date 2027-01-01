@@ -76,6 +76,7 @@ export function loadExamTimerState() {
         remainingSec: Number.isFinite(Number(raw.remainingSec)) ? Number(raw.remainingSec) : getPreset(raw.presetId).durationSec,
         laps: Array.isArray(raw.laps) ? raw.laps : [],
         completed: !!raw.completed,
+        liveSessionID: typeof raw.liveSessionID==='string'?raw.liveSessionID:null,
       };
     }
   } catch {
@@ -88,6 +89,7 @@ export function loadExamTimerState() {
     remainingSec: 165 * 60,
     laps: [],
     completed: false,
+    liveSessionID: null,
   };
 }
 

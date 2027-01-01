@@ -133,6 +133,7 @@ export function createInitialFocusTimerState() {
   return {
     modeId: 'pomo25',
     customDurationMin: 60,
+    liveSessionID: null,
     phase: 'work', // 'work' | 'break'
     subject: 'Matematik',
     running: false,
@@ -140,6 +141,21 @@ export function createInitialFocusTimerState() {
     elapsedBeforeMs: 0,
   };
 }
+
+const FOCUS_TIMER_STATE_KEY='tercihatlas_focus_timer_v1';
+const focusTimerKey=uid=>uid?FOCUS_TIMER_STATE_KEY+'_'+uid:FOCUS_TIMER_STATE_KEY;
+export function loadFocusTimerState(uid=null) {
+  const base=createInitialFocusTimerState();
+  try{
+    const raw=JSON.parse(localStorage.getItem(focusTimerKey(uid))||'null');
+    if(!raw||!FOCUS_MODES.some(m=>m.id===raw.modeId))return base;
+    return {...base,modeId:raw.modeId,customDurationMin:getFocusMode(raw).id==='custom'?getFocusMode(raw).workMin:base.customDurationMin,
+      phase:raw.phase==='break'?'break':'work',subject:FOCUS_SUBJECTS.some(s=>s.key===raw.subject)?raw.subject:base.subject,
+      running:!!raw.running&&Number.isFinite(raw.startedAt)&&raw.startedAt>0,startedAt:Number(raw.startedAt)||null,
+      elapsedBeforeMs:Math.max(0,Number(raw.elapsedBeforeMs)||0),liveSessionID:typeof raw.liveSessionID==='string'?raw.liveSessionID:null};
+  }catch{return base;}
+}
+export function saveFocusTimerState(ft,uid=null){try{localStorage.setItem(focusTimerKey(uid),JSON.stringify(ft))}catch{}}
 
 export function getFocusElapsedSec(ft) {
   const liveMs = ft.running && ft.startedAt ? Math.max(0, Date.now() - ft.startedAt) : 0;

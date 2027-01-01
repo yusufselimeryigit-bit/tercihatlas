@@ -12,6 +12,15 @@ function enqueue(method, data) {
   return queue;
 }
 
+export function ensureStudySessionID(state) {
+  if(!state.liveSessionID)state.liveSessionID=globalThis.crypto?.randomUUID?.()||('timer-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+  return state.liveSessionID;
+}
+export async function readStudyLiveControls() {
+  const result=await enqueue('getControls',{});
+  return Array.isArray(result?.events)?result.events:[];
+}
+export function acknowledgeStudyLiveControls(ids) {return enqueue('ackControls',{ids})}
 export function endStudyLiveActivity(kind) {
   return enqueue('end', kind ? {kind} : {});
 }
@@ -24,7 +33,7 @@ export function makeExamLivePayload(state, presets, now = Date.now()) {
   const endMs = state.running ? Number(state.endsAt) : now + rem * 1000;
   if (!Number.isFinite(endMs) || endMs <= now) return null;
   return {
-    kind:'exam', title: preset.label + ' · Sınav', phase:'Sınav süresi',
+    kind:'exam', sessionID:state.liveSessionID||null, title: preset.label + ' · Sınav', phase:'Sınav süresi',
     running: !!state.running, countsDown:true, frozenSeconds:Math.round(rem),
     startMs: endMs - Math.max(rem, Number(preset.durationSec) || rem) * 1000, endMs
   };
@@ -43,7 +52,7 @@ export function makeFocusLivePayload(state, modes, now = Date.now()) {
   const remaining = countsDown ? Math.max(0, totalMs - elapsedMs) : elapsedMs;
   if (countsDown && !remaining) return null;
   return {
-    kind:'focus', title: state.phase === 'break' ? 'Mola' : (state.subject || 'Ders') + ' · ' + (mode.stopwatch ? 'Kronometre' : 'Odak'),
+    kind:'focus', sessionID:state.liveSessionID||null, title: state.phase === 'break' ? 'Mola' : (state.subject || 'Ders') + ' · ' + (mode.stopwatch ? 'Kronometre' : 'Odak'),
     phase: state.phase === 'break' ? 'Mola' : mode.stopwatch ? 'Kronometre' : 'Odaklanma',
     running: !!state.running, countsDown,
     frozenSeconds: countsDown ? Math.ceil(remaining / 1000) : Math.floor(remaining / 1000),
@@ -51,10 +60,12 @@ export function makeFocusLivePayload(state, modes, now = Date.now()) {
   };
 }
 export function syncExamLiveActivity(state, presets) {
+  if(state.running)ensureStudySessionID(state);
   const p = makeExamLivePayload(state, presets);
   return p ? enqueue('sync', p) : endStudyLiveActivity('exam');
 }
 export function syncFocusLiveActivity(state, modes) {
+  if(state.running)ensureStudySessionID(state);
   const p = makeFocusLivePayload(state, modes);
   return p ? enqueue('sync', p) : endStudyLiveActivity('focus');
 }

@@ -1,5 +1,5 @@
 import { bindSharedQuestionInbox, removeSharedQuestion } from './question-share-inbox.js?v=20';
-import { endStudyLiveActivity, syncExamLiveActivity, syncFocusLiveActivity } from './study-live-activity.js?v=20';
+import { endStudyLiveActivity, syncExamLiveActivity, syncFocusLiveActivity, ensureStudySessionID, readStudyLiveControls, acknowledgeStudyLiveControls } from './study-live-activity.js?v=21';
 import { bindMistakeOcrSearch } from './mistake-ocr.js?v=20';
 import { renderIpadExamWorkspace, bindIpadExamWorkspace } from './ipad-exam-workspace.js?v=18';
 import { cropQuestionPhoto } from './question-crop.js?v=17';
@@ -38,7 +38,7 @@ import {
 } from './api.js?v=201';
 import { mergeOfficialNetHistory } from './net-data-2026.js?v=2';
 import { classifyCloudSnapshot } from './sync-policy.js?v=199';
-import { deleteScopedUserStorage } from './user-local-data.js?v=199';
+import { deleteScopedUserStorage } from './user-local-data.js?v=221';
 import {
   pushUserStateToCloud,
   pushUserProfileToCloud,
@@ -269,12 +269,14 @@ import {
   FOCUS_MODES,
   getFocusMode,
   createInitialFocusTimerState,
+  loadFocusTimerState,
+  saveFocusTimerState,
   getFocusElapsedSec,
   formatClockMmSs,
   recordFocusSession,
   renderFocusPomodoroPanelHtml,
   setFocusLogUserScope,
-} from './pomodoro-focus.js?v=220';
+} from './pomodoro-focus.js?v=221';
 import { openPreferenceQrShareModal } from './qr-share.js?v=195';
 import {
   renderReadinessChecklistHtml,
@@ -291,7 +293,7 @@ import {
   playTimerCompletionTone,
   renderExamTimerPanelHtml,
   updateExamTimerLiveDom,
-} from './exam-timer.js?v=199';
+} from './exam-timer.js?v=221';
 import { shareParentReportCard } from './parent-report-card.js?v=189';
 import { renderCareerAndTransferCardHtml } from './career-transfer-guide.js?v=164';
 import {
@@ -391,12 +393,20 @@ function syncAuxiliaryUserScopes(uid) {
   const scopedUid = uid || null;
   if (scopedUid !== auxiliaryUid) {
     closeStandbyMode();
+    // Stop the old account's active timers before switching storage scope.
+    if(authUi.authReady){
+      if(examTimerState.running){examTimerState.remainingSec=getEffectiveRemainingSec(examTimerState);examTimerState.running=false;examTimerState.endsAt=0;}
+      examTimerState.liveSessionID=null;if(!authUi.deleteBusy&&!deletionUid)saveExamTimerState(examTimerState);
+      if(focusTimerState.running){focusTimerState.elapsedBeforeMs+=Math.max(0,Date.now()-(focusTimerState.startedAt||Date.now()));focusTimerState.running=false;focusTimerState.startedAt=null;}
+      focusTimerState.liveSessionID=null;
+      if(!authUi.deleteBusy&&!deletionUid)saveFocusTimerState(focusTimerState,auxiliaryUid);
+      void endStudyLiveActivity();
+    }
     setExamTimerUserScope(scopedUid);
     setStandbyUserScope(scopedUid);
     Object.assign(examTimerState, loadExamTimerState());
-    Object.assign(focusTimerState, createInitialFocusTimerState());
-    void endStudyLiveActivity();
-    if (examTimerState.running) { ensureExamTimerTicker(); void syncExamLiveActivity(examTimerState, EXAM_TIMER_PRESETS); }
+    Object.assign(focusTimerState, loadFocusTimerState(scopedUid));
+    if(authUi.authReady)queueMicrotask(()=>void reconcileStudyLiveControls({sync:true}));
     clearUndoSnapshots();
     ui.pendingMistakePhoto = null;
     ui.pendingSharedQuestionId = null;
@@ -6531,13 +6541,14 @@ let examTimerInterval = null;
 function ensureExamTimerTicker() {
   if (examTimerInterval) return;
   examTimerInterval = setInterval(() => {
-    if (!examTimerState.running) return;
+    if (!examTimerState.running||studyControlBusy||authUi.deleteBusy||deletionUid||document.visibilityState==='hidden') return;
     const rem = getEffectiveRemainingSec(examTimerState);
     if (rem <= 0) {
       examTimerState.running = false;
       examTimerState.endsAt = 0;
       examTimerState.remainingSec = 0;
       examTimerState.completed = true;
+      examTimerState.liveSessionID=null;
       saveExamTimerState(examTimerState);
       void endStudyLiveActivity('exam');
       playTimerCompletionTone();
@@ -6552,13 +6563,56 @@ function ensureExamTimerTicker() {
   }, 1000);
 }
 
-const focusTimerState = createInitialFocusTimerState();
+const focusTimerState = loadFocusTimerState(null);
+let studyControlBusy=false;
 let focusTimerInterval = null;
+
+async function reconcileStudyLiveControls({sync=false}={}){
+  if(studyControlBusy||!authUi.authReady||authUi.deleteBusy||deletionUid)return;
+  studyControlBusy=true;
+  const scope=auxiliaryUid;
+  try{
+    const events=await readStudyLiveControls();
+    if(scope!==auxiliaryUid||authUi.deleteBusy)return;
+    let changed=false;const ids=[];
+    for(const event of events){
+      if(!event||typeof event.id!=='string')continue;
+      ids.push(event.id);
+      const timer=event.kind==='exam'?examTimerState:event.kind==='focus'?focusTimerState:null;
+      if(!timer||!timer.liveSessionID||timer.liveSessionID!==event.sessionID||!['pause','resume','stop'].includes(event.action))continue;
+      if(![event.elapsedSec,event.remainingSec,event.whenMs,event.endMs].every(Number.isFinite))continue;
+      if(event.kind==='exam'){
+        if(event.action==='stop'){timer.running=false;timer.endsAt=0;timer.remainingSec=0;timer.completed=true;timer.liveSessionID=null;}
+        else{timer.running=event.action==='resume';timer.endsAt=timer.running?event.endMs:0;timer.remainingSec=Math.max(0,event.remainingSec);}
+        saveExamTimerState(timer);if(timer.running)ensureExamTimerTicker();
+      }else{
+        if(event.action==='stop'){
+          const elapsed=Math.max(0,event.elapsedSec);
+          if(timer.phase==='work'&&elapsed>=60)recordFocusSession({subject:timer.subject,minutes:Math.max(1,Math.round(elapsed/60)),mode:timer.modeId});
+          timer.running=false;timer.startedAt=null;timer.elapsedBeforeMs=0;timer.phase='work';timer.liveSessionID=null;
+        }else{timer.running=event.action==='resume';timer.elapsedBeforeMs=Math.max(0,event.elapsedSec)*1000;timer.startedAt=timer.running?event.whenMs:null;}
+        saveFocusTimerState(timer,scope);if(timer.running)ensureFocusTimerTicker();
+      }
+      changed=true;
+    }
+    if(ids.length)await acknowledgeStudyLiveControls(ids);
+    if(scope!==auxiliaryUid||authUi.deleteBusy||deletionUid)return;
+    if(sync){
+      if(examTimerState.running)ensureStudySessionID(examTimerState);
+      if(focusTimerState.running)ensureStudySessionID(focusTimerState);
+      saveExamTimerState(examTimerState);saveFocusTimerState(focusTimerState,scope);
+      if(examTimerState.running)ensureExamTimerTicker();if(focusTimerState.running)ensureFocusTimerTicker();
+      if(examTimerState.liveSessionID)void syncExamLiveActivity(examTimerState,EXAM_TIMER_PRESETS);else void endStudyLiveActivity('exam');
+      if(focusTimerState.liveSessionID)void syncFocusLiveActivity(focusTimerState,FOCUS_MODES);else void endStudyLiveActivity('focus');
+    }
+    if(changed&&ui.tab==='analysis'&&ui.analysisSubTab==='timer')renderAll();
+  }finally{studyControlBusy=false;}
+}
 
 function ensureFocusTimerTicker() {
   if (focusTimerInterval) return;
   focusTimerInterval = setInterval(() => {
-    if (!focusTimerState.running) return;
+    if (!focusTimerState.running||studyControlBusy||authUi.deleteBusy||deletionUid||document.visibilityState==='hidden') return;
     const mode = getFocusMode(focusTimerState);
     const elapsedSec = getFocusElapsedSec(focusTimerState);
     if (!mode.stopwatch) {
@@ -6568,6 +6622,7 @@ function ensureFocusTimerTicker() {
         focusTimerState.running = false;
         focusTimerState.startedAt = null;
         focusTimerState.elapsedBeforeMs = 0;
+        focusTimerState.liveSessionID=null;
         void endStudyLiveActivity('focus');
         if (focusTimerState.phase === 'work') {
           recordFocusSession({ subject: focusTimerState.subject, minutes: mode.workMin, mode: mode.id });
@@ -6579,6 +6634,7 @@ function ensureFocusTimerTicker() {
           playHapticTick('commit');
           showToast('Mola bitti! Yeni odak oturumuna hazırsın.', 'info');
         }
+        saveFocusTimerState(focusTimerState,auxiliaryUid);
         if (ui.tab === 'analysis' && ui.analysisSubTab === 'timer') renderAll();
         return;
       }
@@ -12808,6 +12864,7 @@ function bindAnalysisEvents() {
       examTimerState.remainingSec = preset.durationSec;
       examTimerState.laps = [];
       examTimerState.completed = false;
+      examTimerState.liveSessionID=null;
       saveExamTimerState(examTimerState);
       void endStudyLiveActivity('exam');
       playHapticTick('tick');
@@ -12832,6 +12889,7 @@ function bindAnalysisEvents() {
       examTimerState.remainingSec = rem;
       examTimerState.endsAt = Date.now() + rem * 1000;
       examTimerState.running = true;
+      ensureStudySessionID(examTimerState);
       ensureExamTimerTicker();
       playHapticTick('commit');
     }
@@ -12861,6 +12919,7 @@ function bindAnalysisEvents() {
     examTimerState.remainingSec = preset.durationSec;
     examTimerState.laps = [];
     examTimerState.completed = false;
+    examTimerState.liveSessionID=null;
     saveExamTimerState(examTimerState);
     void endStudyLiveActivity('exam');
     playHapticTick('step');
@@ -12879,6 +12938,7 @@ function bindAnalysisEvents() {
   // v195: Pomodoro & Focus Study Timer bindings
   document.getElementById('pfSubjectSelect')?.addEventListener('change', (e) => {
     focusTimerState.subject = e.target.value || 'Matematik';
+    saveFocusTimerState(focusTimerState,auxiliaryUid);
     void syncFocusLiveActivity(focusTimerState, FOCUS_MODES);
     playHapticTick('tick');
     renderAll();
@@ -12891,6 +12951,8 @@ function bindAnalysisEvents() {
       focusTimerState.running = false;
       focusTimerState.startedAt = null;
       focusTimerState.elapsedBeforeMs = 0;
+      focusTimerState.liveSessionID=null;
+      saveFocusTimerState(focusTimerState,auxiliaryUid);
       void endStudyLiveActivity('focus');
       playHapticTick('step');
       renderAll();
@@ -12909,7 +12971,7 @@ function bindAnalysisEvents() {
     const total=readCustomFocusDuration(),hint=document.getElementById('pfCustomDurationHint'),start=document.getElementById('pfToggleRunBtn');
     if(start)start.disabled=total===null;
     if(hint)hint.textContent=total===null?'1 dakika ile 8 saat arasında bir süre gir.':'Özel süre hazır.';
-    if(total!==null){focusTimerState.customDurationMin=total;const el=document.getElementById('pfClockDigits');if(el)el.textContent=formatClockMmSs(total*60);}
+    if(total!==null){focusTimerState.customDurationMin=total;saveFocusTimerState(focusTimerState,auxiliaryUid);const el=document.getElementById('pfClockDigits');if(el)el.textContent=formatClockMmSs(total*60);}
   };
   document.getElementById('pfCustomHours')?.addEventListener('input',refreshCustomDuration);
   document.getElementById('pfCustomMinutes')?.addEventListener('input',refreshCustomDuration);
@@ -12928,8 +12990,10 @@ function bindAnalysisEvents() {
     } else {
       focusTimerState.running = true;
       focusTimerState.startedAt = Date.now();
+      ensureStudySessionID(focusTimerState);
       ensureFocusTimerTicker();
     }
+    saveFocusTimerState(focusTimerState,auxiliaryUid);
     void syncFocusLiveActivity(focusTimerState, FOCUS_MODES);
     playHapticTick('step');
     renderAll();
@@ -12940,6 +13004,8 @@ function bindAnalysisEvents() {
     focusTimerState.startedAt = null;
     focusTimerState.elapsedBeforeMs = 0;
     focusTimerState.phase = 'work';
+    focusTimerState.liveSessionID=null;
+    saveFocusTimerState(focusTimerState,auxiliaryUid);
     void endStudyLiveActivity('focus');
     playHapticTick('tick');
     renderAll();
@@ -12952,6 +13018,8 @@ function bindAnalysisEvents() {
     focusTimerState.startedAt = null;
     focusTimerState.elapsedBeforeMs = 0;
     focusTimerState.phase = 'work';
+    focusTimerState.liveSessionID=null;
+    saveFocusTimerState(focusTimerState,auxiliaryUid);
     void endStudyLiveActivity('focus');
     playHapticTick('commit');
     renderAll();
@@ -14479,13 +14547,12 @@ async function init() {
   });
 
   initIosNativeBridge();
-  void endStudyLiveActivity('focus');
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && authUi.authReady) {
-      void syncExamLiveActivity(examTimerState, EXAM_TIMER_PRESETS);
-      void syncFocusLiveActivity(focusTimerState, FOCUS_MODES);
-    }
+    if (document.visibilityState === 'visible' && authUi.authReady) void reconcileStudyLiveControls({sync:true});
   });
+  setInterval(()=>{
+    if(document.visibilityState==='visible'&&authUi.authReady&&(examTimerState.liveSessionID||focusTimerState.liveSessionID))void reconcileStudyLiveControls();
+  },1000);
   const isWebSwOrigin =
     (window.location.protocol === 'https:' ||
       window.location.hostname === 'localhost' ||
@@ -14571,8 +14638,7 @@ async function init() {
     });
     await Promise.race([authListener.readyPromise, new Promise(r=>setTimeout(r,2200))]);
     authUi.authReady = true;
-    if (examTimerState.running) ensureExamTimerTicker();
-    void syncExamLiveActivity(examTimerState, EXAM_TIMER_PRESETS);
+    if(document.visibilityState==='visible')void reconcileStudyLiveControls({sync:true});
     if (!authUser?.uid) {
       maybeShowFirstLaunchWelcome();
     }

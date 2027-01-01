@@ -10,7 +10,9 @@ public class StudyTimerActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "StudyTimerActivity"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getControls", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ackControls", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func sync(_ call: CAPPluginCall) {
@@ -30,9 +32,13 @@ public class StudyTimerActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         let state = StudyTimerActivityAttributes.ContentState(
             title: String(title.prefix(64)), phase: String(phase.prefix(32)),
             running: running, countsDown: countsDown, startDate: startDate,
-            endDate: endDate, frozenSeconds: frozen)
+            endDate: endDate, frozenSeconds: frozen, sessionID: call.getString("sessionID"))
         Task { @MainActor in
             let matches = Activity<StudyTimerActivityAttributes>.activities.filter { $0.attributes.timerKind == kind }
+            if let pending = StudyTimerControlJournal.read(kind), pending.sessionID == state.sessionID {
+                call.resolve(["status": "controlPending"]); return
+            }
+
             guard ActivityAuthorizationInfo().areActivitiesEnabled else {
                 for item in matches { await item.end(nil, dismissalPolicy: .immediate) }
                 call.resolve(["status": "disabled"])
@@ -44,7 +50,7 @@ public class StudyTimerActivityPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             let content = ActivityContent(state: state, staleDate: running && countsDown ? endDate : nil)
-            if let current = matches.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
+            if let current = matches.first(where: { $0.content.state.sessionID == state.sessionID && ($0.activityState == .active || $0.activityState == .stale) }) {
                 for item in matches where item.id != current.id {
                     await item.end(nil, dismissalPolicy: .immediate)
                 }
@@ -52,6 +58,7 @@ public class StudyTimerActivityPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["status": running ? "running" : "paused"])
                 return
             }
+            for obsolete in matches { await obsolete.end(nil, dismissalPolicy: .immediate) }
             // A paused or idle timer must never create a fresh Live Activity.
             guard running else { call.resolve(["status": "idle"]); return }
             do {
@@ -63,9 +70,24 @@ public class StudyTimerActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    @objc func getControls(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            call.resolve(["events": ["exam","focus"].compactMap { StudyTimerControlJournal.read($0)?.payload }])
+        }
+    }
+
+    @objc func ackControls(_ call: CAPPluginCall) {
+        let ids = call.getArray("ids", String.self) ?? []
+        Task { @MainActor in
+            StudyTimerControlJournal.acknowledge(ids)
+            call.resolve()
+        }
+    }
+
     @objc func end(_ call: CAPPluginCall) {
         let kind = call.getString("kind")
         Task { @MainActor in
+            for key in ["exam","focus"] where kind == nil || key == kind { StudyTimerControlJournal.clear(key) }
             for item in Activity<StudyTimerActivityAttributes>.activities where kind == nil || item.attributes.timerKind == kind {
                 await item.end(nil, dismissalPolicy: .immediate)
             }
