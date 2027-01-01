@@ -1,3 +1,4 @@
+import { inkToolbarHtml, mountMistakeInk, sanitizeInk, compositeMistakePhoto } from './mistake-ink.js?v=17';
 /**
  * TercihAtlas — Akıllı Hata Defteri (Yanlış Soru Fotoğraf & Aralıklı Tekrar Kutusu) (v186)
  * - Stores lightweight metadata in localStorage (`tercihatlas_mistakes_v1`)
@@ -19,6 +20,7 @@ let activeMistakeScopeUid = null;
 
 export function setErrorNotebookUserScope(uid) {
   activeMistakeScopeUid = uid ? String(uid) : null;
+  syncMistakeReviewWidget();
 }
 
 function getMistakesStorageKey() {
@@ -120,12 +122,35 @@ export async function loadMistakePhoto(id) {
     } finally { closePhotoDb(db); }
   } catch { return null; }
 }
+function inkKey(id,uid=activeMistakeScopeUid){return JSON.stringify([uid||null,String(id),'ink']);}
+export async function loadMistakeAnnotation(id) {
+  const uid=activeMistakeScopeUid;
+  if(deletingPhotoScopes.has(uid)||!loadMistakesList().some(x=>String(x.id)===String(id)))return [];
+  const db=await openPhotoDb();
+  try {const value=await readPhoto(db,inkKey(id,uid));return activeMistakeScopeUid===uid&&!deletingPhotoScopes.has(uid)?sanitizeInk(value):[];}
+  finally {closePhotoDb(db);}
+}
+export async function saveMistakeAnnotation(id,strokes,uid=activeMistakeScopeUid) {
+  if(activeMistakeScopeUid!==uid||deletingPhotoScopes.has(uid)||!loadMistakesList().some(x=>String(x.id)===String(id)))throw new Error('Soru artık bu hesapta değil.');
+  const value=sanitizeInk(strokes);
+  const promise=(async()=>{const db=await openPhotoDb();try{await writePhoto(db,inkKey(id,uid),value.length?value:null);}finally{closePhotoDb(db)}})();
+  const writes=pendingPhotoWrites.get(uid)||new Set();writes.add(promise);pendingPhotoWrites.set(uid,writes);
+  try{await promise;}finally{writes.delete(promise);if(!writes.size)pendingPhotoWrites.delete(uid);}
+}
+export async function loadMistakeComposite(id,{includeInk=true}={}) {
+  const uid=activeMistakeScopeUid;const original=await loadMistakePhoto(id);
+  if(!original||activeMistakeScopeUid!==uid)return null;
+  const ink=includeInk?await loadMistakeAnnotation(id):[];
+  if(activeMistakeScopeUid!==uid)return null;
+  return ink.length?compositeMistakePhoto(original,ink):original;
+}
 export async function deleteMistakePhoto(id) {
-  const key=photoKey(id);
+  const uid=activeMistakeScopeUid,key=photoKey(id,uid);
+  await Promise.allSettled([...(pendingPhotoWrites.get(uid)||[])]);
   photoMemoryCache.delete(key);
   try {
     const db=await openPhotoDb();
-    try { await writePhoto(db,key,null); if (!legacyPhotoReferencedElsewhere(String(id),activeMistakeScopeUid)) await writePhoto(db,String(id),null); }
+    try { await writePhoto(db,key,null); await writePhoto(db,inkKey(id,uid),null); if (!legacyPhotoReferencedElsewhere(String(id),uid)) await writePhoto(db,String(id),null); }
     finally { closePhotoDb(db); }
   } catch { /* metadata flow handles local errors */ }
 }
@@ -264,9 +289,29 @@ export function loadMistakesList() {
 export function saveMistakesList(list) {
   try {
     localStorage.setItem(getMistakesStorageKey(), JSON.stringify(Array.isArray(list) ? list : []));
+    syncMistakeReviewWidget(list);
   } catch {
     /* ignore */
   }
+}
+
+// Publish only due timestamps (0 = no date, due now) for the currently active
+// notebook. The serialized writes prevent a delayed account from overwriting the
+// later active guest/account. The native device-only keychain item is not synced.
+let mistakeWidgetSyncQueue = Promise.resolve();
+export function syncMistakeReviewWidget(list = loadMistakesList()) {
+  const store = globalThis.window?.Capacitor?.Plugins?.TercihAtlasStore;
+  if (typeof store?.setMistakeReviewWidget !== 'function') return;
+  const dueTimes = (Array.isArray(list) ? list : []).flatMap(item => {
+    if (!item || Number(item.stage) >= 3) return [];
+    if (!item.nextReviewAt) return [0];
+    const time = Date.parse(item.nextReviewAt) / 1000;
+    return Number.isFinite(time) ? [Math.max(0, time)] : [];
+  }).sort((a,b) => a-b);
+  mistakeWidgetSyncQueue = mistakeWidgetSyncQueue.catch(() => {}).then(() =>
+    store.setMistakeReviewWidget({ dueTimes })
+  ).catch(() => {});
+  return mistakeWidgetSyncQueue;
 }
 
 function addDaysIso(days) {
@@ -439,14 +484,17 @@ export function renderErrorNotebookViewHtml({
 
         <label class="en-photo-drop" id="enPhotoDropLabel">
           ${SF_SYM.camera}
-          <span id="enPhotoStatusText">Soru fotoğrafı çek veya galeriden seç (Opsiyonel · %100 cihazda)</span>
+          <span id="enPhotoStatusText" aria-live="polite">Fotoğraf çek, galeriden seç veya buraya sürükle (%100 cihazda)</span>
           <input type="file" id="enPhotoInput" accept="image/*" style="display:none;" />
         </label>
+        <button class="btn btn-sm btn-soft" type="button" id="enScanQuestionBtn" hidden>Soru Belgesi Tara</button>
 
         <div class="en-photo-preview-wrap" id="enPhotoPreviewWrap" style="display:none;">
           <img class="en-photo-preview-img" id="enPhotoPreviewImg" alt="Seçilen soru önizlemesi" />
           <div class="en-photo-preview-bar">
             <span class="en-photo-preview-meta tabular" id="enPhotoPreviewMeta">Fotoğraf hazır</span>
+            <button type="button" class="btn btn-sm btn-soft" id="enCropPendingPhotoBtn">Kırp</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="enRestorePendingPhotoBtn" hidden>Orijinale dön</button>
             <button type="button" class="btn btn-sm btn-ghost" id="enRemovePendingPhotoBtn">${SF_SYM.trash} Kaldır</button>
           </div>
         </div>
@@ -486,7 +534,7 @@ export function renderErrorNotebookViewHtml({
               ${item.hasPhoto
                 ? `<button type="button" class="en-thumb-btn" data-en-zoom="${escapeHtml(item.id)}" title="Soru fotoğrafını büyüt">
                     <img class="en-thumb-img" data-en-photo-id="${escapeHtml(item.id)}" alt="Yanlış soru görseli" />
-                    <span class="en-thumb-overlay">Büyüt</span>
+                    <span class="en-thumb-overlay">Aç / çöz</span>
                   </button>`
                 : ''}
 
@@ -563,9 +611,11 @@ export function hydrateErrorNotebookThumbnails() {
 }
 
 export async function openMistakePhotoLightbox(id, { onSolve, playHapticFn } = {}) {
+  const scope=activeMistakeScopeUid;
   const item = loadMistakesList().find((x) => x.id === id);
   const dataUrl = await loadMistakePhoto(id);
-  if (!item || !dataUrl) return;
+  const strokes = await loadMistakeAnnotation(id).catch(()=>[]);
+  if (!item || !dataUrl || scope!==activeMistakeScopeUid) return;
 
   let overlay = document.getElementById('mistakePhotoLightbox');
   if (!overlay) {
@@ -576,13 +626,15 @@ export async function openMistakePhotoLightbox(id, { onSolve, playHapticFn } = {
     document.body.appendChild(overlay);
   }
 
-  const close = () => {
-    overlay.classList.remove('open');
-    overlay.setAttribute('aria-hidden', 'true');
+  let ink;
+  const close = async () => {
+    if(ink && !await ink.persist())return false;
+    overlay.remove();
+    return true;
   };
 
   overlay.innerHTML = `
-    <div class="modal en-lightbox-modal" role="dialog" aria-modal="true">
+    <div class="modal en-lightbox-modal en-ink-modal" role="dialog" aria-modal="true">
       <div class="en-lightbox-head">
         <div>
           <strong>${escapeHtml(item.examType)} · ${escapeHtml(item.subject)}</strong>
@@ -592,8 +644,9 @@ export async function openMistakePhotoLightbox(id, { onSolve, playHapticFn } = {
           <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <div class="en-lightbox-stage">
-        <img src="${dataUrl}" alt="Yanlış soru tam ekran" />
+      ${inkToolbarHtml()}
+      <div class="en-lightbox-stage en-ink-stage">
+        <div class="en-ink-imagewrap"><img class="en-ink-photo" src="${escapeHtml(dataUrl)}" alt="Yanlış soru tam ekran" draggable="false" /><canvas class="en-ink-canvas" aria-label="Çizim katmanı"></canvas></div>
       </div>
       ${item.note ? `<div class="en-lightbox-note">${escapeHtml(item.note)}</div>` : ''}
       ${Number(item.stage) < 3
@@ -603,11 +656,12 @@ export async function openMistakePhotoLightbox(id, { onSolve, playHapticFn } = {
         : ''}
     </div>`;
 
+  ink=mountMistakeInk(overlay,{strokes,save:value=>saveMistakeAnnotation(id,value,scope)});
   overlay.querySelector('#enLightboxCloseBtn')?.addEventListener('click', close);
-  overlay.querySelector('#enLightboxSolveBtn')?.addEventListener('click', () => {
+  overlay.querySelector('#enLightboxSolveBtn')?.addEventListener('click', async () => {
+    if(!await close())return;
     playHapticFn?.('commit');
     onSolve?.(id);
-    close();
   });
   overlay.onclick = (e) => {
     if (e.target === overlay) close();

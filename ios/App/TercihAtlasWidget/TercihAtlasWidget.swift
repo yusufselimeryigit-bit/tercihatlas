@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import AppIntents
+import Security
 
 // MARK: - Shared YKS 2027 Date & Schedule Engine
 
@@ -1255,7 +1256,121 @@ struct TercihAtlasQuickToolsWidget: Widget {
     }
 }
 
-// MARK: - Widget Bundle Entrypoint (4 Native Widgets!)
+// MARK: - Hata Defteri · local-only review schedule widget
+
+private enum MistakeReviewStore {
+    static func dueTimes() -> [Double]? {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "MistakeWidgetKeychainGroup") as? String,
+              !group.isEmpty, !group.contains("$(") else { return nil }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.tercihatlas.mistakes.widget",
+            kSecAttrAccount as String: "review-schedule",
+            kSecAttrAccessGroup as String: group,
+            kSecAttrSynchronizable as String: false,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return try? JSONDecoder().decode([Double].self, from: data)
+    }
+
+    static func count(_ dueTimes: [Double]?, at date: Date) -> Int? {
+        dueTimes.map { times in times.filter { $0 <= date.timeIntervalSince1970 }.count }
+    }
+}
+
+struct MistakeReviewEntry: TimelineEntry {
+    let date: Date
+    let dueCount: Int?
+}
+
+struct MistakeReviewProvider: TimelineProvider {
+    func placeholder(in context: Context) -> MistakeReviewEntry {
+        MistakeReviewEntry(date: Date(), dueCount: 3)
+    }
+    func getSnapshot(in context: Context, completion: @escaping (MistakeReviewEntry) -> Void) {
+        let now = Date()
+        completion(context.isPreview ? placeholder(in: context) : MistakeReviewEntry(date: now, dueCount: MistakeReviewStore.count(MistakeReviewStore.dueTimes(), at: now)))
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MistakeReviewEntry>) -> Void) {
+        let now = Date()
+        let times = MistakeReviewStore.dueTimes()
+        let horizon = now.addingTimeInterval(7 * 24 * 3600)
+        // Precompute entries for upcoming reviews even when the app is closed.
+        var dates = [now]
+        if let times {
+            let future = Set(times.filter { $0 > now.timeIntervalSince1970 && $0 < horizon.timeIntervalSince1970 }).sorted()
+            dates += future.prefix(96).map { Date(timeIntervalSince1970: $0) }
+        }
+        let entries = dates.map { MistakeReviewEntry(date: $0, dueCount: MistakeReviewStore.count(times, at: $0)) }
+        completion(Timeline(entries: entries, policy: .after(dates.last?.addingTimeInterval(3600) ?? now.addingTimeInterval(3600))))
+    }
+}
+
+private struct MistakeReviewWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: MistakeReviewEntry
+    private var number: String { entry.dueCount.map(String.init) ?? "–" }
+    private var subtitle: String {
+        guard let count = entry.dueCount else { return "Uygulamayı aç" }
+        return count == 0 ? "Bugün tekrar yok" : "\(count) soru tekrar zamanı"
+    }
+
+    var body: some View {
+        switch family {
+        case .accessoryInline:
+            Label(subtitle, systemImage: "arrow.clockwise")
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .bold))
+                    Text(number).font(.system(size: 21, weight: .heavy, design: .rounded))
+                        .monospacedDigit().minimumScaleFactor(0.5).lineLimit(1)
+                    Text("TEKRAR").font(.system(size: 8, weight: .bold))
+                }
+            }
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 3) {
+                Label("Hata Defteri", systemImage: "arrow.clockwise")
+                    .font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                Text(subtitle).font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Hata Defteri", systemImage: "arrow.clockwise").font(.system(size: 13, weight: .bold))
+                Spacer(minLength: 0)
+                Text(number).font(.system(size: 42, weight: .heavy, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                Text(subtitle).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(14)
+        }
+    }
+}
+
+struct TercihAtlasMistakeReviewWidget: Widget {
+    let kind = "TercihAtlasMistakeReviewWidget"
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: MistakeReviewProvider()) { entry in
+            MistakeReviewWidgetView(entry: entry)
+                .widgetURL(URL(string: "tercihatlas://open?tab=mistakes")!)
+                .tercihAtlasWidgetBackground(accentTint: Color(red: 1.0, green: 0.58, blue: 0.0))
+        }
+        .configurationDisplayName("Hata Defteri · Tekrar")
+        .description("Tekrar zamanı gelen yanlış soruların sayısını kilit ekranından gör.")
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .disableMarginsIfAvailable()
+    }
+}
+
+// MARK: - Widget Bundle Entrypoint (5 Native Widgets!)
 
 @main
 struct TercihAtlasWidgetBundle: WidgetBundle {
@@ -1266,5 +1381,6 @@ struct TercihAtlasWidgetBundle: WidgetBundle {
         }
         TercihAtlasStudyRingsWidget()
         TercihAtlasQuickToolsWidget()
+        TercihAtlasMistakeReviewWidget()
     }
 }

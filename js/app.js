@@ -1,3 +1,7 @@
+import { cropQuestionPhoto } from './question-crop.js?v=17';
+import { bindMistakePdfExport } from './mistake-pdf.js?v=17';
+import { bindMistakeImageDrop } from './mistake-drop.js?v=17';
+import { canScanQuestion, scanQuestionDocument } from './question-scanner.js?v=17';
 import { isIpadDevice, renderIpadWorkspace } from './ipad-workspace.js?v=16';
 import {
   escapeHtml,
@@ -219,6 +223,8 @@ import {
   loadMistakesList,
   saveMistakesList,
   saveMistakePhoto,
+  loadMistakePhoto,
+  loadMistakeComposite,
   deleteUserMistakePhotos,
   compressQuestionImage,
   createMistakeRecord,
@@ -227,7 +233,7 @@ import {
   renderErrorNotebookViewHtml,
   hydrateErrorNotebookThumbnails,
   openMistakePhotoLightbox,
-} from './error-notebook.js?v=199';
+} from './error-notebook.js?v=217';
 import { renderPlacementProbabilityCardHtml } from './placement-probability.js?v=186';
 import { launchGlassSplash } from './glass-splash.js?v=167';
 import {
@@ -384,9 +390,12 @@ function syncAuxiliaryUserScopes(uid) {
     Object.assign(focusTimerState, createInitialFocusTimerState());
     clearUndoSnapshots();
     ui.pendingMistakePhoto = null;
+    ui.pendingMistakePhotoOriginal = null;
     ui.drawerCode = null;
     ui.selectedCodes?.clear();
     document.getElementById('mistakePhotoLightbox')?.remove();
+    document.getElementById('mistakePdfExportModal')?.remove();
+    document.getElementById('questionCropOverlay')?.querySelector('[data-qc=cancel]')?.click();
     auxiliaryUid = scopedUid;
   }
   setErrorNotebookUserScope(scopedUid);
@@ -578,6 +587,7 @@ const ui = {
   mistakeSubject: 'ALL',
   mistakeFormOpen: false,
   pendingMistakePhoto: null,
+  pendingMistakePhotoOriginal: null,
   progPdfMessageHtml: '',
   profileCompareTargetId: null,
   profileCompareCache: {},
@@ -12369,6 +12379,8 @@ function bindAnalysisEvents() {
   // v186: Akıllı Hata Defteri (Error Notebook + IndexedDB Photos + Spaced Repetition) bindings
   if (ui.analysisSubTab === 'mistakes') {
     hydrateErrorNotebookThumbnails();
+    const pdfScopeUid=authUser?.uid||null;
+    bindMistakePdfExport(document,{items:loadMistakesList,loadPhoto:loadMistakePhoto,composePhoto:(id)=>loadMistakeComposite(id),showToast,isCurrentScope:()=> (authUser?.uid||null)===pdfScopeUid&&!authUi.deleteBusy});
   }
 
   const openMistakeFormGuarded = () => {
@@ -12379,6 +12391,7 @@ function bindAnalysisEvents() {
     }
     ui.mistakeFormOpen = !ui.mistakeFormOpen;
     ui.pendingMistakePhoto = null;
+    ui.pendingMistakePhotoOriginal = null;
     playHapticTick('step');
     renderAll();
   };
@@ -12388,6 +12401,7 @@ function bindAnalysisEvents() {
   document.getElementById('enCancelFormBtn')?.addEventListener('click', () => {
     ui.mistakeFormOpen = false;
     ui.pendingMistakePhoto = null;
+    ui.pendingMistakePhotoOriginal = null;
     renderAll();
   });
 
@@ -12396,6 +12410,8 @@ function bindAnalysisEvents() {
     const img = document.getElementById('enPhotoPreviewImg');
     const meta = document.getElementById('enPhotoPreviewMeta');
     const statusEl = document.getElementById('enPhotoStatusText');
+    const restoreBtn=document.getElementById('enRestorePendingPhotoBtn');
+    if(restoreBtn)restoreBtn.hidden=!ui.pendingMistakePhotoOriginal;
     if (dataUrl) {
       const approxKb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
       if (img) img.src = dataUrl;
@@ -12405,7 +12421,7 @@ function bindAnalysisEvents() {
     } else {
       if (img) img.removeAttribute('src');
       if (wrap) wrap.style.display = 'none';
-      if (statusEl) statusEl.textContent = 'Soru fotoğrafı çek veya galeriden seç (Opsiyonel · %100 cihazda)';
+      if (statusEl) statusEl.textContent = 'Fotoğraf çek, galeriden seç veya buraya sürükle (%100 cihazda)';
     }
   };
 
@@ -12414,29 +12430,68 @@ function bindAnalysisEvents() {
   }
 
   document.getElementById('enRemovePendingPhotoBtn')?.addEventListener('click', () => {
+    photoImportSerial++;
     ui.pendingMistakePhoto = null;
+    ui.pendingMistakePhotoOriginal = null;
     const inp = document.getElementById('enPhotoInput');
     if (inp) inp.value = '';
     syncPendingPhotoPreviewUi(null);
     playHapticTick('tick');
   });
 
-  document.getElementById('enPhotoInput')?.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
+  let photoImportSerial=0;
+  async function acceptPendingMistakePhoto(file) {
     if (!file) return;
-    const statusEl = document.getElementById('enPhotoStatusText');
-    if (statusEl) statusEl.textContent = 'Fotoğraf sıkıştırılıyor...';
-    try {
-      const dataUrl = await compressQuestionImage(file);
-      ui.pendingMistakePhoto = dataUrl;
-      syncPendingPhotoPreviewUi(dataUrl, file.name || 'Soru fotoğrafı');
+    const serial=++photoImportSerial, scopeUid=authUser?.uid||null, form=document.getElementById('errorNotebookAddForm');
+    const current=()=>serial===photoImportSerial && form?.isConnected && (authUser?.uid||null)===scopeUid && !authUi.deleteBusy;
+    const statusEl=document.getElementById('enPhotoStatusText');
+    if(statusEl)statusEl.textContent='Fotoğraf sıkıştırılıyor…';
+    try{
+      const dataUrl=await compressQuestionImage(file);
+      if(!current())return;
+      ui.pendingMistakePhotoOriginal=null;
+      ui.pendingMistakePhoto=dataUrl;
+      syncPendingPhotoPreviewUi(dataUrl,file.name||'Soru fotoğrafı');
       playHapticTick('commit');
-    } catch {
-      ui.pendingMistakePhoto = null;
-      e.target.value = '';
-      syncPendingPhotoPreviewUi(null);
-      if (statusEl) statusEl.textContent = 'Fotoğraf okunamadı, başka bir görsel dene.';
+    }catch{
+      if(!current())return;
+      syncPendingPhotoPreviewUi(ui.pendingMistakePhoto);
+      if(statusEl)statusEl.textContent='Fotoğraf okunamadı, başka bir görsel dene.';
     }
+  }
+  const photoInput=document.getElementById('enPhotoInput');
+  photoInput?.addEventListener('change',(e)=>{const file=e.target.files?.[0];e.target.value='';void acceptPendingMistakePhoto(file)});
+  bindMistakeImageDrop(document.getElementById('enPhotoDropLabel'),{input:photoInput,onFile:acceptPendingMistakePhoto,onReject:message=>showToast(message,'error')});
+  const scanBtn=document.getElementById('enScanQuestionBtn');
+  if(scanBtn){
+    scanBtn.hidden=!canScanQuestion();
+    scanBtn.addEventListener('click',async()=>{
+      const serial=++photoImportSerial, scopeUid=authUser?.uid||null,form=document.getElementById('errorNotebookAddForm');
+      scanBtn.disabled=true;
+      try{
+        const scan=await scanQuestionDocument();
+        if(!scan||serial!==photoImportSerial||!form?.isConnected||(authUser?.uid||null)!==scopeUid||authUi.deleteBusy)return;
+        ui.pendingMistakePhotoOriginal=null;
+        ui.pendingMistakePhoto=scan.dataUrl;syncPendingPhotoPreviewUi(scan.dataUrl,'Taranan soru');
+        if(scan.pageCount>1)showToast('İlk taranan sayfa eklendi.','info');
+      }catch(err){showToast(err?.message||'Tarama tamamlanamadı.','error')}
+      finally{scanBtn.disabled=false}
+    });
+  }
+
+  document.getElementById('enCropPendingPhotoBtn')?.addEventListener('click',async()=>{
+    const raw=ui.pendingMistakePhoto, scopeUid=authUser?.uid||null, form=document.getElementById('errorNotebookAddForm');
+    if(!raw)return;
+    try {
+      const cropped=await cropQuestionPhoto(raw);
+      if(!cropped||!form?.isConnected||ui.pendingMistakePhoto!==raw||(authUser?.uid||null)!==scopeUid||authUi.deleteBusy)return;
+      if(cropped!==raw)ui.pendingMistakePhotoOriginal=ui.pendingMistakePhotoOriginal||raw;
+      ui.pendingMistakePhoto=cropped;syncPendingPhotoPreviewUi(cropped,'Kırpılmış soru');
+    }catch(err){showToast(err?.message||'Kırpma tamamlanamadı.','error')}
+  });
+  document.getElementById('enRestorePendingPhotoBtn')?.addEventListener('click',()=>{
+    if(!ui.pendingMistakePhotoOriginal)return;
+    ui.pendingMistakePhoto=ui.pendingMistakePhotoOriginal;ui.pendingMistakePhotoOriginal=null;syncPendingPhotoPreviewUi(ui.pendingMistakePhoto,'Orijinal fotoğraf');
   });
 
   document.getElementById('errorNotebookAddForm')?.addEventListener('submit', async (e) => {
@@ -12469,6 +12524,7 @@ function bindAnalysisEvents() {
     saveState();
     scheduleMistakeReviewReminder(list, { requestPermission: true }).catch(() => {});
     ui.pendingMistakePhoto = null;
+    ui.pendingMistakePhotoOriginal = null;
     ui.mistakeFormOpen = false;
     ui.mistakeFilter = 'active';
     playHapticTick('commit');
@@ -12546,6 +12602,8 @@ function bindAnalysisEvents() {
         playHapticFn: playHapticTick,
         onSolve: (solvedId) => {
           advanceMistakeReview(solvedId, true);
+          const nextList=loadMistakesList();
+          state.mistakes=nextList;saveState();scheduleMistakeReviewReminder(nextList).catch(()=>{});
           renderAll();
           showToast('Soru sonraki tekrar aşamasına taşındı!', 'success');
         },

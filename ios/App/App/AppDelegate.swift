@@ -1,6 +1,10 @@
 import UIKit
 import Capacitor
 import StoreKit
+import Security
+import WidgetKit
+import VisionKit
+import AVFoundation
 
 // MARK: - Native StoreKit 2 Plugin (TercihAtlas Pro — Guideline 3.1.1 & 3.1.2 Ready)
 
@@ -14,8 +18,89 @@ public class TercihAtlasStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setMistakeReviewWidget", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sharePdf", returnType: CAPPluginReturnPromise)
     ]
+
+    // Dedicated, on-device keychain item shared only with the WidgetKit target.
+    // Nothing from the student's photographs, notes or account ID enters this record.
+    @objc func setMistakeReviewWidget(_ call: CAPPluginCall) {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "MistakeWidgetKeychainGroup") as? String,
+              !group.isEmpty, !group.contains("$(") else {
+            call.reject("Widget veri alanı yapılandırılmadı.")
+            return
+        }
+        let input = call.getArray("dueTimes", NSNumber.self) ?? []
+        let dueTimes = input.map { $0.doubleValue }.filter { $0.isFinite && $0 >= 0 }.sorted()
+        guard let data = try? JSONEncoder().encode(dueTimes) else {
+            call.reject("Widget verisi hazırlanamadı.")
+            return
+        }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.tercihatlas.mistakes.widget",
+            kSecAttrAccount as String: "review-schedule",
+            kSecAttrAccessGroup as String: group,
+            kSecAttrSynchronizable as String: false
+        ]
+        var existing: CFTypeRef?
+        var read = query
+        read[kSecReturnData as String] = true
+        read[kSecMatchLimit as String] = kSecMatchLimitOne
+        if SecItemCopyMatching(read as CFDictionary, &existing) == errSecSuccess,
+           let prior = existing as? Data, prior == data {
+            call.resolve(["updated": false])
+            return
+        }
+        var status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecItemNotFound {
+            var item = query
+            item[kSecValueData as String] = data
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            status = SecItemAdd(item as CFDictionary, nil)
+        }
+        guard status == errSecSuccess else {
+            call.reject("Widget kaydı yapılamadı (\(status)).")
+            return
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: "TercihAtlasMistakeReviewWidget")
+        call.resolve(["updated": true])
+    }
+
+    @objc func sharePdf(_ call: CAPPluginCall) {
+        guard let raw = call.getString("data"), raw.count < 80_000_000,
+              let data = Data(base64Encoded: raw), data.starts(with: Data("%PDF-".utf8)) else {
+            call.reject("PDF dosyası okunamadı veya çok büyük."); return
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tercihatlas-pdf-" + UUID().uuidString, isDirectory: true)
+        let url = dir.appendingPathComponent("TercihAtlas-Hata-Defteri.pdf")
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
+        } catch {
+            try? FileManager.default.removeItem(at: dir)
+            call.reject("PDF geçici dosyası hazırlanamadı."); return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let presenter = self?.bridge?.viewController, presenter.presentedViewController == nil else {
+                try? FileManager.default.removeItem(at: dir)
+                call.reject("Paylaşım ekranı şu anda açılamıyor."); return
+            }
+            let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            if let popover = activity.popoverPresentationController {
+                popover.sourceView = presenter.view
+                popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+                popover.permittedArrowDirections = []
+            }
+            activity.completionWithItemsHandler = { _, completed, _, error in
+                try? FileManager.default.removeItem(at: dir)
+                if let error = error { call.reject(error.localizedDescription) }
+                else { call.resolve(["cancelled": !completed]) }
+            }
+            presenter.present(activity, animated: true)
+        }
+    }
 
     private static let defaultProductIds: [String] = [
         "com.tercihatlas.pro.season2027",
@@ -211,10 +296,135 @@ public class TercihAtlasStorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+// MARK: - Local VisionKit Question Scanner
+// VisionKit detects page edges and returns perspective-corrected scans on device.
+// This plugin never writes a file or sends a scan to a network service.
+@objc(TercihAtlasQuestionScannerPlugin)
+public class TercihAtlasQuestionScannerPlugin: CAPPlugin, CAPBridgedPlugin, VNDocumentCameraViewControllerDelegate {
+    public let identifier = "TercihAtlasQuestionScannerPlugin"
+    public let jsName = "TercihAtlasQuestionScanner"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise)
+    ]
+
+    private var pendingScan: CAPPluginCall?
+
+    @objc func scan(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else {
+                call.reject("Tarayıcı açılamadı.", "UNAVAILABLE")
+                return
+            }
+            guard self.pendingScan == nil else {
+                call.reject("Tarayıcı zaten açık.", "BUSY")
+                return
+            }
+            guard VNDocumentCameraViewController.isSupported else {
+                call.reject("Bu cihaz belge taramayı desteklemiyor. Fotoğraf seçebilirsin.", "UNSUPPORTED")
+                return
+            }
+            switch AVCaptureDevice.authorizationStatus(for: .video) {
+            case .authorized:
+                self.presentScanner(call)
+            case .notDetermined:
+                AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+                    DispatchQueue.main.async {
+                        guard let self = self else {
+                            call.reject("Tarayıcı açılamadı.", "UNAVAILABLE")
+                            return
+                        }
+                        guard granted else {
+                            call.reject("Kamera izni verilmedi. Ayarlar’dan izin verebilir veya galeriden fotoğraf seçebilirsin.", "CAMERA_DENIED")
+                            return
+                        }
+                        self.presentScanner(call)
+                    }
+                }
+            case .denied, .restricted:
+                call.reject("Kamera izni kapalı. Ayarlar’dan izin verebilir veya galeriden fotoğraf seçebilirsin.", "CAMERA_DENIED")
+            @unknown default:
+                call.reject("Kamera izni kontrol edilemedi.", "CAMERA_DENIED")
+            }
+        }
+    }
+
+    private func presentScanner(_ call: CAPPluginCall) {
+        guard pendingScan == nil else {
+            call.reject("Tarayıcı zaten açık.", "BUSY")
+            return
+        }
+        guard let presenter = bridge?.viewController, presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil else {
+            call.reject("Tarayıcı açılamadı. Lütfen tekrar dene.", "UNAVAILABLE")
+            return
+        }
+        let scanner = VNDocumentCameraViewController()
+        scanner.delegate = self
+        scanner.modalPresentationStyle = .fullScreen
+        pendingScan = call
+        presenter.present(scanner, animated: true)
+    }
+
+    public func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
+        let call = pendingScan
+        pendingScan = nil
+        controller.dismiss(animated: true) { call?.resolve(["cancelled": true]) }
+    }
+
+    public func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) {
+        let call = pendingScan
+        pendingScan = nil
+        controller.dismiss(animated: true) {
+            call?.reject("Soru taranamadı. Kamerayı tekrar dene.", "SCAN_FAILED", error)
+        }
+    }
+
+    public func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
+        let call = pendingScan
+        pendingScan = nil
+        guard scan.pageCount > 0 else {
+            controller.dismiss(animated: true) { call?.resolve(["cancelled": true]) }
+            return
+        }
+        // The notebook stores one photo per question. Keep the first scanned page
+        // and tell the web UI the total number so it can explain multi-page scans.
+        let page = scan.imageOfPage(at: 0)
+        let count = scan.pageCount
+        controller.dismiss(animated: true) {
+            guard let data = Self.compressedJPEG(page) else {
+                call?.reject("Taranan görsel okunamadı.", "IMAGE_FAILED")
+                return
+            }
+            call?.resolve([
+                "cancelled": false,
+                "dataUrl": "data:image/jpeg;base64," + data.base64EncodedString(),
+                "pageCount": count
+            ])
+        }
+    }
+
+    private static func compressedJPEG(_ image: UIImage) -> Data? {
+        let maxEdge = CGFloat(1600)
+        let longestEdge = max(image.size.width, image.size.height)
+        guard longestEdge.isFinite, longestEdge > 0 else { return nil }
+        let ratio = min(1, maxEdge / longestEdge)
+        let size = CGSize(width: max(1, (image.size.width * ratio).rounded()), height: max(1, (image.size.height * ratio).rounded()))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let rendered = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            UIColor.white.setFill()
+            UIRectFill(CGRect(origin: .zero, size: size))
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+        return rendered.jpegData(compressionQuality: 0.82)
+    }
+}
+
 class TercihAtlasBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(TercihAtlasStorePlugin())
+        bridge?.registerPluginInstance(TercihAtlasQuestionScannerPlugin())
     }
 }
 
