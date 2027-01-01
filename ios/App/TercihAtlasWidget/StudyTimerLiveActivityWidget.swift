@@ -96,6 +96,58 @@ struct StudyTimerLiveActivityWidget: Widget {
         }
     }
 
+
+    // Dynamic Island has a system-defined vertical limit. Keep all four
+    // interactive actions in one row; Lock Screen keeps the larger controls.
+    @available(iOS 17.0, *)
+    private func islandButton(_ title: String, kind: String, sessionID: String, action: String,
+                              primary: Bool = false, stop: Bool = false, minWidth: CGFloat = 40) -> some View {
+        Button(intent: StudyTimerControlIntent(kind: kind, sessionID: sessionID, action: action)) {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 5)
+                .frame(minWidth: minWidth, maxWidth: .infinity)
+                .frame(height: 34)
+                .foregroundStyle(primary ? Color.black : stop ? Color.white : Color.cyan)
+                .background(primary ? Color.cyan : stop ? Color.white.opacity(0.19) : Color.cyan.opacity(0.19),
+                            in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+
+    @ViewBuilder private func islandControls(_ context: ActivityViewContext<StudyTimerActivityAttributes>) -> some View {
+        if #available(iOS 17.0, *), let sessionID = context.state.sessionID {
+            let kind = context.attributes.timerKind
+            let expired = context.isStale && context.state.countsDown && context.state.running
+            let total = context.state.endDate.timeIntervalSince(context.state.startDate)
+            let ready = !context.state.running && (status(context) == "Mola hazır" || status(context) == "Yeni tur hazır")
+            HStack(spacing: 5) {
+                if expired && kind == "focus" && context.state.subject != nil {
+                    let isBreak = context.state.phase == "Mola"
+                    islandButton(isBreak ? "Yeni tur" : "5 dk mola", kind: kind, sessionID: sessionID,
+                                 action: isBreak ? "round" : "break", primary: true, minWidth: 82)
+                } else if !expired {
+                    let title = context.state.running ? "Duraklat" : status(context) == "Mola hazır" ? "Molayı başlat" : status(context) == "Yeni tur hazır" ? "Yeni tur" : "Devam et"
+                    islandButton(title, kind: kind, sessionID: sessionID,
+                                 action: context.state.running ? "pause" : "resume", primary: true, minWidth: 76)
+                }
+                if context.state.countsDown && !expired && !ready {
+                    ForEach([5, 10], id: \.self) { minutes in
+                        if total + Double(minutes * 60) <= 480 * 60 {
+                            islandButton("+\(minutes) dk", kind: kind, sessionID: sessionID,
+                                         action: "plus\(minutes)", minWidth: 44)
+                        }
+                    }
+                }
+                islandButton("Bitir", kind: kind, sessionID: sessionID, action: "stop", stop: true, minWidth: 43)
+            }
+        }
+    }
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StudyTimerActivityAttributes.self) { context in
             VStack(spacing: 12) {
@@ -146,7 +198,7 @@ struct StudyTimerLiveActivityWidget: Widget {
                         .lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                  VStack(spacing: 8) {
+                  VStack(spacing: 5) {
                     HStack(alignment: .center) {
                         Text(context.state.title)
                             .font(.system(size: 15, weight: .semibold))
@@ -158,9 +210,9 @@ struct StudyTimerLiveActivityWidget: Widget {
                             .frame(maxWidth: 115, alignment: .trailing)
                     }
                     goalProgress(context)
-                    extras(context)
-                    controls(context)
+                    islandControls(context)
                   }
+                  .padding(.bottom, 5)
                 }
             } compactLeading: {
                 Image(systemName: icon(context))
