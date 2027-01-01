@@ -275,12 +275,12 @@ import {
   loadFocusTimerState,
   saveFocusTimerState,
   getFocusElapsedSec,
-  formatClockMmSs,
+  updateFocusClockReadout,
   recordFocusSession,
   renderFocusPomodoroPanelHtml,
   setFocusLogUserScope,
   saveDailyFocusGoal,
-} from './pomodoro-focus.js?v=222';
+} from './pomodoro-focus.js?v=230';
 import { openPreferenceQrShareModal } from './qr-share.js?v=195';
 import {
   renderReadinessChecklistHtml,
@@ -297,7 +297,7 @@ import {
   playTimerCompletionTone,
   renderExamTimerPanelHtml,
   updateExamTimerLiveDom,
-} from './exam-timer.js?v=222';
+} from './exam-timer.js?v=230';
 import { shareParentReportCard } from './parent-report-card.js?v=189';
 import { renderCareerAndTransferCardHtml } from './career-transfer-guide.js?v=164';
 import {
@@ -6673,7 +6673,7 @@ function ensureFocusTimerTicker() {
       const targetSec = targetMin * 60;
       const displaySec = mode.stopwatch ? elapsedSec : Math.max(0, targetSec - elapsedSec);
       const digitsEl = document.getElementById('pfClockDigits');
-      if (digitsEl) digitsEl.textContent = formatClockMmSs(displaySec);
+      updateFocusClockReadout(digitsEl, displaySec);
       const arcEl = document.getElementById('pfRingArc');
       if (arcEl) {
         const ratio = mode.stopwatch
@@ -12992,7 +12992,7 @@ function bindAnalysisEvents() {
     const total=readCustomFocusDuration(),hint=document.getElementById('pfCustomDurationHint'),start=document.getElementById('pfToggleRunBtn');
     if(start)start.disabled=total===null;
     if(hint)hint.textContent=total===null?'1 dakika ile 8 saat arasında bir süre gir.':'Özel süre hazır.';
-    if(total!==null){focusTimerState.customDurationMin=total;focusTimerState.liveWorkMinutes=null;saveFocusTimerState(focusTimerState,auxiliaryUid);const el=document.getElementById('pfClockDigits');if(el)el.textContent=formatClockMmSs(total*60);}
+    if(total!==null){focusTimerState.customDurationMin=total;focusTimerState.liveWorkMinutes=null;saveFocusTimerState(focusTimerState,auxiliaryUid);const el=document.getElementById('pfClockDigits');updateFocusClockReadout(el,total*60);}
   };
   document.getElementById('pfCustomHours')?.addEventListener('input',refreshCustomDuration);
   document.getElementById('pfCustomMinutes')?.addEventListener('input',refreshCustomDuration);

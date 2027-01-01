@@ -237,7 +237,7 @@ export function renderExamTimerPanelHtml(st, escapeHtml) {
             />
           </svg>
           <div class="et-ring-center">
-            <div class="et-clock tabular" id="etClockReadout">${formatTimerClock(rem)}</div>
+            <div class="et-clock tabular ${rem>=3600?'is-hour-clock':''}" id="etClockReadout">${formatTimerClock(rem)}</div>
             <div class="et-clock-meta tabular" id="etElapsedReadout">Geçen: ${formatTimerClock(elapsed)} · %${Math.round(pct * 100)}</div>
             <div class="et-clock-cp" id="etCheckpointReadout">${isDone ? 'Tebrikler!' : escapeHtml(cp.name)}</div>
           </div>
@@ -298,6 +298,7 @@ export function updateExamTimerLiveDom(st) {
   const cp = getCurrentCheckpoint(preset, elapsed);
 
   clockEl.textContent = formatTimerClock(rem);
+  clockEl.classList.toggle('is-hour-clock', rem >= 3600);
   const elEl = document.getElementById('etElapsedReadout');
   if (elEl) elEl.textContent = `Geçen: ${formatTimerClock(elapsed)} · %${Math.round(pct * 100)}`;
   const cpEl = document.getElementById('etCheckpointReadout');

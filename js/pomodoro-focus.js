@@ -161,6 +161,14 @@ export function formatClockMmSs(totalSec) {
   return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
 }
 
+export function updateFocusClockReadout(element, seconds) {
+  if (!element) return;
+  const text = formatClockMmSs(seconds);
+  element.textContent = text;
+  element.classList.toggle('is-hour-clock', text.length > 5);
+  element.classList.toggle('is-extra-long', text.length > 8);
+}
+
 export function createInitialFocusTimerState() {
   return {
     modeId: 'pomo25',
@@ -268,7 +276,7 @@ export function renderFocusPomodoroPanelHtml(ft) {
           </svg>
           <div class="pf-clock-center">
             <span class="pf-phase-lbl" id="pfPhaseLabel">${mode.stopwatch ? escapeHtml(ft.subject) : ft.phase === 'break' ? 'MOLA ZAMANI' : escapeHtml(ft.subject)}</span>
-            <strong class="pf-clock-digits tabular" id="pfClockDigits">${formatClockMmSs(displaySec)}</strong>
+            <strong class="pf-clock-digits tabular ${displaySec>=3600?'is-hour-clock':''} ${displaySec>=360000?'is-extra-long':''}" id="pfClockDigits">${formatClockMmSs(displaySec)}</strong>
             <span class="pf-clock-hint">${ft.running ? 'Odak devam ediyor' : ft.elapsedBeforeMs > 0 ? 'Duraklatıldı' : 'Hazır'}</span>
           </div>
         </div>
