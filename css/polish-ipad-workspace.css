@@ -1,0 +1,59 @@
+/* Classic appearance, restricted to iPad's preference workspace. */
+html.ta-ipad-device .md-view-btn { display:inline-flex !important; }
+.ipad-md { grid-template-columns:minmax(235px,30%) minmax(0,1fr); gap:14px; align-items:start; }
+.ipad-md .ipad-md-sidebar { padding:9px; gap:0; top:80px; max-height:calc(100dvh - 112px); overscroll-behavior:contain; min-width:0; border-radius:22px; }
+.ipad-md-listhead { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 12px; border-bottom:1px solid var(--separator-subtle); }
+.ipad-md-listhead strong,.ipad-md-listhead small {display:block}
+.ipad-md-listhead strong {font-size:15px;font-weight:750;color:var(--text)}
+.ipad-md-listhead small {font-size:12px;color:var(--text-secondary);margin-top:2px}
+.ipad-md-count {font-size:12px;color:var(--accent);background:var(--accent-soft);padding:5px 9px;border-radius:99px;font-weight:700}
+.ipad-md-listrows {display:grid;gap:5px;padding-top:8px}
+.ipad-md .ipad-md-row {display:grid; grid-template-columns:25px 40px minmax(0,1fr) 7px;gap:8px;padding:10px 8px;min-height:74px;align-items:center; border-radius:15px}
+.ipad-md-order {font-size:11px;color:var(--text-tertiary);font-weight:750;font-variant-numeric:tabular-nums}
+.ipad-md-avatar,.ipad-md-hero-avatar {display:flex; min-width:0;align-items:center;justify-content:center;flex:none}
+.ipad-md-avatar .uni-avatar {width:40px!important;height:40px!important;min-width:40px!important;border-radius:11px!important;font-size:12px!important}
+.ipad-md-hero-avatar .uni-avatar {width:58px!important;height:58px!important;min-width:58px!important;border-radius:16px!important;font-size:17px!important}
+.ipad-md-rowcopy {display:grid;min-width:0;gap:3px}
+.ipad-md-rowcopy strong {font-size:13px;font-weight:700;line-height:1.22;color:var(--text);overflow-wrap:anywhere}
+.ipad-md-rowcopy small {font-size:10.5px;line-height:1.24;color:var(--text-secondary);overflow-wrap:anywhere}
+.ipad-md-rowmeta {display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;font-size:10px;color:var(--text-tertiary)}
+.ipad-md-rowmeta b {font-size:13px;color:var(--text)}
+.ipad-md .ipad-md-inspector {padding:18px;gap:14px;border-radius:24px;scroll-margin-top:88px}
+.ipad-md-head {display:grid;gap:13px}
+.ipad-md-titleline {display:flex;align-items:flex-start;gap:12px;min-width:0}
+.ipad-md-titleline>div {min-width:0}
+.ipad-md-caption {display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-size:12px;font-weight:650}
+.ipad-md-titleline h2 {font-size:clamp(20px,2.2vw,28px);line-height:1.15;letter-spacing:-.035em;margin:4px 0;color:var(--text);overflow-wrap:anywhere}
+.ipad-md-titleline p {font-size:14px;line-height:1.3;color:var(--text);font-weight:650;margin:0;overflow-wrap:anywhere}
+.ipad-md-titleline small {display:block;color:var(--text-secondary);font-size:12px;margin-top:4px;line-height:1.3}
+.ipad-md-actions {display:flex;flex-wrap:wrap;gap:7px}
+.ipad-md-actions .btn {min-height:44px;font-size:13px}
+.ipad-md-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ipad-md-metric {min-width:0;padding:10px 11px;border-radius:13px;background:var(--fill-quaternary);display:grid;gap:4px}
+.ipad-md-metric small {color:var(--text-secondary);font-size:11px;font-weight:650;line-height:1.25}
+.ipad-md-metric strong {color:var(--text);font-size:17px;line-height:1.15;letter-spacing:-.025em;overflow-wrap:anywhere}
+.ipad-md-metrics .ipad-md-metric:first-child strong {color:var(--accent)}
+.ipad-md-data {display:grid;gap:10px;min-width:0}
+.ipad-md-panel {background:var(--fill-quaternary);border:1px solid var(--separator-subtle);border-radius:18px;padding:12px;min-width:0;overflow:hidden}
+.ipad-md-panel h3 {margin:0;color:var(--text);font-size:14px;font-weight:750}
+.ipad-md-panel p {margin:4px 0 10px;color:var(--text-secondary);font-size:11px;line-height:1.3}
+.ipad-md-panelhead {display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ipad-md-year select {background:var(--surface);color:var(--text);border:1px solid var(--separator-subtle);border-radius:10px;height:36px;padding:0 8px;font-size:13px;font-weight:650}
+.ipad-md-trend .interactive-chart-wrap {width:100%;min-width:0}
+.ipad-md-trend .detail-chart {display:block;width:100%;height:auto;max-width:100%}
+.ipad-md-nettotals {display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:5px;margin-bottom:8px}
+.ipad-md-nettotals .ipad-md-metric {padding:8px;background:var(--surface)}
+.ipad-md-nettotals .ipad-md-metric strong {font-size:15px}
+.ipad-md-subjects {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+.ipad-md-subjects>span {display:flex;justify-content:space-between;align-items:center;min-width:0;gap:5px;padding:6px 0;border-top:1px solid var(--separator-subtle)}
+.ipad-md-subjects small {color:var(--text-secondary);font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+.ipad-md-subjects strong {font-size:12px;color:var(--text);white-space:nowrap}
+.ipad-md-more {border:1px solid var(--separator-subtle);border-radius:16px;overflow:hidden;min-width:0}
+.ipad-md-more summary {padding:13px 14px;font-size:13px;font-weight:650;cursor:pointer;color:var(--text)}
+.ipad-md-more[open]>summary {border-bottom:1px solid var(--separator-subtle)}
+.ipad-md-more[open]>:not(summary) {margin:10px}
+.ipad-md-notes {font-size:13px;color:var(--text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+@media(min-width:1100px) { .ipad-md-data {grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
+@media(max-width:1050px) { .ipad-md-metrics {grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media(min-width:760px) and (max-width:900px) { .ipad-md {grid-template-columns:minmax(235px,32%) minmax(0,1fr)} .ipad-md .ipad-md-sidebar {position:sticky;max-height:calc(100dvh - 112px)} .ipad-md .ipad-md-inspector {padding:14px} }
+@media(max-width:759px) { .ipad-md {grid-template-columns:1fr;gap:10px} .ipad-md .ipad-md-sidebar {position:static;max-height:300px} .ipad-md .ipad-md-inspector {padding:13px} }

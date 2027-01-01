@@ -1,3 +1,4 @@
+import { isIpadDevice, renderIpadWorkspace } from './ipad-workspace.js?v=16';
 import {
   escapeHtml,
   extractProgramCodes,
@@ -551,6 +552,10 @@ const SF = {
   share: `<svg class="sf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>`,
 };
 
+const ipadDevice = isIpadDevice();
+const preferenceViewStorage = ipadDevice ? 'tercihatlas_ipad_view_mode' : 'tercihatlas_view_mode';
+if (ipadDevice) document.documentElement.classList.add('ta-ipad-device');
+
 const ui = {
   region: 'TR',
   tab: 'preferences',
@@ -591,6 +596,7 @@ const ui = {
   widgetPrefs: loadWidgetPrefs(),
   aiDoctorCollapsed: true,
   masterDetailCode: null,
+  masterDetailNetYear: null,
   discover: {
     dept: '',
     city: '',
@@ -619,7 +625,7 @@ const ui = {
   selectMode: false,
   selectedCodes: new Set(),
   kbdFocusCode: null,
-  viewMode: localStorage.getItem('tercihatlas_view_mode') || 'cards',
+  viewMode: localStorage.getItem(preferenceViewStorage) || (ipadDevice ? 'master-detail' : 'cards'),
   search: '',
   filterRisk: 'all',
   filterReachable: false,
@@ -2568,7 +2574,7 @@ function executeSpotlightCommand(cmdId) {
       ui.region = 'TR';
       ui.tab = 'preferences';
       ui.viewMode = 'master-detail';
-      localStorage.setItem('tercihatlas_view_mode', 'master-detail');
+      localStorage.setItem(preferenceViewStorage, 'master-detail');
       renderAll();
       showToast('macOS Bölünmüş Çalışma Alanı (Master-Detail) açıldı.', 'success');
       break;
@@ -4254,6 +4260,8 @@ function restoreInnerScrollers(root, saved) {
 }
 
 function renderAll() {
+  // Multi-selection and drag sorting use the existing full card workspace.
+  if (ipadDevice && ui.tab === 'preferences' && ui.viewMode === 'master-detail' && (ui.selectMode || ui.jiggleMode)) ui.viewMode = 'cards';
   renderShareBanner();
   renderLiveActivityHost();
   updateHeaderBadges();
@@ -4553,7 +4561,7 @@ function renderPreferencesView() {
           <svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
           <span>ÖSYM Fişi</span>
         </button>
-        <button class="seg-btn seg-btn-sm md-view-btn ${ui.viewMode === 'master-detail' ? 'active' : ''}" data-view="master-detail" title="macOS Bölünmüş Çalışma Alanı">
+        <button class="seg-btn seg-btn-sm md-view-btn ${ui.viewMode === 'master-detail' ? 'active' : ''}" data-view="master-detail" title="Bölünmüş Çalışma Alanı">
           <svg class="sf-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg>
           <span>Bölünmüş</span>
         </button>
@@ -4581,7 +4589,10 @@ function renderPreferencesView() {
     ui.viewMode === 'osym-slip'
       ? renderOsymSlipView(filtered, { est, prefAudit })
       : ui.viewMode === 'master-detail'
-        ? renderMasterDetailViewHtml(filtered, ui.masterDetailCode || ui.kbdFocusCode || filtered[0]?.code, {
+        ? (ipadDevice ? renderIpadWorkspace : renderMasterDetailViewHtml)(filtered, ui.masterDetailCode || ui.kbdFocusCode || filtered[0]?.code, {
+            getNets: getProgramNetsWith2026,
+            renderAvatar,
+            netYear: ui.masterDetailNetYear,
             myNets: state.myNets,
             est,
             compareCodes: state.compareCodes,
@@ -11676,7 +11687,7 @@ function bindPreferencesEvents() {
   document.querySelectorAll('[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.viewMode = btn.dataset.view;
-      localStorage.setItem('tercihatlas_view_mode', ui.viewMode);
+      localStorage.setItem(preferenceViewStorage, ui.viewMode);
       renderAll();
     });
   });
@@ -11766,10 +11777,19 @@ function bindPreferencesEvents() {
     listEl.querySelectorAll('[data-md-select]').forEach((btn) => {
       btn.addEventListener('click', () => {
         ui.masterDetailCode = btn.dataset.mdSelect;
+        ui.masterDetailNetYear = null;
         ui.kbdFocusCode = ui.masterDetailCode;
         playHapticTick('step');
         renderAll();
+        if (ipadDevice) requestAnimationFrame(() => requestAnimationFrame(() => {
+          const inspector = document.querySelector('.ipad-md-inspector');
+          if (inspector && inspector.getBoundingClientRect().top < 82) inspector.scrollIntoView({block:'start',behavior:'instant'});
+        }));
       });
+    });
+    listEl.querySelector('[data-md-net-year]')?.addEventListener('change', (e) => {
+      ui.masterDetailNetYear = e.currentTarget.value;
+      renderAll();
     });
     listEl.querySelector('[data-md-open-drawer]')?.addEventListener('click', (e) => {
       openDrawer(e.currentTarget.dataset.mdOpenDrawer);
