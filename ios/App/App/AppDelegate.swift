@@ -481,7 +481,9 @@ class TercihAtlasBridgeViewController: CAPBridgeViewController {
         // Mac-on-iPad apps use the desktop window, not phone-sized visual density.
         // Explicit native check keeps real iPad/iPhone layouts untouched.
         if #available(iOS 14.0, *), ProcessInfo.processInfo.isiOSAppOnMac {
-            webView?.pageZoom = 1.16
+            // Keep the WKWebView layout and visual viewports at the same scale.
+            // Font/card sizing is handled exclusively by responsive Mac CSS.
+            webView?.pageZoom = 1.0
             let markMac = """
             (function () {
                 function apply() {
@@ -508,6 +510,36 @@ class TercihAtlasBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(TercihAtlasCatalogSpotlightPlugin())
         if #available(iOS 16.2, *) { bridge?.registerPluginInstance(StudyTimerActivityPlugin()) }
     }
+
+    #if DEBUG
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if #available(iOS 14.0, *), ProcessInfo.processInfo.isiOSAppOnMac {
+            // Debug-only: geometry, never preference text, student data or account info.
+            for delay in [1.0, 4.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    guard let webView = self?.webView else { return }
+                    let js = """
+                    JSON.stringify((() => {
+                      const d=document.documentElement, m=document.querySelector('#mainRoot');
+                      const r=m?.getBoundingClientRect();
+                      const cards=[...document.querySelectorAll('.classic-preference-card')];
+                      const right=cards.length?Math.max(...cards.map(c=>c.getBoundingClientRect().right)):null;
+                      return {mac:d.classList.contains('ta-mac-device'),inner:innerWidth,client:d.clientWidth,
+                        visual:window.visualViewport?.width,scroll:d.scrollWidth,
+                        mainLeft:r?.left,mainRight:r?.right,cardRight:right,cardCount:cards.length};
+                    })())
+                    """
+                    webView.evaluateJavaScript(js) { result,_ in
+                        if let result = result as? String {
+                            NSLog("TA_MAC_LAYOUT bounds=%.1f zoom=%.2f %@", webView.bounds.width, webView.pageZoom, result)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #endif
 }
 
 // MARK: - Device-only Spotlight catalog
