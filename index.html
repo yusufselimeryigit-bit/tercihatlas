@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="css/polish-focus-custom.css?v=20" />
   <link rel="stylesheet" href="css/polish-layout-audit.css?v=35" />
   <link rel="stylesheet" href="css/target-net-plan.css?v=1" />
-  <link rel="stylesheet" href="css/mac-readable-layout.css?v=2" />
+  <link rel="stylesheet" href="css/mac-readable-layout.css?v=3" />
 </head>
 <body>
   <!-- v134 WebGL2 Liquid Glass Launch Splash (zero-flash pre-mount host) -->
@@ -52,6 +52,11 @@
         <button type="button" class="nav-pill-btn" data-tab="analysis">Analiz</button>
         <button type="button" class="nav-pill-btn" data-tab="settings">Ayarlar</button>
       </nav>
+      <div class="mac-reading-controls" id="macReadingControls" role="group" aria-label="Mac yazı boyutu">
+        <button type="button" data-readability="minus" aria-label="Yazıyı küçült" title="Yazıyı küçült (⌘−)">A−</button>
+        <output aria-live="polite">Büyük</output>
+        <button type="button" data-readability="plus" aria-label="Yazıyı büyüt" title="Yazıyı büyüt (⌘+)">A+</button>
+      </div>
     </div>
   </header>
 
@@ -422,6 +427,7 @@
   <!-- Floating Pill Toasts -->
   <div class="toast-container" id="toastContainer"></div>
 
+  <script type="module" src="js/mac-readability.js?v=1"></script>
   <script type="module" src="js/app.js?v=235"></script>
 </body>
 </html>
