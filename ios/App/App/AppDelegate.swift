@@ -7,6 +7,9 @@ import VisionKit
 import Vision
 import ImageIO
 import AVFoundation
+import CoreSpotlight
+import UniformTypeIdentifiers
+import CryptoKit
 
 // MARK: - Native StoreKit 2 Plugin (TercihAtlas Pro — Guideline 3.1.1 & 3.1.2 Ready)
 
@@ -478,7 +481,190 @@ class TercihAtlasBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(TercihAtlasQuestionScannerPlugin())
         bridge?.registerPluginInstance(TercihAtlasQuestionOCRPlugin())
         bridge?.registerPluginInstance(TercihAtlasShareInboxPlugin())
+        bridge?.registerPluginInstance(TercihAtlasCatalogSpotlightPlugin())
         if #available(iOS 16.2, *) { bridge?.registerPluginInstance(StudyTimerActivityPlugin()) }
+    }
+}
+
+// MARK: - Device-only Spotlight catalog
+// Pure bundled catalog projection: never reads WebView/user state, scores,
+// notes, photos, preferences, account IDs or any remote resource.
+struct SpotlightCatalogEntry {
+    let code: String
+    let university: String
+    let department: String
+    let city: String
+    let scoreType: String
+    let language: String
+
+    static func validCode(_ code: String) -> Bool {
+        code.utf8.count == 9 && code.utf8.allSatisfy { $0 >= 48 && $0 <= 57 }
+    }
+
+    static func decode(index: Data, rich: Data, tyt: Data) throws -> [SpotlightCatalogEntry] {
+        func object(_ data: Data) throws -> [String: Any] {
+            guard let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return raw
+        }
+        func string(_ value: Any?) -> String {
+            (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        func at(_ array: [Any], _ offset: Int) -> Any? {
+            array.indices.contains(offset) ? array[offset] : nil
+        }
+        func lookup(_ raw: [String: Any], _ key: String, _ index: Any?) -> Any? {
+            guard let i = index as? Int, let values = raw[key] as? [Any] else { return nil }
+            return at(values, i)
+        }
+        let main = try object(index), enriched = try object(rich), associates = try object(tyt)
+        guard let mainRows = main["rows"] as? [[Any]],
+              let richRows = enriched["programs"] as? [[String: Any]],
+              let associateRows = associates["rows"] as? [[Any]],
+              !mainRows.isEmpty, !associateRows.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+        var richByCode = [String: [String: Any]]()
+        for row in richRows {
+            let code = string(row["code"])
+            if validCode(code) { richByCode[code] = row }
+        }
+        var seen = Set<String>()
+        var entries = [SpotlightCatalogEntry]()
+        func append(_ code: String, _ uni: String, _ dept: String, _ city: String, _ type: String, _ language: String) {
+            guard validCode(code), !uni.isEmpty, !dept.isEmpty, seen.insert(code).inserted else { return }
+            entries.append(SpotlightCatalogEntry(code: code, university: uni, department: dept,
+                                                  city: city, scoreType: type, language: language))
+        }
+        func prefer(_ a: Any?, _ b: Any?) -> String {
+            let primary = string(a)
+            return primary.isEmpty ? string(b) : primary
+        }
+        for row in mainRows {
+            let code = string(at(row, 0))
+            let r = richByCode[code]
+            let uni = lookup(main, "unis", at(row, 1)) as? [Any] ?? []
+            append(code, prefer(r?["university"], at(uni, 1)), prefer(r?["department"], at(row, 2)),
+                   prefer(r?["city"], lookup(main, "cities", at(row, 4))),
+                   prefer(lookup(main, "scoreTypes", at(row, 5)), r?["scoreType"]),
+                   prefer(r?["language"], lookup(main, "langs", at(row, 6))))
+        }
+        for code in richByCode.keys.sorted() {
+            guard let row = richByCode[code] else { continue }
+            append(code, string(row["university"]), string(row["department"]),
+                   string(row["city"]), string(row["scoreType"]), string(row["language"]))
+        }
+        for row in associateRows {
+            let uni = lookup(associates, "unis", at(row, 1)) as? [Any] ?? []
+            append(string(at(row, 0)), string(at(uni, 1)), string(at(row, 2)),
+                   string(lookup(associates, "cities", at(row, 4))), "TYT",
+                   string(lookup(associates, "langs", at(row, 5))))
+        }
+        return entries
+    }
+}
+
+final class DeviceCatalogSpotlight {
+    static let shared = DeviceCatalogSpotlight()
+    static let domain = "com.tercihatlas.local.catalog"
+    static let prefix = "ta-catalog:"
+    private let fingerprintKey = "ta_spotlight_catalog_fingerprint_v1"
+    private let queue = DispatchQueue(label: "tercihatlas.catalog.spotlight", qos: .utility)
+    private var attempted = false
+    private lazy var index = CSSearchableIndex(name: "TercihAtlasCatalog", protectionClass: .completeUntilFirstUserAuthentication)
+
+    // Called once the WebView is ready; disk decoding and indexing are not
+    // on the main thread. Retry on a later launch if any batch was interrupted.
+    func beginIfNeeded() {
+        queue.async { [self] in
+            guard !attempted, CSSearchableIndex.isIndexingAvailable() else { return }
+            attempted = true
+            do {
+                guard let base = Bundle.main.url(forResource: "public", withExtension: nil) else { return }
+                let folder = base.appendingPathComponent("data", isDirectory: true)
+                let files = ["yokatlas-index.json", "yokatlas-ea3.json", "yokatlas-tyt.json"]
+                let data = try files.map { try Data(contentsOf: folder.appendingPathComponent($0), options: .mappedIfSafe) }
+                var hash = SHA256()
+                hash.update(data: Data("TercihAtlasSpotlightSchema1".utf8))
+                for bytes in data { hash.update(data: bytes); hash.update(data: Data([0])) }
+                let fingerprint = hash.finalize().map { String(format: "%02x", $0) }.joined()
+                guard UserDefaults.standard.string(forKey: fingerprintKey) != fingerprint else { return }
+                let entries = try SpotlightCatalogEntry.decode(index: data[0], rich: data[1], tyt: data[2])
+                guard !entries.isEmpty else { return }
+                // Remove only our catalog domain (obsolete public programs).
+                // The fingerprint commits only after every new batch succeeds.
+                UserDefaults.standard.removeObject(forKey: fingerprintKey)
+                index.deleteSearchableItems(withDomainIdentifiers: [Self.domain]) { [weak self] error in
+                    guard let self, error == nil else { return }
+                    self.queue.async { self.indexBatch(entries, offset: 0, fingerprint: fingerprint) }
+                }
+            } catch { /* Keep previous successful index on malformed assets. */ }
+        }
+    }
+
+    private func indexBatch(_ entries: [SpotlightCatalogEntry], offset: Int, fingerprint: String) {
+        guard offset < entries.count else {
+            UserDefaults.standard.set(fingerprint, forKey: fingerprintKey)
+            return
+        }
+        let end = min(offset + 250, entries.count)
+        let items = entries[offset..<end].map { entry -> CSSearchableItem in
+            let attrs = CSSearchableItemAttributeSet(contentType: .content)
+            attrs.title = "\(entry.department) · \(entry.university)"
+            attrs.displayName = attrs.title
+            attrs.contentDescription = [entry.city, entry.scoreType, entry.language, "ÖSYM: " + entry.code]
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+            attrs.keywords = [entry.department, entry.university, entry.city, entry.scoreType, entry.language, entry.code]
+                .filter { !$0.isEmpty }
+            let item = CSSearchableItem(uniqueIdentifier: Self.prefix + entry.code, domainIdentifier: Self.domain, attributeSet: attrs)
+            item.expirationDate = .distantFuture
+            return item
+        }
+        index.indexSearchableItems(items) { [weak self] error in
+            guard let self, error == nil else { return }
+            self.queue.async { self.indexBatch(entries, offset: end, fingerprint: fingerprint) }
+        }
+    }
+}
+
+// The native activity may arrive before the Capacitor bridge, so retain only
+// the selected public program code in memory until JS explicitly consumes it.
+private enum SpotlightSelection {
+    static var pendingCode: String?
+    static weak var plugin: TercihAtlasCatalogSpotlightPlugin?
+
+    static func accept(_ activity: NSUserActivity) -> Bool {
+        guard activity.activityType == CSSearchableItemActionType,
+              let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+              identifier.hasPrefix(DeviceCatalogSpotlight.prefix) else { return false }
+        let code = String(identifier.dropFirst(DeviceCatalogSpotlight.prefix.count))
+        guard SpotlightCatalogEntry.validCode(code) else { return false }
+        DispatchQueue.main.async {
+            pendingCode = code
+            plugin?.notifyListeners("selectionChanged", data: [:])
+        }
+        return true
+    }
+}
+
+@objc(TercihAtlasCatalogSpotlightPlugin)
+public class TercihAtlasCatalogSpotlightPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "TercihAtlasCatalogSpotlightPlugin"
+    public let jsName = "TercihAtlasCatalogSpotlight"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "startIndexing", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takePendingProgram", returnType: CAPPluginReturnPromise)
+    ]
+    @objc func startIndexing(_ call: CAPPluginCall) {
+        DeviceCatalogSpotlight.shared.beginIfNeeded()
+        call.resolve()
+    }
+    @objc func takePendingProgram(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            SpotlightSelection.plugin = self
+            let code = SpotlightSelection.pendingCode
+            SpotlightSelection.pendingCode = nil
+            call.resolve(code.map { ["code": $0] } ?? [:])
+        }
     }
 }
 
@@ -504,6 +690,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
+        if SpotlightSelection.accept(userActivity) { return true }
         return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
     }
 }
@@ -528,6 +715,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             : UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
         window?.makeKeyAndVisible()
 
+        for activity in connectionOptions.userActivities {
+            if SpotlightSelection.accept(activity) { break }
+        }
         if let launchUrl = connectionOptions.urlContexts.first?.url {
             forwardWidgetDeepLink(launchUrl, delaySeconds: 0.75)
         }
@@ -553,6 +743,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        if SpotlightSelection.accept(userActivity) { return }
         _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
     }
 }

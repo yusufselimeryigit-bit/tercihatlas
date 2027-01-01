@@ -1384,6 +1384,7 @@ struct TercihAtlasWidgetBundle: WidgetBundle {
         TercihAtlasQuickToolsWidget()
         TercihAtlasMistakeReviewWidget()
         if #available(iOS 16.2, *) { StudyTimerLiveActivityWidget() }
+        if #available(iOS 18.0, *) { TercihAtlasStudyStartControl() }
     }
 }
 
@@ -1435,5 +1436,35 @@ struct TercihAtlasStudyStartWidget: Widget {
         .description("Ders ve süreyi düzenle; Başlat ile TercihAtlas'ı açmadan gerçek bir çalışma sayacı başlat.")
         .supportedFamilies([.systemSmall,.systemMedium])
         .disableMarginsIfAvailable()
+    }
+}
+
+
+// MARK: - Native Control Center action (iOS/iPadOS 18+)
+
+@available(iOS 18.0, *)
+struct StudyStartControlConfiguration: ControlConfigurationIntent {
+    static var title: LocalizedStringResource = "Ders çalışma sayacı"
+    static var description = IntentDescription("Denetim Merkezi'nden başlatılacak dersi ve süreyi seç.")
+    @Parameter(title: "Ders", default: .math) var subject: StudyShortcutSubject
+    @Parameter(title: "Dakika", default: 25, inclusiveRange: (1, 480)) var minutes: Int
+}
+
+/// This button performs the same native LiveActivityIntent as the Home Screen widget
+/// and Siri. It does not open the web view or require a server, and the existing intent
+/// rejects duplicate active sessions and respects the system Live Activities setting.
+@available(iOS 18.0, *)
+struct TercihAtlasStudyStartControl: ControlWidget {
+    static let kind = "com.tercihatlas.app.study-start-control"
+    var body: some ControlWidgetConfiguration {
+        AppIntentControlConfiguration(kind: Self.kind, intent: StudyStartControlConfiguration.self) { configuration in
+            let minutes = min(480, max(1, configuration.minutes))
+            ControlWidgetButton(action: StartStudyTimerIntent(subject: configuration.subject, minutes: minutes)) {
+                Label("\(configuration.subject.subjectName) · \(minutes) dk", systemImage: "timer")
+            }
+        }
+        .displayName("Ders Çalışması Başlat")
+        .description("Denetim Merkezi'nden seçtiğin derste doğrudan odak sayacı başlat.")
+        .promptsForUserConfiguration()
     }
 }

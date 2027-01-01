@@ -7220,7 +7220,9 @@ async function hydrateLiveProgramDetailsIfMissing(program) {
   }
 }
 
-function openDrawer(code, { previewPool = null, initialTab = 'overview' } = {}) {
+let nativeSpotlightOpenCode = null;
+function openDrawer(code, { previewPool = null, initialTab = 'overview', offlineOnly = false } = {}) {
+  nativeSpotlightOpenCode = offlineOnly ? code : null;
   ui.drawerCode = code;
   ui.drawerTab = initialTab;
   ui.drawerExpanded = [];
@@ -7231,7 +7233,7 @@ function openDrawer(code, { previewPool = null, initialTab = 'overview' } = {}) 
   if (!isPreview) ui.previewProgram = null;
   ui.drawerNetYear = getProgramNetsWith2026(p)?.[0]?.year || null;
   renderDrawer({ resetScroll: true });
-  hydrateLiveProgramDetailsIfMissing(p);
+  if (!offlineOnly) hydrateLiveProgramDetailsIfMissing(p);
   document.getElementById('drawerBackdrop').classList.add('open');
   const drawer = document.getElementById('detailDrawer');
   drawer.classList.add('open');
@@ -7242,6 +7244,7 @@ function openDrawer(code, { previewPool = null, initialTab = 'overview' } = {}) 
 }
 
 function closeDrawer() {
+  nativeSpotlightOpenCode = null;
   ui.drawerCode = null;
   ui.drawerExpanded = [];
   ui.previewProgram = null;
@@ -13989,6 +13992,63 @@ function initOverlayA11yAndScrollLock() {
   });
 }
 
+// Native SpringBoard Spotlight: read only the selected public code, then
+// resolve from the same packaged atlas the in-app search uses. No remote
+// lookup, preference mutation or student data is sent to the native index.
+function bindNativeCatalogSpotlight() {
+  const cap = window.Capacitor;
+  const native = cap?.isNativePlatform?.() && cap?.getPlatform?.() === 'ios'
+    ? cap?.Plugins?.TercihAtlasCatalogSpotlight : null;
+  if (!native?.takePendingProgram || !native?.startIndexing) return;
+  let draining = false;
+  let again = false;
+  const drain = async () => {
+    if (draining) { again = true; return; }
+    draining = true;
+    do {
+      again = false;
+      try {
+        // A late initial authentication transition clears preview state.
+        // Wait for that reconciliation to settle before consuming the native
+        // event; no sign-in is required to view this public catalog.
+        const waitUntil = Date.now() + 1500;
+        while (authUi.reconcilingAuth && !authUi.deleteBusy && Date.now() < waitUntil) {
+          await new Promise(resolve => setTimeout(resolve, 120));
+        }
+        if (authUi.deleteBusy) break; // keep the native selection pending
+        const payload = await native.takePendingProgram();
+        const code = typeof payload?.code === 'string' ? payload.code : '';
+        if (!/^[0-9]{9}$/.test(code)) continue;
+        const atlas = getCachedEaAtlas() || await loadEaAtlas();
+        if (!atlas?.byCode?.has(code)) {
+          showToast('Bu bölüm güncel çevrimdışı katalogda bulunamadı.', 'info');
+          continue;
+        }
+        if (authUi.deleteBusy) break;
+        if (authUi.welcomeOpen) closeWelcomeOnboarding();
+        authUi.pendingWelcomeAfterSplash = false;
+        ui.region = 'TR';
+        ui.tab = 'preferences';
+        renderAll();
+        // Existing drawer resolution supports all the packaged score types,
+        // including TYT; do not call its optional live enrichment.
+        openDrawer(code, { offlineOnly: true });
+      } catch { /* The native catalog search never needs an online fallback. */ }
+    } while (again);
+    draining = false;
+  };
+  const setup = async () => {
+    try { await native.addListener?.('selectionChanged', () => void drain()); } catch {}
+    void drain();
+    try { await native.startIndexing(); } catch {}
+  };
+  void setup();
+  // Safety net when an OS selection arrives across a suspended WebView.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void drain();
+  });
+}
+
 async function init() {
   launchGlassSplash({
     onFinish: () => {
@@ -14658,7 +14718,15 @@ async function init() {
     authListener = initAuthListener((user, { initial }) => {
       if (authUi.reconcilingAuth || authUi.deleteBusy) return;
       if (user?.uid) {
-        if(authUser?.uid!==user.uid) void applySignedInUserSession(user,{silent:true});
+        if(authUser?.uid!==user.uid) {
+          // If Firebase's first callback arrived after the initial timeout, a
+          // currently visible public Spotlight result survives the scope switch.
+          const keepCode = initial && nativeSpotlightOpenCode === ui.drawerCode
+            && document.getElementById('detailDrawer')?.classList.contains('open') ? nativeSpotlightOpenCode : null;
+          void applySignedInUserSession(user,{silent:true});
+          // Scope and local state switch synchronously before the cloud await.
+          if (keepCode) { renderAll(); openDrawer(keepCode, { offlineOnly: true }); }
+        }
       } else {
         authUser=null;syncAuxiliaryUserScopes(null);stopFirebaseLiveSync();
         syncBaseToken=undefined;syncConflict=null;
@@ -14673,6 +14741,9 @@ async function init() {
       maybeShowFirstLaunchWelcome();
     }
   }
+  // The native plugin retains a cold-start result across initial auth and
+  // catalog setup, rather than relying on timing-dependent JS injection.
+  bindNativeCatalogSpotlight();
 }
 
 init();
