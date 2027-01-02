@@ -207,3 +207,100 @@ body:not(.printing-drawer) #detailDrawer :is(.drawer-slide-from-left,.drawer-sli
   body:not(.printing-drawer) #detailDrawer,
   body:not(.printing-drawer) #detailDrawer :is(.drawer-slide-from-left,.drawer-slide-from-right,.drawer-swap-in,.drawer-tab-enter) { transition: none !important; animation: none !important; }
 }
+
+/* Build 41 — Mac desktop: a larger navigation island and a near-full-window
+   detail sheet. Retain Build 40's four-edge positioning and gesture reset.
+   Responsive rules below are isolated to the Mac device class. */
+@media (min-width: 761px) {
+  html.ta-mac-device #desktopNav.lg-tabbar-host.lg-desktop {
+    width: min(940px, calc(100% - 24px));
+    max-width: 100%;
+  }
+  html.ta-mac-device #desktopNav .lg-bar-desktop {
+    height: 68px !important;
+    padding-inline: 6px;
+  }
+  html.ta-mac-device #desktopNav .lg-slot-desktop {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+  html.ta-mac-device #desktopNav .lg-slot-desktop .lg-label {
+    font-size: calc(20px * var(--mac-type-scale)) !important;
+    line-height: 1.15;
+  }
+  html.ta-mac-device #desktopNav .lg-desktop-icon .lg-icon {
+    width: 21px; height: 21px;
+  }
+  html.ta-mac-device body:not(.printing-drawer) #detailDrawer {
+    width: calc(100% - 48px) !important;
+    max-width: calc(100% - 48px) !important;
+    height: calc(100dvh - 40px) !important;
+    max-height: calc(100dvh - 40px) !important;
+  }
+  html.ta-mac-device body:not(.printing-drawer) #drawerContent #drawerHeaderBar.drawer-header-clean {
+    padding: 20px 28px 16px;
+    gap: 14px;
+  }
+  html.ta-mac-device body:not(.printing-drawer) #drawerContent .drawer-body.drawer-body-clean {
+    padding-inline: 28px;
+    padding-bottom: 28px;
+  }
+  html.ta-mac-device #detailDrawer .drawer-identity-text .drawer-title-text {
+    font-size: calc(30px * var(--mac-type-scale)) !important;
+    line-height: 1.24 !important;
+    overflow-wrap: anywhere;
+  }
+  html.ta-mac-device #detailDrawer .drawer-avatar-wrap .uni-avatar {
+    width: 72px; height: 72px; min-width: 72px;
+  }
+  html.ta-mac-device #detailDrawer :is(.drawer-subtitle-text,.net-box-head,.drawer-data-label,.detail-metric-tile > span,.proj-banner,.drawer-control-label) {
+    font-size: calc(17px * var(--mac-type-scale)) !important;
+    line-height: 1.35;
+  }
+  html.ta-mac-device #detailDrawer :is(.drawer-meta-chip,.drawer-code-chip,.drawer-header-actions .btn-sm) {
+    font-size: calc(16px * var(--mac-type-scale)) !important;
+    min-height: 32px;
+  }
+  html.ta-mac-device #detailDrawer .drawer-header-actions .btn-sm {
+    min-height: 42px;
+  }
+  html.ta-mac-device #detailDrawer .drawer-close-circle {
+    width: 42px; height: 42px; flex-shrink: 0;
+  }
+  html.ta-mac-device #detailDrawer .drawer-tab-segmented .seg-btn {
+    font-size: calc(19px * var(--mac-type-scale)) !important;
+    min-height: 44px; height: auto; padding-block: 9px;
+    line-height: 1.2;
+  }
+  html.ta-mac-device #detailDrawer .detail-metric-tile strong {
+    font-size: calc(29px * var(--mac-type-scale)) !important;
+    overflow-wrap: anywhere;
+  }
+  html.ta-mac-device #detailDrawer .drawer-data-card .section-heading {
+    font-size: calc(23px * var(--mac-type-scale)) !important;
+  }
+  html.ta-mac-device #detailDrawer .drawer-data-card {
+    padding: 20px;
+    gap: 14px;
+  }
+  html.ta-mac-device #detailDrawer :is(.net-row-top,.drawer-data-card th,.drawer-data-card td) {
+    font-size: calc(18px * var(--mac-type-scale)) !important;
+    line-height: 1.35;
+  }
+  html.ta-mac-device #detailDrawer .net-row-top { gap: 8px; flex-wrap: wrap; }
+  html.ta-mac-device #detailDrawer .drawer-bento-grid { gap: 20px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  html.ta-mac-device #desktopNav .lg-bar-desktop { height: 60px !important; }
+  html.ta-mac-device #desktopNav .lg-slot-desktop { padding-inline: 5px; gap: 5px; }
+  html.ta-mac-device #desktopNav .lg-slot-desktop .lg-label { font-size: calc(17px * var(--mac-type-scale)) !important; }
+  html.ta-mac-device #desktopNav .lg-desktop-icon .lg-icon { width: 18px; height: 18px; }
+  html.ta-mac-device body:not(.printing-drawer) #detailDrawer {
+    width: calc(100% - 24px) !important; max-width: calc(100% - 24px) !important;
+    height: calc(100dvh - 24px) !important; max-height: calc(100dvh - 24px) !important;
+  }
+  html.ta-mac-device #detailDrawer .drawer-tab-segmented .seg-btn { font-size: calc(15px * var(--mac-type-scale)) !important; }
+  html.ta-mac-device #detailDrawer .drawer-data-card { padding: 14px; }
+  html.ta-mac-device body:not(.printing-drawer) #drawerContent #drawerHeaderBar.drawer-header-clean { padding: 14px 18px; }
+  html.ta-mac-device body:not(.printing-drawer) #drawerContent .drawer-body.drawer-body-clean { padding-inline: 18px; }
+}
