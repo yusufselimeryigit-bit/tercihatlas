@@ -3858,7 +3858,7 @@ function attachSheetSwipe(sheetEl, { handleSelectors = [], scrollSelector = '', 
       if (dy > 0) {
         if (e.cancelable) e.preventDefault();
         currentDy = dy;
-        sheetEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+        if (!withDepth) sheetEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
         if (withDepth) {
           const depth = Math.max(0, 1 - dy / 340);
           document.body.classList.add('drawer-depth-dragging');
@@ -3868,7 +3868,7 @@ function attachSheetSwipe(sheetEl, { handleSelectors = [], scrollSelector = '', 
         if (e.cancelable) e.preventDefault();
         currentDy = 0;
         const resist = Math.max(-18, dy * 0.14);
-        sheetEl.style.transform = `translate3d(0, ${resist.toFixed(1)}px, 0)`;
+        if (!withDepth) sheetEl.style.transform = `translate3d(0, ${resist.toFixed(1)}px, 0)`;
       }
     },
     { passive: false },
@@ -3894,7 +3894,23 @@ function attachSheetSwipe(sheetEl, { handleSelectors = [], scrollSelector = '', 
   };
 
   sheetEl.addEventListener('touchend', finishDrag, { passive: true });
-  sheetEl.addEventListener('touchcancel', finishDrag, { passive: true });
+  sheetEl.addEventListener('touchcancel', () => {
+    armed = dragging = false;
+    sheetEl.classList.remove('is-sheet-dragging');
+    sheetEl.style.removeProperty('transform');
+    sheetEl.style.removeProperty('transition');
+    if (withDepth) {
+      document.body.classList.remove('drawer-depth-dragging');
+      document.documentElement.style.setProperty('--sheet-depth', sheetEl.classList.contains('open') ? '1' : '0');
+    }
+  }, { passive: true });
+  sheetEl.addEventListener('ta-drawer-reset', () => {
+    armed = dragging = false;
+    currentDy = 0;
+    sheetEl.classList.remove('is-sheet-dragging');
+    sheetEl.style.removeProperty('transform');
+    sheetEl.style.removeProperty('transition');
+  });
 }
 
 function initDrawerHorizontalSwipe(drawerEl) {
@@ -4003,7 +4019,7 @@ function initDrawerHorizontalSwipe(drawerEl) {
         const contentEl = document.getElementById('drawerContent');
         if (contentEl) {
           contentEl.style.transition = 'none';
-          contentEl.style.willChange = 'transform, opacity';
+          contentEl.style.willChange = 'opacity';
         }
       }
 
@@ -4014,7 +4030,6 @@ function initDrawerHorizontalSwipe(drawerEl) {
       const shift = Math.max(-108, Math.min(108, dx * 0.42));
       const fade = 1 - Math.min(0.24, Math.abs(shift) / 380);
       if (contentEl) {
-        contentEl.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
         contentEl.style.opacity = fade.toFixed(3);
       }
 
@@ -4069,8 +4084,8 @@ function initDrawerHorizontalSwipe(drawerEl) {
       playHapticTick('commit');
       stepDrawerProgram(delta);
     } else if (contentEl) {
-      contentEl.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease';
-      contentEl.style.transform = 'translate3d(0, 0, 0)';
+      contentEl.style.transition = 'opacity 200ms ease';
+      contentEl.style.removeProperty('transform');
       contentEl.style.opacity = '1';
       snapTimer = setTimeout(() => {
         contentEl.style.transition = '';
@@ -4084,6 +4099,15 @@ function initDrawerHorizontalSwipe(drawerEl) {
 
   drawerEl.addEventListener('touchend', () => finishHorizontalDrag(false), { passive: true });
   drawerEl.addEventListener('touchcancel', () => finishHorizontalDrag(true), { passive: true });
+  drawerEl.addEventListener('ta-drawer-reset', () => {
+    armed = dragging = thresholdCrossed = false;
+    currentDx = 0;
+    activePool = [];
+    activeIdx = -1;
+    if (snapTimer !== null) clearTimeout(snapTimer);
+    snapTimer = null;
+    hideHintPill();
+  });
 }
 
 function initSheetSwipeDismiss() {
@@ -7231,7 +7255,27 @@ async function hydrateLiveProgramDetailsIfMissing(program) {
 }
 
 let nativeSpotlightOpenCode = null;
+let drawerRenderRevision = 0;
+
+// A reused WebKit sheet must not inherit gesture styles, scheduled snaps,
+// or an old program's deferred scroll position.
+function resetDrawerMotion() {
+  const drawer = document.getElementById('detailDrawer');
+  const content = document.getElementById('drawerContent');
+  drawer?.dispatchEvent(new Event('ta-drawer-reset'));
+  drawer?.classList.remove('is-sheet-dragging', 'is-edge-swiping');
+  document.body.classList.remove('drawer-depth-dragging');
+  for (const node of [drawer, content]) {
+    if (!node) continue;
+    for (const prop of ['transform', 'translate', 'scale', 'rotate', 'transition', 'opacity', 'will-change']) {
+      node.style.removeProperty(prop);
+    }
+  }
+  drawerRenderRevision++;
+}
+
 function openDrawer(code, { previewPool = null, initialTab = 'overview', offlineOnly = false } = {}) {
+  resetDrawerMotion();
   nativeSpotlightOpenCode = offlineOnly ? code : null;
   ui.drawerCode = code;
   ui.drawerTab = initialTab;
@@ -7254,6 +7298,7 @@ function openDrawer(code, { previewPool = null, initialTab = 'overview', offline
 }
 
 function closeDrawer() {
+  resetDrawerMotion();
   nativeSpotlightOpenCode = null;
   ui.drawerCode = null;
   ui.drawerExpanded = [];
@@ -7275,6 +7320,7 @@ function stepDrawerProgram(delta) {
   if (idx === -1 || pool.length < 2) return;
   const next = pool[(idx + delta + pool.length) % pool.length];
   if (!next) return;
+  resetDrawerMotion();
   ui.drawerCode = next.code;
   ui.drawerExpanded = [];
   const { program: resolved, isPreview } = resolveDrawerProgramByCode(next.code);
@@ -7368,7 +7414,7 @@ function initDrawerEdgeSwipeBack() {
       }
       if (active && dx >= 0) {
         lastDx = dx;
-        drawer.style.transform = `translate3d(${Math.round(dx)}px, 0, 0)`;
+        // Keep the full-screen sheet anchored; the gesture still dismisses it.
       }
     },
     { passive: true },
@@ -7390,7 +7436,14 @@ function initDrawerEdgeSwipeBack() {
   };
 
   drawer.addEventListener('touchend', finish, { passive: true });
-  drawer.addEventListener('touchcancel', finish, { passive: true });
+  const reset = () => {
+    tracking = active = false;
+    lastDx = 0;
+    drawer.classList.remove('is-edge-swiping');
+    drawer.style.removeProperty('transform');
+  };
+  drawer.addEventListener('touchcancel', reset, { passive: true });
+  drawer.addEventListener('ta-drawer-reset', reset);
 }
 
 function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null, resetScroll = false } = {}) {
@@ -7402,6 +7455,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   if (!resetScroll && !animateSwap && container.dataset.drawerProgramCode===String(p.code) && container.querySelector('.drawer-extras')) {
     ui.drawerExpanded=[...container.querySelectorAll('.drawer-extra-group[open]')].map(el=>el.dataset.detailGroup);
   }
+  const renderRevision = ++drawerRenderRevision;
   container.dataset.drawerProgramCode=String(p.code);
 
   const savedDrawerScrollTop = !resetScroll && !animateSwap && !animateTab ? container.scrollTop || 0 : 0;
@@ -8088,7 +8142,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
   if (savedDrawerScrollTop > 0) {
     container.scrollTop = savedDrawerScrollTop;
     requestAnimationFrame(() => {
-      if (container.isConnected && Math.abs(container.scrollTop - savedDrawerScrollTop) > 2) {
+      if (renderRevision === drawerRenderRevision && container.isConnected && Math.abs(container.scrollTop - savedDrawerScrollTop) > 2) {
         container.scrollTop = savedDrawerScrollTop;
       }
     });
@@ -8116,7 +8170,7 @@ function renderDrawer({ animateSwap = false, animateTab = false, slideDir = null
       limit: 5,
     })
       .then((similars) => {
-        if (ui.drawerCode !== currentCode) return;
+        if (renderRevision !== drawerRenderRevision || ui.drawerCode !== currentCode) return;
         const host = document.getElementById('drawerSimilarHost');
         if (!host) return;
         if (!similars.length) {
@@ -13937,6 +13991,7 @@ function initOverlayA11yAndScrollLock() {
         const firstFocusable = topOverlay?.querySelector('input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])');
         if (firstFocusable && !topOverlay.contains(document.activeElement)) {
           requestAnimationFrame(() => {
+            if (!firstFocusable.isConnected || !topOverlay.classList.contains('open') || getOpenOverlays().at(-1) !== topOverlay) return;
             try { firstFocusable.focus({ preventScroll: true }); } catch { /* ignore */ }
           });
         }

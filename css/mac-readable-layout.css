@@ -145,3 +145,65 @@ html.ta-mac-device #detailDrawer .drawer-bento-grid { gap:16px; }
     border-radius:16px !important;
   }
 }
+
+
+/* Build 40: stable detail sheet on every WebKit viewport. Physical margins
+   replace translated centering; no transform-created scrolling/compositing
+   layer can survive program changes. Keep the phone's full-screen layout. */
+body:not(.printing-drawer) #detailDrawer {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: auto !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  rotate: none !important;
+  animation: none !important;
+  will-change: auto !important;
+  visibility: hidden;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 140ms ease !important;
+}
+body:not(.printing-drawer) #detailDrawer.open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+@media (min-width: 761px) {
+  body:not(.printing-drawer) #detailDrawer {
+    width: min(1340px, calc(100% - 32px)) !important;
+    max-width: calc(100% - 32px) !important;
+    height: min(920px, calc(100dvh - 32px)) !important;
+    max-height: calc(100dvh - 32px) !important;
+  }
+}
+@media (max-width: 760px) {
+  html:not(.ta-mac-device) body:not(.printing-drawer) #detailDrawer {
+    width: 100% !important; max-width: 100% !important;
+    height: 100dvh !important; max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+}
+body:not(.printing-drawer) #detailDrawer #drawerContent {
+  min-width: 0 !important; min-height: 0 !important;
+  height: 100% !important; max-height: 100% !important;
+  transform: none !important; translate: none !important;
+  will-change: auto !important;
+  overflow-x: hidden !important; overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+}
+body:not(.printing-drawer) #detailDrawer :is(.drawer-slide-from-left,.drawer-slide-from-right,.drawer-swap-in,.drawer-tab-enter) {
+  transform: none !important;
+  animation: taDrawerStableFade 140ms ease !important;
+  will-change: auto !important;
+}
+@keyframes taDrawerStableFade { from { opacity: .75; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  body:not(.printing-drawer) #detailDrawer,
+  body:not(.printing-drawer) #detailDrawer :is(.drawer-slide-from-left,.drawer-slide-from-right,.drawer-swap-in,.drawer-tab-enter) { transition: none !important; animation: none !important; }
+}
